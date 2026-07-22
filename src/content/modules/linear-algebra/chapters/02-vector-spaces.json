@@ -1,0 +1,133 @@
+{
+  "id": "la-vector-spaces",
+  "slug": "02-vector-spaces",
+  "title": "Vector Spaces and Basis",
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "vector-space-story",
+          "type": "story",
+          "title": "Defining the Arena",
+          "content": "In the previous chapter, we treated vectors as simple lists of numbers. But to perform consistent Machine Learning, we need to ensure our 'arena'—the **Vector Space**—follows strict mathematical laws. A vector space is a set $V$ where you can add elements and scale them without ever leaving the set."
+        },
+        {
+          "id": "vector-space-definition",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\mathcal{V} = (V, +, \\cdot)"
+          },
+          "content": "The Formal Definition",
+          "meta": {
+            "insight": "A real-valued vector space must satisfy 8 axioms, including associativity, commutativity, and the existence of a zero vector $\\mathbf{0}$. In ML, our most common arena is $\\mathbb{R}^n$."
+          }
+        },
+        {
+          "id": "closure-mental-model",
+          "type": "mental-model",
+          "anchor": "The Law of Closure",
+          "content": "Imagine a vector space as a closed bubble. No matter how much you add vectors together or stretch them (scalar multiplication), you can never 'pop' the bubble and land outside. If you can leave the set, it's not a vector space."
+        },
+        {
+          "id": "subspace-counterexample",
+          "type": "counterexample",
+          "title": "Is a quadrant a subspace?",
+          "content": "You might think the first quadrant of $\\mathbb{R}^2$ (where $x, y > 0$) is a subspace. But if you scale a vector by $-1$, you land in the third quadrant. It's not closed under scalar multiplication, so it's **not** a subspace!"
+        },
+        {
+          "id": "linear-independence-analogy",
+          "type": "analogy",
+          "title": "Redundancy in Directions",
+          "content": "Imagine you are giving directions. If you say 'Go 5km North, then 3km East, then 2km North', the last instruction is redundant. You could have just said 'Go 7km North and 3km East'. In Linear Algebra, we say these vectors are **Linearly Dependent**."
+        },
+        {
+          "id": "basis-definition",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "V = \\text{span}[b_1, \\dots, b_n]"
+          },
+          "content": "The Basis: A Minimal Generating Set",
+          "meta": {
+            "insight": "A **Basis** is a set of vectors that is both linearly independent and spans the entire space. It is the most efficient way to describe every point in your 'arena' without any wasted information."
+          }
+        },
+        {
+          "id": "dimension-think",
+          "type": "think-aloud",
+          "content": "The number of vectors in a basis is called the **Dimension**. In $\\mathbb{R}^3$, any basis must have exactly 3 vectors. If you have 4, they must be dependent. If you have 2, they can't reach every point. This is why 'dimensionality reduction' in ML (like PCA) is essentially about finding a smaller, better basis for our data."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "concept": {
+          "questions": [
+            {
+              "id": "la-s2-p1",
+              "question": "Which property is required for a subset $U \\subseteq V$ to be a valid subspace?",
+              "options": [
+                "It must contain the origin $\\mathbf{0}$.",
+                "It must be finite in size.",
+                "It must only contain unit vectors.",
+                "It must be square."
+              ],
+              "correctAnswer": 0,
+              "explanation": "A subspace must be a vector space in its own right, which requires the zero vector to exist as the additive identity.",
+              "scenario": "You are checking if a line through $(1, 1)$ that doesn't pass through $(0, 0)$ is a subspace.",
+              "observation": "Since it doesn't contain $\\mathbf{0}$, adding vectors on the line could lead off the line, or scaling by 0 leads to a point not on the line.",
+              "mentalModel": "The origin is the 'anchor' of every subspace.",
+              "checklist": [
+                 "Verified the existence of the zero vector.",
+                 "Checked for closure under addition.",
+                 "Checked for closure under scalar multiplication."
+              ]
+            }
+          ]
+        },
+        "math": {
+          "questions": [
+            {
+              "id": "la-s2-m1",
+              "question": "Are the vectors $\\mathbf{v}_1 = \\begin{bmatrix} 1 \\\\ 0 \\end{bmatrix}$ and $\\mathbf{v}_2 = \\begin{bmatrix} 0 \\\\ 1 \\end{bmatrix}$ linearly independent?",
+              "answer": "Yes",
+              "hint": "Can you write $\\mathbf{v}_1$ as a multiple of $\\mathbf{v}_2$?"
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "la-s2-q1",
+          "type": "mcq",
+          "question": "What is the dimension of the subspace spanned by $\\begin{bmatrix} 1 \\\\ 0 \\\\ 0 \\end{bmatrix}$ and $\\begin{bmatrix} 2 \\\\ 0 \\\\ 0 \\end{bmatrix}$?",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Since the second vector is just $2 \\times$ the first, they are linearly dependent. They only span a single line, which is 1-dimensional.",
+          "dimension": "Intuition"
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "Identify if a set of vectors forms a basis for $\\mathbb{R}^2$.",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Check Independence",
+          "description": "Determine if $\\mathbf{v}_1 = \\begin{bmatrix} 1 \\\\ 1 \\end{bmatrix}$ and $\\mathbf{v}_2 = \\begin{bmatrix} 1 \\\\ -1 \\end{bmatrix}$ are multiples."
+        },
+        {
+          "id": "m2",
+          "title": "Check Span",
+          "description": "Confirm that 2 independent vectors can reach any point in $\\mathbb{R}^2$."
+        }
+      ]
+    }
+  }
+}

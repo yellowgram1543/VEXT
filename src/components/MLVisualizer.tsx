@@ -38,7 +38,7 @@ interface MLVisualizerProps {
   className?: string;
 }
 
-export default function MLVisualizer({ type, data, title, className }: MLVisualizerProps) {
+export default function MLVisualizer({ type, data = {}, title, className }: MLVisualizerProps) {
   const commonOptions = {
     responsive: true,
     maintainAspectRatio: false,
@@ -69,12 +69,12 @@ export default function MLVisualizer({ type, data, title, className }: MLVisuali
       x: {
         grid: { display: false },
         ticks: { font: { weight: 'bold' as any, size: 10 } },
-        title: { display: true, text: data.xAxisLabel || '', font: { weight: 'bold' as any } }
+        title: { display: true, text: data?.xAxisLabel || '', font: { weight: 'bold' as any } }
       },
       y: {
         grid: { color: 'rgba(0,0,0,0.05)' },
         ticks: { font: { weight: 'bold' as any, size: 10 } },
-        title: { display: true, text: data.yAxisLabel || '', font: { weight: 'bold' as any } }
+        title: { display: true, text: data?.yAxisLabel || '', font: { weight: 'bold' as any } }
       },
     },
     animation: {
@@ -96,11 +96,11 @@ export default function MLVisualizer({ type, data, title, className }: MLVisuali
               }
             }} 
             data={{
-              labels: data.labels,
+              labels: data?.labels || [],
               datasets: [
                 {
                   label: 'Training Loss',
-                  data: data.trainLoss,
+                  data: data?.trainLoss || [],
                   borderColor: '#7B287D',
                   backgroundColor: 'rgba(123, 40, 125, 0.1)',
                   fill: true,
@@ -108,7 +108,7 @@ export default function MLVisualizer({ type, data, title, className }: MLVisuali
                 },
                 {
                   label: 'Validation Loss',
-                  data: data.valLoss,
+                  data: data?.valLoss || [],
                   borderColor: '#CDB4DB',
                   borderDash: [5, 5],
                   borderWidth: 2,
@@ -124,11 +124,11 @@ export default function MLVisualizer({ type, data, title, className }: MLVisuali
           <Bar 
             options={commonOptions} 
             data={{
-              labels: data.labels,
+              labels: data?.labels || [],
               datasets: [
                 {
                   label: 'Frequency',
-                  data: data.values,
+                  data: data?.values || [],
                   backgroundColor: '#A7C7E7',
                   borderColor: '#330C2F',
                   borderWidth: 2,
@@ -140,6 +140,21 @@ export default function MLVisualizer({ type, data, title, className }: MLVisuali
         );
 
       case 'boundary':
+        // Generate mock data if not provided
+        const classA = data?.classA || Array.from({ length: 20 }, (_, i) => ({
+          x: Math.random() * 0.4 + (data?.complexity === 'high' ? 0.2 : 0),
+          y: Math.random() * 0.4 + (data?.complexity === 'high' ? 0.2 : 0)
+        }));
+        const classB = data?.classB || Array.from({ length: 20 }, (_, i) => ({
+          x: Math.random() * 0.4 + 0.6,
+          y: Math.random() * 0.4 + 0.6
+        }));
+        
+        // Simple linear or complex boundary
+        const boundary = data?.boundary || (data?.complexity === 'high' 
+          ? Array.from({ length: 20 }, (_, i) => ({ x: i/20, y: Math.sin(i/2) * 0.2 + 0.5 }))
+          : [{ x: 0, y: 1 }, { x: 1, y: 0 }]);
+
         return (
           <Scatter 
             options={commonOptions} 
@@ -147,19 +162,19 @@ export default function MLVisualizer({ type, data, title, className }: MLVisuali
               datasets: [
                 {
                   label: 'Class A',
-                  data: data.classA,
+                  data: classA,
                   backgroundColor: '#7B287D',
                   pointRadius: 6,
                 },
                 {
                   label: 'Class B',
-                  data: data.classB,
+                  data: classB,
                   backgroundColor: '#A7C7E7',
                   pointRadius: 6,
                 },
                 {
                   label: 'Decision Boundary',
-                  data: data.boundary,
+                  data: boundary,
                   type: 'line' as any,
                   borderColor: '#330C2F',
                   borderWidth: 2,

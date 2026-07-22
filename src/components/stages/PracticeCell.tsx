@@ -5,7 +5,7 @@ import {
   CheckCircle, Loader2, 
   RefreshCw, ArrowRight, Calculator, Search, 
   Layers, MessageSquare, Lightbulb, TrendingUp, FileCode, Play, Terminal,
-  Eye, HelpCircle, RotateCcw, MonitorPlay, AlertTriangle, BrainCircuit, Target
+  Eye, HelpCircle, RotateCcw, MonitorPlay, AlertTriangle, BrainCircuit, Target, Sparkles
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 const Editor = dynamic(() => import('@monaco-editor/react'), { 

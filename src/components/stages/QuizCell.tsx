@@ -8,6 +8,11 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import MathRenderer from '@/components/MathRenderer';
+import dynamic from 'next/dynamic';
+const Editor = dynamic(() => import('@monaco-editor/react'), { 
+  ssr: false,
+  loading: () => <div className="h-[200px] bg-[#1e1e1e] flex items-center justify-center text-gray-500 font-code text-xs">Loading Editor...</div>
+});
 
 export type QuestionType = 
   | 'mcq' 
@@ -17,7 +22,9 @@ export type QuestionType =
   | 'interpretation' 
   | 'model-selection' 
   | 'interview' 
-  | 'numerical';
+  | 'numerical'
+  | 'ordering'
+  | 'image-analysis';
 
 export interface QuizQuestion {
   id: string;
@@ -47,7 +54,7 @@ export default function QuizCell({
   onComplete 
 }: QuizCellProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [selectedOption, setSelectedOption] = useState<any>(null);
   const [numericalAnswer, setNumericalAnswer] = useState<string>('');
   const [essayAnswer, setEssayAnswer] = useState<string>('');
   const [checkedPoints, setCheckedPoints] = useState<boolean[]>([]);
@@ -177,10 +184,8 @@ export default function QuizCell({
           breakdown[typeLabel].correct += 1;
         }
       });
-
-      if (passed) {
-        onComplete?.(score, breakdown);
-      }
+      
+      // We don't call onComplete immediately, so the user can read their results
       setLoading(false);
     }
   };
@@ -242,7 +247,7 @@ export default function QuizCell({
             )}
             {passed && (
               <button 
-                onClick={() => window.history.back()}
+                onClick={() => onComplete?.(finalScore!, dimensionBreakdown!)}
                 title="Proceed to Apply Stage"
                 className="bg-[#7B287D] text-white border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
               >
@@ -285,6 +290,63 @@ export default function QuizCell({
           </div>
 
           <div className="grid grid-cols-1 gap-4 pl-16">
+            {/* Image Analysis Support */}
+            {currentQuestion.image && (
+              <div className="mb-6 border-3 border-brand-dark rounded-neo overflow-hidden bg-slate-50 shadow-[6px_6px_0px_0px_#330C2F]">
+                <img src={currentQuestion.image} alt="Visual Analysis" className="w-full h-auto object-contain max-h-[300px]" />
+                <div className="p-2 bg-brand-dark text-white text-[8px] font-black uppercase tracking-widest text-center">
+                  Visual Evidence Reference
+                </div>
+              </div>
+            )}
+
+            {/* Code Review Support */}
+            {currentQuestion.code && (
+              <div className="mb-6 border-3 border-brand-dark rounded-neo overflow-hidden bg-[#1E1E2F] shadow-[6px_6px_0px_0px_#330C2F] h-[200px]">
+                <Editor
+                  height="100%"
+                  language="python"
+                  theme="vs-dark"
+                  value={currentQuestion.code}
+                  options={{ readOnly: true, minimap: { enabled: false }, fontSize: 12 }}
+                />
+              </div>
+            )}
+
+            {currentQuestion.type === 'ordering' && (
+              <div className="space-y-4">
+                <p className="text-[10px] font-black uppercase text-brand-dark/40 mb-2">Select items in the correct sequence</p>
+                <div className="flex flex-col gap-2">
+                  {(currentQuestion.options || []).map((option, idx) => {
+                    const currentArr = Array.isArray(selectedOption) ? selectedOption : [];
+                    const orderPos = currentArr.indexOf(idx);
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => {
+                          if (orderPos !== -1) {
+                            setSelectedOption(currentArr.filter(i => i !== idx) as any);
+                          } else {
+                            setSelectedOption([...currentArr, idx] as any);
+                          }
+                        }}
+                        className={cn(
+                          "p-4 border-2 rounded-neo-sm font-bold text-left transition-all flex justify-between items-center",
+                          orderPos !== -1 ? "border-[#7B287D] bg-[#F1D6FF]/20 text-[#7B287D]" : "border-brand-dark/10 bg-white"
+                        )}
+                      >
+                        <span>{option}</span>
+                        {orderPos !== -1 && (
+                          <span className="w-6 h-6 bg-[#7B287D] text-white rounded-full flex items-center justify-center text-xs">
+                            {orderPos + 1}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {currentQuestion.type === 'mcq' && (
               <div className="space-y-8">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

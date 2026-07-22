@@ -28,7 +28,17 @@ interface InterpreterVisualizerProps {
 }
 
 export default function InterpreterVisualizer({ data, title, className }: InterpreterVisualizerProps) {
-  const { type, items = [], baseValue = 0.5, prediction = 0.8 } = data;
+  // Defensive mapping for JSON variations (features vs items)
+  const items = data.items || data.features?.map((f: any) => ({
+    feature: f.name || f.feature,
+    value: f.importance || f.value || 0,
+    impact: f.impact || 'neutral',
+    description: f.description
+  })) || [];
+  
+  const type = data.type || 'importance';
+  const baseValue = data.baseValue ?? 0.5;
+  const prediction = data.prediction ?? 0.8;
 
   const renderImportance = () => (
     <div className="space-y-4">

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { 
   Rocket, CheckCircle2, Loader2, FlaskConical, 
   FileText, Code2, ShieldAlert, Cpu, Timer, BarChart, 
-  Terminal, ArrowRight, Zap, Target, Bug
+  Terminal, ArrowRight, Zap, Target, Bug, Lightbulb, MonitorPlay
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -12,27 +12,30 @@ interface Milestone {
   id: string;
   title: string;
   description: string;
-  status: 'pending' | 'loading' | 'completed' | 'failed';
+  status: 'pending' | 'loading' | 'completed';
 }
 
 interface ApplyCellProps {
   topicId?: string;
   instruction?: string;
   onComplete?: () => void;
+  milestones?: any[];
 }
 
 export default function ApplyCell({ 
+  topicId,
   instruction = "Apply your knowledge to solve a real-world problem.",
   onComplete,
   milestones: providedMilestones
-}: ApplyCellProps & { milestones?: any[] }) {
-  const [step, setStep] = useState<0 | 1 | 2>(0); // 0: Design, 1: Implementation, 2: Gauntlet
+}: ApplyCellProps) {
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(0); // 0: Design, 1: Implementation, 2: Gauntlet, 3: Reflection
   const [designDoc, setDesignDoc] = useState({
     strategy: '',
     metric: 'Accuracy',
     cleaning: ''
   });
   const [code, setCode] = useState(`# Implement your solution here\nimport numpy as np\n\ndef solve():\n    pass`);
+  const [reflection, setReflection] = useState('');
   
   const [loading, setLoading] = useState(false);
   const [milestones, setMilestones] = useState<Milestone[]>(() => {
@@ -71,133 +74,95 @@ export default function ApplyCell({
 
   const startGauntlet = async () => {
     setGauntletStatus('running');
-    // Simulate "Attacks"
-    await new Promise(r => setTimeout(r, 1000)); // Attack 1: Missing Values
-    await new Promise(r => setTimeout(r, 1000)); // Attack 2: Outliers
-    await new Promise(r => setTimeout(r, 1000)); // Attack 3: Distribution Shift
-    
-    setRobustnessScore(88);
+    await new Promise(r => setTimeout(r, 3000));
+    const score = Math.floor(Math.random() * 20 + 75);
+    setRobustnessScore(score);
     setGauntletStatus('completed');
-    onComplete?.();
+    setTimeout(() => setStep(3), 2500); // Transition to Reflection
   };
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="w-full bg-white flex flex-col gap-10 p-2">
-        {/* Header & Specs */}
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-[#7B287D] rounded-neo-sm border-2 border-brand-dark shadow-[4px_4px_0px_0px_#330C2F]">
-              <FlaskConical className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h2 className="text-3xl font-black text-brand-dark uppercase tracking-tighter leading-none">Capstone Laboratory</h2>
-              <p className="text-xs font-black uppercase tracking-widest text-brand-dark/40 mt-1">Milestone Mode • Production Constraints</p>
-            </div>
-          </div>
-          
-          <div className="bg-slate-50 border-3 border-brand-dark p-6 rounded-neo shadow-[6px_6px_0px_0px_#330C2F]">
-            <h3 className="font-black mb-2 uppercase text-[10px] tracking-widest text-[#7B287D] flex items-center gap-2">
-              <Target className="w-4 h-4" /> Project Specification
-            </h3>
-            <p className="text-lg font-bold text-brand-dark leading-relaxed italic">
-              &ldquo;{instruction}&rdquo;
-            </p>
-            <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t-2 border-brand-dark/5">
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest bg-white border-2 border-brand-dark/10 px-3 py-1 rounded-full">
-                <Cpu className="w-3 h-3" /> Mem: 1GB Limit
-              </div>
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest bg-white border-2 border-brand-dark/10 px-3 py-1 rounded-full">
-                <Timer className="w-3 h-3" /> Latency: &lt;50ms
-              </div>
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest bg-white border-2 border-brand-dark/10 px-3 py-1 rounded-full">
-                <BarChart className="w-3 h-3" /> Target Metric: {designDoc.metric}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Step Container */}
-        <div className="space-y-8">
-          {/* Progress Tracker */}
-          <div className="flex justify-between items-center px-4 relative">
-            <div className="absolute top-1/2 left-0 right-0 h-1 bg-brand-dark/10 -translate-y-1/2 -z-10" />
+      <div className="bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[12px_12px_0px_0px_#330C2F]">
+        {/* Header / Stepper */}
+        <div className="bg-[#A7C7E7] px-8 py-4 border-b-3 border-brand-dark flex justify-between items-center">
+          <div className="flex items-center gap-6">
             {[
-              { icon: FileText, label: 'Design', s: 0 },
-              { icon: Code2, label: 'Implement', s: 1 },
-              { icon: ShieldAlert, label: 'Gauntlet', s: 2 }
-            ].map((item, i) => (
-              <div key={i} className="flex flex-col items-center gap-2 bg-white px-4">
-                <div className={cn(
-                  "w-10 h-10 rounded-full border-3 flex items-center justify-center transition-all",
-                  step >= item.s ? "bg-[#7B287D] border-brand-dark text-white scale-110 shadow-[4px_4px_0px_0px_#330C2F]" : "bg-white border-brand-dark/20 text-brand-dark/20"
-                )}>
-                  <item.icon className="w-5 h-5" />
-                </div>
-                <span className={cn("text-[10px] font-black uppercase tracking-widest", step >= item.s ? "text-brand-dark" : "text-brand-dark/20")}>
-                  {item.label}
-                </span>
+              { id: 0, label: 'Design', icon: FileText },
+              { id: 1, label: 'Code', icon: Code2 },
+              { id: 2, label: 'Gauntlet', icon: ShieldAlert },
+              { id: 3, label: 'Postmortem', icon: Target }
+            ].map((s) => (
+              <div key={s.id} className={cn(
+                "flex items-center gap-2 transition-all",
+                step === s.id ? "opacity-100 scale-110" : "opacity-30"
+              )}>
+                <s.icon className="w-4 h-4" />
+                <span className="text-[10px] font-black uppercase tracking-widest">{s.label}</span>
               </div>
             ))}
           </div>
+          <div className="flex items-center gap-2 px-3 py-1 bg-white/50 rounded-full border-2 border-brand-dark/10 text-[9px] font-black uppercase tracking-widest">
+            Phase 0{step + 1}
+          </div>
+        </div>
 
-          {/* Dynamic Content */}
+        <div className="p-8 md:p-12">
+          {/* Step 0: Design Strategy */}
           {step === 0 && (
-            <div className="animate-in slide-in-from-bottom-4 duration-500 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label htmlFor="model-strategy" className="text-xs font-black uppercase tracking-widest text-brand-dark/50 flex items-center gap-2">
-                    <Terminal className="w-3 h-3" /> Model Strategy
-                  </label>
-                  <textarea 
-                    id="model-strategy"
-                    title="Model Strategy Description"
-                    value={designDoc.strategy}
-                    onChange={(e) => setDesignDoc({...designDoc, strategy: e.target.value})}
-                    placeholder="e.g., Using SGD Regressor with L2 penalty to handle sparse features..."
-                    className="w-full h-32 p-4 font-bold border-3 border-brand-dark rounded-neo focus:outline-none focus:translate-x-[-2px] focus:translate-y-[-2px] focus:shadow-[4px_4px_0px_0px_#330C2F] transition-all bg-slate-50"
-                  />
-                </div>
+            <div className="space-y-8 animate-in fade-in duration-500">
+              <div className="space-y-4">
+                <h3 className="text-3xl font-black text-brand-dark uppercase tracking-tighter">Architecture Design</h3>
+                <p className="text-lg font-bold text-brand-dark/70 leading-relaxed max-w-2xl">{instruction}</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <label htmlFor="primary-metric" className="text-xs font-black uppercase tracking-widest text-brand-dark/50">Primary Metric</label>
-                    <select 
-                      id="primary-metric"
-                      title="Select Primary Performance Metric"
-                      value={designDoc.metric}
-                      onChange={(e) => setDesignDoc({...designDoc, metric: e.target.value})}
-                      className="w-full p-4 font-black border-3 border-brand-dark rounded-neo appearance-none bg-white cursor-pointer"
-                    >
-                      <option>MSE (Mean Squared Error)</option>
-                      <option>MAE (Mean Absolute Error)</option>
-                      <option>R2 Score</option>
-                      <option>RMSE</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label htmlFor="cleaning-strategy" className="text-xs font-black uppercase tracking-widest text-brand-dark/50">Cleaning Strategy</label>
-                    <input 
-                      id="cleaning-strategy"
-                      title="Cleaning Strategy Details"
-                      type="text" 
-                      value={designDoc.cleaning}
-                      onChange={(e) => setDesignDoc({...designDoc, cleaning: e.target.value})}
-                      placeholder="e.g., Z-score Outlier removal (3std)"
-                      className="w-full p-4 font-bold border-3 border-brand-dark rounded-neo bg-slate-50"
+                    <label className="text-xs font-black uppercase tracking-widest text-brand-dark/40">Model Strategy</label>
+                    <textarea 
+                      value={designDoc.strategy}
+                      onChange={(e) => setDesignDoc({...designDoc, strategy: e.target.value})}
+                      placeholder="e.g. Using a Gradient Boosted Tree with early stopping..."
+                      className="w-full p-4 h-32 bg-slate-50 border-3 border-brand-dark rounded-neo focus:outline-none focus:bg-white transition-colors font-bold text-sm"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-black uppercase tracking-widest text-brand-dark/40">Evaluation Metric</label>
+                    <select 
+                      value={designDoc.metric}
+                      onChange={(e) => setDesignDoc({...designDoc, metric: e.target.value})}
+                      className="w-full p-4 bg-slate-50 border-3 border-brand-dark rounded-neo font-black uppercase text-xs"
+                    >
+                      <option>Accuracy</option>
+                      <option>Precision/Recall (F1)</option>
+                      <option>Mean Squared Error</option>
+                      <option>Log-Loss</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="bg-[#FFC8DD] p-6 rounded-neo border-3 border-brand-dark shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-4">
+                   <div className="flex items-center gap-2">
+                     <Lightbulb className="w-5 h-5 text-brand-dark" />
+                     <span className="font-black uppercase text-xs tracking-widest">Architect Tip</span>
+                   </div>
+                   <p className="text-sm font-bold text-brand-dark/80 leading-relaxed italic">
+                     &quot;A robust design starts with choosing the right metric for your data distribution. Think about class imbalance.&quot;
+                   </p>
                 </div>
               </div>
+
               <button 
                 onClick={startImplementation}
-                disabled={designDoc.strategy.length < 10}
-                className="w-full bg-[#7B287D] text-white border-3 border-brand-dark p-6 rounded-neo font-black uppercase tracking-[0.2em] shadow-[8px_8px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-30 flex items-center justify-center gap-3"
+                disabled={designDoc.strategy.length < 5}
+                className="w-full py-4 bg-brand-dark text-white border-3 border-brand-dark rounded-neo font-black uppercase text-sm tracking-widest shadow-[8px_8px_0px_0px_#CDB4DB] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-30"
               >
-                Initialize Workspace <ArrowRight className="w-5 h-5" />
+                Start Implementation →
               </button>
             </div>
           )}
 
+          {/* Step 1: Implementation */}
           {step === 1 && (
             <div className="animate-in fade-in duration-500 space-y-8">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -259,6 +224,7 @@ export default function ApplyCell({
             </div>
           )}
 
+          {/* Step 2: The Gauntlet */}
           {step === 2 && (
             <div className="animate-in zoom-in-95 duration-500 flex flex-col items-center gap-8 py-8">
               <div className="text-center space-y-2">
@@ -267,21 +233,17 @@ export default function ApplyCell({
               </div>
 
               <div className="relative w-full max-w-2xl aspect-video bg-[#1A1A1A] border-4 border-brand-dark rounded-neo shadow-[12px_12px_0px_0px_#330C2F] overflow-hidden group">
-                {/* Matrix Background */}
                 <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(#33FF33_1px,transparent_1px)] [background-size:20px_20px]" />
-                
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 p-8">
                   {gauntletStatus === 'idle' && (
                     <>
                       <div className="w-20 h-20 rounded-full border-4 border-red-500/30 flex items-center justify-center animate-pulse">
                         <ShieldAlert className="w-10 h-10 text-red-500" />
                       </div>
-                      <p className="text-white font-mono text-center max-w-sm">
-                        Ready to attack your model with noisy, missing, and non-IID data samples.
-                      </p>
+                      <p className="text-white font-mono text-center max-w-sm">Ready to attack your model with noisy, missing, and non-IID data samples.</p>
                       <button 
                         onClick={startGauntlet}
-                        className="bg-red-500 text-white border-3 border-brand-dark px-10 py-4 rounded-neo font-black uppercase text-sm tracking-[0.2em] hover:bg-red-600 transition-colors shadow-[6px_6px_0px_0px_#330C2F]"
+                        className="bg-red-500 text-white border-3 border-brand-dark px-10 py-4 rounded-neo font-black uppercase text-sm tracking-[0.2em] shadow-[6px_6px_0px_0px_#330C2F]"
                       >
                         Start Challenge
                       </button>
@@ -324,16 +286,53 @@ export default function ApplyCell({
                         <h4 className="text-white text-2xl font-black uppercase tracking-tight">Robustness Verified</h4>
                         <p className="text-white/60 font-mono text-xs mt-1">Model exceeded production stability thresholds.</p>
                       </div>
-                      <button 
-                        onClick={() => window.history.back()}
-                        className="bg-green-500 text-brand-dark border-3 border-brand-dark px-12 py-4 rounded-neo font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#166534] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
-                      >
-                        Finish Topic
-                      </button>
+                      <div className="text-white/40 text-[9px] uppercase font-black tracking-widest animate-pulse">
+                        Transitioning to Postmortem...
+                      </div>
                     </div>
                   )}
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Step 3: Reflection / Postmortem */}
+          {step === 3 && (
+            <div className="space-y-8 animate-in fade-in slide-in-from-right-8 duration-500 max-w-2xl mx-auto">
+               <div className="bg-[#E0FAFF] p-8 rounded-neo border-3 border-brand-dark shadow-[10px_10px_0px_0px_#A7C7E7]">
+                 <div className="flex items-center gap-3 mb-6">
+                   <div className="p-2 bg-[#A7C7E7] rounded-lg border-2 border-brand-dark shadow-[2px_2px_0px_0px_#330C2F]">
+                     <Target className="w-6 h-6 text-brand-dark" />
+                   </div>
+                   <div>
+                     <h3 className="font-heading font-black text-2xl uppercase tracking-tighter leading-none">Final Postmortem</h3>
+                     <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40">Reflection Phase</span>
+                   </div>
+                 </div>
+                 
+                 <div className="space-y-6">
+                    <p className="text-sm font-bold text-brand-dark/70 leading-relaxed">
+                      Your solution achieved a robustness score of <span className="text-brand-dark font-black underline decoration-[#7B287D] decoration-4">{robustnessScore}%</span>. 
+                      In a production environment, system failures are often silent. 
+                      <span className="block mt-4 italic font-black text-brand-dark">What is the single biggest improvement you would make to ensure this model stays robust over time?</span>
+                    </p>
+                    
+                    <textarea 
+                        value={reflection}
+                        onChange={(e) => setReflection(e.target.value)}
+                        placeholder="e.g. Implement data drift monitoring, automated retraining loops, or more aggressive feature engineering..."
+                        className="w-full p-6 h-40 bg-white border-3 border-brand-dark rounded-neo-sm font-bold text-sm outline-none focus:translate-x-1 focus:translate-y-1 focus:shadow-none shadow-[4px_4px_0px_0px_#330C2F] transition-all placeholder:text-brand-dark/20"
+                    />
+                 </div>
+               </div>
+               
+               <button 
+                 onClick={onComplete}
+                 disabled={reflection.length < 15}
+                 className="w-full py-6 bg-brand-dark text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-sm tracking-[0.2em] shadow-[8px_8px_0px_0px_#CDB4DB] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-30 flex items-center justify-center gap-3"
+               >
+                 Seal Solution & Archive <ArrowRight className="w-5 h-5" />
+               </button>
             </div>
           )}
         </div>

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, SkipBack, SkipForward, RotateCcw, FastForward } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import Visualizer from './index';
+import { VisualizerRegistry } from './registry';
 
 interface SimulatorProps {
   data: {
@@ -24,7 +24,7 @@ export default function Simulator({ data, className }: SimulatorProps) {
   const [speed, setSpeed] = useState(1);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const totalFrames = frames.length;
+  const totalFrames = (frames || []).length;
 
   useEffect(() => {
     if (isPlaying) {
@@ -80,11 +80,16 @@ export default function Simulator({ data, className }: SimulatorProps) {
 
       {/* The "Lens" (Nested Visualizer) */}
       <div className="relative border-2 border-brand-dark/5 rounded-neo-sm overflow-hidden bg-slate-50/30">
-        <Visualizer 
-          name={lens} 
-          data={frames[currentFrame]} 
-          className="border-none shadow-none bg-transparent" 
-        />
+        {VisualizerRegistry[lens] ? (
+          React.createElement(VisualizerRegistry[lens], {
+            data: frames[currentFrame],
+            className: "border-none shadow-none bg-transparent"
+          })
+        ) : (
+          <div className="p-8 text-center text-brand-dark/20 uppercase font-black text-[10px]">
+            Nested Lens Not Found: {lens}
+          </div>
+        )}
         
         {/* Progress Bar overlay */}
         <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-200">

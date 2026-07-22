@@ -33,22 +33,20 @@ export const ExerciseSchema = z.object({
 
 export const QuizQuestionSchema = z.object({
   id: z.string(),
-  type: z.enum(['mcq', 'bool', 'match']),
+  type: z.string(), // Use string for flexibility across all QuestionType unions
   question: z.string(),
   options: z.array(z.string()).optional(),
   correctAnswer: z.any(),
   explanation: z.string(),
   hint: z.string().optional(),
-  dimension: z.enum(['Theory', 'Numerical', 'Coding', 'Practical', 'Intuition', 'Arch']),
+  dimension: z.string().optional(),
+  image: z.string().optional(),
+  code: z.string().optional(),
 });
 
 export const BlockSchema = z.object({
   id: z.string().optional(),
-  type: z.enum([
-    'text', 'diagram', 'analogy', 'formula-intuition', 'mental-model', 
-    'socratic-prompt', 'concept-map', 'story', 'pitfall', 'counterexample',
-    'visualizer', 'worked-example', 'case-study', 'comparison', 'think-aloud'
-  ]),
+  type: z.string(), // Use string to allow all registered blocks
   title: z.string().optional(),
   content: z.any().optional(), // Can be text, JSON data, or markdown
   data: z.any().optional(),    // Used for visualizers or structured data
@@ -72,12 +70,17 @@ export const ChapterSchema = z.object({
       visualizer: z.string().optional(),
       visualizerData: z.any().optional(),
     }),
+    reinforce: z.object({
+      blocks: z.array(BlockSchema).optional(),
+      practices: z.array(z.any()).optional(),
+    }).optional(),
     practice: z.object({
       tabs: z.object({
         coding: z.object({ questions: z.array(z.any()) }).optional(),
         math: z.object({ questions: z.array(z.any()) }).optional(),
         concept: z.object({ questions: z.array(z.any()) }).optional(),
       }).optional(),
+      exercises: z.array(ExerciseSchema).optional(),
     }).optional(),
     quiz: z.object({
       questions: z.array(QuizQuestionSchema),

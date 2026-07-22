@@ -18,7 +18,8 @@ interface DataShape {
 }
 
 interface PipelineData {
-  steps: Step[];
+  steps?: Step[];
+  nodes?: any[]; // Alias for steps
   dataShapes?: Record<string, DataShape>; // Map after-step-id to shape
   orientation?: 'horizontal' | 'vertical';
 }
@@ -29,16 +30,30 @@ interface PipelineVisualizerProps {
   className?: string;
 }
 
-const ICON_MAP = {
+const ICON_MAP: Record<string, any> = {
   data: Database,
+  input: Database,
   transform: Zap,
+  process: Zap,
   model: Cpu,
   eval: Search,
-  deploy: Globe
+  deploy: Globe,
+  output: CheckCircle2
 };
 
 export default function PipelineVisualizer({ data, title, className }: PipelineVisualizerProps) {
-  const { steps, dataShapes, orientation = 'horizontal' } = data;
+  // Use nodes as fallback for steps
+  const steps = data.steps || data.nodes || [];
+  const { dataShapes, orientation = 'horizontal' } = data;
+
+  if (!steps || steps.length === 0) {
+    return (
+      <div className={cn("bg-slate-50 border-2 border-dashed border-slate-200 p-8 rounded-neo flex flex-col items-center justify-center text-slate-400 gap-2", className)}>
+        <Database className="w-8 h-8 opacity-10" />
+        <p className="text-[10px] font-black uppercase tracking-widest">Empty Pipeline</p>
+      </div>
+    );
+  }
 
   return (
     <div className={cn(

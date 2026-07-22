@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import MathRenderer from '@/components/MathRenderer';
 import { cn } from '@/lib/utils';
+import TeachingBlock from '@/components/blocks';
 
 interface Practice {
   id: string;
@@ -34,13 +35,14 @@ interface Practice {
 }
 
 interface ReinforceCellProps {
-  practices: Practice[];
+  practices?: Practice[];
+  blocks?: any[];
   onComplete: () => void;
   status: string;
   loading: boolean;
 }
 
-export default function ReinforceCell({ practices, onComplete, status, loading }: ReinforceCellProps) {
+export default function ReinforceCell({ practices, blocks, onComplete, status, loading }: ReinforceCellProps) {
   const isCompleted = status === 'COMPLETED';
 
   const getIcon = (iconName?: string | any) => {
@@ -173,9 +175,25 @@ export default function ReinforceCell({ practices, onComplete, status, loading }
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 bg-slate-50 border-2 border-dashed border-brand-dark rounded-neo-sm">
-                    <p className="text-sm font-medium mb-2">{practice.answer}</p>
-                    {practice.hint && <p className="text-xs italic text-brand-dark/60">Hint: {practice.hint}</p>}
+                  <div className="p-6 bg-slate-50 border-2 border-dashed border-brand-dark/20 rounded-neo-sm space-y-4">
+                    {practice.answer ? (
+                      <p className="text-sm font-bold text-brand-dark">{practice.answer}</p>
+                    ) : (
+                      <div className="flex items-start gap-3 p-4 bg-white rounded-xl border-2 border-brand-dark/5 shadow-sm">
+                        <Lightbulb className="w-5 h-5 text-[#7B287D] shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-[10px] font-black uppercase text-[#7B287D] tracking-widest mb-1">Expert Logic</p>
+                          <div className="text-sm font-bold text-brand-dark/80 leading-relaxed">
+                            <MathRenderer math={practice.solution || practice.explanation || 'Reflect on the core principle.'} />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {practice.hint && (
+                      <div className="flex items-center gap-2 text-[10px] font-bold text-brand-dark/40 italic">
+                        <HelpCircle className="w-3 h-3" /> Hint: {practice.hint}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

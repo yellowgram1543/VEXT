@@ -39,7 +39,7 @@ interface GraphVisualizerProps {
 export default function GraphVisualizer({ data, title, className }: GraphVisualizerProps) {
   const viewBox = data.viewBox || { x: 0, y: 0, width: 400, height: 300 };
   
-  const findNode = (id: string) => data.nodes.find(n => n.id === id);
+  const findNode = (id: string) => (data?.nodes || []).find(n => n.id === id);
 
   return (
     <div className={cn(
@@ -72,7 +72,7 @@ export default function GraphVisualizer({ data, title, className }: GraphVisuali
             </marker>
           </defs>
 
-          {data.edges.map((edge, i) => {
+          {(data?.edges || []).map((edge, i) => {
             const start = findNode(edge.from);
             const end = findNode(edge.to);
             if (!start || !end) return null;
@@ -106,7 +106,7 @@ export default function GraphVisualizer({ data, title, className }: GraphVisuali
           })}
 
           {/* Nodes */}
-          {data.nodes.map((node) => {
+          {(data?.nodes || []).map((node) => {
             const size = node.size || 20;
             const isCircle = node.type !== 'rect';
             

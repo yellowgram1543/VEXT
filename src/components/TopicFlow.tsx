@@ -23,6 +23,7 @@ interface TopicFlowProps {
 type BlockStatus = 'COMPLETED' | 'ACTIVE' | 'LOCKED';
 
 export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps) {
+  console.log('TopicFlow Data:', topic);
   const router = useRouter();
   const { setContextualInfo } = useProgress();
   const [highestStage, setHighestStage] = useState<StageType>(initialHighestStage);
@@ -163,11 +164,13 @@ export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps
           <div className="p-8 md:p-12">
             {activeStage === StageType.UNDERSTAND && (
               <div className="space-y-12">
-                <Visualizer 
-                  name={topic.understand?.visualizer}
-                  data={topic.understand?.visualizerData}
-                  title={topic.title}
-                />
+                {topic.understand?.visualizer && (
+                  <Visualizer 
+                    name={topic.understand?.visualizer}
+                    data={topic.understand?.visualizerData}
+                    title={topic.title}
+                  />
+                )}
                 <UnderstandCell 
                   content={topic.understand?.content || []} 
                   blocks={topic.understand?.blocks}
@@ -200,7 +203,7 @@ export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps
 
             {activeStage === StageType.TEST && (
               <QuizCell 
-                questions={topic.test?.questions || []} 
+                questions={topic.quiz?.questions || []} 
                 topicId={topic._id} 
                 onComplete={(score, breakdown) => handleUnlock(StageType.TEST, score, breakdown)}
               />

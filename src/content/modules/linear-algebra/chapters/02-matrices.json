@@ -1,0 +1,248 @@
+{
+  "id": "la-matrices",
+  "slug": "02-matrices",
+  "title": "Matrices and Operators",
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "matrix-definition-header",
+          "type": "story",
+          "title": "What is a Matrix, Really?",
+          "content": "In the last chapter, we saw matrices as compact tables for systems of equations. But to a Machine Learning model, a matrix is an **Operator**—a machine that takes an input vector and 'morphs' it into an output vector. Formally, an $m \\times n$ matrix $\\mathbf{A}$ is an $m \\cdot n$-tuple of real numbers ordered in $m$ rows and $n$ columns."
+        },
+        {
+          "id": "matrix-structure",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\mathbf{A} = \\begin{bmatrix} a_{11} & a_{12} & \\dots & a_{1n} \\\\ a_{21} & a_{22} & \\dots & a_{2n} \\\\ \\vdots & \\vdots & \\ddots & \\vdots \\\\ a_{m1} & a_{m2} & \\dots & a_{mn} \\end{bmatrix}"
+          },
+          "content": "The Anatomy of an Operator",
+          "meta": {
+            "insight": "By convention, $(1, n)$-matrices are called **row vectors** and $(m, 1)$-matrices are called **column vectors**. We often represent a matrix $\\mathbf{A} \\in \\mathbb{R}^{m \\times n}$ as a single long vector $\\mathbf{a} \\in \\mathbb{R}^{mn}$ by stacking its columns—a process used constantly in computer memory (row-major vs column-major)."
+          }
+        },
+        {
+          "id": "addition-multiplication",
+          "type": "story",
+          "title": "Basic Arithmetic",
+          "content": "Matrix addition is simple: we add element-wise ($a_{ij} + b_{ij}$). But Matrix Multiplication is where the 'physics' of ML happens."
+        },
+        {
+          "id": "multiplication-rule",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "c_{ij} = \\sum_{l=1}^n a_{il}b_{lj}"
+          },
+          "content": "The Dot Product Engine",
+          "meta": {
+            "insight": "To compute the element at $(i, j)$ in the resulting matrix $\\mathbf{C}$, we take the **dot product** of the $i$-th row of $\\mathbf{A}$ and the $j$-th column of $\\mathbf{B}$. Because of this, the 'neighboring' dimensions must match: you can only multiply an $n \\times k$ matrix by a $k \\times m$ matrix."
+          }
+        },
+        {
+          "id": "multiplication-engine-lens",
+          "type": "visualizer",
+          "title": "Lens: The Dot Product Engine",
+          "data": {
+            "lens": "grid",
+            "visualizerData": {
+              "rows": 2,
+              "cols": 2,
+              "cells": [
+                [{"value": 0.8, "label": "Row 1 · Col 1", "highlight": true}, {"value": 0.2, "label": "Row 1 · Col 2"}],
+                [{"value": 0.3, "label": "Row 2 · Col 1"}, {"value": 0.9, "label": "Row 2 · Col 2"}]
+              ],
+              "showLabels": true,
+              "colorScale": {
+                "min": 0,
+                "max": 1,
+                "startColor": "#F1D6FF",
+                "endColor": "#7B287D"
+              }
+            }
+          }
+        },
+        {
+          "id": "non-commutativity-worked",
+          "type": "worked-example",
+          "title": "Proof of Non-Commutativity",
+          "data": [
+            { "label": "Matrix A", "content": "$$\\mathbf{A} = \\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}$$" },
+            { "label": "Matrix B", "content": "$$\\mathbf{B} = \\begin{bmatrix} 0 & 1 \\\\ 1 & 0 \\end{bmatrix}$$" },
+            { "label": "A * B", "content": "$$\\mathbf{A}\\mathbf{B} = \\begin{bmatrix} 2 & 1 \\\\ 4 & 3 \\end{bmatrix}$$" },
+            { "label": "B * A", "content": "$$\\mathbf{B}\\mathbf{A} = \\begin{bmatrix} 3 & 4 \\\\ 1 & 2 \\end{bmatrix}$$" },
+            { "label": "Result", "content": "$$\\mathbf{A}\\mathbf{B} \\neq \\mathbf{B}\\mathbf{A}$$" }
+          ],
+          "meta": {
+            "insight": "Think of $\\mathbf{A}$ as 'Rotate 90°' and $\\mathbf{B}$ as 'Flip Vertically'. The result depends on which you do first!"
+          }
+        },
+        {
+          "id": "inverse-identity",
+          "type": "story",
+          "title": "The Identity and The Undo Button",
+          "content": "The Identity matrix $\\mathbf{I}_n$ is the neutral element of matrix multiplication. It has $1$s on the diagonal and $0$s everywhere else."
+        },
+        {
+          "id": "inverse-definition",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\mathbf{A}\\mathbf{B} = \\mathbf{I}_n = \\mathbf{B}\\mathbf{A}"
+          },
+          "content": "The Inverse Matrix: $\\mathbf{B} = \\mathbf{A}^{-1}$",
+          "meta": {
+            "insight": "Not every matrix has an inverse. A matrix without an inverse is called **singular** or **non-invertible**. Geometrically, a singular matrix 'squashes' the entire space into a lower dimension (like a 3D object becoming a 2D shadow)—once that information is lost, it cannot be 'undone'."
+          }
+        },
+        {
+          "id": "transpose-symmetry",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "b_{ij} = a_{ji} \\implies \\mathbf{B} = \\mathbf{A}^\\top"
+          },
+          "content": "The Transpose",
+          "meta": {
+            "insight": "The transpose flips a matrix over its diagonal. In ML, we use this to transform row data into column data. If $\\mathbf{A} = \\mathbf{A}^\\top$, the matrix is **Symmetric**—a property required for many core algorithms like PCA."
+          }
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "concept": {
+          "questions": [
+            {
+              "id": "la-s2-p1",
+              "question": "What must be true for the product $\\mathbf{A}\\mathbf{B}$ to be defined?",
+              "options": [
+                "A and B must have the same total number of elements.",
+                "The number of columns in A must equal the number of rows in B.",
+                "Both matrices must be square.",
+                "The number of rows in A must equal the number of columns in B."
+              ],
+              "correctAnswer": 1,
+              "explanation": "To perform the dot product of rows from A and columns from B, the length of the row (number of columns) must match the length of the column (number of rows).",
+              "scenario": "You have a dataset matrix $\\mathbf{X} \\in \\mathbb{R}^{100 \\times 10}$ and a weight vector $\\mathbf{w} \\in \\mathbb{R}^{10 \\times 1}$.",
+              "observation": "The product $\\mathbf{X}\\mathbf{w}$ is valid because the inner dimensions (10) match.",
+              "mentalModel": "Dimensions are like LEGO connectors. They must match to snap together.",
+              "checklist": [
+                 "Checked column count of A.",
+                 "Checked row count of B.",
+                 "Verified equality."
+              ]
+            }
+          ]
+        },
+        "math": {
+          "questions": [
+            {
+              "id": "la-s2-m1",
+              "question": "Calculate the transpose of $\\mathbf{A} = \\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\\\ 5 & 6 \\end{bmatrix}$. What is the dimension of $\\mathbf{A}^\\top$?",
+              "answer": "2x3",
+              "hint": "The transpose flips $m \\times n$ into $n \\times m$. Columns become rows."
+            },
+            {
+              "id": "la-s2-m2",
+              "question": "MML Ex 2.4: Compute the matrix product if possible: $$\\begin{bmatrix} 1 & 2 \\\\ 4 & 5 \\\\ 7 & 8 \\end{bmatrix} \\begin{bmatrix} 1 & 1 & 0 \\\\ 0 & 1 & 1 \\\\ 1 & 0 & 1 \\end{bmatrix}$$",
+              "answer": "Not possible",
+              "hint": "Check the inner dimensions. Is it $(3 \\times 2) \\times (3 \\times 3)$? The inner dimensions 2 and 3 do not match."
+            },
+            {
+              "id": "la-s2-m3",
+              "question": "MML Ex 2.8: Determine the inverse of the matrix $$\\mathbf{A} = \\begin{bmatrix} 2 & 3 & 4 \\\\ 3 & 4 & 5 \\\\ 4 & 5 & 6 \\end{bmatrix}$$ if possible.",
+              "answer": "Not invertible (Singular)",
+              "hint": "Notice that Row 3 - Row 2 = $[1, 1, 1]$, and Row 2 - Row 1 = $[1, 1, 1]$. The rows are linearly dependent, so the rank is deficient."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "la-s2-c1",
+              "instruction": "Write a function that calculates the element-wise sum of two matrices of the same shape.",
+              "initialCode": "def matrix_sum(A, B):\n    # A and B are lists of lists\n    # TODO: iterate and add\n    pass",
+              "solution": "def matrix_sum(A, B):\n    return [[A[i][j] + B[i][j] for j in range(len(A[0]))] for i in range(len(A))]",
+              "hints": ["Use a nested list comprehension or nested loops."]
+            },
+            {
+              "id": "la-s2-c2",
+              "instruction": "Implement the dot product of a matrix A and a vector x using NumPy (MML Ex 2.4 applied).",
+              "initialCode": "import numpy as np\n\ndef matrix_vector_mult(A, x):\n    # TODO: compute A * x\n    pass",
+              "solution": "import numpy as np\n\ndef matrix_vector_mult(A, x):\n    return np.dot(A, x) # or A @ x",
+              "hints": ["NumPy has a built-in `dot` function, or you can use the `@` operator."]
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "la-s2-q1",
+          "type": "mcq",
+          "question": "Why is the row-major vs column-major distinction important in Machine Learning programming?",
+          "options": [
+            "It changes the mathematical result of matrix operations.",
+            "It determines how the matrix is laid out sequentially in computer memory, affecting cache performance.",
+            "It is only relevant when saving the matrix to a file.",
+            "It affects whether the matrix is invertible."
+          ],
+          "correctAnswer": 1,
+          "explanation": "Memory layout is crucial for performance. Iterating over memory sequentially (e.g., across a row in a row-major language like C/Python) is significantly faster due to CPU caching.",
+          "dimension": "Practical"
+        },
+        {
+          "id": "la-s2-q2",
+          "type": "mcq",
+          "question": "If $\\mathbf{A}$ is an $m \\times n$ matrix and $\\mathbf{B}$ is an $n \\times k$ matrix, what is the dimension of the resulting matrix $\\mathbf{A}\\mathbf{B}$?",
+          "options": [
+            "$m \\times m$",
+            "$n \\times n$",
+            "$m \\times k$",
+            "$k \\times m$"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Matrix multiplication takes the rows of the first ($m$) and the columns of the second ($k$), resulting in an $m \\times k$ matrix.",
+          "dimension": "Theory"
+        },
+        {
+          "id": "la-s2-q3",
+          "type": "numerical",
+          "question": "Calculate the dot product of $\\mathbf{x} = [1, -2, 3]^T$ and $\\mathbf{y} = [4, 0, -1]^T$.",
+          "correctAnswer": "1",
+          "explanation": "$(1)(4) + (-2)(0) + (3)(-1) = 4 + 0 - 3 = 1$.",
+          "dimension": "Numerical"
+        },
+        {
+          "id": "la-s2-q4",
+          "type": "true-false",
+          "question": "For any matrix $\\mathbf{A}$ and $\\mathbf{B}$ where multiplication is defined, $(\\mathbf{A}\\mathbf{B})^\\top = \\mathbf{A}^\\top \\mathbf{B}^\\top$.",
+          "options": ["True", "False"],
+          "correctAnswer": 1,
+          "explanation": "False! The correct property is $(\\mathbf{A}\\mathbf{B})^\\top = \\mathbf{B}^\\top \\mathbf{A}^\\top$. Order flips when applying the transpose to a product.",
+          "dimension": "Theory"
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "Verify a $2 \\times 2$ inverse calculation.",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Matrix Setup",
+          "description": "Define $\\mathbf{A} = \\begin{bmatrix} 1 & 1 \\\\ 0 & 1 \\end{bmatrix}$ and $\\mathbf{B} = \\begin{bmatrix} 1 & -1 \\\\ 0 & 1 \\end{bmatrix}$."
+        },
+        {
+          "id": "m2",
+          "title": "Multiplication",
+          "description": "Calculate $\\mathbf{A}\\mathbf{B}$ manually."
+        },
+        {
+          "id": "m3",
+          "title": "Conclusion",
+          "description": "Confirm that the result is the Identity matrix, proving $\\mathbf{B} = \\mathbf{A}^{-1}$."
+        }
+      ]
+    }
+  }
+}

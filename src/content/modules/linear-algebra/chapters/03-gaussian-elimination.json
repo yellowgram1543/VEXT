@@ -1,0 +1,204 @@
+{
+  "id": "la-gaussian",
+  "slug": "03-gaussian-elimination",
+  "title": "Solving Systems: Gaussian Elimination",
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "gaussian-intro",
+          "type": "story",
+          "title": "The Engine of Linear Algebra",
+          "content": "In the previous chapters, we defined systems of equations and matrices. But how do we actually find the solution for a system with 1,000 variables? We use **Gaussian Elimination**. It is a constructive algorithm that transforms a complex system into a 'simple' form without changing the solution set. It is the core logic inside NumPy's `linalg.solve`."
+        },
+        {
+          "id": "elementary-transformations",
+          "type": "comparison",
+          "data": {
+            "headers": ["Operation", "Mathematical Rule", "Why it works"],
+            "items": [
+              ["Row Swap", "$R_i \\leftrightarrow R_j$", "Changing the order of equations doesn't change the truth."],
+              ["Scaling", "$R_i \\leftarrow \\lambda R_i$", "Multiplying both sides of an equation by a constant preserves equality."],
+              ["Row Addition", "$R_i \\leftarrow R_i + \\lambda R_j$", "Adding a multiple of one true statement to another results in a new true statement."]
+            ]
+          }
+        },
+        {
+          "id": "augmented-matrix-intuition",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "[ \\mathbf{A} | \\mathbf{b} ] = \\begin{bmatrix} a_{11} & a_{12} & | & b_1 \\\\ a_{21} & a_{22} & | & b_2 \\end{bmatrix}"
+          },
+          "content": "The Augmented Matrix",
+          "meta": {
+            "insight": "To keep our scratchpad clean, we drop the variables $x_1, x_2, \\dots$ and only work with the numbers. The vertical line represents the equals sign."
+          }
+        },
+        {
+          "id": "ref-definition",
+          "type": "mental-model",
+          "anchor": "The Staircase (REF)",
+          "content": "A matrix is in **Row-Echelon Form (REF)** if all zero rows are at the bottom and every row's first non-zero entry (the **Pivot**) is strictly to the right of the pivot above it. This creates a staircase that allows for 'back-substitution'."
+        },
+        {
+          "id": "gaussian-worked-example",
+          "type": "worked-example",
+          "title": "Gaussian Elimination: Step-by-Step",
+          "data": [
+            { "label": "Start", "content": "Our system: $x_1 + x_2 + x_3 = 3$ and $x_1 - x_2 + 2x_3 = 2$. Augmented: $$\\begin{bmatrix} 1 & 1 & 1 & | & 3 \\\\ 1 & -1 & 2 & | & 2 \\end{bmatrix}$$" },
+            { "label": "Eliminate", "content": "Subtract Row 1 from Row 2 ($R_2 - R_1$): $$\\begin{bmatrix} 1 & 1 & 1 & | & 3 \\\\ 0 & -2 & 1 & | & -1 \\end{bmatrix}$$" },
+            { "label": "Scale", "content": "Divide Row 2 by -2 to get the pivot ($R_2 \\times -0.5$): $$\\begin{bmatrix} 1 & 1 & 1 & | & 3 \\\\ 0 & 1 & -0.5 & | & 0.5 \\end{bmatrix}$$" },
+            { "label": "Result", "content": "The matrix is now in REF. We have one free variable ($x_3$) because we have 3 unknowns but only 2 pivots." }
+          ],
+          "meta": {
+            "insight": "Pivots represent the 'fixed' constraints. Columns without pivots represent 'free' variables that can be anything, leading to infinite solutions."
+          }
+        },
+        {
+          "id": "rref-story",
+          "type": "story",
+          "title": "The Ultimate Form: RREF",
+          "content": "If we keep going and eliminate numbers *above* the pivots as well, we reach **Reduced Row-Echelon Form (RREF)**. In RREF, every pivot is $1$ and is the only non-zero entry in its column. This form makes the solution 'read-out' immediate."
+        },
+        {
+          "id": "minus-1-trick-visualizer",
+          "type": "visualizer",
+          "title": "Lens: The Minus-1 Trick",
+          "data": {
+            "lens": "grid",
+            "visualizerData": {
+              "rows": 4,
+              "cols": 4,
+              "cells": [
+                [{"value": 1}, {"value": 3}, {"value": 0}, {"value": 3}],
+                [{"value": 0}, {"value": -1, "highlight": true, "label": "Augmented"}, {"value": 0}, {"value": 0}],
+                [{"value": 0}, {"value": 0}, {"value": 1}, {"value": 9}],
+                [{"value": 0}, {"value": 0}, {"value": 0}, {"value": -1, "highlight": true, "label": "Augmented"}]
+              ],
+              "showLabels": true,
+              "colorScale": {
+                "min": -1,
+                "max": 9,
+                "startColor": "#D9EAFD",
+                "endColor": "#2B4C7E"
+              }
+            }
+          },
+          "meta": {
+             "insight": "MML Section 2.3.3: By augmenting an RREF matrix with $-1$s on the diagonal where pivots are missing, the columns containing $-1$ instantly become the basis vectors for the Kernel!"
+          }
+        },
+        {
+          "id": "general-solution-example",
+          "type": "worked-example",
+          "title": "General Solution = Particular + Kernel",
+          "data": [
+            { "label": "The Formula", "content": "The complete set of solutions to $\\mathbf{A}\\mathbf{x} = \\mathbf{b}$ is given by a single Particular Solution plus any vector from the Kernel (solutions to $\\mathbf{A}\\mathbf{x} = \\mathbf{0}$)." },
+            { "label": "Particular Solution", "content": "Find just ONE valid solution $\\mathbf{x}_p$ that hits the target $\\mathbf{b}$." },
+            { "label": "The Kernel", "content": "Find the basis vectors $\\mathbf{k}_i$ of the Kernel (where the matrix maps to $\\mathbf{0}$)." },
+            { "label": "General Solution", "content": "$$\\mathbf{x}_{gen} = \\mathbf{x}_p + \\lambda_1 \\mathbf{k}_1 + \\dots + \\lambda_n \\mathbf{k}_n$$" }
+          ],
+          "meta": {
+            "insight": "This structure is identical to solving differential equations. The particular solution anchors you in space, and the kernel provides the 'degrees of freedom' around it."
+          }
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "concept": {
+          "questions": [
+            {
+              "id": "la-s3-p1",
+              "question": "In a system with 5 variables, you perform Gaussian Elimination and find 3 pivots. How many free variables do you have?",
+              "options": [
+                "2",
+                "3",
+                "5",
+                "0"
+              ],
+              "correctAnswer": 0,
+              "explanation": "Free Variables = Total Variables - Number of Pivots. Here, $5 - 3 = 2$.",
+              "scenario": "You are analyzing a dataset with 5 features but only 3 independent patterns.",
+              "observation": "2 features are essentially 'remixes' of the others.",
+              "mentalModel": "Pivots are 'Dimensions of Information'. What's left over is 'Redundancy'.",
+              "checklist": [
+                 "Counted total variables.",
+                 "Counted pivots in REF.",
+                 "Subtracted to find degrees of freedom."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "la-s3-q1",
+          "type": "mcq",
+          "question": "What is the primary purpose of putting a matrix into Reduced Row Echelon Form (RREF)?",
+          "options": [
+            "To make the matrix invertible.",
+            "To calculate the determinant of the matrix easily.",
+            "To easily read off the general solution to a system of linear equations.",
+            "To convert an affine space into a linear space."
+          ],
+          "correctAnswer": 2,
+          "explanation": "RREF provides a trivial way to solve for the pivot variables in terms of the free variables, revealing the exact structure of the general solution.",
+          "dimension": "Theory"
+        },
+        {
+          "id": "la-s3-q2",
+          "type": "numerical",
+          "question": "If a $4 \\times 5$ augmented matrix $[\\mathbf{A} | \\mathbf{b}]$ has 3 pivots after Gaussian Elimination, how many free variables are in the general solution?",
+          "correctAnswer": "1",
+          "hint": "The number of unknowns is $n=4$ (since it's a $4 \\times 5$ augmented matrix, $\\mathbf{A}$ is $4 \\times 4$). Free variables = $n - \\text{pivots}$.",
+          "explanation": "The matrix $\\mathbf{A}$ has 4 columns (variables). If there are 3 pivots, then $4 - 3 = 1$ free variable.",
+          "dimension": "Numerical"
+        },
+        {
+          "id": "la-s3-q3",
+          "type": "true-false",
+          "question": "Elementary row operations (like swapping rows or adding a multiple of one row to another) can change the solution set of a system of linear equations.",
+          "options": ["True", "False"],
+          "correctAnswer": 1,
+          "explanation": "False. Elementary row operations are specifically designed to preserve the solution set while simplifying the equations.",
+          "dimension": "Theory"
+        },
+        {
+          "id": "la-s3-q4",
+          "type": "interview",
+          "question": "Explain how the Minus-1 Trick extracts the basis of the Kernel (null space) from a matrix in RREF.",
+          "correctAnswer": [
+            "The matrix is augmented with rows of zeros so the diagonal contains only 1s or 0s.",
+            "The 0s on the diagonal are flipped to -1.",
+            "The columns that contain a -1 on the diagonal form the basis of the Kernel."
+          ],
+          "explanation": "The Minus-1 trick works by standardizing the relationship between pivot and free variables. The columns corresponding to the free variables (where the diagonal is -1) directly span the null space.",
+          "dimension": "Intuition"
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "Solve for the Inverse using the Augmented Method.",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Augment with I",
+          "description": "Construct $[ \\mathbf{A} | \\mathbf{I} ]$ for a $2 \\times 2$ matrix."
+        },
+        {
+          "id": "m2",
+          "title": "Perform Gaussian",
+          "description": "Transform the left side into $\\mathbf{I}$ using row operations."
+        },
+        {
+          "id": "m3",
+          "title": "Extract Inverse",
+          "description": "The right side of the final matrix is now $\\mathbf{A}^{-1}$."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "id": "la-systems",
+  "slug": "01-systems-of-equations",
+  "title": "Systems of Linear Equations",
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "intro-motivation",
+          "type": "story",
+          "title": "2.0 Linear Algebra: The Language of Modern AI",
+          "content": "When formalizing intuitive concepts, a common approach is to construct a set of objects (symbols) and a set of rules to manipulate these objects. This is known as an **Algebra**. Linear algebra is the study of **vectors** and certain rules to manipulate them. In Machine Learning, we don't see images or text; we see vectors in $\\mathbb{R}^n$—massive lists of numbers that represent the 'features' of our world. Understanding how these vectors interact is the first step to building intelligence."
+        },
+        {
+          "id": "production-analogy",
+          "type": "analogy",
+          "title": "Example 2.1: The Production Plan",
+          "content": "Imagine a factory producing products $N_1, \\dots, N_n$ using resources $R_1, \\dots, R_m$. To produce one unit of product $j$, we need $a_{ij}$ units of resource $i$. If we have a total of $b_i$ units of each resource available, our production plan $x_j$ (the quantity of each product to produce) must satisfy: $$\\sum_{j=1}^n a_{ij}x_j = b_i, \\quad i=1, \\dots, m$$ This is the birth of a **System of Linear Equations**."
+        },
+        {
+          "id": "system-definition-detailed",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\begin{aligned} a_{11}x_1 + \\dots + a_{1n}x_n &= b_1 \\\\ &\\vdots \\\\ a_{m1}x_1 + \\dots + a_{mn}x_n &= b_m \\end{aligned}"
+          },
+          "content": "Equation 2.3: General Form",
+          "meta": {
+            "insight": "Here, $a_{ij} \\in \\mathbb{R}$ and $b_i \\in \\mathbb{R}$ are known constants, and $x_j$ are the unknowns. Every $n$-tuple $(x_1, \\dots, x_n) \\in \\mathbb{R}^n$ that satisfies all equations simultaneously is a **solution** to the system."
+          }
+        },
+        {
+          "id": "three-cases-story",
+          "type": "story",
+          "title": "The Three Possible Realities",
+          "content": "In school, we usually solve for 'the' answer. But in high-dimensional ML, a system doesn't always have a single point of truth. In fact, for any real-valued system of linear equations, there are only three possible outcomes. Understanding these cases is critical for debugging model convergence."
+        },
+        {
+          "id": "solution-comparison-table",
+          "type": "comparison",
+          "data": {
+            "headers": ["Outcome", "Geometric Meaning (2D)", "Algebraic Result"],
+            "items": [
+              ["No Solution", "Lines are parallel and never meet.", "A Contradiction (e.g., $0 = 5$)"],
+              ["Unique Solution", "Lines intersect at exactly one point.", "A single $(x_1, x_2, \\dots)$ tuple"],
+              ["Infinite Solutions", "Lines are identical (overlapping).", "Free variables exist (e.g., $x_3 = a$)"]
+            ]
+          }
+        },
+        {
+          "id": "example-2-2-no-solution",
+          "type": "worked-example",
+          "title": "Case 1: No Solution (Example 2.2a)",
+          "data": [
+            { "label": "The System", "content": "$$\\begin{aligned} x_1 + x_2 + x_3 &= 3 \\\\ x_1 - x_2 + 2x_3 &= 2 \\\\ 2x_1 + 3x_3 &= 1 \\end{aligned}$$" },
+            { "label": "The Proof", "content": "Adding the first two equations gives: $(x_1 + x_2 + x_3) + (x_1 - x_2 + 2x_3) = 2x_1 + 3x_3 = 5$." },
+            { "label": "The Contradiction", "content": "This directly contradicts the third equation, which states $2x_1 + 3x_3 = 1$. Since $5 \\neq 1$, no set of values can satisfy all three conditions." }
+          ],
+          "meta": {
+            "insight": "Geometrically, these three planes in 3D space have no common intersection point."
+          }
+        },
+        {
+          "id": "example-2-2-unique",
+          "type": "worked-example",
+          "title": "Case 2: Unique Solution (Example 2.2b)",
+          "data": [
+            { "label": "The System", "content": "$$\\begin{aligned} x_1 + x_2 + x_3 &= 3 \\\\ x_1 - x_2 + 2x_3 &= 2 \\\\ x_2 + x_3 &= 2 \\end{aligned}$$" },
+            { "label": "Solving", "content": "From Eq 1 and Eq 3, it follows that $x_1 = 1$. Substituting into Eq 2 gives $1 - x_2 + 2x_3 = 2 \\implies -x_2 + 2x_3 = 1$." },
+            { "label": "The Result", "content": "Combining with Eq 3 ($x_2 + x_3 = 2$), we find $x_3 = 1$ and $x_2 = 1$. The unique solution is $(1, 1, 1)$." }
+          ],
+          "meta": {
+            "insight": "This represents the 'sweet spot' where all constraints align at a single point."
+          }
+        },
+        {
+          "id": "example-2-2-infinite",
+          "type": "worked-example",
+          "title": "Case 3: Infinite Solutions (Example 2.2c)",
+          "data": [
+            { "label": "The System", "content": "$$\\begin{aligned} x_1 + x_2 + x_3 &= 3 \\\\ x_1 - x_2 + 2x_3 &= 2 \\\\ 2x_1 + 3x_3 &= 5 \\end{aligned}$$" },
+            { "label": "Redundancy", "content": "Notice that adding Eq 1 and Eq 2 gives Eq 3 ($2x_1 + 3x_3 = 5$). Equation 3 provides **no new information**." },
+            { "label": "The Solution Set", "content": "We can pick any value for $x_3 = a$. Then $x_1 = \\frac{5}{2} - \\frac{3}{2}a$ and $x_2 = \\frac{1}{2} + \\frac{1}{2}a$." }
+          ],
+          "meta": {
+            "insight": "The solution is not a point, but an entire **line** in 3D space."
+          }
+        },
+        {
+          "id": "geometric-lens-detailed",
+          "type": "visualizer",
+          "title": "Figure 2.3: The Geometry of Consensus",
+          "data": {
+            "lens": "boundary",
+            "visualizerData": {
+              "title": "Intersects of 4x₁ + 4x₂ = 5 and 2x₁ - 4x₂ = 1",
+              "xAxisLabel": "Feature x1",
+              "yAxisLabel": "Feature x2",
+              "boundary": [
+                { "x": 0, "y": 1.25, "label": "L1: 4x1 + 4x2 = 5" },
+                { "x": 1.25, "y": 0 }
+              ],
+              "classA": [
+                 { "x": 1, "y": 0.25, "label": "Unique Solution (1, 1/4)" }
+              ],
+              "classB": [
+                 { "x": 0, "y": -0.25, "label": "L2: 2x1 - 4x2 = 1" },
+                 { "x": 2, "y": 0.75 }
+              ],
+              "complexity": "low"
+            }
+          },
+          "meta": {
+             "anchor": "A solution is the intersection of all 'world views' (lines)."
+          }
+        },
+        {
+          "id": "regression-preview-think",
+          "type": "think-aloud",
+          "content": "Why does this matter for ML? In real datasets, we have thousands of equations (data points) but only a few unknowns (model weights). This is an **over-determined system**. Geometrically, thousands of lines are trying to meet at one point—and they almost never do! This is why we use **Linear Regression** to find the point that is 'closest' to all of them, minimizing the total error."
+        },
+        {
+          "id": "matrix-compact-jump",
+          "type": "story",
+          "title": "Scaling Up: The Matrix Notation",
+          "content": "Writing out long summations is tedious. We can collect all the coefficients into a single rectangular object: the **Matrix**. This allows us to use the same logic for 2 variables or 2 million variables."
+        },
+        {
+          "id": "matrix-representation-form",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\begin{bmatrix} a_{11} \\\\ \\vdots \\\\ a_{m1} \\end{bmatrix} x_1 + \\begin{bmatrix} a_{12} \\\\ \\vdots \\\\ a_{m2} \\end{bmatrix} x_2 + \\dots + \\begin{bmatrix} a_{1n} \\\\ \\vdots \\\\ a_{mn} \\end{bmatrix} x_n = \\begin{bmatrix} b_1 \\\\ \\vdots \\\\ b_m \\end{bmatrix}"
+          },
+          "content": "Equation 2.9: The Vector Form",
+          "meta": {
+            "insight": "This perspective is crucial: we are viewing the target $\\mathbf{b}$ as a **linear combination** of the columns of the matrix. We are asking: 'How much of each direction ($x_1, x_2, \\dots$) do we need to reach the target?'"
+          }
+        },
+        {
+          "id": "final-matrix-form",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\mathbf{A}\\mathbf{x} = \\mathbf{b}"
+          },
+          "content": "Equation 2.10: The Ultimate Compact Form",
+          "meta": {
+            "insight": "This is the 'Standard Interface' for ML. The matrix $\\mathbf{A}$ is the operator, $\\mathbf{x}$ is the input/state, and $\\mathbf{b}$ is the output. Learning is the process of finding $\\mathbf{x}$ (or sometimes $\\mathbf{A}$)."
+          }
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "concept": {
+          "questions": [
+            {
+              "id": "la-s1-p1",
+              "question": "If two equations in a system are exactly the same ($x+y=2$ and $x+y=2$), which case are we in?",
+              "options": [
+                "Unique Solution",
+                "No Solution",
+                "Infinitely Many Solutions",
+                "Cannot be determined"
+              ],
+              "correctAnswer": 2,
+              "explanation": "If equations are identical, they are redundant. One equation doesn't provide enough information to 'pin down' a single point, leaving a line of possibilities.",
+              "scenario": "You have a dataset where 'Age in Years' and 'Age in Months/12' are both used as features.",
+              "observation": "These features are perfectly redundant.",
+              "mentalModel": "Redundancy creates 'degrees of freedom' (infinite paths).",
+              "checklist": [
+                 "Identified identical constraints.",
+                 "Understood that redundancy leads to non-uniqueness.",
+                 "Linked to the 'Infinite Solutions' case."
+              ]
+            }
+          ]
+        },
+        "math": {
+          "questions": [
+            {
+              "id": "la-s1-m1",
+              "question": "Given the system: $x_1 + x_2 = 5$ and $x_1 - x_2 = 1$. Solve for $x_1$ and $x_2$. What is $x_1 \\cdot x_2$?",
+              "answer": "6",
+              "hint": "Add the equations: $(x_1+x_2) + (x_1-x_2) = 5+1 \\implies 2x_1 = 6 \\implies x_1 = 3$. Then $3 + x_2 = 5 \\implies x_2 = 2$. Now multiply them."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "la-s1-q1",
+          "type": "mcq",
+          "question": "Geometrically, what does an inconsistent system of 3 linear equations with 3 unknowns represent?",
+          "options": [
+            "Three planes intersecting at a single point.",
+            "Three planes intersecting along a single line.",
+            "Three planes that do not share any common intersection point.",
+            "A single plane in 3D space."
+          ],
+          "correctAnswer": 2,
+          "explanation": "An inconsistent system has no solution. Geometrically, this means there is no single point $(x_1, x_2, x_3)$ that lies on all three planes simultaneously.",
+          "dimension": "Intuition"
+        },
+        {
+          "id": "la-s1-q2",
+          "type": "numerical",
+          "question": "For the system $2x_1 + x_2 = 5$ and $4x_1 + cx_2 = 10$, what value of $c$ makes the system have infinite solutions?",
+          "correctAnswer": "2",
+          "hint": "For infinite solutions, the second equation must be a scalar multiple of the first.",
+          "explanation": "If $c = 2$, the second equation is exactly twice the first ($4x_1 + 2x_2 = 10$). Thus, they describe the same line, resulting in infinite solutions.",
+          "dimension": "Numerical"
+        },
+        {
+          "id": "la-s1-q3",
+          "type": "interview",
+          "question": "Explain the difference between a general solution and a particular solution in the context of an underdetermined system of linear equations.",
+          "correctAnswer": [
+            "A particular solution is a single valid point.",
+            "A general solution describes the entire set of valid points.",
+            "The general solution can be written as a particular solution plus any vector from the null space."
+          ],
+          "explanation": "In an underdetermined system, there are infinite solutions. The general solution describes all of them, often parameterized, while a particular solution is just one concrete example.",
+          "dimension": "Theory"
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "Identify the number of solutions for a physical system.",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "The Balance Scale",
+          "description": "Imagine a scale where $w_1 + w_2 = 10$. If you add a second constraint $2w_1 + 2w_2 = 20$, how many solutions exist?"
+        },
+        {
+          "id": "m2",
+          "title": "The Contradiction",
+          "description": "If the second constraint was $w_1 + w_2 = 5$, how many solutions exist?"
+        }
+      ]
+    }
+  }
+}

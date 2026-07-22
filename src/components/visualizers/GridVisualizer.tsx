@@ -64,19 +64,19 @@ export default function GridVisualizer({ data, title, className }: GridVisualize
             width: 'fit-content'
           }}
         >
-          {cells.map((row, rIdx) => (
-            row.map((cell, cIdx) => (
+          {(cells || []).map((row, rIdx) => (
+            (row || []).map((cell, cIdx) => (
               <div
                 key={`${rIdx}-${cIdx}`}
                 className={cn(
                   "aspect-square flex items-center justify-center border-2 border-brand-dark/10 rounded-neo-sm transition-all text-[10px] font-black",
-                  cell.highlight && "border-brand-dark border-3 scale-105 z-10 shadow-md bg-yellow-100"
+                  cell?.highlight && "border-brand-dark border-3 scale-105 z-10 shadow-md bg-yellow-100"
                 )}
                 style={{ 
-                  backgroundColor: cell.color || (colorScale ? getColor(cell.value) : 'white')
+                  backgroundColor: cell?.color || (colorScale ? getColor(cell?.value) : 'white')
                 }}
               >
-                {showLabels && (cell.label || cell.value.toFixed(1))}
+                {showLabels && (cell?.label || cell?.value?.toFixed(1))}
               </div>
             ))
           ))}

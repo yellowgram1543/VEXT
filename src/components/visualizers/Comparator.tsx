@@ -2,12 +2,16 @@
 
 import React from 'react';
 import { cn } from '@/lib/utils';
-import Visualizer from './index';
+import { VisualizerRegistry } from './registry';
 import { Columns } from 'lucide-react';
 
 interface VisualizerConfig {
-  name: string;
-  data: any;
+  name?: string;
+  lens?: string;
+  type?: string;
+  data?: any;
+  visualizerData?: any;
+  config?: any;
   title?: string;
 }
 
@@ -22,7 +26,26 @@ interface ComparatorProps {
 }
 
 export default function Comparator({ data, className }: ComparatorProps) {
-  const { left, right, layout = 'horizontal' } = data;
+  // Ultimate robust lookup
+  const rawData = data as any;
+  const itemA = data.left || rawData.itemA || rawData.item1;
+  const itemB = data.right || rawData.itemB || rawData.item2;
+  const layout = data.layout || rawData.layout || 'horizontal';
+  const insight = rawData.insight || rawData.content || "Compare the behaviors above.";
+
+  if (!itemA || !itemB) {
+    return (
+      <div className="p-8 bg-red-50 border-2 border-red-200 rounded-neo text-red-500 text-xs font-black uppercase text-center">
+        Comparator Error: Missing comparison items
+      </div>
+    );
+  }
+
+  // Extract lens names safely
+  const lensA = String(itemA.lens || itemA.name || itemA.type || 'geometry');
+  const lensB = String(itemB.lens || itemB.name || itemB.type || 'geometry');
+  const dataA = itemA.data || itemA.visualizerData || itemA.config;
+  const dataB = itemB.data || itemB.visualizerData || itemB.config;
 
   return (
     <div className={cn(
@@ -49,30 +72,40 @@ export default function Comparator({ data, className }: ComparatorProps) {
       )}>
         {/* Left Side */}
         <div className="space-y-3">
-          {left.title && (
+          {itemA.title && (
             <div className="text-[10px] font-black uppercase tracking-widest text-center py-1 bg-slate-50 border-2 border-brand-dark/5 rounded-full">
-              {left.title}
+              {itemA.title}
             </div>
           )}
-          <Visualizer 
-            name={left.name} 
-            data={left.data} 
-            className="border-2 border-brand-dark/10 shadow-sm"
-          />
+          {VisualizerRegistry[lensA] ? (
+            React.createElement(VisualizerRegistry[lensA], {
+              data: dataA,
+              className: "border-2 border-brand-dark/10 shadow-sm"
+            })
+          ) : (
+            <div className="p-4 border-2 border-dashed border-brand-dark/10 text-brand-dark/20 text-[8px] font-black uppercase text-center rounded-neo-sm">
+              Lens Not Found: {lensA}
+            </div>
+          )}
         </div>
 
         {/* Right Side */}
         <div className="space-y-3">
-          {right.title && (
+          {itemB.title && (
             <div className="text-[10px] font-black uppercase tracking-widest text-center py-1 bg-slate-50 border-2 border-brand-dark/5 rounded-full">
-              {right.title}
+              {itemB.title}
             </div>
           )}
-          <Visualizer 
-            name={right.name} 
-            data={right.data} 
-            className="border-2 border-brand-dark/10 shadow-sm"
-          />
+          {VisualizerRegistry[lensB] ? (
+            React.createElement(VisualizerRegistry[lensB], {
+              data: dataB,
+              className: "border-2 border-brand-dark/10 shadow-sm"
+            })
+          ) : (
+            <div className="p-4 border-2 border-dashed border-brand-dark/10 text-brand-dark/20 text-[8px] font-black uppercase text-center rounded-neo-sm">
+              Lens Not Found: {lensB}
+            </div>
+          )}
         </div>
       </div>
 
@@ -82,7 +115,7 @@ export default function Comparator({ data, className }: ComparatorProps) {
           <span className="font-black text-xs">VS</span>
         </div>
         <p className="text-[10px] font-bold leading-relaxed opacity-80 italic">
-          Compare the behaviors above. Look for differences in gradients, boundaries, or convergence rates.
+          {insight}
         </p>
       </div>
     </div>

@@ -30,16 +30,18 @@ export interface Topic {
   };
   understand?: {
     content: any[];
+    blocks?: any[];
     visualizer?: string;
     visualizerData?: any;
   };
   reinforce?: {
-    practices: any[];
+    practices?: any[];
+    blocks?: any[];
   };
   practice?: {
     exercises: any[];
   };
-  test?: {
+  quiz?: {
     questions: QuizQuestion[];
   };
   apply?: {
@@ -56,10 +58,10 @@ export interface Topic {
 
 export interface QuizQuestion {
   id: string;
-  type: 'mcq' | 'true-false' | 'scenario' | 'debugging' | 'interpretation' | 'model-selection' | 'interview' | 'numerical';
+  type: 'mcq' | 'true-false' | 'scenario' | 'debugging' | 'interpretation' | 'model-selection' | 'interview' | 'numerical' | 'ordering' | 'image-analysis';
   question: string;
   options?: string[];
-  correctAnswer: string | number;
+  correctAnswer: string | number | string[];
   explanation: string;
   code?: string;
   image?: string;

@@ -17,9 +17,11 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
   const { slug } = await params
   
   let topic = await fetchSanity<Topic>(chapterBySlugQuery, { slug })
+  console.log('Sanity Topic:', topic ? 'Found' : 'Not Found');
 
   if (!topic) {
     topic = getLocalChapterBySlug(slug)
+    console.log('Local Topic:', topic ? 'Found' : 'Not Found');
   }
 
   if (!topic) {

@@ -49,8 +49,21 @@ export default function MathRenderer({ math, block = false, className }: MathRen
           console.error('KaTeX rendering error:', err);
           return <code key={index} className="text-red-500">{part}</code>;
         }
-        // Plain text
-        return <span key={index}>{part}</span>;
+        // Plain text with basic bold and italic markdown support
+        const boldParts = part.split(/(\*\*.*?\*\*|\*.*?\*)/g);
+        return (
+          <span key={index}>
+            {boldParts.map((bp, i) => {
+              if (bp.startsWith('**') && bp.endsWith('**')) {
+                return <strong key={i}>{bp.slice(2, -2)}</strong>;
+              }
+              if (bp.startsWith('*') && bp.endsWith('*')) {
+                return <em key={i}>{bp.slice(1, -1)}</em>;
+              }
+              return <span key={i}>{bp}</span>;
+            })}
+          </span>
+        );
       })}
     </span>
   );

@@ -16,6 +16,7 @@ export interface ChapterContent {
   title: string;
   stages: {
     understand: UnderstandStage;
+    reinforce: ReinforceStage;
     practice: PracticeStage;
     quiz: QuizStage;
     apply: ApplyStage;
@@ -24,8 +25,13 @@ export interface ChapterContent {
 
 export interface UnderstandStage {
   content: any[]; // PortableText blocks
-  visualizer?: 'loss' | 'probability' | 'gradient';
+  blocks: any[]; // Pedagogical toolkit blocks
+  visualizer?: string;
   visualizerData?: any;
+}
+
+export interface ReinforceStage {
+  blocks: any[];
 }
 
 export interface PracticeStage {

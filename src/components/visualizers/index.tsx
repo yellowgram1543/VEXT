@@ -1,53 +1,60 @@
 'use client';
 
 import React from 'react';
-import MLVisualizer from '../MLVisualizer';
-import ProbabilityVisualizer from '../ProbabilityVisualizer';
-import GeometryVisualizer from './GeometryVisualizer';
+import { AlertTriangle } from 'lucide-react';
+import { VisualizerRegistry } from './registry';
+
+// Components from same directory
 import GraphVisualizer from './GraphVisualizer';
-import GridVisualizer from './GridVisualizer';
-import Simulator from './Simulator';
-import Comparator from './Comparator';
-import Playground from './Playground';
 import PipelineVisualizer from './PipelineVisualizer';
 import InterpreterVisualizer from './InterpreterVisualizer';
+import Comparator from './Comparator';
+import Simulator from './Simulator';
+import Playground from './Playground';
 import SandboxVisualizer from './SandboxVisualizer';
+import GeometryVisualizer from './GeometryVisualizer';
+import GridVisualizer from './GridVisualizer';
 
-/**
- * The Visualizer Registry acts as the "lens library" for our projector.
- * Content can specify a visualizer by its key, and the projector will
- * swap in the correct component.
- */
-export const VisualizerRegistry = {
-  'loss': (props: any) => <MLVisualizer type="loss" {...props} />,
-  'distribution': (props: any) => <MLVisualizer type="distribution" {...props} />,
-  'boundary': (props: any) => <MLVisualizer type="boundary" {...props} />,
-  'probability': (props: any) => <ProbabilityVisualizer {...props} />,
-  'geometry': (props: any) => <GeometryVisualizer {...props} />,
-  'graph': (props: any) => <GraphVisualizer {...props} />,
-  'grid': (props: any) => <GridVisualizer {...props} />,
-  'simulator': (props: any) => <Simulator {...props} />,
-  'comparator': (props: any) => <Comparator {...props} />,
-  'playground': (props: any) => <Playground {...props} />,
-  'pipeline': (props: any) => <PipelineVisualizer {...props} />,
-  'interpreter': (props: any) => <InterpreterVisualizer {...props} />,
-  'sandbox': (props: any) => <SandboxVisualizer {...props} />,
-};
+// Components from parent directory
+import MLVisualizer from '../MLVisualizer';
+import ProbabilityVisualizer from '../ProbabilityVisualizer';
 
-export type VisualizerKey = keyof typeof VisualizerRegistry;
+// Register all components to the shared registry
+VisualizerRegistry['geometry'] = (props: any) => <GeometryVisualizer {...props} />;
+VisualizerRegistry['boundary'] = (props: any) => <MLVisualizer {...props} type="boundary" />;
+VisualizerRegistry['graph'] = (props: any) => <GraphVisualizer {...props} />;
+VisualizerRegistry['grid'] = (props: any) => <GridVisualizer {...props} />;
+VisualizerRegistry['simulator'] = (props: any) => <Simulator {...props} />;
+VisualizerRegistry['interpreter'] = (props: any) => <InterpreterVisualizer {...props} />;
+VisualizerRegistry['pipeline'] = (props: any) => <PipelineVisualizer {...props} />;
+VisualizerRegistry['comparator'] = (props: any) => <Comparator {...props} />;
+VisualizerRegistry['playground'] = (props: any) => <Playground {...props} />;
+VisualizerRegistry['sandbox'] = (props: any) => <SandboxVisualizer {...props} />;
+VisualizerRegistry['probability'] = (props: any) => <ProbabilityVisualizer {...props} />;
+VisualizerRegistry['loss'] = (props: any) => <MLVisualizer {...props} type="loss" />;
+VisualizerRegistry['distribution'] = (props: any) => <MLVisualizer {...props} type="distribution" />;
 
-interface VisualizerProps {
-  name?: string;
-  data?: any;
+export { VisualizerRegistry };
+
+export interface VisualizerProps {
+  name: string;
+  data: any;
   title?: string;
   className?: string;
 }
 
 export default function Visualizer({ name, data, title, className }: VisualizerProps) {
-  if (!name || !(name in VisualizerRegistry)) {
-    return null;
+  const VisualizerComponent = VisualizerRegistry[name];
+
+  if (!VisualizerComponent) {
+    return (
+      <div className="p-8 bg-slate-50 border-2 border-dashed border-slate-200 rounded-neo flex flex-col items-center justify-center text-slate-400 gap-2">
+        <AlertTriangle className="w-8 h-8 opacity-20" />
+        <p className="text-[10px] font-black uppercase tracking-widest text-center">Broken Lens: {name || 'Unknown'}</p>
+        <span className="text-[8px] opacity-60">Lens hardware not found in registry.</span>
+      </div>
+    );
   }
 
-  const Component = VisualizerRegistry[name as VisualizerKey];
-  return <Component data={data} title={title} className={className} />;
+  return <VisualizerComponent data={data} title={title} className={className} />;
 }
