@@ -11,7 +11,11 @@ import {
 import { QuizQuestion } from '../src/lib/quiz-grading'
 import { StageType } from '@prisma/client'
 
-// Needs a migrated database: `npx prisma migrate dev` first.
+if (!process.env.DATABASE_URL?.includes('test.db')) {
+  throw new Error(
+    `Refusing to run DB tests against non-test DATABASE_URL: "${process.env.DATABASE_URL ?? ''}"`
+  )
+}
 
 const CHAPTER = 'test-chapter'
 const QUESTIONS: QuizQuestion[] = [
