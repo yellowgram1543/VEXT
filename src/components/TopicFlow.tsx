@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { CheckCircle2, Lock, Play, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react';
 import { useProgress } from './ProgressContext';
 import Visualizer from './visualizers';
-import type { AnswerValue } from '@/lib/quiz-grading';
+import type { AnswerValue, PublicQuizQuestion, QuizBreakdown } from '@/lib/quiz-grading';
 
 interface TopicFlowProps {
   topic: Topic;
@@ -81,6 +81,37 @@ export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps
       router.refresh();
     } catch (error) {
       console.error('Failed to unlock stage:', error);
+    } finally {
+      setIsUnlocking(false);
+    }
+  };
+
+  const handleQuizSubmit = async (
+    answers: Record<string, AnswerValue>
+  ): Promise<{ score: number; passed: boolean; breakdown: QuizBreakdown } | null> => {
+    setIsUnlocking(true);
+    try {
+      const response = await fetch(`/api/progress/${topic._id}/unlock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentStage: StageType.TEST, answers }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        console.warn('Quiz unlock refused:', data.error || response.status);
+        return null;
+      }
+
+      const data = await response.json();
+      if (data.highestStage) {
+        setHighestStage(data.highestStage as StageType);
+      }
+      router.refresh();
+      return data.quiz ?? null;
+    } catch (error) {
+      console.error('Failed to submit quiz:', error);
+      return null;
     } finally {
       setIsUnlocking(false);
     }
@@ -210,10 +241,11 @@ export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps
             )}
 
             {activeStage === StageType.TEST && (
-              <QuizCell 
-                questions={topic.quiz?.questions || []} 
-                topicId={topic._id} 
-                onComplete={(_score, _breakdown, answers) => handleUnlock(StageType.TEST, answers)}
+              <QuizCell
+                questions={(topic.quiz?.questions || []) as unknown as PublicQuizQuestion[]}
+                topicId={topic._id}
+                onSubmitQuiz={handleQuizSubmit}
+                onProceedToApply={() => handleStageClick(StageType.APPLY)}
               />
             )}
 

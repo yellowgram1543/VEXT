@@ -25,3 +25,9 @@ Per Rule 5, learning content in `src/content/modules/demo` and `src/content/modu
   - `stages.apply.tests`: missing required `tests` string
 - `linear-algebra/chapters/06-affine-spaces.json`
   - `stages.apply.tests`: missing required `tests` string
+
+---
+
+## T5: `prediction-prompt` blocks
+
+`prediction-prompt` blocks in Understand/Reinforce are non-graded self-reflection reveals, so their `data.answer` / `data.explanation` fields are kept in `toPublicChapter` rather than routed through `/api/check-answer`. All graded answers, explanations, reference solutions, and test suites in `practice`, `quiz`, and `apply` are stripped before serialization (except interview/scenario quiz rubrics, which are renamed from `correctAnswer` to `rubric`).

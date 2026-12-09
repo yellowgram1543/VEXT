@@ -7,6 +7,7 @@ import { getTopicProgress } from '@/lib/learning-engine'
 import { getCurrentUserId } from '@/lib/auth'
 import { StageType } from '@prisma/client'
 import { getLocalChapterBySlug } from '@/lib/content-loader'
+import { toPublicChapter } from '@/lib/public-chapter'
 
 interface ChapterPageProps {
   params: Promise<{ slug: string }>
@@ -41,6 +42,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
 
   const devContentErrors =
     process.env.NODE_ENV !== 'production' ? topic.validationErrors ?? [] : []
+  const publicTopic = toPublicChapter(topic)
 
   return (
     <main className="min-h-screen bg-background animate-fade-in">
@@ -61,7 +63,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
           </div>
         </div>
       )}
-      <TopicFlow topic={topic} initialHighestStage={initialHighestStage} />
+      <TopicFlow topic={publicTopic} initialHighestStage={initialHighestStage} />
     </main>
   )
 }

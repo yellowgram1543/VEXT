@@ -21,7 +21,10 @@ export interface QuizQuestion {
   type: QuestionType;
   question: string;
   options?: string[];
-  correctAnswer: string | number | string[];
+  items?: string[];
+  correctAnswer: string | number | string[] | number[];
+  rubric?: string[];
+  tolerance?: number;
   explanation: string;
   code?: string;
   image?: string;
@@ -29,8 +32,21 @@ export interface QuizQuestion {
   dimension?: 'Theory' | 'Numerical' | 'Coding' | 'Practical' | 'Intuition' | 'Arch';
 }
 
+export interface PublicQuizQuestion {
+  id: string;
+  type: QuestionType;
+  question: string;
+  options?: string[];
+  items?: string[];
+  rubric?: string[];
+  code?: string;
+  image?: string;
+  hint?: string;
+  dimension?: 'Theory' | 'Numerical' | 'Coding' | 'Practical' | 'Intuition' | 'Arch';
+}
+
 /** What the learner submitted for one question. */
-export type AnswerValue = number | string | boolean[] | null;
+export type AnswerValue = number | string | boolean[] | number[] | null;
 
 export type QuizBreakdown = Record<string, { total: number; correct: number }>;
 
@@ -86,10 +102,17 @@ export function checkCorrect(q: QuizQuestion, val: AnswerValue | undefined): boo
     return checkedCount >= rubricSize * 0.7;
   }
 
+  if (q.type === 'ordering') {
+    if (!Array.isArray(val) || !Array.isArray(q.correctAnswer)) return false;
+    const expected = q.correctAnswer;
+    if (val.length !== expected.length) return false;
+    return val.every((v, idx) => v === expected[idx]);
+  }
+
   return val === q.correctAnswer;
 }
 
-export function dimensionLabel(q: QuizQuestion): string {
+export function dimensionLabel(q: Pick<QuizQuestion, 'dimension' | 'type'>): string {
   return q.dimension || q.type.charAt(0).toUpperCase() + q.type.slice(1).replace('-', ' ');
 }
 
