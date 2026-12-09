@@ -38,6 +38,7 @@ export interface LoadedExercise {
   hints: string[];
   solution: string;
   expected?: string;
+  tolerance?: number;
   initialCode?: string;
   tests?: string;
   options?: string[];
@@ -52,6 +53,7 @@ interface RawPracticeQuestion {
   hint?: string;
   hints?: string[];
   answer?: string;
+  tolerance?: number;
   solution?: string;
   initialCode?: string;
   tests?: string;
@@ -147,6 +149,7 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
       hints: q.hint ? [q.hint] : [],
       solution: q.answer || 'Check your derivation.',
       expected: q.answer,
+      tolerance: q.tolerance,
     })),
     ...(stages.practice?.tabs?.coding?.questions || []).map((q) => ({
       ...q,

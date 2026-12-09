@@ -1,11 +1,26 @@
 import { simplify, evaluate } from 'mathjs';
+import {
+  DEFAULT_NUMERICAL_TOLERANCE,
+  parseNumericValue,
+} from '@/lib/quiz-grading';
 
 /**
- * Compares two mathematical expressions for symbolic equality.
- * Uses mathjs to parse and simplify both expressions before comparing.
+ * Compares two mathematical expressions for numerical or symbolic equality.
+ * Plain numbers and simple fractions use numerical comparison with tolerance;
+ * symbolic expressions use mathjs simplification and numeric sampling.
  */
-export function compareMath(input: string, expected: string): boolean {
+export function compareMath(
+  input: string,
+  expected: string,
+  tolerance: number = DEFAULT_NUMERICAL_TOLERANCE
+): boolean {
   if (!input || !expected) return false;
+
+  const numericInput = parseNumericValue(input);
+  const numericExpected = parseNumericValue(expected);
+  if (numericInput !== null && numericExpected !== null) {
+    return Math.abs(numericInput - numericExpected) <= tolerance;
+  }
 
   const toExpression = (expr: string) => {
     const clean = expr.trim();

@@ -1,3 +1,5 @@
+import { evaluate } from 'mathjs';
+
 /**
  * Quiz grading shared by the client (to show results) and the server
  * (which is the one that actually decides whether APPLY unlocks).
@@ -51,6 +53,42 @@ export type AnswerValue = number | string | boolean[] | number[] | null;
 export type QuizBreakdown = Record<string, { total: number; correct: number }>;
 
 export const PASS_MARK = 0.8;
+export const DEFAULT_NUMERICAL_TOLERANCE = 1e-9;
+
+const SAFE_NUMERIC_PATTERN =
+  /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\s*\/\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+))?$/;
+
+/**
+ * Parses a plain number or simple fraction (e.g. "-0.67", "+3.5", "2/3") using
+ * mathjs evaluate on a strictly whitelisted pattern. Returns null on malformed
+ * input or division by zero without throwing.
+ */
+export function parseNumericValue(raw: string | number | null | undefined): number | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? raw : null;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed || !SAFE_NUMERIC_PATTERN.test(trimmed)) return null;
+
+  try {
+    const val = evaluate(trimmed);
+    return typeof val === 'number' && Number.isFinite(val) ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function compareNumericWithTolerance(
+  given: string | number | null | undefined,
+  expected: string | number | null | undefined,
+  tolerance: number = DEFAULT_NUMERICAL_TOLERANCE
+): boolean {
+  const g = parseNumericValue(given);
+  const e = parseNumericValue(expected);
+  if (g === null || e === null) return false;
+  return Math.abs(g - e) <= tolerance;
+}
 
 /** Shown (and graded) when a chapter has no quiz questions of its own. */
 export const DEMO_QUESTIONS: QuizQuestion[] = [
@@ -91,7 +129,9 @@ export function checkCorrect(q: QuizQuestion, val: AnswerValue | undefined): boo
   if (val === null || val === undefined) return false;
 
   if (q.type === 'numerical') {
-    return val.toString().trim() === q.correctAnswer.toString().trim();
+    if (typeof val !== 'string' && typeof val !== 'number') return false;
+    if (typeof q.correctAnswer !== 'string' && typeof q.correctAnswer !== 'number') return false;
+    return compareNumericWithTolerance(val, q.correctAnswer, q.tolerance ?? DEFAULT_NUMERICAL_TOLERANCE);
   }
 
   if (q.type === 'interview' || q.type === 'scenario') {

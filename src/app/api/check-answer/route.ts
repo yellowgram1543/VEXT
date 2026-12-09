@@ -83,7 +83,7 @@ export async function POST(req: Request) {
       }
 
       const input = value === null || value === undefined ? '' : String(value);
-      const correct = compareMath(input, String(ex.expected));
+      const correct = compareMath(input, String(ex.expected), ex.tolerance);
 
       await prisma.submission.create({
         data: {
