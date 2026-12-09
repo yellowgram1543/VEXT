@@ -1,0 +1,116 @@
+/**
+ * Quiz grading shared by the client (to show results) and the server
+ * (which is the one that actually decides whether APPLY unlocks).
+ * Keep this file free of server-only imports.
+ */
+
+export type QuestionType =
+  | 'mcq'
+  | 'true-false'
+  | 'scenario'
+  | 'debugging'
+  | 'interpretation'
+  | 'model-selection'
+  | 'interview'
+  | 'numerical'
+  | 'ordering'
+  | 'image-analysis';
+
+export interface QuizQuestion {
+  id: string;
+  type: QuestionType;
+  question: string;
+  options?: string[];
+  correctAnswer: string | number | string[];
+  explanation: string;
+  code?: string;
+  image?: string;
+  hint?: string;
+  dimension?: 'Theory' | 'Numerical' | 'Coding' | 'Practical' | 'Intuition' | 'Arch';
+}
+
+/** What the learner submitted for one question. */
+export type AnswerValue = number | string | boolean[] | null;
+
+export type QuizBreakdown = Record<string, { total: number; correct: number }>;
+
+export const PASS_MARK = 0.8;
+
+/** Shown (and graded) when a chapter has no quiz questions of its own. */
+export const DEMO_QUESTIONS: QuizQuestion[] = [
+  {
+    id: 'demo-q1',
+    type: 'mcq',
+    question: 'Which loss function is most appropriate for a multi-class classification problem where the labels are mutually exclusive?',
+    options: ['Mean Squared Error', 'Binary Cross-Entropy', 'Categorical Cross-Entropy', 'Huber Loss'],
+    correctAnswer: 2,
+    explanation: 'Categorical Cross-Entropy is designed for multi-class problems. Binary Cross-Entropy is for 2 classes, and MSE is typically for regression.',
+  },
+  {
+    id: 'demo-q2',
+    type: 'numerical',
+    question: 'Calculate the Entropy (in bits) of a biased coin that lands heads with probability $p=0.5$.',
+    hint: 'For $p=0.5$, both states have $p_i=0.5$. $\\log_2(0.5) = -1$.',
+    correctAnswer: '1',
+    explanation: '$H(X) = -(0.5 \\cdot (-1) + 0.5 \\cdot (-1)) = 1$. This is the maximum entropy for a binary variable.',
+  },
+  {
+    id: 'demo-q3',
+    type: 'interview',
+    question: 'Briefly explain the concept of "Self-Attention" in the context of the Transformer architecture.',
+    correctAnswer: [
+      'Mention that it relates words within the same sequence.',
+      'Explain that it uses Query, Key, and Value vectors.',
+      'Mention that it allows for parallelization compared to RNNs.',
+    ],
+    explanation: 'Self-attention allows the model to look at other words in the input sequence to get a better encoding for the word it is currently processing.',
+  },
+];
+
+export function questionsOrDemo(questions?: QuizQuestion[] | null): QuizQuestion[] {
+  return questions && questions.length > 0 ? questions : DEMO_QUESTIONS;
+}
+
+export function checkCorrect(q: QuizQuestion, val: AnswerValue | undefined): boolean {
+  if (val === null || val === undefined) return false;
+
+  if (q.type === 'numerical') {
+    return val.toString().trim() === q.correctAnswer.toString().trim();
+  }
+
+  if (q.type === 'interview' || q.type === 'scenario') {
+    // Self-assessed checklist: the learner ticks which rubric points they covered.
+    if (!Array.isArray(val) || val.length === 0) return false;
+    const rubricSize = Array.isArray(q.correctAnswer) ? q.correctAnswer.length : val.length;
+    const checkedCount = val.filter(Boolean).length;
+    return checkedCount >= rubricSize * 0.7;
+  }
+
+  return val === q.correctAnswer;
+}
+
+export function dimensionLabel(q: QuizQuestion): string {
+  return q.dimension || q.type.charAt(0).toUpperCase() + q.type.slice(1).replace('-', ' ');
+}
+
+export function gradeQuiz(
+  questions: QuizQuestion[],
+  answers: Record<string, AnswerValue | undefined>
+): { score: number; passed: boolean; breakdown: QuizBreakdown } {
+  const breakdown: QuizBreakdown = {};
+  let correctCount = 0;
+
+  for (const q of questions) {
+    const label = dimensionLabel(q);
+    if (!breakdown[label]) breakdown[label] = { total: 0, correct: 0 };
+    breakdown[label].total += 1;
+
+    if (checkCorrect(q, answers[q.id])) {
+      correctCount += 1;
+      breakdown[label].correct += 1;
+    }
+  }
+
+  const score = questions.length > 0 ? correctCount / questions.length : 0;
+  return { score, passed: score >= PASS_MARK, breakdown };
+}

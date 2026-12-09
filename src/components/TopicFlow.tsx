@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { CheckCircle2, Lock, Play, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react';
 import { useProgress } from './ProgressContext';
 import Visualizer from './visualizers';
+import type { AnswerValue } from '@/lib/quiz-grading';
 
 interface TopicFlowProps {
   topic: Topic;
@@ -23,7 +24,6 @@ interface TopicFlowProps {
 type BlockStatus = 'COMPLETED' | 'ACTIVE' | 'LOCKED';
 
 export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps) {
-  console.log('TopicFlow Data:', topic);
   const router = useRouter();
   const { setContextualInfo } = useProgress();
   const [highestStage, setHighestStage] = useState<StageType>(initialHighestStage);
@@ -46,31 +46,39 @@ export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps
     return () => setContextualInfo({});
   }, [topic.title, highestStage, activeStage, highestIndex, setContextualInfo]);
 
-  const handleUnlock = async (currentStage: StageType, score?: number, breakdown?: Record<string, { total: number; correct: number }>) => {
+  const handleUnlock = async (currentStage: StageType, answers?: Record<string, AnswerValue>) => {
     if (isUnlocking) return;
     
     setIsUnlocking(true);
     try {
+      // The server decides what unlocks. For the quiz we send the raw answers
+      // and the server grades them; we never send a score.
       const response = await fetch(`/api/progress/${topic._id}/unlock`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentStage, score, breakdown }),
+        body: JSON.stringify({ currentStage, answers }),
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        setHighestStage(data.highestStage);
-        
-        // Auto-advance to next stage
-        const nextIndex = STAGE_ORDER.indexOf(currentStage) + 1;
-        if (nextIndex < STAGE_ORDER.length) {
-          setTimeout(() => {
-            setDirection('next');
-            setActiveStage(STAGE_ORDER[nextIndex]);
-          }, 1500); // Small delay to show completion state
-        }
-        router.refresh();
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        console.warn('Unlock refused:', data.error || response.status);
+        return;
       }
+
+      const data = await response.json();
+      const newHighest: StageType = data.highestStage;
+      setHighestStage(newHighest);
+
+      // Only move forward if the server actually unlocked the next stage
+      // (e.g. a failed quiz keeps the learner on TEST).
+      const nextIndex = STAGE_ORDER.indexOf(currentStage) + 1;
+      if (nextIndex < STAGE_ORDER.length && STAGE_ORDER.indexOf(newHighest) >= nextIndex) {
+        setTimeout(() => {
+          setDirection('next');
+          setActiveStage(STAGE_ORDER[nextIndex]);
+        }, 1500); // Small delay to show completion state
+      }
+      router.refresh();
     } catch (error) {
       console.error('Failed to unlock stage:', error);
     } finally {
@@ -205,7 +213,7 @@ export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps
               <QuizCell 
                 questions={topic.quiz?.questions || []} 
                 topicId={topic._id} 
-                onComplete={(score, breakdown) => handleUnlock(StageType.TEST, score, breakdown)}
+                onComplete={(_score, _breakdown, answers) => handleUnlock(StageType.TEST, answers)}
               />
             )}
 

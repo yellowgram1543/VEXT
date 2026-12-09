@@ -1,20 +1,18 @@
 import { PrismaClient } from '@prisma/client'
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 
-const adapter = new PrismaBetterSqlite3({ url: 'file:./prisma/dev.db' })
-const prisma = new PrismaClient({ adapter })
+// Uses DATABASE_URL from .env (file:./dev.db -> prisma/dev.db)
+const prisma = new PrismaClient()
 
 async function main() {
   const user = await prisma.user.upsert({
-    where: { id: 'default-user' },
+    where: { id: 'guest-user' },
     update: {},
     create: {
-      id: 'default-user',
-      name: 'Default User',
-      email: 'default@example.com',
+      id: 'guest-user',
+      name: 'Guest',
     },
   })
-  console.log('Default user ensured:', user.id)
+  console.log('Guest user ensured:', user.id)
 }
 
 main()

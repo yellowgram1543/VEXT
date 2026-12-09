@@ -4,6 +4,7 @@ import { fetchSanity } from '@/lib/sanity'
 import { sidebarHierarchyQuery } from '@/lib/sanity.queries'
 import { Module } from '@/types'
 import { prisma } from '@/lib/prisma'
+import { getCurrentUserId } from '@/lib/auth'
 import { isChapterLocked } from '@/lib/progress-utils'
 
 import { Progress } from '@prisma/client'
@@ -21,10 +22,13 @@ export default async function ModulePage({ params }: { params: Promise<{ id: str
 
   try {
     const localModules = getAllModules()
-    const [sanityModules, dbProgress] = await Promise.all([
-      fetchSanity<Module[]>(sidebarHierarchyQuery),
-      prisma.progress.findMany()
-    ])
+    // Sanity is optional: a missing or unreachable project should not break the page.
+    const sanityModules = await fetchSanity<Module[]>(sidebarHierarchyQuery).catch((e) => {
+      console.warn('Sanity unavailable, using local modules only:', e)
+      return [] as Module[]
+    })
+    const userId = await getCurrentUserId()
+    const dbProgress = await prisma.progress.findMany({ where: { userId } })
 
     allModules = [...(sanityModules || []), ...(localModules as any[])];
     currentModule = allModules.find(m => m._id === id) || null;

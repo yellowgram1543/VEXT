@@ -1,45 +1,52 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { prisma } from '../src/lib/prisma'
-import { 
-  isStageUnlocked, 
-  getNextStage, 
-  getTopicProgress, 
-  unlockNextStage,
-  submitQuiz 
+import {
+  isStageUnlocked,
+  getNextStage,
+  getTopicProgress,
+  advanceStage,
+  submitQuiz,
+  StageLockedError,
 } from '../src/lib/learning-engine'
+import { QuizQuestion } from '../src/lib/quiz-grading'
 import { StageType } from '@prisma/client'
 
+// Needs a migrated database: `npx prisma migrate dev` first.
+
+const CHAPTER = 'test-chapter'
+const QUESTIONS: QuizQuestion[] = [
+  { id: 'q1', type: 'mcq', question: '', correctAnswer: 0, explanation: '', dimension: 'Theory' },
+  { id: 'q2', type: 'mcq', question: '', correctAnswer: 1, explanation: '', dimension: 'Coding' },
+]
+const ALL_RIGHT = { q1: 0, q2: 1 }
+const ALL_WRONG = { q1: 1, q2: 0 }
+
+async function setStage(userId: string, stage: StageType) {
+  await getTopicProgress(userId, CHAPTER)
+  await prisma.progress.update({
+    where: { userId_chapterId: { userId, chapterId: CHAPTER } },
+    data: { highestStage: stage },
+  })
+}
+
 describe('Learning Engine Logic', () => {
-  let testUser: any
-  let testPhase: any
-  let testModule: any
-  let testTopic: any
+  let alice: { id: string }
+  let bob: { id: string }
 
   beforeEach(async () => {
-    // Clean up
+    await prisma.submission.deleteMany()
     await prisma.userMastery.deleteMany()
     await prisma.quizAttempt.deleteMany()
     await prisma.progress.deleteMany()
-    await prisma.topic.deleteMany()
-    await prisma.module.deleteMany()
-    await prisma.phase.deleteMany()
     await prisma.user.deleteMany()
 
-    // Setup basic hierarchy
-    testUser = await prisma.user.create({ data: { email: 'test@example.com' } })
-    testPhase = await prisma.phase.create({ data: { title: 'Phase 1', order: 1 } })
-    testModule = await prisma.module.create({ 
-      data: { title: 'Module 1', order: 1, phaseId: testPhase.id } 
-    })
-    testTopic = await prisma.topic.create({ 
-      data: { title: 'Topic 1', order: 1, slug: 'topic-1', moduleId: testModule.id } 
-    })
+    alice = await prisma.user.create({ data: { email: 'alice@example.com' } })
+    bob = await prisma.user.create({ data: { email: 'bob@example.com' } })
   })
 
   describe('Pure Logic', () => {
     it('isStageUnlocked should return true for completed stages', () => {
       expect(isStageUnlocked(StageType.TEST, StageType.UNDERSTAND)).toBe(true)
-      expect(isStageUnlocked(StageType.TEST, StageType.REINFORCE)).toBe(true)
       expect(isStageUnlocked(StageType.TEST, StageType.TEST)).toBe(true)
       expect(isStageUnlocked(StageType.TEST, StageType.APPLY)).toBe(false)
     })
@@ -57,31 +64,54 @@ describe('Learning Engine Logic', () => {
   })
 
   describe('Database Transitions', () => {
-    it('getTopicProgress should initialize progress if it doesnt exist', async () => {
-      const progress = await getTopicProgress(testTopic.id)
+    it('getTopicProgress initializes progress per user', async () => {
+      const progress = await getTopicProgress(alice.id, CHAPTER)
       expect(progress.highestStage).toBe(StageType.UNDERSTAND)
-      expect(progress.chapterId).toBe(testTopic.id)
+      expect(progress.userId).toBe(alice.id)
     })
 
-    it('unlockNextStage should advance UNDERSTAND -> REINFORCE', async () => {
-      await unlockNextStage(testTopic.id, StageType.UNDERSTAND)
-      const progress = await getTopicProgress(testTopic.id)
-      expect(progress.highestStage).toBe(StageType.REINFORCE)
+    it('advanceStage moves UNDERSTAND -> REINFORCE for that user only', async () => {
+      await advanceStage(alice.id, CHAPTER, StageType.UNDERSTAND)
+      expect((await getTopicProgress(alice.id, CHAPTER)).highestStage).toBe(StageType.REINFORCE)
+      expect((await getTopicProgress(bob.id, CHAPTER)).highestStage).toBe(StageType.UNDERSTAND)
     })
 
-    it('submitQuiz should unlock APPLY on success', async () => {
-      await submitQuiz(testUser.id, testTopic.id, 0.9)
-      const progress = await getTopicProgress(testTopic.id)
-      expect(progress.highestStage).toBe(StageType.APPLY)
-      
-      const attempt = await prisma.quizAttempt.findFirst({ where: { topicId: testTopic.id } })
+    it('advanceStage refuses to skip ahead', async () => {
+      await expect(advanceStage(alice.id, CHAPTER, StageType.PRACTICE)).rejects.toBeInstanceOf(StageLockedError)
+    })
+
+    it('advanceStage refuses TEST (the quiz must be graded)', async () => {
+      await setStage(alice.id, StageType.TEST)
+      await expect(advanceStage(alice.id, CHAPTER, StageType.TEST)).rejects.toBeInstanceOf(StageLockedError)
+    })
+
+    it('re-finishing an earlier stage changes nothing', async () => {
+      await setStage(alice.id, StageType.TEST)
+      const p = await advanceStage(alice.id, CHAPTER, StageType.UNDERSTAND)
+      expect(p.highestStage).toBe(StageType.TEST)
+    })
+
+    it('submitQuiz grades on the server and unlocks APPLY on success', async () => {
+      await setStage(alice.id, StageType.TEST)
+      const r = await submitQuiz(alice.id, CHAPTER, QUESTIONS, ALL_RIGHT)
+      expect(r.passed).toBe(true)
+      expect((await getTopicProgress(alice.id, CHAPTER)).highestStage).toBe(StageType.APPLY)
+
+      const attempt = await prisma.quizAttempt.findFirst({ where: { userId: alice.id, topicId: CHAPTER } })
       expect(attempt?.passed).toBe(true)
+      const mastery = await prisma.userMastery.findUnique({ where: { userId: alice.id } })
+      expect(mastery?.theoryScore).toBeGreaterThan(0)
     })
 
-    it('submitQuiz should NOT unlock APPLY on failure', async () => {
-      await submitQuiz(testUser.id, testTopic.id, 0.5)
-      const progress = await getTopicProgress(testTopic.id)
-      expect(progress.highestStage).toBe(StageType.UNDERSTAND)
+    it('submitQuiz does NOT unlock APPLY on failure', async () => {
+      await setStage(alice.id, StageType.TEST)
+      const r = await submitQuiz(alice.id, CHAPTER, QUESTIONS, ALL_WRONG)
+      expect(r.passed).toBe(false)
+      expect((await getTopicProgress(alice.id, CHAPTER)).highestStage).toBe(StageType.TEST)
+    })
+
+    it('submitQuiz is refused before the quiz is unlocked', async () => {
+      await expect(submitQuiz(alice.id, CHAPTER, QUESTIONS, ALL_RIGHT)).rejects.toBeInstanceOf(StageLockedError)
     })
   })
 })

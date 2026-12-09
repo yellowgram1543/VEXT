@@ -14,6 +14,8 @@ interface ImportanceItem {
 interface InterpreterData {
   type: 'importance' | 'force' | 'saliency';
   items?: ImportanceItem[];
+  // Some content files use `features` instead of `items`
+  features?: any[];
   // For force plots
   baseValue?: number;
   prediction?: number;
@@ -29,7 +31,7 @@ interface InterpreterVisualizerProps {
 
 export default function InterpreterVisualizer({ data, title, className }: InterpreterVisualizerProps) {
   // Defensive mapping for JSON variations (features vs items)
-  const items = data.items || data.features?.map((f: any) => ({
+  const items: ImportanceItem[] = data.items || data.features?.map((f: any) => ({
     feature: f.name || f.feature,
     value: f.importance || f.value || 0,
     impact: f.impact || 'neutral',

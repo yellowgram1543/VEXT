@@ -3,22 +3,38 @@ import { StageType } from "@prisma/client";
 import { STAGE_ORDER } from "./constants";
 import { compareMath } from "./evaluators/math";
 import { runPython } from "./evaluators/python";
+import { AnswerValue, PASS_MARK, QuizBreakdown, QuizQuestion, gradeQuiz } from "./quiz-grading";
+
+/** Thrown when a learner tries to act on a stage they have not unlocked. */
+export class StageLockedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StageLockedError";
+  }
+}
+
+const stageIndex = (s: StageType) => STAGE_ORDER.indexOf(s);
+
+/**
+ * Stages the client may finish on its own by pressing "continue".
+ * TEST is not here: it only advances through submitQuiz, which grades on the server.
+ * PRACTICE is here for now because code runs in the browser (Pyodide); see README.
+ */
+const SELF_COMPLETABLE: StageType[] = [StageType.UNDERSTAND, StageType.REINFORCE, StageType.PRACTICE];
 
 /**
  * Pure logic to check if a stage is unlocked given the highest unlocked stage.
  */
 export function isStageUnlocked(highestUnlocked: StageType, requested: StageType): boolean {
-  const highestIndex = STAGE_ORDER.indexOf(highestUnlocked);
-  const requestedIndex = STAGE_ORDER.indexOf(requested);
-  return requestedIndex <= highestIndex;
+  return stageIndex(requested) <= stageIndex(highestUnlocked);
 }
 
 /**
  * Pure logic to determine what the next stage should be.
  */
 export function getNextStage(current: StageType, quizScore?: number): StageType {
-  const currentIndex = STAGE_ORDER.indexOf(current);
-  
+  const currentIndex = stageIndex(current);
+
   if (currentIndex === -1 || currentIndex === STAGE_ORDER.length - 1) {
     return current;
   }
@@ -26,94 +42,139 @@ export function getNextStage(current: StageType, quizScore?: number): StageType 
   const next = STAGE_ORDER[currentIndex + 1];
 
   if (next === StageType.APPLY) {
-    if (quizScore !== undefined && quizScore >= 0.8) {
+    if (quizScore !== undefined && quizScore >= PASS_MARK) {
       return StageType.APPLY;
     }
-    return current; // Stay at TEST if score < 0.8
+    return current; // Stay at TEST if score is below the pass mark
   }
 
   return next;
 }
 
 /**
- * DB: Retrieve or initialize Progress.
- * Note: Progress is now global (no userId) for the current prototype.
+ * DB: Retrieve or create this user's progress for a chapter, and update lastVisitedAt.
  */
-export async function getTopicProgress(topicId: string) {
-  try {
-    const progress = await prisma.progress.upsert({
-      where: { chapterId: topicId },
-      update: { lastVisitedAt: new Date() },
-      create: {
-        chapterId: topicId,
-        highestStage: StageType.UNDERSTAND,
-        lastVisitedAt: new Date(),
-      },
-    });
-
-    return progress;
-  } catch (e) {
-    console.warn(`Database unreachable for topic ${topicId}, using default progress:`, e);
-    return {
+export async function getTopicProgress(userId: string, topicId: string) {
+  return prisma.progress.upsert({
+    where: { userId_chapterId: { userId, chapterId: topicId } },
+    update: { lastVisitedAt: new Date() },
+    create: {
+      userId,
       chapterId: topicId,
       highestStage: StageType.UNDERSTAND,
-      lastVisitedAt: new Date(),
-      completedAt: null,
-    };
-  }
+    },
+  });
+}
+
+async function raiseStageTo(userId: string, topicId: string, target: StageType) {
+  const progress = await getTopicProgress(userId, topicId);
+  if (stageIndex(target) <= stageIndex(progress.highestStage)) return progress;
+
+  return prisma.progress.update({
+    where: { userId_chapterId: { userId, chapterId: topicId } },
+    data: { highestStage: target },
+  });
 }
 
 /**
- * DB: Unlock the next stage sequentially.
- * This handles UNDERSTAND -> REINFORCE -> PRACTICE -> TEST.
- * TEST -> APPLY is handled by submitQuiz.
+ * DB: The learner finished UNDERSTAND, REINFORCE or PRACTICE; unlock the next stage.
+ * Re-finishing an earlier stage is a no-op. Finishing a stage that is still
+ * locked, or trying to finish TEST/APPLY this way, is refused.
  */
-export async function unlockNextStage(
-  topicId: string, 
-  currentStage: StageType, 
-  quizScore?: number,
-  breakdown?: Record<string, { total: number; correct: number }>
-) {
-  const progress = await getTopicProgress(topicId);
-  
-  const nextStage = getNextStage(currentStage, quizScore);
-
-  // If it's a quiz, we should also record the attempt and update mastery
-  // We'll use a mock userId for now as per the existing pattern
-  if (currentStage === StageType.TEST && quizScore !== undefined) {
-    await submitQuiz("prototype-user-id", topicId, quizScore, breakdown);
+export async function advanceStage(userId: string, topicId: string, fromStage: StageType) {
+  if (!SELF_COMPLETABLE.includes(fromStage)) {
+    throw new StageLockedError(`${fromStage} cannot be completed this way.`);
   }
 
-  // If the logic says we can move forward and it's beyond current progress
-  if (STAGE_ORDER.indexOf(nextStage) > STAGE_ORDER.indexOf(progress.highestStage)) {
-    try {
-      return await prisma.progress.update({
-        where: { chapterId: topicId },
-        data: { highestStage: nextStage },
-      });
-    } catch (e) {
-      console.error('Failed to update stage in database:', e);
-      return { ...progress, highestStage: nextStage }; // Return optimistic update
+  const progress = await getTopicProgress(userId, topicId);
+
+  if (stageIndex(fromStage) > stageIndex(progress.highestStage)) {
+    throw new StageLockedError(`${fromStage} is still locked (highest unlocked: ${progress.highestStage}).`);
+  }
+
+  if (fromStage !== progress.highestStage) return progress;
+
+  return raiseStageTo(userId, topicId, getNextStage(fromStage));
+}
+
+const MASTERY_FIELDS: Record<string, string> = {
+  Theory: "theoryScore",
+  Numerical: "numericalScore",
+  Coding: "codingScore",
+  Practical: "practicalScore",
+  Intuition: "intuitionScore",
+  Architecture: "architectureScore",
+  Arch: "architectureScore",
+};
+
+async function updateMastery(userId: string, breakdown: QuizBreakdown) {
+  const increments: Record<string, number> = {};
+  for (const [dim, stats] of Object.entries(breakdown)) {
+    const field = MASTERY_FIELDS[dim];
+    if (field && stats.total > 0) {
+      increments[field] = (increments[field] || 0) + ((stats.correct / stats.total) * 100) / 5; // weighted increment
     }
   }
+  if (Object.keys(increments).length === 0) return;
 
-  return progress;
+  const update = Object.fromEntries(Object.entries(increments).map(([k, v]) => [k, { increment: v }]));
+  await prisma.userMastery.upsert({
+    where: { userId },
+    create: { userId, ...increments },
+    update,
+  });
 }
 
 /**
- * DB: Evaluate practice submission and record it.
+ * DB: Grade a quiz on the server, record the attempt, and unlock APPLY if passed.
+ * `questions` must come from the server's copy of the content, never from the client.
+ */
+export async function submitQuiz(
+  userId: string,
+  topicId: string,
+  questions: QuizQuestion[],
+  answers: Record<string, AnswerValue | undefined>
+) {
+  const progress = await getTopicProgress(userId, topicId);
+  if (stageIndex(progress.highestStage) < stageIndex(StageType.TEST)) {
+    throw new StageLockedError(`The quiz is still locked (highest unlocked: ${progress.highestStage}).`);
+  }
+
+  const { score, passed, breakdown } = gradeQuiz(questions, answers);
+
+  const attempt = await prisma.quizAttempt.create({
+    data: { userId, topicId, score, passed },
+  });
+
+  let updated = progress;
+  if (passed) {
+    updated = await raiseStageTo(userId, topicId, StageType.APPLY);
+    await updateMastery(userId, breakdown);
+  }
+
+  return { attempt, score, passed, breakdown, progress: updated };
+}
+
+/**
+ * DB: Evaluate a practice submission and record it.
+ * `expected` must come from the server's copy of the content.
  */
 export async function evaluatePractice(
+  userId: string,
   topicId: string,
-  type: 'math' | 'code',
+  type: "math" | "code",
   submission: string,
-  expected: string,
-  userId?: string
+  expected: string
 ) {
+  const progress = await getTopicProgress(userId, topicId);
+  if (!isStageUnlocked(progress.highestStage, StageType.PRACTICE)) {
+    throw new StageLockedError("Practice is still locked.");
+  }
+
   let success = false;
   let result = "";
 
-  if (type === 'math') {
+  if (type === "math") {
     success = compareMath(submission, expected);
     result = success ? "Correct" : "Incorrect";
   } else {
@@ -122,135 +183,54 @@ export async function evaluatePractice(
     success = !evalResult.error && evalResult.stdout.trim() === expected.trim();
   }
 
-  // Record submission
-  try {
-    await prisma.submission.create({
-      data: {
-        topicId,
-        stage: StageType.PRACTICE,
-        userId,
-        content: submission,
-        result,
-        success,
-      },
-    });
-  } catch (e) {
-    console.error('Failed to record submission:', e);
-  }
+  await prisma.submission.create({
+    data: { topicId, stage: StageType.PRACTICE, userId, content: submission, result, success },
+  });
 
-  if (success) {
-    await unlockNextStage(topicId, StageType.PRACTICE);
+  if (success && progress.highestStage === StageType.PRACTICE) {
+    await raiseStageTo(userId, topicId, StageType.TEST);
   }
 
   return { success, result };
 }
 
 /**
- * DB: Evaluate apply stage submission and record it.
+ * DB: Evaluate an apply-stage submission and record it.
  */
-export async function evaluateApply(topicId: string, submission: string, userId?: string) {
+export async function evaluateApply(userId: string, topicId: string, submission: string) {
+  const progress = await getTopicProgress(userId, topicId);
+  if (progress.highestStage !== StageType.APPLY) {
+    throw new StageLockedError("Apply is still locked. Pass the quiz first.");
+  }
+
   const evalResult = await runPython(submission);
   const result = evalResult.stdout || evalResult.stderr || evalResult.error || "";
+  // TODO (Phase 4): grade against hidden tests instead of "it ran without an error".
   const success = !evalResult.error;
 
-  // Record submission
   await prisma.submission.create({
-    data: {
-      topicId,
-      stage: StageType.APPLY,
-      userId,
-      content: submission,
-      result,
-      success,
-    },
+    data: { topicId, stage: StageType.APPLY, userId, content: submission, result, success },
   });
 
   if (success) {
-    await prisma.progress.update({
-      where: { chapterId: topicId },
-      data: { 
-        completedAt: new Date(),
-      },
-    });
+    await markChapterComplete(userId, topicId);
   }
 
   return { success, result };
 }
 
 /**
- * DB: Record quiz attempt and unlock APPLY if passed.
- * Note: QuizAttempt still references User for historical reasons, 
- * but Progress (the lock) is now global.
+ * DB: Mark a chapter complete. Only allowed once APPLY is unlocked.
  */
-export async function submitQuiz(
-  userId: string, 
-  topicId: string, 
-  score: number, 
-  breakdown?: Record<string, { total: number; correct: number }>
-) {
-  const passed = score >= 0.8;
-  
-  let attempt = null;
-  try {
-    attempt = await prisma.quizAttempt.create({
-      data: {
-        userId,
-        topicId,
-        score,
-        passed,
-      },
-    });
-  } catch (e) {
-    console.error('Failed to record quiz attempt:', e);
-    attempt = { userId, topicId, score, passed, createdAt: new Date() };
+export async function markChapterComplete(userId: string, topicId: string) {
+  const progress = await getTopicProgress(userId, topicId);
+  if (progress.highestStage !== StageType.APPLY) {
+    throw new StageLockedError("A chapter can only be completed after passing the quiz.");
   }
+  if (progress.completedAt) return progress;
 
-  if (passed) {
-    await prisma.progress.upsert({
-      where: { chapterId: topicId },
-      create: {
-        chapterId: topicId,
-        highestStage: StageType.APPLY,
-      },
-      update: {
-        highestStage: StageType.APPLY,
-      },
-    });
-    
-    if (breakdown) {
-      const masteryData: Record<string, { increment: number }> = {};
-      const mapping: Record<string, string> = {
-        'Theory': 'theoryScore',
-        'Numerical': 'numericalScore',
-        'Coding': 'codingScore',
-        'Practical': 'practicalScore',
-        'Intuition': 'intuitionScore',
-        'Architecture': 'architectureScore'
-      };
-
-      Object.entries(breakdown).forEach(([dim, stats]) => {
-        const field = mapping[dim];
-        if (field) {
-          const dimScore = (stats.correct / stats.total) * 100;
-          masteryData[field] = { increment: dimScore / 5 }; // Weighted increment
-        }
-      });
-
-      await prisma.userMastery.upsert({
-        where: { userId },
-        create: {
-          userId,
-          theoryScore: masteryData.theoryScore?.increment || 0,
-          numericalScore: masteryData.numericalScore?.increment || 0,
-          codingScore: masteryData.codingScore?.increment || 0,
-          practicalScore: masteryData.practicalScore?.increment || 0,
-          intuitionScore: masteryData.intuitionScore?.increment || 0,
-          architectureScore: masteryData.architectureScore?.increment || 0,
-        },
-        update: masteryData,
-      });
-    }
-  }
-
-  return attempt;
+  return prisma.progress.update({
+    where: { userId_chapterId: { userId, chapterId: topicId } },
+    data: { completedAt: new Date() },
+  });
 }

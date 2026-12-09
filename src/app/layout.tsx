@@ -9,6 +9,7 @@ import TopNav from "@/components/layout/TopNav";
 import Sidebar from "@/components/layout/Sidebar";
 import { fetchSanity } from "@/lib/sanity";
 import { sidebarHierarchyQuery } from "@/lib/sanity.queries";
+import { getCurrentUserId } from '@/lib/auth';
 import { prisma } from "@/lib/prisma";
 
 const spaceGrotesk = Space_Grotesk({
@@ -52,7 +53,8 @@ export default async function RootLayout({
   }
 
   try {
-    progressData = await prisma.progress.findMany();
+    const userId = await getCurrentUserId();
+    progressData = await prisma.progress.findMany({ where: { userId } });
   } catch (e) {
     console.warn('Database unreachable in layout, progress hidden:', e);
   }
