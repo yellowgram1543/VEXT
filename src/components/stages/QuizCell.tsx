@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Timer, Send, CheckCircle2, XCircle,
   Loader2, Lightbulb, UserCheck,
@@ -94,6 +94,45 @@ export default function QuizCell({
   const [loading, setLoading] = useState(false);
   const [quizFinished, setQuizFinished] = useState(false);
   const [serverResult, setServerResult] = useState<QuizServerResult | null>(null);
+  const [attemptStats, setAttemptStats] = useState<{ attempts: number; bestScore: number | null }>({
+    attempts: 0,
+    bestScore: null,
+  });
+
+  const refreshAttemptStats = useCallback(async () => {
+    if (!topicId) return;
+    try {
+      const res = await fetch(`/api/progress/${topicId}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as { attempts?: number; bestScore?: number | null };
+      setAttemptStats({
+        attempts: typeof data.attempts === 'number' ? data.attempts : 0,
+        bestScore: typeof data.bestScore === 'number' ? data.bestScore : null,
+      });
+    } catch {
+      // Non-critical display stats
+    }
+  }, [topicId]);
+
+  useEffect(() => {
+    if (!topicId) return;
+    let cancelled = false;
+    fetch(`/api/progress/${topicId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { attempts?: number; bestScore?: number | null } | null) => {
+        if (cancelled || !data) return;
+        setAttemptStats({
+          attempts: typeof data.attempts === 'number' ? data.attempts : 0,
+          bestScore: typeof data.bestScore === 'number' ? data.bestScore : null,
+        });
+      })
+      .catch(() => {
+        // Non-critical display stats
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [topicId]);
 
   const activeQuestions =
     questions && questions.length > 0 ? questions : PUBLIC_DEMO_QUESTIONS;
@@ -224,6 +263,7 @@ export default function QuizCell({
       const summary = graded ?? buildFallbackSummary(feedbackById);
       setServerResult(summary);
       setQuizFinished(true);
+      await refreshAttemptStats();
     } finally {
       setLoading(false);
     }
@@ -269,6 +309,13 @@ export default function QuizCell({
             </h2>
             <div className="text-brand-dark/40 font-black uppercase tracking-[0.3em] text-xs">
               Score: {Math.round(finalScore * 100)}% | Goal: 80%+
+              {attemptStats.attempts > 0 && (
+                <>
+                  {' '}
+                  | Attempts: {attemptStats.attempts} | Best:{' '}
+                  {Math.round((attemptStats.bestScore ?? finalScore) * 100)}%
+                </>
+              )}
             </div>
           </div>
 
@@ -351,11 +398,19 @@ export default function QuizCell({
               {description}
             </p>
           </div>
-          <div className="flex items-center gap-3 bg-white border-3 border-brand-dark text-brand-dark px-6 py-3 rounded-neo text-xs font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_#330C2F]">
-            <Timer className="w-4 h-4 text-[#7B287D]" />
-            <span>
-              Question {currentQuestionIndex + 1} / {activeQuestions.length}
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {attemptStats.attempts > 0 && (
+              <div className="bg-slate-50 border-3 border-brand-dark text-brand-dark px-4 py-3 rounded-neo text-xs font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_#330C2F]">
+                Attempts: {attemptStats.attempts} | Best:{' '}
+                {Math.round((attemptStats.bestScore ?? 0) * 100)}%
+              </div>
+            )}
+            <div className="flex items-center gap-3 bg-white border-3 border-brand-dark text-brand-dark px-6 py-3 rounded-neo text-xs font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_#330C2F]">
+              <Timer className="w-4 h-4 text-[#7B287D]" />
+              <span>
+                Question {currentQuestionIndex + 1} / {activeQuestions.length}
+              </span>
+            </div>
           </div>
         </div>
 

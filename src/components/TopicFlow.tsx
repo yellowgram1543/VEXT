@@ -11,7 +11,7 @@ import QuizCell from './stages/QuizCell';
 import ApplyCell from './stages/ApplyCell';
 import { STAGE_ORDER, STAGE_LABELS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
-import { CheckCircle2, Lock, Play, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react';
+import { CheckCircle2, Lock, Play, ArrowRight, ArrowLeft, Sparkles, RotateCcw } from 'lucide-react';
 import { useProgress } from './ProgressContext';
 import Visualizer from './visualizers';
 import type { AnswerValue, PublicQuizQuestion, QuizBreakdown } from '@/lib/quiz-grading';
@@ -20,6 +20,7 @@ interface TopicFlowProps {
   topic: Topic;
   initialHighestStage: StageType;
   initialSolvedPracticeIds?: string[];
+  canResetDev?: boolean;
 }
 
 type BlockStatus = 'COMPLETED' | 'ACTIVE' | 'LOCKED';
@@ -28,13 +29,16 @@ export default function TopicFlow({
   topic,
   initialHighestStage,
   initialSolvedPracticeIds = [],
+  canResetDev = false,
 }: TopicFlowProps) {
   const router = useRouter();
   const { setContextualInfo } = useProgress();
   const [highestStage, setHighestStage] = useState<StageType>(initialHighestStage);
   const [activeStage, setActiveStage] = useState<StageType>(initialHighestStage);
   const [isUnlocking, setIsUnlocking] = useState(false);
-  const [direction, setDirection] = useState<'next' | 'prev'>('next');
+  const [isResetting, setIsResetting] = useState(false);
+  const [resetNonce, setResetNonce] = useState(0);
+  const [, setDirection] = useState<'next' | 'prev'>('next');
 
   const highestIndex = useMemo(() => STAGE_ORDER.indexOf(highestStage), [highestStage]);
   const activeIndex = useMemo(() => STAGE_ORDER.indexOf(activeStage), [activeStage]);
@@ -122,6 +126,25 @@ export default function TopicFlow({
     }
   };
 
+  const handleResetChapter = async () => {
+    if (isResetting) return;
+    setIsResetting(true);
+    try {
+      const response = await fetch(`/api/progress/${topic._id}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) return;
+      setHighestStage(StageType.UNDERSTAND);
+      setActiveStage(StageType.UNDERSTAND);
+      setResetNonce((n) => n + 1);
+      router.refresh();
+    } catch (error) {
+      console.error('Failed to reset chapter:', error);
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   const getStatus = (stage: StageType): BlockStatus => {
     const stageIndex = STAGE_ORDER.indexOf(stage);
     if (stageIndex < highestIndex) return 'COMPLETED';
@@ -176,7 +199,7 @@ export default function TopicFlow({
     const status = getStatus(activeStage);
     
     return (
-      <div key={activeStage} className="animate-in fade-in slide-in-from-bottom-8 duration-500">
+      <div key={`${activeStage}-${resetNonce}`} className="animate-in fade-in slide-in-from-bottom-8 duration-500">
         <section className="relative border-3 border-brand-dark rounded-neo shadow-[12px_12px_0px_0px_#330C2F] overflow-hidden bg-white">
           {/* Header */}
           <div className={cn(
@@ -295,13 +318,25 @@ export default function TopicFlow({
               </button>
             )}
             
-            <div className="flex gap-2">
-              {STAGE_ORDER.map((_, i) => (
-                <div key={i} className={cn(
-                  "w-2 h-2 rounded-full border-2 border-brand-dark transition-all",
-                  i === activeIndex ? "w-6 bg-[#7B287D]" : i < highestIndex ? "bg-green-500" : "bg-white"
-                )} />
-              ))}
+            <div className="flex items-center gap-4">
+              <div className="flex gap-2">
+                {STAGE_ORDER.map((_, i) => (
+                  <div key={i} className={cn(
+                    "w-2 h-2 rounded-full border-2 border-brand-dark transition-all",
+                    i === activeIndex ? "w-6 bg-[#7B287D]" : i < highestIndex ? "bg-green-500" : "bg-white"
+                  )} />
+                ))}
+              </div>
+              {canResetDev && (
+                <button
+                  onClick={handleResetChapter}
+                  disabled={isResetting}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border-2 border-brand-dark/30 hover:border-red-600 hover:text-red-700 rounded-neo text-[10px] font-black uppercase tracking-widest text-brand-dark/50 transition-all disabled:opacity-40"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  {isResetting ? 'Resetting...' : 'Reset chapter (dev)'}
+                </button>
+              )}
             </div>
 
             {activeIndex === STAGE_ORDER.length - 1 ? (

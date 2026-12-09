@@ -130,6 +130,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
         topic={publicTopic}
         initialHighestStage={initialHighestStage}
         initialSolvedPracticeIds={initialSolvedPracticeIds}
+        canResetDev={process.env.NODE_ENV !== 'production'}
       />
     </main>
   )
