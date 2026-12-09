@@ -742,6 +742,68 @@ const DragOrderBlockDataSchema = z
     }
   });
 
+const MatchingBlockDataSchema = z
+  .object({
+    left: z.array(z.string().min(1)).min(2),
+    right: z.array(z.string().min(1)).min(2),
+    correctPairs: z.array(z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()])).min(2),
+    explanation: z.string().optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.left.length !== d.right.length || d.correctPairs.length !== d.left.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['correctPairs'],
+        message: 'matching requires left, right, and correctPairs to have the same length',
+      });
+      return;
+    }
+    const seenL = new Set<number>();
+    const seenR = new Set<number>();
+    for (const [l, r] of d.correctPairs) {
+      if (l >= d.left.length || r >= d.right.length || seenL.has(l) || seenR.has(r)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['correctPairs'],
+          message: 'correctPairs must form a one-to-one mapping between left and right indices',
+        });
+        return;
+      }
+      seenL.add(l);
+      seenR.add(r);
+    }
+  });
+
+const CodeTraceBlockDataSchema = z.object({
+  code: z.string().min(1),
+  trace: z
+    .array(
+      z.object({
+        line: z.number().int().positive(),
+        vars: z.record(z.string(), z.unknown()),
+        note: z.string().optional(),
+      })
+    )
+    .min(1),
+  predict: z
+    .array(
+      z.object({
+        atStep: z.number().int().nonnegative(),
+        variable: z.string().min(1),
+        answer: z.union([z.string().min(1), z.number()]),
+        tolerance: z.number().nonnegative().optional(),
+      })
+    )
+    .optional(),
+});
+
+const ExplainBackBlockDataSchema = z.object({
+  prompt: z.string().min(1),
+  minChars: z.number().int().nonnegative().optional(),
+  modelAnswer: z.string().min(1),
+  rubric: z.array(z.string().min(1)).min(1),
+});
+
 function forwardZodIssues(
   res: { success: boolean; error?: z.ZodError },
   prefix: (string | number)[],
@@ -892,6 +954,12 @@ export const BlockSchema = z
       forwardZodIssues(FlipCardsBlockDataSchema.safeParse(block.data), ['data'], ctx);
     } else if (block.type === 'drag-order') {
       forwardZodIssues(DragOrderBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'matching') {
+      forwardZodIssues(MatchingBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'code-trace') {
+      forwardZodIssues(CodeTraceBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'explain-back') {
+      forwardZodIssues(ExplainBackBlockDataSchema.safeParse(block.data), ['data'], ctx);
     }
   });
 

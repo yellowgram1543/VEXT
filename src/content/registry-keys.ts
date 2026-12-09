@@ -34,6 +34,10 @@ export const BLOCK_TYPES = [
   'spot-the-error',
   'flip-cards',
   'drag-order',
+  // Tier 2 blocks (B11-B13)
+  'matching',
+  'code-trace',
+  'explain-back',
 ] as const;
 
 export type BlockType = (typeof BLOCK_TYPES)[number];

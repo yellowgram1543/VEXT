@@ -30,6 +30,9 @@ import FillStepBlock, { type FillStepData } from './FillStepBlock';
 import SpotTheErrorBlock, { type SpotTheErrorData } from './SpotTheErrorBlock';
 import FlipCardsBlock, { type FlipCardsData } from './FlipCardsBlock';
 import DragOrderBlock, { type DragOrderData } from './DragOrderBlock';
+import MatchingBlock, { type MatchingData } from './MatchingBlock';
+import CodeTraceBlock, { type CodeTraceData } from './CodeTraceBlock';
+import ExplainBackBlock, { type ExplainBackData } from './ExplainBackBlock';
 
 /**
  * THE BLOCK REGISTRY
@@ -836,6 +839,31 @@ export const BlockRegistry: Record<BlockType, React.FC<BlockProps>> = {
       chapterId={chapterId}
       title={title}
       data={asRecord(data) as DragOrderData}
+    />
+  ),
+  // Tier 2 blocks (B11-B13)
+  matching: ({ id, chapterId, title, data }) => (
+    <MatchingBlock
+      id={id}
+      chapterId={chapterId}
+      title={title}
+      data={asRecord(data) as MatchingData}
+    />
+  ),
+  'code-trace': ({ id, chapterId, title, data }) => (
+    <CodeTraceBlock
+      id={id}
+      chapterId={chapterId}
+      title={title}
+      data={asRecord(data) as CodeTraceData}
+    />
+  ),
+  'explain-back': ({ id, chapterId, title, data }) => (
+    <ExplainBackBlock
+      id={id}
+      chapterId={chapterId}
+      title={title}
+      data={asRecord(data) as ExplainBackData}
     />
   ),
 };
