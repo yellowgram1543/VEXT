@@ -60,6 +60,11 @@ export const VISUALIZER_LENSES = [
   'matrix-transform',
   'row-reduction',
   'unit-ball',
+  // Tier 2 visualizers (V4-V7)
+  'eigen-explorer',
+  'function-plot',
+  'gradient-field',
+  'computation-graph',
 ] as const;
 
 export type VisualizerLens = (typeof VISUALIZER_LENSES)[number];

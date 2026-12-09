@@ -528,6 +528,117 @@ export const UnitBallVisualizerDataSchema = z.object({
   instructions: z.string().optional(),
 });
 
+export const EigenExplorerVisualizerDataSchema = z.object({
+  matrix: Matrix2x2Schema,
+  editable: z.boolean().optional(),
+  showEigenvectors: z.enum(['always', 'on-request', 'never']).optional(),
+  instructions: z.string().optional(),
+});
+
+export const FunctionPlotVisualizerDataSchema = z.object({
+  x: z.object({ min: z.number(), max: z.number(), label: z.string().optional() }),
+  y: z.object({ min: z.number(), max: z.number(), label: z.string().optional() }),
+  params: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        min: z.number(),
+        max: z.number(),
+        step: z.number().positive().optional(),
+        value: z.number(),
+        label: z.string().optional(),
+      })
+    )
+    .optional(),
+  functions: z
+    .array(
+      z.object({
+        expr: z.string().min(1),
+        label: z.string().optional(),
+        color: z.string().optional(),
+        dashed: z.boolean().optional(),
+      })
+    )
+    .min(1),
+  points: z
+    .array(
+      z.object({
+        x: z.union([z.number(), z.string().min(1)]),
+        y: z.union([z.number(), z.string().min(1)]),
+        label: z.string().optional(),
+        color: z.string().optional(),
+      })
+    )
+    .optional(),
+  taylor: z
+    .object({
+      expr: z.string().min(1),
+      at: z.union([z.number(), z.string().min(1)]),
+      maxOrder: z.number().int().min(1).max(10),
+    })
+    .nullable()
+    .optional(),
+  shadeBetween: z
+    .object({
+      f: z.number().int().nonnegative(),
+      from: z.union([z.number(), z.string().min(1)]),
+      to: z.union([z.number(), z.string().min(1)]),
+    })
+    .nullable()
+    .optional(),
+  instructions: z.string().optional(),
+});
+
+export const GradientFieldVisualizerDataSchema = z.object({
+  expr: z.string().min(1),
+  range: z
+    .object({
+      x: Point2DSchema,
+      y: Point2DSchema,
+    })
+    .optional(),
+  show: z.array(z.enum(['contours', 'arrows'])).optional(),
+  probe: z
+    .object({
+      x: z.number(),
+      y: z.number(),
+      draggable: z.boolean().optional(),
+    })
+    .optional(),
+  instructions: z.string().optional(),
+});
+
+export const ComputationGraphVisualizerDataSchema = z.object({
+  nodes: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        op: z.enum([
+          'input',
+          'add',
+          'sub',
+          'mul',
+          'div',
+          'pow',
+          'exp',
+          'log',
+          'sin',
+          'cos',
+          'relu',
+          'sigmoid',
+          'tanh',
+          'square',
+        ]),
+        value: z.number().optional(),
+        inputs: z.array(z.string().min(1)).optional(),
+        label: z.string().optional(),
+      })
+    )
+    .min(1),
+  mode: z.enum(['forward-then-backward', 'interactive']).optional(),
+  instructions: z.string().optional(),
+});
+
 export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number], z.ZodTypeAny> = {
   geometry: GeometryVisualizerDataSchema,
   grid: GridVisualizerDataSchema,
@@ -545,6 +656,10 @@ export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number],
   'matrix-transform': MatrixTransformVisualizerDataSchema,
   'row-reduction': RowReductionVisualizerDataSchema,
   'unit-ball': UnitBallVisualizerDataSchema,
+  'eigen-explorer': EigenExplorerVisualizerDataSchema,
+  'function-plot': FunctionPlotVisualizerDataSchema,
+  'gradient-field': GradientFieldVisualizerDataSchema,
+  'computation-graph': ComputationGraphVisualizerDataSchema,
 };
 
 function validateVisualizerPayload(
