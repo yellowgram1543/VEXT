@@ -1,0 +1,1046 @@
+{
+  "id": "ag-norms",
+  "slug": "01-norms",
+  "title": "Norms: Measuring the Size of a Vector",
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "story-two-distances",
+          "type": "story",
+          "title": "Two Ways to Get to College",
+          "content": "You are 3 blocks east and 4 blocks north of your college. A drone flies straight there: 5 blocks. An auto-rickshaw has to follow the roads: 3 + 4 = 7 blocks. Same start, same end, two different answers to 'how far?'. Neither is wrong. They use different rules for measuring size. In maths, each rule is called a norm."
+        },
+        {
+          "id": "intro-text",
+          "type": "text",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p1s",
+                  "text": "A vector like (3, 4) has a direction and a size. A norm is a function that takes a vector and returns one non-negative number: its size, or length. In machine learning we measure sizes constantly: how big an error is, how far apart two data points are, how large a model's weights have grown.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p2",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p2s",
+                  "text": "There is not one 'correct' size. Different norms answer different questions, and choosing the norm is a modelling decision. In this chapter you will meet the three norms used most in ML (L1, L2 and L-infinity) and the three rules every norm must follow.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "analogy-rulers",
+          "type": "analogy",
+          "title": "Norms Are Rulers",
+          "content": "A norm is like choosing a ruler. A straight ruler measures the drone's path (L2). A ruler that can only bend at right angles measures the rickshaw's path (L1). A ruler that only reports your longest single move measures 'how far in the worst direction' (L-infinity). The vector does not change; the ruler does."
+        },
+        {
+          "id": "formula-definition",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\|\\cdot\\| : \\mathbb{R}^n \\to \\mathbb{R}, \\quad \\mathbf{x} \\mapsto \\|\\mathbf{x}\\|"
+          },
+          "content": "A norm assigns every vector a length.",
+          "meta": {
+            "insight": "The double bars $\\|\\mathbf{x}\\|$ are just notation for 'size of x'. A subscript like $\\|\\mathbf{x}\\|_1$ says which ruler is being used."
+          }
+        },
+        {
+          "id": "comparison-three-rules",
+          "type": "comparison",
+          "data": {
+            "headers": [
+              "Rule",
+              "Maths",
+              "Plain meaning"
+            ],
+            "items": [
+              [
+                "Absolutely homogeneous",
+                "$\\|\\lambda\\mathbf{x}\\| = |\\lambda|\\,\\|\\mathbf{x}\\|$",
+                "Doubling a vector doubles its length. Flipping its direction does not change its length."
+              ],
+              [
+                "Triangle inequality",
+                "$\\|\\mathbf{x} + \\mathbf{y}\\| \\le \\|\\mathbf{x}\\| + \\|\\mathbf{y}\\|$",
+                "Going straight is never longer than taking a detour."
+              ],
+              [
+                "Positive definite",
+                "$\\|\\mathbf{x}\\| \\ge 0$, and $\\|\\mathbf{x}\\| = 0 \\iff \\mathbf{x} = \\mathbf{0}$",
+                "Lengths are never negative, and only the zero vector has length 0."
+              ]
+            ]
+          }
+        },
+        {
+          "id": "formula-l1",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\|\\mathbf{x}\\|_1 = \\sum_{i=1}^{n} |x_i|"
+          },
+          "content": "L1 norm (Manhattan norm)",
+          "meta": {
+            "insight": "Add up the absolute value of every component. This is the rickshaw on a street grid: $\\|(3, 4)\\|_1 = 3 + 4 = 7$."
+          }
+        },
+        {
+          "id": "formula-l2",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\|\\mathbf{x}\\|_2 = \\sqrt{\\sum_{i=1}^{n} x_i^2} = \\sqrt{\\mathbf{x}^\\top\\mathbf{x}}"
+          },
+          "content": "L2 norm (Euclidean norm)",
+          "meta": {
+            "insight": "Pythagoras in $n$ dimensions. This is the drone: $\\|(3, 4)\\|_2 = \\sqrt{9 + 16} = 5$. When people say 'the length' without naming a norm, they mean this one."
+          }
+        },
+        {
+          "id": "formula-linf",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\|\\mathbf{x}\\|_\\infty = \\max_{i} |x_i|"
+          },
+          "content": "L-infinity norm (max norm)",
+          "meta": {
+            "insight": "Only the biggest component counts. $\\|(3, 4)\\|_\\infty = 4$. Useful when the worst case is what matters, like the largest error any single prediction makes."
+          }
+        },
+        {
+          "id": "viz-one-vector",
+          "type": "visualizer",
+          "title": "One Vector, Three Lengths",
+          "data": {
+            "lens": "geometry",
+            "visualizerData": {
+              "gridSize": 6,
+              "xAxisLabel": "x1 (east)",
+              "yAxisLabel": "x2 (north)",
+              "vectors": [
+                {
+                  "x": 3,
+                  "y": 4,
+                  "label": "x = (3, 4): L2 = 5",
+                  "color": "#7B287D",
+                  "width": 3
+                },
+                {
+                  "x": 3,
+                  "y": 0,
+                  "label": "3 east",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": 0,
+                  "y": 4,
+                  "label": "4 north",
+                  "color": "#E07A5F"
+                }
+              ],
+              "points": [
+                {
+                  "x": 3,
+                  "y": 4,
+                  "label": "L1 = 3 + 4 = 7, L-inf = 4",
+                  "color": "#330C2F",
+                  "radius": 5
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "worked-example-3d",
+          "type": "worked-example",
+          "title": "All Three Norms of x = (3, -4, 12)",
+          "data": [
+            {
+              "label": "Step 1: Absolute values",
+              "content": "$|3| = 3,\\; |-4| = 4,\\; |12| = 12$"
+            },
+            {
+              "label": "Step 2: L1, add them",
+              "content": "$\\|\\mathbf{x}\\|_1 = 3 + 4 + 12 = 19$"
+            },
+            {
+              "label": "Step 3: L2, square, add, root",
+              "content": "$\\|\\mathbf{x}\\|_2 = \\sqrt{9 + 16 + 144} = \\sqrt{169} = 13$"
+            },
+            {
+              "label": "Step 4: L-infinity, take the largest",
+              "content": "$\\|\\mathbf{x}\\|_\\infty = \\max(3, 4, 12) = 12$"
+            }
+          ],
+          "meta": {
+            "insight": "Notice $12 \\le 13 \\le 19$. For every vector, $\\|\\mathbf{x}\\|_\\infty \\le \\|\\mathbf{x}\\|_2 \\le \\|\\mathbf{x}\\|_1$."
+          }
+        },
+        {
+          "id": "viz-unit-balls",
+          "type": "visualizer",
+          "title": "Unit Balls: Every Vector of Length 1",
+          "data": {
+            "lens": "geometry",
+            "visualizerData": {
+              "gridSize": 5,
+              "xAxisLabel": "x1",
+              "yAxisLabel": "x2",
+              "points": [
+                {
+                  "x": 4.0,
+                  "y": 0.0,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.0,
+                  "y": 0.0,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 4.0,
+                  "y": 0.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 3.864,
+                  "y": 1.035,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.155,
+                  "y": 0.845,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 4.0,
+                  "y": 1.072,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 3.464,
+                  "y": 2.0,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.536,
+                  "y": 1.464,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 4.0,
+                  "y": 2.309,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 2.828,
+                  "y": 2.828,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.0,
+                  "y": 2.0,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 4.0,
+                  "y": 4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 2.0,
+                  "y": 3.464,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.464,
+                  "y": 2.536,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 2.309,
+                  "y": 4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 1.035,
+                  "y": 3.864,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 0.845,
+                  "y": 3.155,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 1.072,
+                  "y": 4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 0.0,
+                  "y": 4.0,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 0.0,
+                  "y": 4.0,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 0.0,
+                  "y": 4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -1.035,
+                  "y": 3.864,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -0.845,
+                  "y": 3.155,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -1.072,
+                  "y": 4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -2.0,
+                  "y": 3.464,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -1.464,
+                  "y": 2.536,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -2.309,
+                  "y": 4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -2.828,
+                  "y": 2.828,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -2.0,
+                  "y": 2.0,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -4.0,
+                  "y": 4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -3.464,
+                  "y": 2.0,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -2.536,
+                  "y": 1.464,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -4.0,
+                  "y": 2.309,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -3.864,
+                  "y": 1.035,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -3.155,
+                  "y": 0.845,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -4.0,
+                  "y": 1.072,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -4.0,
+                  "y": 0.0,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -4.0,
+                  "y": 0.0,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -4.0,
+                  "y": 0.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -3.864,
+                  "y": -1.035,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -3.155,
+                  "y": -0.845,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -4.0,
+                  "y": -1.072,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -3.464,
+                  "y": -2.0,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -2.536,
+                  "y": -1.464,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -4.0,
+                  "y": -2.309,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -2.828,
+                  "y": -2.828,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -2.0,
+                  "y": -2.0,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -4.0,
+                  "y": -4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -2.0,
+                  "y": -3.464,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -1.464,
+                  "y": -2.536,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -2.309,
+                  "y": -4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -1.035,
+                  "y": -3.864,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -0.845,
+                  "y": -3.155,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -1.072,
+                  "y": -4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": -0.0,
+                  "y": -4.0,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": -0.0,
+                  "y": -4.0,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": -0.0,
+                  "y": -4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 1.035,
+                  "y": -3.864,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 0.845,
+                  "y": -3.155,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 1.072,
+                  "y": -4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 2.0,
+                  "y": -3.464,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.464,
+                  "y": -2.536,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 2.309,
+                  "y": -4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 2.828,
+                  "y": -2.828,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.0,
+                  "y": -2.0,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 4.0,
+                  "y": -4.0,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 3.464,
+                  "y": -2.0,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.536,
+                  "y": -1.464,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 4.0,
+                  "y": -2.309,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 3.864,
+                  "y": -1.035,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.155,
+                  "y": -0.845,
+                  "color": "#E07A5F",
+                  "radius": 3
+                },
+                {
+                  "x": 4.0,
+                  "y": -1.072,
+                  "color": "#3D8BFD",
+                  "radius": 3
+                },
+                {
+                  "x": 0,
+                  "y": 4,
+                  "color": "#330C2F",
+                  "radius": 3,
+                  "label": "radius = 1 (scaled)"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "mental-model-shapes",
+          "type": "mental-model",
+          "meta": {
+            "anchor": "Diamond, Circle, Square"
+          },
+          "content": "Draw every vector whose length is exactly 1. Under L1 you get a diamond (orange), under L2 a circle (purple), under L-infinity a square (blue). The shape of this 'unit ball' is the personality of the norm. The diamond's sharp corners sit on the axes, and that single fact is why L1 regularization pushes weights to exactly zero."
+        },
+        {
+          "id": "pitfall-squared",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "The squared L2 norm $\\|\\mathbf{x}\\|_2^2$ is also a norm, and it is the same thing as the L2 norm.",
+            "correction": "$\\|\\mathbf{x}\\|_2^2 = \\sum x_i^2$ has no square root. It is very common in ML (mean squared error, Ridge penalty) because its gradient is simple, but it is not a norm: doubling $\\mathbf{x}$ makes it 4 times bigger, which breaks homogeneity."
+          }
+        },
+        {
+          "id": "counterexample-l0",
+          "type": "counterexample",
+          "title": "The 'L0 Norm' Is Not a Norm",
+          "content": "ML papers often write $\\|\\mathbf{x}\\|_0$ for 'the number of non-zero components'. Check homogeneity: $\\|(1, 0)\\|_0 = 1$ and $\\|2 \\cdot (1, 0)\\|_0 = \\|(2, 0)\\|_0 = 1$, not 2.",
+          "meta": {
+            "misconception": "Anything written with double bars is a norm.",
+            "correction": "A function is only a norm if it satisfies all three rules. The 'L0 norm' fails homogeneity, so it is a useful count, not a norm."
+          }
+        },
+        {
+          "id": "socratic-order",
+          "type": "socratic-prompt",
+          "content": "For a vector with only one non-zero component, like $(0, -6, 0)$, what are its L1, L2 and L-infinity norms? What does that tell you about when the three norms agree?",
+          "meta": {
+            "insight": "All three are 6. The norms agree exactly when the vector points along an axis; they disagree more and more as the size is spread over many components."
+          }
+        },
+        {
+          "id": "prediction-ones",
+          "type": "prediction-prompt",
+          "content": "Predict the L2 norm of the vector of all ones, $(1, 1, \\dots, 1)$, in 100 dimensions. Is it 1, 10, or 100?",
+          "data": {
+            "answer": "10",
+            "explanation": "$\\sqrt{1 + 1 + \\dots + 1} = \\sqrt{100} = 10$. Its L1 norm is 100 and its L-infinity norm is 1. In high dimensions, the choice of norm changes the answer by a lot."
+          }
+        },
+        {
+          "id": "think-aloud-choosing",
+          "type": "think-aloud",
+          "content": "When I have to pick a norm, I ask what kind of 'big' I care about. If every small error should add up, I use L1. If big errors should be punished much more than small ones, I use L2, since squaring makes large components dominate. If one bad component is all that matters, like the largest sensor reading out of range, I use L-infinity."
+        },
+        {
+          "id": "case-study-regularization",
+          "type": "case-study",
+          "title": "Where You Will Meet Norms Again: Regularization",
+          "content": "When a model has too many weights, we add a penalty for large weights to the loss. Ridge regression adds $\\lambda\\|\\mathbf{w}\\|_2^2$ and shrinks all weights a little. Lasso adds $\\lambda\\|\\mathbf{w}\\|_1$ and sets many weights to exactly zero, which removes features. The diamond-shaped L1 unit ball you saw above is the geometric reason. You will see this properly in Linear Models, chapter 4."
+        },
+        {
+          "id": "pipeline-where-norms",
+          "type": "pipeline",
+          "title": "Norms Inside an ML Pipeline",
+          "data": {
+            "nodes": [
+              {
+                "id": "data",
+                "label": "Data points",
+                "type": "input"
+              },
+              {
+                "id": "dist",
+                "label": "Distances (kNN, k-means)",
+                "type": "process"
+              },
+              {
+                "id": "model",
+                "label": "Model weights",
+                "type": "model"
+              },
+              {
+                "id": "loss",
+                "label": "Error size (MAE = L1, MSE = L2 squared)",
+                "type": "process"
+              },
+              {
+                "id": "reg",
+                "label": "Weight penalty (Ridge / Lasso)",
+                "type": "process"
+              },
+              {
+                "id": "out",
+                "label": "Trained model",
+                "type": "output"
+              }
+            ],
+            "edges": [
+              {
+                "from": "data",
+                "to": "dist"
+              },
+              {
+                "from": "data",
+                "to": "model"
+              },
+              {
+                "from": "model",
+                "to": "loss"
+              },
+              {
+                "from": "model",
+                "to": "reg"
+              },
+              {
+                "from": "loss",
+                "to": "out"
+              },
+              {
+                "from": "reg",
+                "to": "out"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-mental-model",
+          "type": "mental-model",
+          "meta": {
+            "anchor": "Sum, Pythagoras, Max"
+          },
+          "content": "L1 = sum of absolute values. L2 = Pythagoras. L-infinity = the largest absolute value. If you remember only one line from this chapter, remember this one."
+        },
+        {
+          "id": "r-worked-negative",
+          "type": "worked-example",
+          "title": "Negatives Do Not Cancel",
+          "data": [
+            {
+              "label": "Vector",
+              "content": "$\\mathbf{x} = (5, -5)$"
+            },
+            {
+              "label": "Plain sum (wrong)",
+              "content": "$5 + (-5) = 0$, which would make a non-zero vector have length 0"
+            },
+            {
+              "label": "L1 (right)",
+              "content": "$|5| + |-5| = 10$"
+            }
+          ],
+          "meta": {
+            "insight": "The absolute values (or squares) are what keep the positive-definite rule true."
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-1",
+          "iconName": "calculator",
+          "instruction": "Compute the L1, L2 and L-infinity norms of $(6, 8)$ by hand.",
+          "solution": "L1 = 6 + 8 = 14. L2 = $\\sqrt{36 + 64} = 10$. L-infinity = 8."
+        },
+        {
+          "id": "r-2",
+          "iconName": "help",
+          "instruction": "Explain in one or two sentences why $\\|\\mathbf{x}\\|_\\infty \\le \\|\\mathbf{x}\\|_2$ is always true.",
+          "solution": "The largest component squared, $\\max_i x_i^2$, is one of the terms inside the L2 sum, and every other term is non-negative. So $\\max_i x_i^2 \\le \\sum_i x_i^2$; take square roots of both sides."
+        },
+        {
+          "id": "r-3",
+          "iconName": "help",
+          "instruction": "A friend proposes the 'norm' $f(\\mathbf{x}) = x_1 + x_2$. Find a vector that shows it breaks a norm rule.",
+          "solution": "Take $(1, -1)$: $f = 0$ even though the vector is not zero, so it fails positive-definiteness. Also, $f((-1, -1)) = -2 < 0$."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "Compute $\\|(3, -4)\\|_1$.",
+              "answer": "7",
+              "hint": "$|3| + |-4|$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "Compute $\\|(1, 2, 2)\\|_2$.",
+              "answer": "3",
+              "hint": "$\\sqrt{1 + 4 + 4}$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "Compute $\\|(-7, 2, 5)\\|_\\infty$.",
+              "answer": "7",
+              "hint": "Largest absolute value. Watch the sign."
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "If $\\|\\mathbf{x}\\|_2 = 4$, what is $\\|-3\\mathbf{x}\\|_2$?",
+              "answer": "12",
+              "hint": "Homogeneity: $\\|\\lambda\\mathbf{x}\\| = |\\lambda|\\,\\|\\mathbf{x}\\|$."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Implement the three norms **without** using `np.linalg.norm`. Each function takes a 1D NumPy array and returns a float.",
+              "initialCode": "import numpy as np\n\ndef l1_norm(x):\n    # TODO: sum of absolute values\n    pass\n\ndef l2_norm(x):\n    # TODO: square root of the sum of squares\n    pass\n\ndef linf_norm(x):\n    # TODO: largest absolute value\n    pass\n\nx = np.array([3.0, -4.0, 12.0])\nprint(l1_norm(x), l2_norm(x), linf_norm(x))",
+              "solution": "import numpy as np\n\ndef l1_norm(x):\n    return float(np.sum(np.abs(x)))\n\ndef l2_norm(x):\n    return float(np.sqrt(np.sum(x ** 2)))\n\ndef linf_norm(x):\n    return float(np.max(np.abs(x)))\n\nx = np.array([3.0, -4.0, 12.0])\nprint(l1_norm(x), l2_norm(x), linf_norm(x))",
+              "expected": "19.0 13.0 12.0",
+              "tests": "import numpy as np\nx = np.array([3.0, -4.0, 12.0])\nassert abs(l1_norm(x) - 19) < 1e-9, 'l1_norm((3,-4,12)) should be 19'\nassert abs(l2_norm(x) - 13) < 1e-9, 'l2_norm((3,-4,12)) should be 13'\nassert abs(linf_norm(x) - 12) < 1e-9, 'linf_norm((3,-4,12)) should be 12'\nfor v in [np.array([1.0, -2.0]), np.array([0.5, 0.5, -0.5]), np.random.randn(10)]:\n    assert abs(l1_norm(v) - np.linalg.norm(v, 1)) < 1e-9\n    assert abs(l2_norm(v) - np.linalg.norm(v, 2)) < 1e-9\n    assert abs(linf_norm(v) - np.linalg.norm(v, np.inf)) < 1e-9\nassert l1_norm(np.zeros(3)) == 0 and l2_norm(np.zeros(3)) == 0",
+              "hints": [
+                "`np.abs` makes every component non-negative.",
+                "`np.sqrt(np.sum(x ** 2))` is the L2 norm.",
+                "`np.max` picks the largest value."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `check_triangle(x, y, norm)` that returns `True` if $\\|x + y\\| \\le \\|x\\| + \\|y\\|$ for the given norm function. Then use it on 1000 random pairs to confirm the triangle inequality for `np.linalg.norm`.",
+              "initialCode": "import numpy as np\n\ndef check_triangle(x, y, norm):\n    # TODO: compare norm(x + y) with norm(x) + norm(y)\n    # (allow a tiny tolerance like 1e-12 for floating-point error)\n    pass\n\nrng = np.random.default_rng(0)\nok = all(check_triangle(rng.normal(size=5), rng.normal(size=5), np.linalg.norm) for _ in range(1000))\nprint(ok)",
+              "solution": "import numpy as np\n\ndef check_triangle(x, y, norm):\n    return norm(x + y) <= norm(x) + norm(y) + 1e-12\n\nrng = np.random.default_rng(0)\nok = all(check_triangle(rng.normal(size=5), rng.normal(size=5), np.linalg.norm) for _ in range(1000))\nprint(ok)",
+              "expected": "True",
+              "tests": "import numpy as np\nassert check_triangle(np.array([1.0, 0.0]), np.array([0.0, 1.0]), np.linalg.norm), 'should be True for (1,0) and (0,1)'\nsq = lambda v: float(np.sum(v ** 2))\nassert not check_triangle(np.array([1.0, 0.0]), np.array([1.0, 0.0]), sq), 'squared L2 should FAIL the triangle inequality for x = y = (1, 0)'",
+              "hints": [
+                "Compute both sides, then compare them with `<=`.",
+                "Floating-point sums can be off by about 1e-16, so add a tiny tolerance to the right-hand side."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Your model's errors on 5 houses are (1, 1, 1, 1, 20) lakh. Which norm of the error vector is affected *most* by the single 20-lakh mistake, relative to the others?",
+              "options": [
+                "L1",
+                "L2",
+                "Both are affected equally"
+              ],
+              "correctAnswer": 1,
+              "explanation": "Squaring makes large components dominate: $20^2 = 400$ against $1^2 = 1$. That is why MSE (L2-based) is sensitive to outliers and MAE (L1-based) is more robust.",
+              "scenario": "House price prediction with one badly mispriced house.",
+              "mentalModel": "Squares shout, absolute values whisper."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Which shape is the set of all 2D vectors with $\\|\\mathbf{x}\\|_1 = 1$?",
+              "options": [
+                "Circle",
+                "Square aligned with the axes",
+                "Diamond (a square rotated 45 degrees)"
+              ],
+              "correctAnswer": 2,
+              "explanation": "$|x_1| + |x_2| = 1$ gives four straight edges meeting at $(\\pm1, 0)$ and $(0, \\pm1)$: a diamond."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "mcq",
+          "dimension": "Numerical",
+          "question": "What is $\\|(2, -3, 6)\\|_2$?",
+          "options": [
+            "11",
+            "7",
+            "6",
+            "$\\sqrt{11}$"
+          ],
+          "correctAnswer": 1,
+          "explanation": "$\\sqrt{4 + 9 + 36} = \\sqrt{49} = 7$. 11 is the L1 norm and 6 is the L-infinity norm."
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Compute $\\|(2, -3)\\|_1 + \\|(2, -3)\\|_\\infty$.",
+          "correctAnswer": "8",
+          "hint": "$L1 = 5$, $L\\infty = 3$.",
+          "explanation": "$(|2| + |-3|) + \\max(2, 3) = 5 + 3 = 8$."
+        },
+        {
+          "id": "q3",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "What is the L2 norm of the all-ones vector in 16 dimensions?",
+          "correctAnswer": "4",
+          "explanation": "$\\sqrt{16 \\cdot 1} = 4$."
+        },
+        {
+          "id": "q4",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "For every vector $\\mathbf{x}$: $\\|\\mathbf{x}\\|_\\infty \\le \\|\\mathbf{x}\\|_2 \\le \\|\\mathbf{x}\\|_1$.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "correctAnswer": 0,
+          "explanation": "True. The max is one term of the sum of squares, and $\\sqrt{\\sum x_i^2} \\le \\sum |x_i|$ because squaring the right side gives $\\sum x_i^2$ plus non-negative cross terms."
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Theory",
+          "question": "Which function is NOT a norm on $\\mathbb{R}^2$?",
+          "options": [
+            "$|x_1| + |x_2|$",
+            "$\\max(|x_1|, |x_2|)$",
+            "$x_1^2 + x_2^2$",
+            "$\\sqrt{x_1^2 + x_2^2}$"
+          ],
+          "correctAnswer": 2,
+          "explanation": "$x_1^2 + x_2^2$ is the squared L2 norm. Scaling by 2 multiplies it by 4, which breaks homogeneity."
+        },
+        {
+          "id": "q6",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "This function should return the Euclidean (L2) norm. What is wrong?",
+          "code": "import numpy as np\n\ndef l2_norm(x):\n    return np.sum(x ** 2)\n\nprint(l2_norm(np.array([3, 4])))  # prints 25",
+          "options": [
+            "`x ** 2` should be `abs(x)`",
+            "It is missing the square root",
+            "`np.sum` should be `np.max`",
+            "Nothing, 25 is correct"
+          ],
+          "correctAnswer": 1,
+          "explanation": "It returns the squared norm. The L2 norm of (3, 4) is $\\sqrt{25} = 5$; wrap the sum in `np.sqrt`."
+        },
+        {
+          "id": "q7",
+          "type": "model-selection",
+          "dimension": "Practical",
+          "question": "You are building a delivery-time estimator for a city with a strict street grid. Which distance between two addresses best matches reality?",
+          "options": [
+            "L1 (Manhattan)",
+            "L2 (Euclidean)",
+            "L-infinity (max)"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Vehicles move along streets, so distance is east-west blocks plus north-south blocks: the L1 norm of the difference."
+        },
+        {
+          "id": "q8",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: 'Why does L1 regularization (Lasso) produce sparse weights while L2 (Ridge) does not?' Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Describes the L1 unit ball as a diamond with corners on the axes, and the L2 ball as a circle.",
+            "Explains that the loss contours usually first touch the diamond at a corner, where some weights are exactly zero.",
+            "Notes that L2 shrinks all weights smoothly but rarely makes any exactly zero."
+          ],
+          "explanation": "Lasso finds the point where the loss contours meet the constraint region. The diamond's corners lie on the axes, so that meeting point usually has some coordinates exactly 0. The circle has no corners, so Ridge only shrinks."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "Build a tiny nearest-neighbour search. Write `nearest(query, points, p)` that returns the **index** of the row in `points` closest to `query`, using the L1 (`p=1`), L2 (`p=2`) or L-infinity (`p='inf'`) distance. Use your own norm functions, not `np.linalg.norm`. Then check the starter example: from the origin, L1 picks (3, 0) but L2 picks (2, 2). The choice of norm changes the model's answer.",
+      "initialCode": "import numpy as np\n\ndef distance(a, b, p):\n    d = a - b\n    # TODO: return the L1, L2 or L-infinity norm of d\n    pass\n\ndef nearest(query, points, p=2):\n    # TODO: return the index of the closest row in points\n    pass\n\npoints = np.array([[3.0, 0.0], [2.0, 2.0], [-5.0, -5.0]])\nq = np.array([0.0, 0.0])\nprint(nearest(q, points, p=1), nearest(q, points, p=2))  # should print 0 1",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Three distances",
+          "description": "`distance(a, b, p)` returns the correct L1, L2 and L-infinity distances.",
+          "tests": "import numpy as np\na, b = np.array([1.0, 2.0]), np.array([4.0, -2.0])\nassert abs(distance(a, b, 1) - 7) < 1e-9\nassert abs(distance(a, b, 2) - 5) < 1e-9\nassert abs(distance(a, b, 'inf') - 4) < 1e-9"
+        },
+        {
+          "id": "m2",
+          "title": "Nearest neighbour",
+          "description": "`nearest(query, points, p)` returns the index of the closest point.",
+          "tests": "import numpy as np\npts = np.array([[0.0, 0.0], [10.0, 10.0], [1.0, 1.0]])\nassert nearest(np.array([0.9, 1.2]), pts, 2) == 2\nassert nearest(np.array([9.0, 9.0]), pts, 1) == 1\nassert nearest(np.array([0.1, 0.0]), pts, 'inf') == 0"
+        },
+        {
+          "id": "m3",
+          "title": "The norm changes the answer",
+          "description": "From the origin, L1 picks (3, 0) but L2 picks (2, 2).",
+          "tests": "import numpy as np\npts = np.array([[3.0, 0.0], [2.0, 2.0], [-5.0, -5.0]])\nq = np.array([0.0, 0.0])\nassert nearest(q, pts, 1) == 0, 'L1: (3,0) is 3 away, (2,2) is 4 away'\nassert nearest(q, pts, 2) == 1, 'L2: (3,0) is 3 away, (2,2) is about 2.83 away'"
+        }
+      ],
+      "tests": "import numpy as np\npts = np.array([[3.0, 0.0], [2.0, 2.0], [-5.0, -5.0]])\nq = np.array([0.0, 0.0])\nassert nearest(q, pts, 1) == 0 and nearest(q, pts, 2) == 1"
+    }
+  }
+}

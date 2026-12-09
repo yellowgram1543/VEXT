@@ -49,6 +49,8 @@ npm run dev
 ## 🗺️ Roadmap & Authoring
 - Phase 1 readiness plan: [`docs/PHASE_1_PLATFORM_READINESS.md`](docs/PHASE_1_PLATFORM_READINESS.md) (notes in [`docs/PHASE_1_NOTES.md`](docs/PHASE_1_NOTES.md)).
 - Content authoring reference: [`docs/CONTENT_GUIDE.md`](docs/CONTENT_GUIDE.md) (validate chapters with `npm run validate:content`).
+- Full lesson map (modules, chapters, subtopics): [`docs/CURRICULUM.md`](docs/CURRICULUM.md).
+- Every teaching component and its JSON format, in build order: [`docs/COMPONENTS.md`](docs/COMPONENTS.md).
 - Fixture chapters with known answers live in `test-lab` (`/chapters/00-pipeline-test` and `/chapters/01-guide-check`, dev only).
 - Numerical quiz and math practice questions support an optional `tolerance` field (defaults to `1e-9`) and accept signed decimals and simple fractions such as `2/3`.
 - UI reference mockups are stored in [`design/mockups/`](design/mockups/).
