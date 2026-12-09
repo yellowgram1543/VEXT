@@ -52,6 +52,10 @@ export const VISUALIZER_LENSES = [
   'probability',
   'loss',
   'distribution',
+  // Tier 1 visualizers (V1-V3)
+  'matrix-transform',
+  'row-reduction',
+  'unit-ball',
 ] as const;
 
 export type VisualizerLens = (typeof VISUALIZER_LENSES)[number];

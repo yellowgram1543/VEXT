@@ -456,6 +456,78 @@ export const InterpreterVisualizerDataSchema = z.object({
   grid: z.array(z.array(z.number())).optional(),
 });
 
+const Matrix2x2Schema = z.tuple([
+  z.tuple([z.number(), z.number()]),
+  z.tuple([z.number(), z.number()]),
+]);
+
+export const MatrixTransformVisualizerDataSchema = z.object({
+  matrix: Matrix2x2Schema,
+  editable: z.boolean().optional(),
+  show: z.array(z.enum(['grid', 'basis', 'unit-square', 'determinant'])).optional(),
+  vectors: z
+    .array(
+      z.object({
+        x: z.number(),
+        y: z.number(),
+        label: z.string().optional(),
+        color: z.string().optional(),
+      })
+    )
+    .optional(),
+  animate: z.boolean().optional(),
+  presets: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        matrix: Matrix2x2Schema,
+      })
+    )
+    .optional(),
+  instructions: z.string().optional(),
+});
+
+const RowOpSchema = z.discriminatedUnion('op', [
+  z.object({
+    op: z.literal('scale'),
+    row: z.number().int().nonnegative(),
+    factor: z.union([z.string().min(1), z.number()]),
+  }),
+  z.object({
+    op: z.literal('add'),
+    target: z.number().int().nonnegative(),
+    source: z.number().int().nonnegative(),
+    factor: z.union([z.string().min(1), z.number()]),
+  }),
+  z.object({
+    op: z.literal('swap'),
+    a: z.number().int().nonnegative(),
+    b: z.number().int().nonnegative(),
+  }),
+]);
+
+export const RowReductionVisualizerDataSchema = z.object({
+  matrix: z.array(z.array(z.union([z.number(), z.string().min(1)])).min(1)).min(1),
+  augmented: z.boolean().optional(),
+  mode: z.enum(['guided', 'free']).optional(),
+  steps: z.array(RowOpSchema).optional(),
+  instructions: z.string().optional(),
+});
+
+export const UnitBallVisualizerDataSchema = z.object({
+  norms: z.array(z.enum(['1', '2', 'inf'])).optional(),
+  pSlider: z.boolean().optional(),
+  vector: z
+    .object({
+      x: z.number(),
+      y: z.number(),
+      draggable: z.boolean().optional(),
+    })
+    .optional(),
+  showContours: z.boolean().optional(),
+  instructions: z.string().optional(),
+});
+
 export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number], z.ZodTypeAny> = {
   geometry: GeometryVisualizerDataSchema,
   grid: GridVisualizerDataSchema,
@@ -470,6 +542,9 @@ export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number],
   loss: LossVisualizerDataSchema,
   distribution: DistributionVisualizerDataSchema,
   interpreter: InterpreterVisualizerDataSchema,
+  'matrix-transform': MatrixTransformVisualizerDataSchema,
+  'row-reduction': RowReductionVisualizerDataSchema,
+  'unit-ball': UnitBallVisualizerDataSchema,
 };
 
 function validateVisualizerPayload(
