@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { ChapterSchema, formatZodErrors } from '../src/content/validation';
 import { validateAllContent } from '../src/content/validate-all';
@@ -87,6 +88,35 @@ describe('strict content validation (T3)', () => {
     if (!result.success) {
       const formatted = formatZodErrors(result.error);
       expect(formatted.some((msg) => msg.includes('permutation'))).toBe(true);
+    }
+  });
+
+  it('rejects unreferenced chapter JSON files in a module chapters directory (T4)', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vext-content-check-'));
+    try {
+      const modDir = path.join(tmpRoot, 'sample');
+      const chaptersDir = path.join(modDir, 'chapters');
+      fs.mkdirSync(chaptersDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(modDir, 'config.json'),
+        JSON.stringify({
+          id: 'sample',
+          slug: 'sample',
+          order: 1,
+          title: 'Sample',
+          chapters: [],
+        })
+      );
+      fs.writeFileSync(path.join(chaptersDir, '99-orphan.json'), '{}');
+
+      const report = validateAllContent({ root: tmpRoot, knownBad: new Set() });
+      expect(
+        report.errors.some(
+          (e) => e.file === 'sample/chapters/99-orphan.json' && e.message.includes('Unreferenced')
+        )
+      ).toBe(true);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
 });

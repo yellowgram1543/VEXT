@@ -53,7 +53,7 @@ export function validateAllContent(options?: {
 }): ContentValidationReport {
   const root = options?.root ?? CONTENT_ROOT;
   const knownBad = options?.knownBad ?? KNOWN_BAD_CONTENT;
-  const checkUnreferenced = options?.checkUnreferenced ?? false;
+  const checkUnreferenced = options?.checkUnreferenced ?? true;
 
   const errors: ContentValidationError[] = [];
   const knownBadErrors: ContentValidationError[] = [];
