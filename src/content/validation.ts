@@ -74,6 +74,24 @@ const OrderingQuestionSchema = z.object({
   correctAnswer: z.array(z.number().int().nonnegative()).min(2),
 });
 
+const MultiSelectQuestionSchema = z.object({
+  ...QuizQuestionBase,
+  type: z.literal('multi-select'),
+  options: z.array(z.string().min(1)).min(2, 'At least 2 options are required'),
+  correctAnswer: z.array(z.number().int().nonnegative()).min(1, 'At least 1 correct option is required'),
+});
+
+const MatrixQuestionSchema = z.object({
+  ...QuizQuestionBase,
+  type: z.literal('matrix'),
+  rows: z.number().int().positive('rows must be a positive integer'),
+  cols: z.number().int().positive('cols must be a positive integer'),
+  correctAnswer: z
+    .array(z.array(z.union([z.number(), z.string().min(1)])).min(1))
+    .min(1),
+  tolerance: z.number().nonnegative().optional(),
+});
+
 const RawQuizQuestionSchema = z.discriminatedUnion('type', [
   makeChoiceQuestionSchema('mcq'),
   makeChoiceQuestionSchema('true-false'),
@@ -85,6 +103,8 @@ const RawQuizQuestionSchema = z.discriminatedUnion('type', [
   makeRubricQuestionSchema('interview'),
   makeRubricQuestionSchema('scenario'),
   OrderingQuestionSchema,
+  MultiSelectQuestionSchema,
+  MatrixQuestionSchema,
 ]);
 
 export const QuizQuestionSchema = RawQuizQuestionSchema.superRefine((q, ctx) => {
@@ -115,6 +135,27 @@ export const QuizQuestionSchema = RawQuizQuestionSchema.superRefine((q, ctx) => 
         code: z.ZodIssueCode.custom,
         path: ['correctAnswer'],
         message: `correctAnswer must be a permutation of indices 0..${n - 1}`,
+      });
+    }
+  } else if (q.type === 'multi-select') {
+    const n = q.options.length;
+    const invalid = q.correctAnswer.some((idx) => idx < 0 || idx >= n);
+    if (invalid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['correctAnswer'],
+        message: `All correctAnswer indices must be within 0..${n - 1}`,
+      });
+    }
+  } else if (q.type === 'matrix') {
+    if (
+      q.correctAnswer.length !== q.rows ||
+      q.correctAnswer.some((row) => row.length !== q.cols)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['correctAnswer'],
+        message: `correctAnswer must be a ${q.rows}x${q.cols} matrix`,
       });
     }
   }
@@ -786,14 +827,38 @@ export const ReinforcePracticeSchema = z.object({
   iconName: z.string().optional(),
 });
 
-export const PracticeMathQuestionSchema = z.object({
-  id: z.string().min(1, 'Math question id is required'),
-  type: z.string().optional(),
-  question: z.string().min(1, 'Math question text is required'),
-  answer: z.string().min(1, 'Math answer is required'),
-  hint: z.string().optional(),
-  tolerance: z.number().nonnegative().optional(),
-});
+export const PracticeMathQuestionSchema = z
+  .object({
+    id: z.string().min(1, 'Math question id is required'),
+    type: z.string().optional(),
+    question: z.string().min(1, 'Math question text is required'),
+    answer: z.union([z.string().min(1, 'Math answer is required'), NumericMatrixSchema]),
+    rows: z.number().int().positive().optional(),
+    cols: z.number().int().positive().optional(),
+    hint: z.string().optional(),
+    tolerance: z.number().nonnegative().optional(),
+  })
+  .superRefine((q, ctx) => {
+    if (q.type === 'math-matrix' || Array.isArray(q.answer)) {
+      if (!Array.isArray(q.answer)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['answer'],
+          message: 'math-matrix requires a 2D numeric array answer',
+        });
+        return;
+      }
+      const rows = q.rows ?? q.answer.length;
+      const cols = q.cols ?? q.answer[0]?.length ?? 0;
+      if (q.answer.length !== rows || q.answer.some((r) => r.length !== cols)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['answer'],
+          message: `math-matrix answer must have dimensions ${rows}x${cols}`,
+        });
+      }
+    }
+  });
 
 export const PracticeCodingQuestionSchema = z.object({
   id: z.string().min(1, 'Coding question id is required'),

@@ -55,6 +55,8 @@ export function toPublicQuizQuestion(q: QuizQuestion): PublicQuizQuestion {
 
   if (q.options !== undefined) pub.options = [...q.options];
   if (q.items !== undefined) pub.items = [...q.items];
+  if (q.rows !== undefined) pub.rows = q.rows;
+  if (q.cols !== undefined) pub.cols = q.cols;
   if (q.code !== undefined) pub.code = q.code;
   if (q.image !== undefined) pub.image = q.image;
   if (q.hint !== undefined) pub.hint = q.hint;

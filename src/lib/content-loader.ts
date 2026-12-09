@@ -37,7 +37,9 @@ export interface LoadedExercise {
   instruction: string;
   hints: string[];
   solution: string;
-  expected?: string;
+  expected?: string | Array<Array<number | string>>;
+  rows?: number;
+  cols?: number;
   tolerance?: number;
   initialCode?: string;
   tests?: string;
@@ -48,11 +50,14 @@ export interface LoadedExercise {
 
 interface RawPracticeQuestion {
   id?: string;
+  type?: string;
   question?: string;
   instruction?: string;
   hint?: string;
   hints?: string[];
-  answer?: string;
+  answer?: string | Array<Array<number | string>>;
+  rows?: number;
+  cols?: number;
   tolerance?: number;
   solution?: string;
   initialCode?: string;
@@ -142,13 +147,20 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
       ...q,
       id: String(q.id ?? ''),
       tab: 'math' as const,
-      type: 'Calculation',
+      type: q.type === 'math-matrix' ? 'math-matrix' : 'Calculation',
       label: 'Math Lab',
       iconName: 'calculator',
       instruction: q.question || '',
       hints: q.hint ? [q.hint] : [],
-      solution: q.answer || 'Check your derivation.',
+      solution:
+        typeof q.answer === 'string'
+          ? q.answer
+          : Array.isArray(q.answer)
+            ? JSON.stringify(q.answer)
+            : 'Check your derivation.',
       expected: q.answer,
+      rows: q.rows,
+      cols: q.cols,
       tolerance: q.tolerance,
     })),
     ...(stages.practice?.tabs?.coding?.questions || []).map((q) => ({

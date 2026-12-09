@@ -16,7 +16,11 @@ export type QuestionType =
   | 'interview'
   | 'numerical'
   | 'ordering'
-  | 'image-analysis';
+  | 'image-analysis'
+  | 'multi-select'
+  | 'matrix';
+
+export type MatrixValue = Array<Array<number | string>>;
 
 export interface QuizQuestion {
   id: string;
@@ -24,7 +28,9 @@ export interface QuizQuestion {
   question: string;
   options?: string[];
   items?: string[];
-  correctAnswer: string | number | string[] | number[];
+  rows?: number;
+  cols?: number;
+  correctAnswer: string | number | string[] | number[] | MatrixValue;
   rubric?: string[];
   tolerance?: number;
   explanation: string;
@@ -40,6 +46,8 @@ export interface PublicQuizQuestion {
   question: string;
   options?: string[];
   items?: string[];
+  rows?: number;
+  cols?: number;
   rubric?: string[];
   code?: string;
   image?: string;
@@ -48,7 +56,7 @@ export interface PublicQuizQuestion {
 }
 
 /** What the learner submitted for one question. */
-export type AnswerValue = number | string | boolean[] | number[] | null;
+export type AnswerValue = number | string | boolean[] | number[] | MatrixValue | null;
 
 export type QuizBreakdown = Record<string, { total: number; correct: number }>;
 
@@ -88,6 +96,37 @@ export function compareNumericWithTolerance(
   const e = parseNumericValue(expected);
   if (g === null || e === null) return false;
   return Math.abs(g - e) <= tolerance;
+}
+
+export function compareMatrices(
+  given: unknown,
+  expected: unknown,
+  tolerance: number = DEFAULT_NUMERICAL_TOLERANCE
+): boolean {
+  if (!Array.isArray(given) || !Array.isArray(expected) || expected.length === 0) return false;
+  if (given.length !== expected.length) return false;
+
+  for (let r = 0; r < expected.length; r += 1) {
+    const gRow = given[r];
+    const eRow = expected[r];
+    if (!Array.isArray(gRow) || !Array.isArray(eRow) || gRow.length !== eRow.length) {
+      return false;
+    }
+    for (let c = 0; c < eRow.length; c += 1) {
+      const gCell = gRow[c];
+      const eCell = eRow[c];
+      if (
+        (typeof gCell !== 'number' && typeof gCell !== 'string') ||
+        (typeof eCell !== 'number' && typeof eCell !== 'string')
+      ) {
+        return false;
+      }
+      if (!compareNumericWithTolerance(gCell, eCell, tolerance)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 /** Shown (and graded) when a chapter has no quiz questions of its own. */
@@ -147,6 +186,21 @@ export function checkCorrect(q: QuizQuestion, val: AnswerValue | undefined): boo
     const expected = q.correctAnswer;
     if (val.length !== expected.length) return false;
     return val.every((v, idx) => v === expected[idx]);
+  }
+
+  if (q.type === 'multi-select') {
+    if (!Array.isArray(val) || !Array.isArray(q.correctAnswer)) return false;
+    const givenNums = Array.from(new Set(val.map((v) => Number(v)))).sort((a, b) => a - b);
+    const expectedNums = Array.from(new Set(q.correctAnswer.map((v) => Number(v)))).sort(
+      (a, b) => a - b
+    );
+    if (givenNums.length !== expectedNums.length) return false;
+    if (givenNums.some((n) => !Number.isInteger(n))) return false;
+    return givenNums.every((v, idx) => v === expectedNums[idx]);
+  }
+
+  if (q.type === 'matrix') {
+    return compareMatrices(val, q.correctAnswer, q.tolerance ?? DEFAULT_NUMERICAL_TOLERANCE);
   }
 
   return val === q.correctAnswer;

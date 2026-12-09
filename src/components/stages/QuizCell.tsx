@@ -8,6 +8,9 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import RichText from '@/components/RichText';
+import MatrixInput, { createEmptyMatrix, isMatrixFilled } from '@/components/ui/MatrixInput';
+import ReorderableList from '@/components/ui/ReorderableList';
+import { seededShufflePermutation } from '@/lib/block-grading';
 import dynamic from 'next/dynamic';
 const Editor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
@@ -43,7 +46,7 @@ const CHOICE_TYPES: ReadonlySet<QuestionType> = new Set([
 interface QuestionFeedback {
   correct: boolean;
   explanation: string;
-  correctAnswer: string | number | string[] | number[];
+  correctAnswer: string | number | string[] | number[] | Array<Array<number | string>>;
 }
 
 interface QuizServerResult {
@@ -82,6 +85,9 @@ export default function QuizCell({
   const [numericalAnswer, setNumericalAnswer] = useState<string>('');
   const [essayAnswer, setEssayAnswer] = useState<string>('');
   const [checkedPoints, setCheckedPoints] = useState<boolean[]>([]);
+  const [orderById, setOrderById] = useState<Record<string, number[]>>({});
+  const [multiById, setMultiById] = useState<Record<string, number[]>>({});
+  const [matrixById, setMatrixById] = useState<Record<string, string[][]>>({});
   const [showChecklist, setShowChecklist] = useState(false);
   const [confidence, setConfidence] = useState<'low' | 'med' | 'high' | null>(null);
 
@@ -142,10 +148,21 @@ export default function QuizCell({
   const isChoiceQuestion = CHOICE_TYPES.has(currentQuestion.type);
   const isRubricQuestion =
     currentQuestion.type === 'interview' || currentQuestion.type === 'scenario';
+  const currentOrderingItems = currentQuestion.items || currentQuestion.options || [];
+  const currentOrder: number[] =
+    orderById[currentQuestion.id] ??
+    seededShufflePermutation(currentOrderingItems.length, currentQuestion.id);
+  const currentMulti: number[] = multiById[currentQuestion.id] ?? [];
+  const currentMatrix: string[][] =
+    matrixById[currentQuestion.id] ??
+    createEmptyMatrix(currentQuestion.rows ?? 2, currentQuestion.cols ?? 2);
 
   const getCurrentVal = (): AnswerValue => {
     if (currentQuestion.type === 'numerical') return numericalAnswer;
     if (isRubricQuestion) return checkedPoints;
+    if (currentQuestion.type === 'ordering') return currentOrder;
+    if (currentQuestion.type === 'multi-select') return currentMulti;
+    if (currentQuestion.type === 'matrix') return currentMatrix;
     return selectedOption;
   };
 
@@ -164,6 +181,9 @@ export default function QuizCell({
     setCurrentQuestionIndex(0);
     setAnswers({});
     setFeedbackById({});
+    setOrderById({});
+    setMultiById({});
+    setMatrixById({});
     setServerResult(null);
     setQuizFinished(false);
     resetQuestionInputs();
@@ -275,8 +295,13 @@ export default function QuizCell({
     if (currentQuestion.type === 'numerical') return numericalAnswer.trim().length > 0;
     if (isRubricQuestion) return showChecklist;
     if (currentQuestion.type === 'ordering') {
-      const itemCount = (currentQuestion.items || currentQuestion.options || []).length;
-      return Array.isArray(selectedOption) && selectedOption.length === itemCount;
+      return currentOrder.length === currentOrderingItems.length && currentOrderingItems.length > 0;
+    }
+    if (currentQuestion.type === 'multi-select') {
+      return currentMulti.length > 0;
+    }
+    if (currentQuestion.type === 'matrix') {
+      return isMatrixFilled(currentMatrix);
     }
     return false;
   };
@@ -383,7 +408,6 @@ export default function QuizCell({
     );
   }
 
-  const orderingItems = currentQuestion.items || currentQuestion.options || [];
   const rubricPoints = currentQuestion.rubric || [];
 
   return (
@@ -467,41 +491,120 @@ export default function QuizCell({
 
             {currentQuestion.type === 'ordering' && (
               <div className="space-y-4">
-                <p className="text-[10px] font-black uppercase text-brand-dark/40 mb-2">
-                  Select items in the correct sequence
+                <ReorderableList
+                  items={currentOrderingItems}
+                  order={currentOrder}
+                  disabled={isSubmitted || loading}
+                  onChange={(nextOrder) =>
+                    setOrderById((prev) => ({ ...prev, [currentQuestion.id]: nextOrder }))
+                  }
+                  positionStatus={
+                    isSubmitted &&
+                    currentFeedback &&
+                    Array.isArray(currentFeedback.correctAnswer)
+                      ? Object.fromEntries(
+                          currentOrder.map((itemIdx, pos) => [
+                            pos,
+                            itemIdx === (currentFeedback.correctAnswer as number[])[pos],
+                          ])
+                        )
+                      : undefined
+                  }
+                />
+              </div>
+            )}
+
+            {currentQuestion.type === 'multi-select' && (
+              <div className="space-y-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-brand-dark/50">
+                  Select all that apply
                 </p>
-                <div className="flex flex-col gap-2">
-                  {orderingItems.map((option, idx) => {
-                    const currentArr = Array.isArray(selectedOption) ? selectedOption : [];
-                    const orderPos = currentArr.indexOf(idx);
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" role="group" aria-label="Select all that apply">
+                  {currentQuestion.options?.map((option, index) => {
+                    const isChecked = currentMulti.includes(index);
+                    const expectedArr =
+                      isSubmitted &&
+                      currentFeedback &&
+                      Array.isArray(currentFeedback.correctAnswer)
+                        ? (currentFeedback.correctAnswer as number[])
+                        : [];
+                    const isExpectedCorrect = isSubmitted && expectedArr.includes(index);
+
                     return (
                       <button
-                        key={idx}
+                        key={index}
+                        type="button"
                         disabled={isSubmitted || loading}
-                        onClick={() => {
-                          if (orderPos !== -1) {
-                            setSelectedOption(currentArr.filter((i) => i !== idx));
-                          } else {
-                            setSelectedOption([...currentArr, idx]);
-                          }
-                        }}
+                        aria-pressed={isChecked}
+                        onClick={() =>
+                          setMultiById((prev) => {
+                            const cur = prev[currentQuestion.id] ?? [];
+                            const next = cur.includes(index)
+                              ? cur.filter((i) => i !== index)
+                              : [...cur, index].sort((a, b) => a - b);
+                            return { ...prev, [currentQuestion.id]: next };
+                          })
+                        }
                         className={cn(
-                          'p-4 border-2 rounded-neo-sm font-bold text-left transition-all flex justify-between items-center',
-                          orderPos !== -1
-                            ? 'border-[#7B287D] bg-[#F1D6FF]/20 text-[#7B287D]'
-                            : 'border-brand-dark/10 bg-white'
+                          'p-5 text-left border-3 border-brand-dark rounded-neo font-black transition-all shadow-[6px_6px_0px_0px_#330C2F] flex items-center gap-3',
+                          isSubmitted
+                            ? isChecked && isExpectedCorrect
+                              ? 'bg-green-300 text-brand-dark'
+                              : isChecked && !isExpectedCorrect
+                                ? 'bg-red-300 text-brand-dark'
+                                : !isChecked && isExpectedCorrect
+                                  ? 'bg-green-100 border-green-700 border-dashed text-green-950'
+                                  : 'bg-white text-brand-dark/60'
+                            : isChecked
+                              ? 'bg-[#7B287D] text-white'
+                              : 'bg-white text-brand-dark hover:bg-surface-container'
                         )}
                       >
-                        <RichText text={option} />
-                        {orderPos !== -1 && (
-                          <span className="w-6 h-6 bg-[#7B287D] text-white rounded-full flex items-center justify-center text-xs">
-                            {orderPos + 1}
-                          </span>
-                        )}
+                        <span
+                          className={cn(
+                            'w-6 h-6 rounded border-2 flex items-center justify-center text-xs font-black shrink-0',
+                            isChecked
+                              ? 'bg-white text-[#7B287D] border-white'
+                              : 'border-brand-dark/40 text-transparent'
+                          )}
+                        >
+                          ✓
+                        </span>
+                        <span className="min-w-0">
+                          <RichText text={option} />
+                        </span>
                       </button>
                     );
                   })}
                 </div>
+              </div>
+            )}
+
+            {currentQuestion.type === 'matrix' && (
+              <div className="space-y-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-brand-dark/50">
+                  Enter each matrix entry (decimals or fractions like 1/2)
+                </p>
+                <MatrixInput
+                  rows={currentQuestion.rows ?? 2}
+                  cols={currentQuestion.cols ?? 2}
+                  value={currentMatrix}
+                  disabled={isSubmitted || loading}
+                  onChange={(nextGrid) =>
+                    setMatrixById((prev) => ({ ...prev, [currentQuestion.id]: nextGrid }))
+                  }
+                  ariaLabelPrefix={`Quiz matrix ${currentQuestion.id}`}
+                />
+                {currentQuestion.hint && !isSubmitted && (
+                  <div className="flex items-center gap-3 p-4 bg-yellow-50 border-2 border-yellow-200 rounded-neo-sm">
+                    <div className="p-2 bg-yellow-200 rounded-lg">
+                      <Lightbulb className="w-4 h-4 text-yellow-700" />
+                    </div>
+                    <div className="text-sm font-bold text-yellow-800">
+                      <RichText text={currentQuestion.hint} />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
