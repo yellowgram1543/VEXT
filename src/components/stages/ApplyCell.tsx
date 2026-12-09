@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePyodide } from '@/hooks/usePyodide';
+import RichText from '@/components/RichText';
 
 interface MilestoneInput {
   id: string;
@@ -266,9 +267,9 @@ export default function ApplyCell({
                 <h3 className="text-3xl font-black text-brand-dark uppercase tracking-tighter">
                   Architecture Design
                 </h3>
-                <p className="text-lg font-bold text-brand-dark/70 leading-relaxed max-w-2xl">
-                  {instruction}
-                </p>
+                <div className="text-lg font-bold text-brand-dark/70 leading-relaxed max-w-2xl">
+                  <RichText text={instruction} />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -418,8 +419,12 @@ export default function ApplyCell({
                         )}
                       >
                         <div>
-                          <p className="font-black text-xs uppercase tracking-tight">{m.title}</p>
-                          <p className="text-[10px] font-bold text-brand-dark/50">{m.description}</p>
+                          <div className="font-black text-xs uppercase tracking-tight">
+                            <RichText text={m.title} />
+                          </div>
+                          <div className="text-[10px] font-bold text-brand-dark/50">
+                            <RichText text={m.description} />
+                          </div>
                         </div>
                         {m.status === 'passed' && (
                           <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />

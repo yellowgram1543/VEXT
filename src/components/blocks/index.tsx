@@ -7,7 +7,7 @@ import {
   BookOpen, ChevronRight, MessageSquare, Globe, Zap, Target
 } from 'lucide-react';
 import { PortableText } from '@portabletext/react';
-import MathRenderer from '../MathRenderer';
+import RichText from '../RichText';
 import Visualizer from '../visualizers';
 import type { BlockType } from '@/content/registry-keys';
 
@@ -47,9 +47,9 @@ const MentalModelBlock = ({ anchor, content }: BlockProps) => (
       <BrainCircuit className="w-6 h-6 text-brand-primary animate-pulse" />
       <span className="text-[10px] font-black uppercase tracking-[0.2em] text-brand-primary/60">Mental Model Anchor</span>
     </div>
-    <h3 className="text-xl font-black mb-3 italic tracking-tight">&quot;{anchor}&quot;</h3>
+    <h3 className="text-xl font-black mb-3 italic tracking-tight">&quot;<RichText text={anchor || ''} />&quot;</h3>
     <div className="text-xs font-medium text-white/70 leading-relaxed">
-      <MathRenderer math={content || ''} />
+      <RichText text={content || ''} />
     </div>
   </div>
 );
@@ -63,7 +63,7 @@ const PitfallBlock = ({ misconception, correction }: BlockProps) => (
       <div className="space-y-1">
         <span className="text-[8px] font-black uppercase text-orange-600 tracking-widest">Common Pitfall</span>
         <div className="text-sm font-bold text-orange-900 line-through decoration-2 opacity-60">
-          <MathRenderer math={misconception || ''} />
+          <RichText text={misconception || ''} />
         </div>
       </div>
       <div className="flex items-start gap-3 bg-white p-3 rounded-neo-sm border-2 border-orange-100 shadow-sm">
@@ -71,7 +71,7 @@ const PitfallBlock = ({ misconception, correction }: BlockProps) => (
         <div>
           <span className="text-[8px] font-black uppercase text-green-600 tracking-widest">The Correction</span>
           <div className="text-sm font-black text-brand-dark">
-            <MathRenderer math={correction || ''} />
+            <RichText text={correction || ''} />
           </div>
         </div>
       </div>
@@ -83,10 +83,12 @@ const AnalogyBlock = ({ title, content }: BlockProps) => (
   <div className="bg-[#F1D6FF] border-3 border-brand-dark p-6 rounded-neo my-8 shadow-[6px_6px_0px_0px_#330C2F]">
     <div className="flex items-center gap-3 mb-3">
       <Lightbulb className="w-5 h-5 text-[#7B287D]" />
-      <h4 className="text-[10px] font-black uppercase tracking-widest text-[#7B287D]">{title || 'The Analogy'}</h4>
+      <h4 className="text-[10px] font-black uppercase tracking-widest text-[#7B287D]">
+        <RichText text={title || 'The Analogy'} />
+      </h4>
     </div>
     <div className="text-base font-bold text-brand-dark/80 italic leading-relaxed pl-8 border-l-3 border-[#7B287D]/20">
-      <MathRenderer math={content || ''} />
+      <RichText text={content || ''} />
     </div>
   </div>
 );
@@ -98,15 +100,15 @@ const SocraticBlock = ({ question, hint }: BlockProps) => (
         <HelpCircle className="w-5 h-5 text-brand-dark/40 group-hover:text-[#7B287D]" />
       </div>
       <div className="space-y-3">
-        <div className="text-sm font-black text-brand-dark leading-snug"><MathRenderer math={question || ''} /></div>
+        <div className="text-sm font-black text-brand-dark leading-snug"><RichText text={question || ''} /></div>
         {hint && (
           <details className="cursor-pointer">
             <summary className="text-[9px] font-black uppercase tracking-widest text-brand-dark/30 hover:text-[#7B287D] transition-colors">
               Need a nudge?
             </summary>
-            <p className="mt-2 text-[11px] font-bold text-[#7B287D] italic bg-[#F1D6FF]/20 p-2 rounded border border-[#7B287D]/10">
-              <MathRenderer math={hint || ''} />
-            </p>
+            <div className="mt-2 text-[11px] font-bold text-[#7B287D] italic bg-[#F1D6FF]/20 p-2 rounded border border-[#7B287D]/10">
+              <RichText text={hint || ''} />
+            </div>
           </details>
         )}
       </div>
@@ -119,7 +121,9 @@ const WorkedExampleBlock = ({ title, steps, insight }: BlockProps) => (
     <div className="bg-[#A7C7E7] px-6 py-3 border-b-3 border-brand-dark flex justify-between items-center">
       <div className="flex items-center gap-2">
         <BookOpen className="w-4 h-4 text-brand-dark" />
-        <span className="text-[10px] font-black uppercase tracking-widest">{title || 'Worked Example'}</span>
+        <span className="text-[10px] font-black uppercase tracking-widest">
+          <RichText text={title || 'Worked Example'} />
+        </span>
       </div>
     </div>
     <div className="p-6 space-y-6">
@@ -132,9 +136,11 @@ const WorkedExampleBlock = ({ title, steps, insight }: BlockProps) => (
             {i < steps.length - 1 && <div className="w-0.5 flex-1 bg-brand-dark/10 my-1" />}
           </div>
           <div className="pb-4">
-             <h5 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/30 mb-1">{step.label}</h5>
+             <h5 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/30 mb-1">
+               <RichText text={step.label || ''} />
+             </h5>
              <div className="text-sm font-bold text-brand-dark/80">
-               <MathRenderer math={step.content} />
+               <RichText text={step.content || ''} />
              </div>
           </div>
         </div>
@@ -142,7 +148,9 @@ const WorkedExampleBlock = ({ title, steps, insight }: BlockProps) => (
       {insight && (
         <div className="mt-4 pt-4 border-t-2 border-dashed border-brand-dark/10 flex items-start gap-3">
           <MessageSquare className="w-4 h-4 text-[#7B287D] shrink-0 mt-0.5" />
-          <p className="text-[11px] font-black text-[#7B287D]/60 uppercase tracking-tight">{insight}</p>
+          <div className="text-[11px] font-black text-[#7B287D]/80 tracking-tight">
+            <RichText text={insight} />
+          </div>
         </div>
       )}
     </div>
@@ -166,10 +174,10 @@ const StoryBlock = ({ title, content, type }: BlockProps) => (
       </span>
     </div>
     <h3 className="text-xl font-black mb-4 tracking-tight">
-      <MathRenderer math={title || ''} />
+      <RichText text={title || ''} />
     </h3>
     <div className="text-sm font-bold text-brand-dark/80 leading-relaxed">
-      <MathRenderer math={content || ''} />
+      <RichText text={content || ''} />
     </div>
   </div>
 );
@@ -183,7 +191,7 @@ const ThinkAloudBlock = ({ content }: BlockProps) => (
       <div className="absolute top-4 -left-3 w-4 h-4 bg-white border-l-3 border-b-3 border-brand-dark transform rotate-45" />
       <span className="text-[8px] font-black uppercase text-[#7B287D] tracking-widest block mb-1">Expert Thought Loop</span>
       <div className="text-xs font-bold text-brand-dark/70 leading-relaxed">
-        <MathRenderer math={content || ''} />
+        <RichText text={content || ''} />
       </div>
     </div>
   </div>
@@ -198,11 +206,11 @@ const CounterExampleBlock = ({ misconception, correction, title, content }: Bloc
     <div className="space-y-4">
       {(misconception || title) && (
         <div className="opacity-50 line-through text-sm italic">
-          <MathRenderer math={misconception || title || ''} />
+          <RichText text={misconception || title || ''} />
         </div>
       )}
       <div className="text-base font-black text-white bg-white/10 p-4 rounded border-l-4 border-green-400">
-        &quot;<MathRenderer math={correction || content || ''} />&quot;
+        &quot;<RichText text={correction || content || ''} />&quot;
       </div>
     </div>
   </div>
@@ -211,18 +219,18 @@ const CounterExampleBlock = ({ misconception, correction, title, content }: Bloc
 const FormulaIntuitionBlock = ({ formula, explanation, intuition }: BlockProps) => (
   <div className="my-8 space-y-4">
     <div className="bg-slate-50 border-3 border-brand-dark p-8 rounded-neo text-center">
-      <div className="text-2xl mb-4"><MathRenderer math={formula || ''} block /></div>
+      <div className="text-2xl mb-4"><RichText text={formula || ''} block /></div>
       <div className="h-[1px] w-12 bg-brand-dark/10 mx-auto mb-4" />
-      <p className="text-xs font-black uppercase tracking-widest text-brand-dark/40">
-        <MathRenderer math={explanation || ''} />
-      </p>
+      <div className="text-xs font-black uppercase tracking-widest text-brand-dark/40">
+        <RichText text={explanation || ''} />
+      </div>
     </div>
     <div className="bg-[#E0FAFF] p-4 rounded-neo-sm border-2 border-[#A7C7E7] flex items-start gap-3">
       <Zap className="w-4 h-4 text-[#0077B6] shrink-0 mt-0.5" />
-      <p className="text-[11px] font-bold text-[#0077B6] leading-relaxed">
+      <div className="text-[11px] font-bold text-[#0077B6] leading-relaxed">
         <span className="font-black uppercase text-[10px] tracking-widest mr-2">Intuition:</span>
-        <MathRenderer math={intuition || ''} />
-      </p>
+        <RichText text={intuition || ''} />
+      </div>
     </div>
   </div>
 );
@@ -239,7 +247,7 @@ const PredictionBlock = ({ question, answer, explanation }: BlockProps) => {
       </div>
       <div className="p-6 space-y-6">
         <div className="text-base font-black text-brand-dark">
-          <MathRenderer math={question || ''} />
+          <RichText text={question || ''} />
         </div>
         
         {!isRevealed ? (
@@ -262,11 +270,13 @@ const PredictionBlock = ({ question, answer, explanation }: BlockProps) => {
           <div className="animate-in zoom-in-95 duration-300 space-y-4">
             <div className="p-4 bg-green-50 border-2 border-green-200 rounded-neo-sm">
               <span className="text-[8px] font-black uppercase text-green-600 tracking-widest block mb-1">The Reality</span>
-              <p className="text-sm font-black text-brand-dark"><MathRenderer math={answer || ''} /></p>
+              <div className="text-sm font-black text-brand-dark"><RichText text={answer || ''} /></div>
             </div>
             <div className="p-4 bg-slate-50 border-2 border-brand-dark/5 rounded-neo-sm">
               <span className="text-[8px] font-black uppercase text-brand-dark/40 tracking-widest block mb-1">Expert Reasoning</span>
-              <p className="text-xs font-bold text-brand-dark/70 leading-relaxed">{explanation}</p>
+              <div className="text-xs font-bold text-brand-dark/70 leading-relaxed">
+                <RichText text={explanation || ''} />
+              </div>
             </div>
           </div>
         )}
@@ -281,7 +291,9 @@ const ComparisonBlock = ({ items, headers }: BlockProps) => (
       <thead>
         <tr className="bg-slate-100 border-b-3 border-brand-dark">
           {headers?.map((h: string, i: number) => (
-            <th key={i} className="p-4 text-[10px] font-black uppercase tracking-widest text-brand-dark/60">{h}</th>
+            <th key={i} className="p-4 text-[10px] font-black uppercase tracking-widest text-brand-dark/60">
+              <RichText text={h} />
+            </th>
           ))}
         </tr>
       </thead>
@@ -290,7 +302,7 @@ const ComparisonBlock = ({ items, headers }: BlockProps) => (
           <tr key={i} className="border-b-2 border-brand-dark/5 last:border-0 hover:bg-slate-50/50 transition-colors">
             {row.map((cell: any, j: number) => (
               <td key={j} className="p-4 text-xs font-bold text-brand-dark/80">
-                {typeof cell === 'string' ? <MathRenderer math={cell} /> : cell}
+                {typeof cell === 'string' ? <RichText text={cell} /> : cell}
               </td>
             ))}
           </tr>
@@ -300,8 +312,26 @@ const ComparisonBlock = ({ items, headers }: BlockProps) => (
   </div>
 );
 
+const TextBlock = ({ content }: BlockProps) => {
+  if (typeof content === 'string') {
+    return (
+      <div className="my-6 text-sm md:text-base font-body font-medium text-brand-dark/85 leading-relaxed">
+        <RichText text={content} />
+      </div>
+    );
+  }
+  if (Array.isArray(content)) {
+    return (
+      <div className="prose prose-slate max-w-none prose-sm font-body font-bold text-brand-dark/70 leading-relaxed my-4">
+        <PortableText value={content} />
+      </div>
+    );
+  }
+  return null;
+};
+
 export const BlockRegistry: Record<BlockType, React.FC<BlockProps>> = {
-  'text': ({ content }) => <div className="prose prose-slate max-w-none prose-sm font-body font-bold text-brand-dark/70 leading-relaxed"><PortableText value={content} /></div>,
+  'text': ({ content }) => <TextBlock content={content} />,
   'mental-model': ({ meta, content }) => <MentalModelBlock anchor={meta?.anchor} content={content} />,
   'pitfall': ({ meta }) => <PitfallBlock misconception={meta?.misconception} correction={meta?.correction} />,
   'analogy': ({ title, content }) => <AnalogyBlock title={title} content={content} />,

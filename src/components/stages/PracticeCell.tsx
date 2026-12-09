@@ -26,7 +26,7 @@ const Editor = dynamic(() => import('@monaco-editor/react'), {
     </div>
   ),
 });
-import MathRenderer from '@/components/MathRenderer';
+import RichText from '@/components/RichText';
 import { usePyodide } from '@/hooks/usePyodide';
 import { cn } from '@/lib/utils';
 
@@ -97,7 +97,7 @@ const ProgressiveHint = ({
             >
               <HelpCircle className="w-4 h-4 text-yellow-600 shrink-0 mt-0.5" />
               <div className="text-xs font-medium text-yellow-900 italic">
-                <MathRenderer math={hints[idx]} />
+                <RichText text={hints[idx]} />
               </div>
             </div>
           ))}
@@ -478,7 +478,7 @@ export default function PracticeCell({
               </div>
 
               <div className="text-base font-bold mb-6 text-brand-dark/80 leading-relaxed bg-slate-50 p-6 rounded-neo border-2 border-dashed border-brand-dark/10">
-                <MathRenderer math={ex.instruction} />
+                <RichText text={ex.instruction} />
               </div>
 
               <ProgressiveHint hints={ex.hints || []} />
@@ -521,7 +521,7 @@ export default function PracticeCell({
                         <p className="uppercase tracking-widest text-[10px] font-black mb-1">
                           {feedback.correct ? 'Correct' : 'Incorrect'}
                         </p>
-                        {feedback.explanation && <MathRenderer math={feedback.explanation} />}
+                        {feedback.explanation && <RichText text={feedback.explanation} />}
                       </div>
                     </div>
                   )}
@@ -546,7 +546,7 @@ export default function PracticeCell({
                               : 'bg-white text-brand-dark hover:bg-slate-50'
                           )}
                         >
-                          <MathRenderer math={opt} />
+                          <RichText text={opt} />
                         </button>
                       );
                     })}
@@ -579,7 +579,7 @@ export default function PracticeCell({
                         <p className="uppercase tracking-widest text-[10px] font-black mb-1">
                           {feedback.correct ? 'Correct' : 'Incorrect'}
                         </p>
-                        {feedback.explanation && <MathRenderer math={feedback.explanation} />}
+                        {feedback.explanation && <RichText text={feedback.explanation} />}
                       </div>
                     </div>
                   )}

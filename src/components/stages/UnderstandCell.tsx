@@ -3,7 +3,7 @@
 import React, { useState, useId } from 'react';
 import { PortableText, PortableTextComponents } from '@portabletext/react';
 import { HelpCircle, ChevronDown, ChevronUp, CheckCircle2, Loader2 } from 'lucide-react';
-import MathRenderer from '@/components/MathRenderer';
+import RichText from '@/components/RichText';
 import { cn } from '@/lib/utils';
 import MLVisualizer from '@/components/MLVisualizer';
 
@@ -27,7 +27,7 @@ const SocraticPrompt = ({ question, hint, explanation }: SocraticPromptProps) =>
       </div>
       <div className="p-6">
         <div className="text-xl font-bold text-brand-dark mb-4">
-          <MathRenderer math={question} />
+          <RichText text={question} />
         </div>
         
         <div className="flex flex-col gap-3">
@@ -47,7 +47,7 @@ const SocraticPrompt = ({ question, hint, explanation }: SocraticPromptProps) =>
                   id={hintId}
                   className="mt-2 p-3 bg-secondary-container border-2 border-brand-dark rounded-neo-sm italic text-sm text-brand-dark"
                 >
-                  <MathRenderer math={hint} />
+                  <RichText text={hint} />
                 </div>
               )}
             </div>
@@ -75,7 +75,7 @@ const SocraticPrompt = ({ question, hint, explanation }: SocraticPromptProps) =>
               <div className="flex items-start gap-2">
                 <CheckCircle2 className="w-5 h-5 text-green-800 mt-0.5 shrink-0" aria-hidden="true" />
                 <div className="text-green-900 font-medium">
-                  <MathRenderer math={explanation} />
+                  <RichText text={explanation} />
                 </div>
               </div>
             </div>
