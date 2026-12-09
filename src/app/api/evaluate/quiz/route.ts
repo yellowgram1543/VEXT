@@ -1,27 +1,34 @@
 import { NextResponse } from "next/server";
-import { submitQuiz, getNextStage } from "@/lib/learning-engine";
 import { StageType } from "@prisma/client";
+import { submitQuiz } from "@/lib/learning-engine";
+import { getCurrentUserId } from "@/lib/auth";
+import { getQuizQuestionsForChapter } from "@/lib/chapter-source";
+import { errorResponse } from "@/lib/api-errors";
 
+/** POST { topicId, answers } -> graded on the server. */
 export async function POST(req: Request) {
   try {
-    const { topicId, userId, score } = await req.json();
+    const { topicId, answers } = await req.json();
 
-    if (!topicId || !userId || score === undefined) {
+    if (!topicId || !answers || typeof answers !== "object") {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    const attempt = await submitQuiz(userId, topicId, score);
-    
-    // Get next stage based on current stage (TEST) and score
-    const nextStage = attempt.passed ? getNextStage(StageType.TEST, score) : StageType.TEST;
+    const questions = await getQuizQuestionsForChapter(topicId);
+    if (!questions) {
+      return NextResponse.json({ error: "Chapter not found" }, { status: 404 });
+    }
 
-    return NextResponse.json({ 
-      passed: attempt.passed, 
-      score: attempt.score, 
-      nextStage 
+    const userId = await getCurrentUserId();
+    const result = await submitQuiz(userId, topicId, questions, answers);
+
+    return NextResponse.json({
+      passed: result.passed,
+      score: result.score,
+      breakdown: result.breakdown,
+      nextStage: result.passed ? StageType.APPLY : StageType.TEST,
     });
-  } catch (error: any) {
-    console.error("[QUIZ_API_ERROR]", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return errorResponse("QUIZ_API_ERROR", error);
   }
 }

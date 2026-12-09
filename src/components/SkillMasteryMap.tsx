@@ -1,10 +1,10 @@
 import React from 'react';
 import { prisma } from '@/lib/prisma';
+import { getCurrentUserId } from '@/lib/auth';
 
 export default async function SkillMasteryMap() {
-  // Fetch mastery data - in a real app this might be per user, 
-  // but for the prototype we use the global UserMastery if it exists.
-  const mastery = await prisma.userMastery.findFirst();
+  const userId = await getCurrentUserId();
+  const mastery = await prisma.userMastery.findUnique({ where: { userId } });
 
   const skills = [
     { name: 'Theory', value: mastery?.theoryScore || 0, color: 'bg-primary' },

@@ -2,6 +2,7 @@ import { fetchSanity } from '@/lib/sanity'
 import { modulesQuery } from '@/lib/sanity.queries'
 import { Module } from '@/types'
 import { prisma } from '@/lib/prisma'
+import { getCurrentUserId, GUEST_USER_ID } from '@/lib/auth'
 import ModuleCard from '@/components/ModuleCard'
 import CognitiveRadar from '@/components/CognitiveRadar'
 import { ChevronRight, Play } from 'lucide-react'
@@ -16,6 +17,7 @@ export default async function Home() {
   let activeProgress: any = null
   let mastery: any = null
   let error = false
+  let userId: string | null = null
 
   try {
     const localModules = getAllModules();
@@ -27,12 +29,14 @@ export default async function Home() {
   }
 
   try {
+    userId = await getCurrentUserId();
     const [progressData, latestProgress] = await Promise.all([
       prisma.progress.findMany({
-        where: { NOT: { completedAt: null } },
+        where: { userId, NOT: { completedAt: null } },
         select: { chapterId: true }
       }),
       prisma.progress.findFirst({
+        where: { userId },
         orderBy: { lastVisitedAt: 'desc' }
       })
     ]);
@@ -48,7 +52,7 @@ export default async function Home() {
   // Fetch mastery separately as it's non-critical and might fail if schema is out of sync
   try {
     mastery = await prisma.userMastery.findUnique({
-      where: { userId: 'prototype-user-id' }
+      where: { userId: userId ?? GUEST_USER_ID }
     })
   } catch (e) {
     console.warn('Mastery data unavailable (likely database schema mismatch):', e)

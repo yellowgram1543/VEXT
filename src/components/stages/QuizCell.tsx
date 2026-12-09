@@ -14,37 +14,20 @@ const Editor = dynamic(() => import('@monaco-editor/react'), {
   loading: () => <div className="h-[200px] bg-[#1e1e1e] flex items-center justify-center text-gray-500 font-code text-xs">Loading Editor...</div>
 });
 
-export type QuestionType = 
-  | 'mcq' 
-  | 'true-false' 
-  | 'scenario' 
-  | 'debugging' 
-  | 'interpretation' 
-  | 'model-selection' 
-  | 'interview' 
-  | 'numerical'
-  | 'ordering'
-  | 'image-analysis';
+import {
+  QuizQuestion, AnswerValue, QuizBreakdown,
+  checkCorrect, dimensionLabel, questionsOrDemo, PASS_MARK,
+} from '@/lib/quiz-grading';
 
-export interface QuizQuestion {
-  id: string;
-  type: QuestionType;
-  question: string;
-  options?: string[];
-  correctAnswer: string | number | string[];
-  explanation: string;
-  code?: string;
-  image?: string;
-  hint?: string;
-  dimension?: 'Theory' | 'Numerical' | 'Coding' | 'Practical' | 'Intuition' | 'Arch';
-}
+export type { QuestionType, QuizQuestion } from '@/lib/quiz-grading';
 
 interface QuizCellProps {
   topicId?: string;
   questions: QuizQuestion[];
   title?: string;
   description?: string;
-  onComplete?: (score: number, breakdown?: Record<string, { total: number; correct: number }>) => void;
+  /** `answers` are what the server grades; score/breakdown are only for display. */
+  onComplete?: (score: number, breakdown: QuizBreakdown | undefined, answers: Record<string, AnswerValue>) => void;
 }
 
 export default function QuizCell({ 
@@ -68,37 +51,7 @@ export default function QuizCell({
   const [quizFinished, setQuizFinished] = useState(false);
   const [finalScore, setFinalScore] = useState<number | null>(null);
 
-  const DEMO_QUESTIONS: QuizQuestion[] = [
-    {
-      id: 'demo-q1',
-      type: 'mcq',
-      question: 'Which loss function is most appropriate for a multi-class classification problem where the labels are mutually exclusive?',
-      options: ['Mean Squared Error', 'Binary Cross-Entropy', 'Categorical Cross-Entropy', 'Huber Loss'],
-      correctAnswer: 2,
-      explanation: 'Categorical Cross-Entropy is designed for multi-class problems. Binary Cross-Entropy is for 2 classes, and MSE is typically for regression.'
-    },
-    {
-      id: 'demo-q2',
-      type: 'numerical',
-      question: 'Calculate the Entropy (in bits) of a biased coin that lands heads with probability $p=0.5$.',
-      hint: 'For $p=0.5$, both states have $p_i=0.5$. $\\log_2(0.5) = -1$.',
-      correctAnswer: '1',
-      explanation: '$H(X) = -(0.5 \\cdot (-1) + 0.5 \\cdot (-1)) = 1$. This is the maximum entropy for a binary variable.'
-    },
-    {
-      id: 'demo-q3',
-      type: 'interview',
-      question: 'Briefly explain the concept of "Self-Attention" in the context of the Transformer architecture.',
-      correctAnswer: [
-        'Mention that it relates words within the same sequence.',
-        'Explain that it uses Query, Key, and Value vectors.',
-        'Mention that it allows for parallelization compared to RNNs.'
-      ],
-      explanation: 'Self-attention allows the model to look at other words in the input sequence to get a better encoding for the word it is currently processing.'
-    }
-  ];
-
-  const activeQuestions = questions && questions.length > 0 ? questions : DEMO_QUESTIONS;
+  const activeQuestions = questionsOrDemo(questions);
   const currentQuestion = activeQuestions[currentQuestionIndex];
   
   const dimensionBreakdown = useMemo(() => {
@@ -106,7 +59,7 @@ export default function QuizCell({
     
     const breakdown: Record<string, { total: number; correct: number }> = {};
     activeQuestions.forEach(q => {
-      const typeLabel = q.type.charAt(0).toUpperCase() + q.type.slice(1).replace('-', ' ');
+      const typeLabel = dimensionLabel(q);
       if (!breakdown[typeLabel]) breakdown[typeLabel] = { total: 0, correct: 0 };
       breakdown[typeLabel].total += 1;
       
@@ -117,20 +70,6 @@ export default function QuizCell({
     });
     return breakdown;
   }, [quizFinished, answers, activeQuestions]);
-
-  function checkCorrect(q: QuizQuestion, val: number | string | boolean[] | null) {
-    if (val === null) return false;
-    if (q.type === 'numerical') {
-      return val.toString().trim() === q.correctAnswer.toString().trim();
-    }
-    if (q.type === 'interview' || q.type === 'scenario') {
-      const points = val as boolean[];
-      if (!points || points.length === 0) return false;
-      const checkedCount = points.filter(Boolean).length;
-      return checkedCount >= points.length * 0.7;
-    }
-    return val === q.correctAnswer;
-  }
 
   const getCurrentVal = () => {
     if (currentQuestion.type === 'numerical') return numericalAnswer;
@@ -165,11 +104,10 @@ export default function QuizCell({
     } else {
       setLoading(true);
       const allAnswers = { ...answers, [currentQuestion.id]: { val: getCurrentVal(), confidence } };
-      const correctCount = activeQuestions.filter(q => checkCorrect(q, allAnswers[q.id].val)).length;
+      setAnswers(allAnswers);
+      const correctCount = activeQuestions.filter(q => checkCorrect(q, allAnswers[q.id]?.val)).length;
       const score = correctCount / activeQuestions.length;
-      const passed = score >= 0.8;
-      
-      setFinalScore(score);
+            setFinalScore(score);
       setQuizFinished(true);
 
       // Pass the breakdown up to the parent
@@ -191,7 +129,7 @@ export default function QuizCell({
   };
 
   if (quizFinished) {
-    const passed = finalScore !== null && finalScore >= 0.8;
+    const passed = finalScore !== null && finalScore >= PASS_MARK;
     return (
       <div className="flex flex-col gap-8">
         <div className="bg-white flex flex-col items-center gap-8 p-12 text-center border-3 border-brand-dark rounded-neo shadow-[12px_12px_0px_0px_#330C2F] animate-in zoom-in-95 duration-500">
@@ -247,7 +185,7 @@ export default function QuizCell({
             )}
             {passed && (
               <button 
-                onClick={() => onComplete?.(finalScore!, dimensionBreakdown!)}
+                onClick={() => onComplete?.(finalScore!, dimensionBreakdown ?? undefined, Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a.val])))}
                 title="Proceed to Apply Stage"
                 className="bg-[#7B287D] text-white border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
               >

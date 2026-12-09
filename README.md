@@ -15,8 +15,8 @@ Every topic follows a 5-stage mastery path:
 
 ## 🛠️ Technical Stack
 - **Framework**: Next.js 15 (App Router, TypeScript)
-- **State Machine**: Prisma (SQLite) - Manages progression and mastery logic.
-- **Content Layer**: Sanity CMS - Delivers multi-stage learning blocks.
+- **State Machine**: Prisma + SQLite - per-user progress, quiz attempts and mastery. The server decides every stage unlock.
+- **Content Layer**: Local JSON in `src/content/modules` (primary). Sanity CMS is optional.
 - **Execution Engine**: Node.js `child_process` for Python and `mathjs` for symbolic evaluation.
 - **UI/UX**: Neo-Brutalist Design (Tailwind CSS, Space Grotesk, Inter).
 
@@ -27,18 +27,19 @@ Every topic follows a 5-stage mastery path:
 npm install
 ```
 
-### 2. Database Setup
+### 2. Environment
 ```bash
-npx prisma db push
+cp .env.example .env
 ```
+Set `NEXTAUTH_SECRET` to any long random string. The Sanity variables can stay empty: the app then uses local JSON content only.
 
-### 3. Sanity Connection
-Ensure your `.env` contains:
-```env
-NEXT_PUBLIC_SANITY_PROJECT_ID=your_project_id
-NEXT_PUBLIC_SANITY_DATASET=production
-SANITY_API_READ_TOKEN=your_token
+### 3. Database Setup (SQLite)
+```bash
+npx prisma migrate dev
 ```
+This creates `prisma/dev.db` (ignored by git) from `prisma/migrations`. To start over: `npx prisma migrate reset`.
+
+Until login pages exist, visitors who are not signed in share a `guest-user` account, which the app creates automatically.
 
 ### 4. Run Development Server
 ```bash
@@ -46,10 +47,16 @@ npm run dev
 ```
 
 ## 🧪 Testing
-Run the test suites for the learning engine and evaluators:
+Run the test suites for the learning engine and evaluators (after step 3, so the database exists):
 ```bash
 npx vitest
 ```
+`tests/evaluators.test.ts` also needs `python` on your PATH.
+
+## 🔒 Known limitations
+- Practice code runs in the browser (Pyodide), so the server trusts the client when Practice is finished. Planned for Phase 4.
+- Quiz answers are still sent to the browser with the page, so a determined user can read them. The server grades every submission, but hiding the answers is a later step.
+- The server-side Python runner (`/api/evaluate/*`) is not sandboxed. Do not deploy it publicly.
 
 ---
 *Built with technical playfulness and high-contrast signal.*

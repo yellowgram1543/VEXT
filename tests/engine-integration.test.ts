@@ -1,127 +1,78 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { prisma } from '../src/lib/prisma'
-import { 
+import {
   evaluatePractice,
   submitQuiz,
   evaluateApply,
-  getTopicProgress
+  getTopicProgress,
+  StageLockedError,
 } from '../src/lib/learning-engine'
+import { QuizQuestion } from '../src/lib/quiz-grading'
 import { StageType } from '@prisma/client'
 
+// Needs a migrated database (`npx prisma migrate dev`) and `python` on PATH.
+
+const CHAPTER = 'integration-chapter'
+const QUESTIONS: QuizQuestion[] = [
+  { id: 'q1', type: 'mcq', question: '', correctAnswer: 2, explanation: '' },
+]
+
 describe('Learning Engine Integration', () => {
-  let testUser: any
-  let testTopic: any
+  let user: { id: string }
 
   beforeEach(async () => {
-    // Clean up
     await prisma.submission.deleteMany()
     await prisma.userMastery.deleteMany()
     await prisma.quizAttempt.deleteMany()
     await prisma.progress.deleteMany()
-    await prisma.topic.deleteMany()
-    await prisma.module.deleteMany()
-    await prisma.phase.deleteMany()
     await prisma.user.deleteMany()
 
-    // Setup basic hierarchy
-    testUser = await prisma.user.create({ data: { email: 'test@example.com' } })
-    const phase = await prisma.phase.create({ data: { title: 'Phase 1', order: 1 } })
-    const module = await prisma.module.create({ 
-      data: { title: 'Module 1', order: 1, phaseId: phase.id } 
-    })
-    testTopic = await prisma.topic.create({ 
-      data: { title: 'Topic 1', order: 1, slug: 'topic-1', moduleId: module.id } 
-    })
+    user = await prisma.user.create({ data: { email: 'test@example.com' } })
   })
 
-  it('should flow through PRACTICE -> TEST -> APPLY successfully', async () => {
-    // 1. Initial State
-    let progress = await getTopicProgress(testTopic.id)
-    expect(progress.highestStage).toBe(StageType.UNDERSTAND)
-
-    // Move to PRACTICE (manually)
+  async function startAt(stage: StageType) {
+    await getTopicProgress(user.id, CHAPTER)
     await prisma.progress.update({
-      where: { chapterId: testTopic.id },
-      data: { highestStage: StageType.PRACTICE }
+      where: { userId_chapterId: { userId: user.id, chapterId: CHAPTER } },
+      data: { highestStage: stage },
     })
+  }
 
-    // 2. Evaluate Practice (Math)
-    const practiceResult = await evaluatePractice(
-      testTopic.id,
-      'math',
-      'x + x',
-      '2x',
-      testUser.id
-    )
+  it('should flow through PRACTICE -> TEST -> APPLY successfully', async () => {
+    await startAt(StageType.PRACTICE)
+
+    // 1. Practice (math) unlocks TEST
+    const practiceResult = await evaluatePractice(user.id, CHAPTER, 'math', 'x + x', '2x')
     expect(practiceResult.success).toBe(true)
+    expect((await getTopicProgress(user.id, CHAPTER)).highestStage).toBe(StageType.TEST)
 
-    // Verify progress moved to TEST
-    progress = await getTopicProgress(testTopic.id)
-    expect(progress.highestStage).toBe(StageType.TEST)
-
-    // Verify submission record
     const submission = await prisma.submission.findFirst({
-      where: { topicId: testTopic.id, stage: StageType.PRACTICE }
+      where: { userId: user.id, topicId: CHAPTER, stage: StageType.PRACTICE },
     })
-    expect(submission).toBeDefined()
     expect(submission?.success).toBe(true)
     expect(submission?.content).toBe('x + x')
 
-    // 3. Submit Quiz (TEST)
-    const quizAttempt = await submitQuiz(testUser.id, testTopic.id, 0.9)
-    expect(quizAttempt.passed).toBe(true)
+    // 2. Quiz, graded on the server
+    const quiz = await submitQuiz(user.id, CHAPTER, QUESTIONS, { q1: 2 })
+    expect(quiz.passed).toBe(true)
+    expect((await getTopicProgress(user.id, CHAPTER)).highestStage).toBe(StageType.APPLY)
 
-    // Verify progress moved to APPLY
-    progress = await getTopicProgress(testTopic.id)
-    expect(progress.highestStage).toBe(StageType.APPLY)
-
-    // 4. Evaluate Apply (Code)
-    const applyResult = await evaluateApply(
-      testTopic.id,
-      'print("hello world")',
-      testUser.id
-    )
+    // 3. Apply marks the chapter complete
+    const applyResult = await evaluateApply(user.id, CHAPTER, 'print("hello world")')
     expect(applyResult.success).toBe(true)
-
-    // Verify topic marked as completed
-    progress = await getTopicProgress(testTopic.id)
-    expect(progress.completedAt).not.toBeNull()
-
-    // Verify apply submission record
-    const applySubmission = await prisma.submission.findFirst({
-      where: { topicId: testTopic.id, stage: StageType.APPLY }
-    })
-    expect(applySubmission).toBeDefined()
-    expect(applySubmission?.success).toBe(true)
+    expect((await getTopicProgress(user.id, CHAPTER)).completedAt).not.toBeNull()
   })
 
   it('should not advance PRACTICE if submission is incorrect', async () => {
-    // Ensure progress is initialized
-    await getTopicProgress(testTopic.id)
+    await startAt(StageType.PRACTICE)
 
-    // Start at PRACTICE
-    await prisma.progress.update({
-      where: { chapterId: testTopic.id },
-      data: { highestStage: StageType.PRACTICE }
-    })
-
-    const practiceResult = await evaluatePractice(
-      testTopic.id,
-      'math',
-      'x + y',
-      '2x',
-      testUser.id
-    )
+    const practiceResult = await evaluatePractice(user.id, CHAPTER, 'math', 'x + y', '2x')
     expect(practiceResult.success).toBe(false)
+    expect((await getTopicProgress(user.id, CHAPTER)).highestStage).toBe(StageType.PRACTICE)
+  })
 
-    // Verify progress still at PRACTICE
-    const progress = await getTopicProgress(testTopic.id)
-    expect(progress.highestStage).toBe(StageType.PRACTICE)
-
-    // Verify failed submission record
-    const submission = await prisma.submission.findFirst({
-      where: { topicId: testTopic.id, stage: StageType.PRACTICE }
-    })
-    expect(submission?.success).toBe(false)
+  it('should refuse APPLY before the quiz is passed', async () => {
+    await startAt(StageType.TEST)
+    await expect(evaluateApply(user.id, CHAPTER, 'print(1)')).rejects.toBeInstanceOf(StageLockedError)
   })
 })

@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { StageType } from '@prisma/client';
+import { getCurrentUserId } from '@/lib/auth';
+import { markChapterComplete } from '@/lib/learning-engine';
+import { errorResponse } from '@/lib/api-errors';
 
 /**
  * GET /api/progress/[chapterId]
- * Returns the completion status for a given chapter ID.
+ * Returns whether the current user has completed the chapter.
  */
 export async function GET(
   request: NextRequest,
@@ -12,26 +14,24 @@ export async function GET(
 ) {
   try {
     const { chapterId } = await params;
-
-    if (!chapterId) {
-      return NextResponse.json({ error: 'chapterId is required' }, { status: 400 });
-    }
+    const userId = await getCurrentUserId();
 
     const progress = await prisma.progress.findUnique({
-      where: { chapterId },
+      where: { userId_chapterId: { userId, chapterId } },
     });
 
-    // We consider it "completed" if it exists and highestStage is APPLY
-    return NextResponse.json({ completed: progress?.highestStage === StageType.APPLY });
+    return NextResponse.json({
+      completed: !!progress?.completedAt,
+      highestStage: progress?.highestStage ?? 'UNDERSTAND',
+    });
   } catch (error) {
-    console.error('[PROGRESS_GET_ERROR]', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return errorResponse('PROGRESS_GET_ERROR', error);
   }
 }
 
 /**
  * POST /api/progress/[chapterId]
- * Toggles the completion status for a given chapter ID.
+ * Marks the chapter complete. Refused (403) until the quiz has been passed.
  */
 export async function POST(
   request: NextRequest,
@@ -39,39 +39,10 @@ export async function POST(
 ) {
   try {
     const { chapterId } = await params;
-
-    if (!chapterId) {
-      return NextResponse.json({ error: 'chapterId is required' }, { status: 400 });
-    }
-
-    const existingProgress = await prisma.progress.findUnique({
-      where: { chapterId },
-    });
-
-    if (existingProgress && existingProgress.highestStage === StageType.APPLY) {
-      // Unmark complete (reset to UNDERSTAND or delete? Let's delete for toggle behavior)
-      await prisma.progress.delete({
-        where: { chapterId },
-      });
-      return NextResponse.json({ completed: false });
-    } else {
-      // Mark complete (upsert to APPLY)
-      await prisma.progress.upsert({
-        where: { chapterId },
-        create: { 
-          chapterId,
-          highestStage: StageType.APPLY,
-          completedAt: new Date()
-        },
-        update: {
-          highestStage: StageType.APPLY,
-          completedAt: new Date()
-        }
-      });
-      return NextResponse.json({ completed: true });
-    }
+    const userId = await getCurrentUserId();
+    await markChapterComplete(userId, chapterId);
+    return NextResponse.json({ completed: true });
   } catch (error) {
-    console.error('[PROGRESS_POST_ERROR]', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return errorResponse('PROGRESS_POST_ERROR', error);
   }
 }

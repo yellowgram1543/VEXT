@@ -3,8 +3,11 @@ generator client {
   engineType = "library"
 }
 
+// SQLite for local development. To move to Postgres later, change
+// provider to "postgresql", point DATABASE_URL at the server, and run
+// `npx prisma migrate dev` to create a fresh migration history.
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -45,6 +48,8 @@ model User {
   quizAttempts  QuizAttempt[]
   sessions      Session[]
   mastery       UserMastery?
+  progress      Progress[]
+  submissions   Submission[]
 }
 
 model VerificationToken {
@@ -74,23 +79,30 @@ model Module {
 }
 
 model Topic {
-  id       String        @id @default(cuid())
+  id       String @id @default(cuid())
   moduleId String
   order    Int
   title    String
-  slug     String        @unique
-  attempts QuizAttempt[]
-  module   Module        @relation(fields: [moduleId], references: [id])
+  slug     String @unique
+  module   Module @relation(fields: [moduleId], references: [id])
 }
 
+// One row per (user, chapter). chapterId is the content id from the local
+// JSON files or Sanity, so it has no foreign key to Topic.
 model Progress {
-  chapterId     String    @id
+  id            String    @id @default(cuid())
+  userId        String
+  chapterId     String
   highestStage  StageType @default(UNDERSTAND)
   completedAt   DateTime?
   lastVisitedAt DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chapterId])
 }
 
+// topicId is the content chapter id (same as Progress.chapterId).
 model QuizAttempt {
   id        String   @id @default(cuid())
   userId    String
@@ -98,8 +110,9 @@ model QuizAttempt {
   score     Float
   passed    Boolean
   createdAt DateTime @default(now())
-  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, topicId])
 }
 
 model UserMastery {
@@ -124,12 +137,13 @@ enum StageType {
 }
 
 model Submission {
-  id         String    @id @default(cuid())
-  topicId    String
-  stage      StageType
-  userId     String?   // Optional for prototype
-  content    String    // The submitted code or math
-  result     String?   // The output or result of evaluation
-  success    Boolean
-  createdAt  DateTime  @default(now())
+  id        String    @id @default(cuid())
+  topicId   String
+  stage     StageType
+  userId    String
+  content   String // The submitted code or math
+  result    String? // The output or result of evaluation
+  success   Boolean
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
