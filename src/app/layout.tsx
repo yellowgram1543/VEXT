@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "katex/dist/katex.min.css";
-import Script from "next/script";
 import AuthContext from "@/components/AuthContext";
 import ProgressProvider from "@/components/ProgressContext";
 import TopNav from "@/components/layout/TopNav";
@@ -78,7 +77,6 @@ export default async function RootLayout({
         className="min-h-full bg-[#F7F7FB] text-[#330C2F] font-body"
         suppressHydrationWarning
       >
-        <Script src="https://cdn.jsdelivr.net/pyodide/v0.26.1/full/pyodide.js" strategy="beforeInteractive" />
         <AuthContext>
           <ProgressProvider modules={modules || []} progressData={progressData || []} streak={streak}>
             <div className="flex min-h-screen">

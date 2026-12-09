@@ -70,7 +70,13 @@ export default function ApplyCell({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const { runCode, resetKernel } = usePyodide();
+  const {
+    runCode,
+    resetKernel,
+    isLoading: pyodideLoading,
+    loadingMessage: pyodideLoadingMessage,
+    error: pyodideError,
+  } = usePyodide();
 
   const startImplementation = async () => {
     if (designDoc.strategy.trim().length < 5) return;
@@ -358,6 +364,22 @@ export default function ApplyCell({
                     onChange={(e) => setCode(e.target.value)}
                     className="w-full h-[360px] p-6 bg-[#1E1E2F] text-[#D4D4D4] font-code text-sm border-3 border-brand-dark rounded-b-neo shadow-[8px_8px_0px_0px_#330C2F] focus:outline-none resize-none leading-relaxed"
                   />
+
+                  {pyodideLoading && (
+                    <div className="p-4 bg-blue-50 border-2 border-blue-400 rounded-neo flex items-center gap-3 text-xs font-bold text-blue-900">
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      <span>{pyodideLoadingMessage || 'Loading Python... first time takes ~10 s'}</span>
+                    </div>
+                  )}
+
+                  {pyodideError && (
+                    <div
+                      role="alert"
+                      className="p-4 bg-red-50 border-2 border-red-600 rounded-neo text-xs font-bold text-red-900"
+                    >
+                      {pyodideError}
+                    </div>
+                  )}
 
                   {codeOutput && (
                     <div className="w-full bg-[#0F0F17] border-3 border-brand-dark rounded-neo p-5 font-code text-xs shadow-[6px_6px_0px_0px_#330C2F]">
