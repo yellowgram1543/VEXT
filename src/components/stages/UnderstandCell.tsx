@@ -131,6 +131,7 @@ const components: PortableTextComponents = {
 import TeachingBlock from '../blocks';
 
 interface UnderstandCellProps {
+  chapterId?: string;
   content: any;
   blocks?: any[];
   onComplete?: () => void;
@@ -138,7 +139,7 @@ interface UnderstandCellProps {
   loading?: boolean;
 }
 
-export default function UnderstandCell({ content, blocks, onComplete, status, loading }: UnderstandCellProps) {
+export default function UnderstandCell({ chapterId, content, blocks, onComplete, status, loading }: UnderstandCellProps) {
   const [isGated, setIsGated] = useState(false);
   const isCompleted = status === 'COMPLETED';
   const gateId = useId();
@@ -151,7 +152,7 @@ export default function UnderstandCell({ content, blocks, onComplete, status, lo
         {blocks && blocks.length > 0 ? (
           <div className="flex flex-col">
             {blocks.map((block, idx) => (
-              <TeachingBlock key={block.id || idx} block={block} />
+              <TeachingBlock key={block.id || idx} block={block} chapterId={chapterId} />
             ))}
           </div>
         ) : (

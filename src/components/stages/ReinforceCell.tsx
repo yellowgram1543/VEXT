@@ -35,6 +35,7 @@ interface Practice {
 }
 
 interface ReinforceCellProps {
+  chapterId?: string;
   practices?: Practice[];
   blocks?: any[];
   onComplete: () => void;
@@ -42,7 +43,7 @@ interface ReinforceCellProps {
   loading: boolean;
 }
 
-export default function ReinforceCell({ practices, blocks, onComplete, status, loading }: ReinforceCellProps) {
+export default function ReinforceCell({ chapterId, practices, blocks, onComplete, status, loading }: ReinforceCellProps) {
   const isCompleted = status === 'COMPLETED';
 
   const getIcon = (iconName?: string | any) => {
@@ -70,7 +71,7 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
         {blocks && blocks.length > 0 && (
           <div className="flex flex-col gap-8">
             {blocks.map((block: any, idx: number) => (
-              <TeachingBlock key={block.id || idx} block={block} />
+              <TeachingBlock key={block.id || idx} block={block} chapterId={chapterId} />
             ))}
           </div>
         )}
@@ -211,11 +212,11 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
               </div>
             );
           })
-        ) : (
+        ) : (!blocks || blocks.length === 0) ? (
           <div className="p-12 text-center border-3 border-dashed border-brand-dark/20 rounded-neo">
              <p className="text-brand-dark/40 font-black uppercase tracking-widest text-sm">No reinforcement data found</p>
           </div>
-        )}
+        ) : null}
       </div>
 
       <div className="flex justify-center pt-10">
