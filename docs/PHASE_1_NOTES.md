@@ -47,3 +47,9 @@ Because coding exercises execute in the browser via Pyodide, the server cannot i
 Apply milestone tests follow the same browser-side Pyodide pattern as Practice coding:
 - Milestone assert snippets are fetched on demand via `POST /api/apply/tests` and executed in Pyodide.
 - Milestone pass/fail results and postmortem reflections (>= 50 chars) are submitted via `POST /api/apply/result` and verified by `markChapterComplete`.
+
+---
+
+## T10: Chapter locking scope
+
+Within a module, chapter *n* is locked until chapter *n - 1* has a non-null `completedAt`. The first chapter of each module is always open, and modules themselves are **not** locked against each other (decision for Phase 1). Set `NEXT_PUBLIC_UNLOCK_ALL=true` in development to preview locked chapters.
