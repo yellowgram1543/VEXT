@@ -1,6 +1,6 @@
 
-import { client } from './src/lib/sanity';
-import { modulesQuery } from './src/lib/sanity.queries';
+import { client } from '../src/lib/sanity';
+import { modulesQuery } from '../src/lib/sanity.queries';
 
 async function testFetch() {
   try {

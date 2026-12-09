@@ -11,6 +11,7 @@ import { fetchSanity } from "@/lib/sanity";
 import { sidebarHierarchyQuery } from "@/lib/sanity.queries";
 import { getCurrentUserId } from '@/lib/auth';
 import { prisma } from "@/lib/prisma";
+import { getUserStreak } from "@/lib/streak";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -45,6 +46,7 @@ export default async function RootLayout({
 }>) {
   let sanityModules: Module[] = [];
   let progressData: any[] = [];
+  let streak = 0;
 
   try {
     sanityModules = await fetchSanity<Module[]>(sidebarHierarchyQuery);
@@ -54,7 +56,10 @@ export default async function RootLayout({
 
   try {
     const userId = await getCurrentUserId();
-    progressData = await prisma.progress.findMany({ where: { userId } });
+    [progressData, streak] = await Promise.all([
+      prisma.progress.findMany({ where: { userId } }),
+      getUserStreak(userId),
+    ]);
   } catch (e) {
     console.warn('Database unreachable in layout, progress hidden:', e);
   }
@@ -75,7 +80,7 @@ export default async function RootLayout({
       >
         <Script src="https://cdn.jsdelivr.net/pyodide/v0.26.1/full/pyodide.js" strategy="beforeInteractive" />
         <AuthContext>
-          <ProgressProvider modules={modules || []} progressData={progressData || []}>
+          <ProgressProvider modules={modules || []} progressData={progressData || []} streak={streak}>
             <div className="flex min-h-screen">
               <Sidebar modules={modules || []} progress={progressData || []} />
               <TopNav />
