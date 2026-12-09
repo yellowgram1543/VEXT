@@ -46,6 +46,10 @@ Until login pages exist, visitors who are not signed in share a `guest-user` acc
 npm run dev
 ```
 
+## 🗺️ Roadmap
+The current phase is documented task by task in [`docs/PHASE_1_PLATFORM_READINESS.md`](docs/PHASE_1_PLATFORM_READINESS.md).
+A fixture chapter with known answers lives at `/chapters/00-pipeline-test` (dev only).
+
 ## 🧪 Testing
 Run the test suites for the learning engine and evaluators (after step 3, so the database exists):
 ```bash

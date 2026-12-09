@@ -13,11 +13,16 @@ import { getChapterContent, getModuleConfig } from './fs-utils';
 export function getAllModules() {
   // Scan for available modules. For now, we manually list 'demo'.
   // In the future, this could be a dynamic directory scan.
-  const moduleIds = ['demo', 'linear-algebra'];
-  
+  // 'test-lab' is a fixture module with known answers (see docs/PHASE_1_PLATFORM_READINESS.md).
+  // It is hidden in production unless NEXT_PUBLIC_SHOW_TEST_CONTENT=true.
+  const moduleIds = ['demo', 'linear-algebra', 'test-lab'];
+  const showDevOnly =
+    process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_SHOW_TEST_CONTENT === 'true';
+
   return moduleIds.map(id => {
     const config = getModuleConfig(id);
     if (!config) return null;
+    if (config.devOnly && !showDevOnly) return null;
 
     return {
       ...config,
