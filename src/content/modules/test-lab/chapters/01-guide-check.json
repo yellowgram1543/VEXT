@@ -1,0 +1,205 @@
+{
+  "id": "test-guide-check",
+  "slug": "01-guide-check",
+  "title": "Guide Check: Scaling Vectors",
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "g-text",
+          "type": "text",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "gt1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "gt1a",
+                  "text": "Multiplying a vector by a scalar scales every component by the same factor. Positive scalars preserve direction, negative scalars flip it, and zero collapses the vector to the origin.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g-analogy",
+          "type": "analogy",
+          "title": "Zooming a Map",
+          "content": "Multiplying a vector by $c = 2$ is like zooming in 2x on a map: the arrow points the exact same way, just twice as far."
+        },
+        {
+          "id": "g-formula",
+          "type": "formula-intuition",
+          "data": { "formula": "c\\mathbf{v} = (c v_1,\\; c v_2)" },
+          "content": "Scalar multiplication",
+          "meta": { "insight": "Each coordinate scales independently by the same factor $c$." }
+        },
+        {
+          "id": "g-geometry",
+          "type": "visualizer",
+          "title": "Scaling a 2D Vector",
+          "data": {
+            "lens": "geometry",
+            "visualizerData": {
+              "vectors": [
+                { "x": 1, "y": 2, "label": "v", "color": "#7B287D" },
+                { "x": 2, "y": 4, "label": "2v", "color": "#330C2F" },
+                { "x": -1, "y": -2, "label": "-v", "color": "#A7C7E7" }
+              ]
+            }
+          }
+        },
+        {
+          "id": "g-pitfall",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "Scaling a vector always makes it longer.",
+            "correction": "When $|c| < 1$, scaling shrinks the vector; when $c = 0$, it becomes the zero vector."
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "g-mental-model",
+          "type": "mental-model",
+          "meta": { "anchor": "Scale every component equally" },
+          "content": "Scalar multiplication stretches, shrinks, or reverses an arrow without ever rotating it off its line."
+        }
+      ],
+      "practices": [
+        {
+          "id": "g-r1",
+          "instruction": "Why does $c = -1$ flip a vector's direction without changing its length?",
+          "solution": "Multiplying by $-1$ negates every coordinate, reflecting the arrow through the origin while keeping $|c| = 1$.",
+          "iconName": "help"
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "g-math-1",
+              "type": "math-numerical",
+              "question": "Compute the first component of $\\frac{1}{3} \\cdot (2, 6)$ (rounded to two decimal places or as a fraction).",
+              "answer": "0.67",
+              "tolerance": 0.01,
+              "hint": "Divide $2$ by $3$."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "g-code-1",
+              "type": "code-completion",
+              "instruction": "Complete `scale(v, c)` to multiply a NumPy array `v` by scalar `c`.",
+              "initialCode": "import numpy as np\n\ndef scale(v, c):\n    # TODO: return v scaled by c\n    pass\n",
+              "solution": "import numpy as np\n\ndef scale(v, c):\n    return c * v\n",
+              "tests": "import numpy as np\nassert np.allclose(scale(np.array([1, 2]), 3), np.array([3, 6]))\nassert np.allclose(scale(np.array([2, -4]), -0.5), np.array([-1, 2]))",
+              "hints": ["NumPy broadcasts scalar multiplication directly with `*`."]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "g-concept-1",
+              "question": "What happens to a non-zero vector when multiplied by $c = -0.5$?",
+              "options": [
+                "It reverses direction and shrinks to half its length",
+                "It keeps direction and doubles in length",
+                "It rotates by 90 degrees"
+              ],
+              "correctAnswer": 0,
+              "explanation": "The negative sign reverses direction, and $|{-0.5}| = 0.5$ halves the length."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "g-q1",
+          "type": "mcq",
+          "question": "What is $3 \\cdot (2, -1)$?",
+          "options": ["(5, 2)", "(6, -3)", "(6, 3)", "(2, -3)"],
+          "correctAnswer": 1,
+          "explanation": "Multiply each component by 3: $(3 \\cdot 2, 3 \\cdot (-1)) = (6, -3)$.",
+          "dimension": "Numerical"
+        },
+        {
+          "id": "g-q2",
+          "type": "true-false",
+          "question": "Multiplying any vector by $0$ yields the zero vector of the same dimension.",
+          "options": ["True", "False"],
+          "correctAnswer": 0,
+          "explanation": "Every component becomes $0 \\cdot v_i = 0$.",
+          "dimension": "Theory"
+        },
+        {
+          "id": "g-q3",
+          "type": "numerical",
+          "question": "If $\\mathbf{v} = (4, 6)$, what is the $x$-component of $\\frac{1}{3}\\mathbf{v}$?",
+          "correctAnswer": "1.33",
+          "tolerance": 0.01,
+          "explanation": "$4 / 3 \\approx 1.333$.",
+          "dimension": "Numerical"
+        },
+        {
+          "id": "g-q4",
+          "type": "debugging",
+          "question": "Why does `scale([1, 2], 3)` return `[1, 2, 1, 2, 1, 2]` instead of `[3, 6]`?",
+          "code": "def scale(v, c):\n    return v * c\nprint(scale([1, 2], 3))",
+          "options": [
+            "Python lists repeat elements on `*` instead of doing element-wise math",
+            "Python cannot multiply integers by lists",
+            "The return statement is missing"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Plain Python lists use `*` for repetition; convert to a NumPy array for element-wise scaling.",
+          "dimension": "Coding"
+        },
+        {
+          "id": "g-q5",
+          "type": "interview",
+          "question": "Explain geometrically how a scalar $c$ transforms a 2D vector $\\mathbf{v}$.",
+          "correctAnswer": [
+            "Explains that |c| scales the magnitude (stretch if |c|>1, shrink if |c|<1).",
+            "Explains that a negative c reverses the direction along the same line.",
+            "Notes that c = 0 maps the vector to the zero vector."
+          ],
+          "explanation": "Geometrically, scalar multiplication stays on the line spanned by the vector, scaling length by |c| and flipping sign when c < 0.",
+          "dimension": "Intuition"
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "Write `normalize(v)` that returns a unit vector in the direction of `v`, raising `ValueError` for the zero vector.",
+      "initialCode": "import numpy as np\n\ndef normalize(v):\n    # TODO: return v / ||v||, raising ValueError if ||v|| == 0\n    pass\n",
+      "tests": "import numpy as np\nassert np.allclose(normalize(np.array([3.0, 4.0])), np.array([0.6, 0.8]))\ntry:\n    normalize(np.array([0.0, 0.0]))\n    raise AssertionError('Expected ValueError for zero vector')\nexcept ValueError:\n    pass",
+      "milestones": [
+        {
+          "id": "g-m1",
+          "title": "Unit length output",
+          "description": "normalize([3, 4]) returns [0.6, 0.8].",
+          "tests": "import numpy as np\nassert np.allclose(normalize(np.array([3.0, 4.0])), np.array([0.6, 0.8]))"
+        },
+        {
+          "id": "g-m2",
+          "title": "Reject zero vector",
+          "description": "Raises ValueError when the norm is zero.",
+          "tests": "import numpy as np\ntry:\n    normalize(np.array([0.0, 0.0]))\n    raise AssertionError('Expected ValueError for zero vector')\nexcept ValueError:\n    pass"
+        }
+      ]
+    }
+  }
+}
