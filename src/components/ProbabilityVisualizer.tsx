@@ -26,9 +26,18 @@ ChartJS.register(
   Filler
 );
 
-export default function ProbabilityVisualizer() {
-  const [mean, setMean] = useState(0);
-  const [stdDev, setStdDev] = useState(1);
+interface ProbabilityVisualizerProps {
+  data?: {
+    mean?: number;
+    stdDev?: number;
+  };
+  title?: string;
+  className?: string;
+}
+
+export default function ProbabilityVisualizer({ data, title, className }: ProbabilityVisualizerProps) {
+  const [mean, setMean] = useState(typeof data?.mean === 'number' ? data.mean : 0);
+  const [stdDev, setStdDev] = useState(typeof data?.stdDev === 'number' ? data.stdDev : 1);
 
   const generateGaussian = (m: number, s: number) => {
     const points = [];
@@ -84,11 +93,11 @@ export default function ProbabilityVisualizer() {
   };
 
   return (
-    <div className="bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-6">
+    <div className={`bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-6 ${className ?? ''}`}>
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#A7C7E7]" />
-          Interactive Probability Density (Gaussian)
+          {title || 'Interactive Probability Density (Gaussian)'}
         </h4>
         <Settings2 className="w-4 h-4 text-brand-dark/20" />
       </div>

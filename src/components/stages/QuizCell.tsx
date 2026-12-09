@@ -7,7 +7,7 @@ import {
   ArrowRight, BarChart, Smile, Meh, Frown,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import MathRenderer from '@/components/MathRenderer';
+import RichText from '@/components/RichText';
 import dynamic from 'next/dynamic';
 const Editor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
@@ -433,7 +433,7 @@ export default function QuizCell({
                   currentQuestion.type.slice(1).replace('-', ' ')}
               </div>
               <h4 className="text-2xl font-black text-brand-dark leading-tight max-w-3xl">
-                <MathRenderer math={currentQuestion.question} />
+                <RichText text={currentQuestion.question} />
               </h4>
             </div>
           </div>
@@ -444,7 +444,7 @@ export default function QuizCell({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={currentQuestion.image}
-                  alt="Visual Analysis"
+                  alt={currentQuestion.question}
                   className="w-full h-auto object-contain max-h-[300px]"
                 />
                 <div className="p-2 bg-brand-dark text-white text-[8px] font-black uppercase tracking-widest text-center">
@@ -492,7 +492,7 @@ export default function QuizCell({
                             : 'border-brand-dark/10 bg-white'
                         )}
                       >
-                        <span>{option}</span>
+                        <RichText text={option} />
                         {orderPos !== -1 && (
                           <span className="w-6 h-6 bg-[#7B287D] text-white rounded-full flex items-center justify-center text-xs">
                             {orderPos + 1}
@@ -534,7 +534,7 @@ export default function QuizCell({
                               : 'bg-white text-brand-dark hover:bg-surface-container'
                         )}
                       >
-                        <MathRenderer math={option} />
+                        <RichText text={option} />
                       </button>
                     );
                   })}
@@ -592,7 +592,7 @@ export default function QuizCell({
                       <span className="uppercase text-[9px] font-black opacity-50 block tracking-widest">
                         Pro-tip
                       </span>
-                      <MathRenderer math={currentQuestion.hint} />
+                      <RichText text={currentQuestion.hint} />
                     </div>
                   </div>
                 )}
@@ -652,7 +652,7 @@ export default function QuizCell({
                             className="w-6 h-6 border-3 border-brand-dark rounded-md checked:bg-green-400 transition-all cursor-pointer"
                           />
                           <span className="font-bold text-sm text-brand-dark/80 group-hover:text-brand-dark">
-                            {point}
+                            <RichText text={point} />
                           </span>
                         </label>
                       ))}
@@ -690,7 +690,7 @@ export default function QuizCell({
               </span>
             </div>
             <div className="font-bold text-brand-dark/80 leading-relaxed border-t-2 border-brand-dark/10 pt-4">
-              <MathRenderer math={currentFeedback.explanation} />
+              <RichText text={currentFeedback.explanation} />
             </div>
           </div>
         )}

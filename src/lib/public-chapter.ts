@@ -1,14 +1,30 @@
 import type { Topic } from '@/types';
 import type { PublicQuizQuestion, QuizQuestion } from '@/lib/quiz-grading';
+import { applyPermutation, seededShufflePermutation } from '@/lib/block-grading';
 
 /**
  * Strips graded answers, explanations, reference solutions, and test suites from
  * a chapter before it is serialized into client component props.
  *
- * Exception: interview and scenario quiz questions keep their checklist points
- * renamed from `correctAnswer` to `rubric`, because the learner ticks them
- * during self-assessment.
+ * Exceptions (per docs/PHASE_1_NOTES.md & docs/COMPONENTS.md Rule 0.4):
+ * - Interview and scenario quiz questions keep their checklist points renamed
+ *   from `correctAnswer` to `rubric`.
+ * - `prediction-prompt` blocks are non-graded and keep their `answer` / `explanation`.
+ * - `runnable-code` keeps `expectedOutput` (demo output, not a secret field).
  */
+
+export const SECRET_BLOCK_FIELDS: ReadonlySet<string> = new Set([
+  'answer',
+  'answers',
+  'correctAnswer',
+  'correctOrder',
+  'correctPairs',
+  'solution',
+  'expected',
+  'tests',
+  'errorLine',
+  'modelAnswer',
+]);
 
 interface RawExerciseLike {
   id: string;
@@ -73,10 +89,96 @@ function sanitizeMilestone(m: RawMilestoneLike): Record<string, unknown> {
   return copy;
 }
 
+/** Recursively removes every secret key from an arbitrary JSON value. */
+function stripSecretKeysDeep(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripSecretKeysDeep(item));
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      if (SECRET_BLOCK_FIELDS.has(key)) continue;
+      out[key] = stripSecretKeysDeep(val);
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Sanitizes a single teaching block (including nested `go-deeper` blocks and
+ * `visualizerData`). Shuffles `drag-order` items and `matching` right items
+ * deterministically using the block's `id` as the seed.
+ */
+export function sanitizeBlock(rawBlock: unknown): unknown {
+  if (!rawBlock || typeof rawBlock !== 'object' || Array.isArray(rawBlock)) {
+    return rawBlock;
+  }
+
+  const block = rawBlock as Record<string, unknown>;
+  const type = typeof block.type === 'string' ? block.type : '';
+  const id = typeof block.id === 'string' ? block.id : '';
+
+  // Exception per PHASE_1_NOTES: prediction-prompt is not graded and stays public.
+  if (type === 'prediction-prompt') {
+    return { ...block };
+  }
+
+  const copy: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(block)) {
+    if (SECRET_BLOCK_FIELDS.has(key)) continue;
+    copy[key] = val;
+  }
+
+  if (copy.data && typeof copy.data === 'object' && !Array.isArray(copy.data)) {
+    const rawData = copy.data as Record<string, unknown>;
+    const sanitizedData = stripSecretKeysDeep(rawData) as Record<string, unknown>;
+
+    // Recursively sanitize nested blocks inside go-deeper
+    if (type === 'go-deeper' && Array.isArray(rawData.blocks)) {
+      sanitizedData.blocks = rawData.blocks.map((nested) => sanitizeBlock(nested));
+    }
+
+    // Deterministically shuffle drag-order items
+    if (type === 'drag-order' && Array.isArray(sanitizedData.items)) {
+      const perm = seededShufflePermutation(sanitizedData.items.length, id || 'drag-order');
+      sanitizedData.items = applyPermutation(sanitizedData.items, perm);
+    }
+
+    // Deterministically shuffle matching right column
+    if (type === 'matching' && Array.isArray(sanitizedData.right)) {
+      const perm = seededShufflePermutation(sanitizedData.right.length, id || 'matching');
+      sanitizedData.right = applyPermutation(sanitizedData.right, perm);
+    }
+
+    copy.data = sanitizedData;
+  } else if (Array.isArray(copy.data)) {
+    copy.data = stripSecretKeysDeep(copy.data);
+  }
+
+  return copy;
+}
+
 export function toPublicChapter<T extends Topic>(chapter: T): T {
   const result: Record<string, unknown> = {
     ...(chapter as unknown as Record<string, unknown>),
   };
+
+  if (chapter.understand) {
+    const understandCopy: Record<string, unknown> = { ...chapter.understand };
+    if (Array.isArray(chapter.understand.blocks)) {
+      understandCopy.blocks = chapter.understand.blocks.map((b) => sanitizeBlock(b));
+    }
+    result.understand = understandCopy;
+  }
+
+  if (chapter.reinforce) {
+    const reinforceCopy: Record<string, unknown> = { ...chapter.reinforce };
+    if (Array.isArray(chapter.reinforce.blocks)) {
+      reinforceCopy.blocks = chapter.reinforce.blocks.map((b) => sanitizeBlock(b));
+    }
+    result.reinforce = reinforceCopy;
+  }
 
   if (chapter.practice?.exercises) {
     result.practice = {

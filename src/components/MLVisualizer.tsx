@@ -15,6 +15,18 @@ import {
   ScatterController,
 } from 'chart.js';
 import { Line, Bar, Scatter } from 'react-chartjs-2';
+import RichText from '@/components/RichText';
+
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 ChartJS.register(
   CategoryScale,
@@ -139,15 +151,16 @@ export default function MLVisualizer({ type, data = {}, title, className }: MLVi
           />
         );
 
-      case 'boundary':
-        // Generate mock data if not provided
-        const classA = data?.classA || Array.from({ length: 20 }, (_, i) => ({
-          x: Math.random() * 0.4 + (data?.complexity === 'high' ? 0.2 : 0),
-          y: Math.random() * 0.4 + (data?.complexity === 'high' ? 0.2 : 0)
+      case 'boundary': {
+        // Deterministic fallback data if not provided (Rule 0.10)
+        const rand = mulberry32(typeof data?.seed === 'number' ? data.seed : 42);
+        const classA = data?.classA || Array.from({ length: 20 }, () => ({
+          x: rand() * 0.4 + (data?.complexity === 'high' ? 0.2 : 0),
+          y: rand() * 0.4 + (data?.complexity === 'high' ? 0.2 : 0)
         }));
-        const classB = data?.classB || Array.from({ length: 20 }, (_, i) => ({
-          x: Math.random() * 0.4 + 0.6,
-          y: Math.random() * 0.4 + 0.6
+        const classB = data?.classB || Array.from({ length: 20 }, () => ({
+          x: rand() * 0.4 + 0.6,
+          y: rand() * 0.4 + 0.6
         }));
         
         // Simple linear or complex boundary
@@ -186,6 +199,7 @@ export default function MLVisualizer({ type, data = {}, title, className }: MLVi
             }} 
           />
         );
+      }
 
       default:
         return null;
@@ -193,11 +207,11 @@ export default function MLVisualizer({ type, data = {}, title, className }: MLVi
   };
 
   return (
-    <div className={`bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_#330C2F] ${className}`}>
+    <div className={`bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_#330C2F] ${className ?? ''}`}>
       {title && (
         <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 mb-6 flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#7B287D]" />
-          {title}
+          <RichText text={title} />
         </h4>
       )}
       <div className="h-[300px] relative">

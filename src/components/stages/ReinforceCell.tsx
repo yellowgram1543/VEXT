@@ -10,7 +10,7 @@ import {
   Calculator,
   FileCode
 } from 'lucide-react';
-import MathRenderer from '@/components/MathRenderer';
+import RichText from '@/components/RichText';
 import { cn } from '@/lib/utils';
 import TeachingBlock from '@/components/blocks';
 
@@ -35,6 +35,7 @@ interface Practice {
 }
 
 interface ReinforceCellProps {
+  chapterId?: string;
   practices?: Practice[];
   blocks?: any[];
   onComplete: () => void;
@@ -42,7 +43,7 @@ interface ReinforceCellProps {
   loading: boolean;
 }
 
-export default function ReinforceCell({ practices, blocks, onComplete, status, loading }: ReinforceCellProps) {
+export default function ReinforceCell({ chapterId, practices, blocks, onComplete, status, loading }: ReinforceCellProps) {
   const isCompleted = status === 'COMPLETED';
 
   const getIcon = (iconName?: string | any) => {
@@ -70,7 +71,7 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
         {blocks && blocks.length > 0 && (
           <div className="flex flex-col gap-8">
             {blocks.map((block: any, idx: number) => (
-              <TeachingBlock key={block.id || idx} block={block} />
+              <TeachingBlock key={block.id || idx} block={block} chapterId={chapterId} />
             ))}
           </div>
         )}
@@ -88,7 +89,7 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
                     <span className="bg-brand-dark text-white text-[10px] font-black px-2 py-1 rounded-neo-sm">Q{index + 1}</span>
                   </div>
                   <div className="font-bold text-lg text-brand-dark leading-snug">
-                    <MathRenderer math={practice.instruction} />
+                    <RichText text={practice.instruction} />
                   </div>
                 </div>
                 
@@ -113,7 +114,7 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
                           )}>
                             {isCorrect ? '✓' : i+1}
                           </span>
-                          <MathRenderer math={option} />
+                          <RichText text={option} />
                         </div>
                       );
                     })}
@@ -125,9 +126,13 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
                           <p className="text-[10px] font-black uppercase text-blue-600 tracking-widest flex items-center gap-2">
                             <MonitorPlay className="w-3 h-3" /> Scenario
                           </p>
-                          <p className="text-sm font-bold text-purple-900/80 leading-relaxed italic">&quot;{practice.scenario}&quot;</p>
+                          <div className="text-sm font-bold text-purple-900/80 leading-relaxed italic">
+                            &quot;<RichText text={practice.scenario} />&quot;
+                          </div>
                           {practice.observation && (
-                             <p className="text-xs font-bold text-blue-800/60 mt-1 pl-5 border-l-2 border-blue-200 italic">&quot;{practice.observation}&quot;</p>
+                             <div className="text-xs font-bold text-blue-800/60 mt-1 pl-5 border-l-2 border-blue-200 italic">
+                               &quot;<RichText text={practice.observation} />&quot;
+                             </div>
                           )}
                         </div>
                       )}
@@ -138,7 +143,7 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
                         <div>
                           <p className="text-[10px] font-black uppercase text-blue-600 tracking-widest mb-1">Expert Logic</p>
                           <div className="text-sm font-bold text-blue-900 leading-relaxed">
-                            <MathRenderer math={practice.solution || practice.explanation || ''} />
+                            <RichText text={practice.solution || practice.explanation || ''} />
                           </div>
                         </div>
                       </div>
@@ -149,7 +154,9 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
                           <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                           <div>
                             <p className="text-[10px] font-black uppercase text-red-600 tracking-widest mb-0.5">Common Pitfall</p>
-                            <p className="text-xs font-bold text-red-800/80">{practice.commonMistake}</p>
+                            <div className="text-xs font-bold text-red-800/80">
+                              <RichText text={practice.commonMistake} />
+                            </div>
                           </div>
                         </div>
                       )}
@@ -159,7 +166,9 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
                         {practice.realWorldImplication && (
                           <div className="p-4 bg-emerald-50 border-2 border-emerald-100 rounded-xl">
                             <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest mb-1">Industry Context</p>
-                            <p className="text-xs font-bold text-emerald-800/70">{practice.realWorldImplication}</p>
+                            <div className="text-xs font-bold text-emerald-800/70">
+                              <RichText text={practice.realWorldImplication} />
+                            </div>
                           </div>
                         )}
                         {practice.mentalModel && (
@@ -167,7 +176,9 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
                              <BrainCircuit className="w-5 h-5 text-purple-200 shrink-0 mt-1" />
                              <div>
                                 <p className="text-[10px] font-black uppercase text-purple-200 tracking-widest mb-1">Mental Model</p>
-                                <p className="text-sm font-black italic">&quot;{practice.mentalModel}&quot;</p>
+                                <div className="text-sm font-black italic">
+                                  &quot;<RichText text={practice.mentalModel} />&quot;
+                                </div>
                              </div>
                           </div>
                         )}
@@ -177,21 +188,23 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
                 ) : (
                   <div className="p-6 bg-slate-50 border-2 border-dashed border-brand-dark/20 rounded-neo-sm space-y-4">
                     {practice.answer ? (
-                      <p className="text-sm font-bold text-brand-dark">{practice.answer}</p>
+                      <div className="text-sm font-bold text-brand-dark">
+                        <RichText text={practice.answer} />
+                      </div>
                     ) : (
                       <div className="flex items-start gap-3 p-4 bg-white rounded-xl border-2 border-brand-dark/5 shadow-sm">
                         <Lightbulb className="w-5 h-5 text-[#7B287D] shrink-0 mt-0.5" />
                         <div>
                           <p className="text-[10px] font-black uppercase text-[#7B287D] tracking-widest mb-1">Expert Logic</p>
                           <div className="text-sm font-bold text-brand-dark/80 leading-relaxed">
-                            <MathRenderer math={practice.solution || practice.explanation || 'Reflect on the core principle.'} />
+                            <RichText text={practice.solution || practice.explanation || 'Reflect on the core principle.'} />
                           </div>
                         </div>
                       </div>
                     )}
                     {practice.hint && (
                       <div className="flex items-center gap-2 text-[10px] font-bold text-brand-dark/40 italic">
-                        <HelpCircle className="w-3 h-3" /> Hint: {practice.hint}
+                        <HelpCircle className="w-3 h-3" /> Hint: <RichText text={practice.hint} />
                       </div>
                     )}
                   </div>
@@ -199,11 +212,11 @@ export default function ReinforceCell({ practices, blocks, onComplete, status, l
               </div>
             );
           })
-        ) : (
+        ) : (!blocks || blocks.length === 0) ? (
           <div className="p-12 text-center border-3 border-dashed border-brand-dark/20 rounded-neo">
              <p className="text-brand-dark/40 font-black uppercase tracking-widest text-sm">No reinforcement data found</p>
           </div>
-        )}
+        ) : null}
       </div>
 
       <div className="flex justify-center pt-10">

@@ -1,0 +1,361 @@
+# VEXT Curriculum Roadmap
+
+The full lesson map: **Part → Module → Chapter → Subtopics.**
+
+- One **chapter** = one JSON file = one pass through the 5 stages (Understand → Reinforce → Practice → Test → Apply). Aim for **45–90 minutes** of learner time per chapter.
+- One **module** = one folder in `src/content/modules/<module-id>/`, with a `config.json` listing its chapters in order.
+- **Parts** group modules. They come from `plan.txt` and are called Parts (not Phases) so they don't clash with the build phases in `docs/PHASE_1_PLATFORM_READINESS.md`.
+
+The ids and slugs below are the ones to use in `config.json`. Change them here first if you rename anything.
+
+---
+
+## Overview
+
+| Part | Modules | Chapters | Main sources |
+|------|---------|----------|--------------|
+| **A. Math for ML** | A1–A6 | 37 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
+| **B. Classical ML** | B1–B6 | 33 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
+| **C. Deep Learning Foundations** | C1–C3 | 17 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
+| **D. Advanced Architectures** | D1–D3 | 16 | Later chapters of Géron and Goodfellow, key papers |
+| **Total** | **18 modules** | **103 chapters** | |
+
+**Suggested first release (MVP):** Part A, modules A1–A4 (26 chapters). Ship and test those with real learners before writing Part B.
+
+### How the parts depend on each other
+
+```
+A1 Linear Algebra ──► A2 Analytic Geometry ──► A3 Matrix Decompositions ─┐
+                                                                          ├──► B5 Unsupervised (PCA)
+A4 Vector Calculus ──► A6 Optimization ──► B2 Linear Models ──► C1 Neural Nets ──► C2 Training ──► D1 CNNs
+A5 Probability ──────► B1 ML Foundations (MLE/MAP) ──► B3, B4, B5            └──► D2 Sequences ──► D3 Transformers
+```
+
+Inside a module, chapters unlock in order (build task T10). Across modules, the arrows show what a learner should finish first. The app doesn't enforce this between modules yet.
+
+### Legend for the tables
+
+- **Lens:** a visualizer from `VisualizerRegistry`: `geometry`, `grid`, `graph`, `pipeline`, `comparator`, `boundary`, `loss`, `distribution`, `probability`, `simulator`, `playground`, `sandbox`, `interpreter`. **NEW:** marks a visualizer that has to be built before that chapter.
+- **Apply:** the small project for the Apply stage, graded with Python `tests` in Pyodide.
+- **Src:** book section to extract from.
+
+---
+
+## Part A: Math for ML
+
+*Goal: understand the spaces data lives in and how things move through them, before writing ML code.*
+
+### A1. Linear Algebra (`linear-algebra`)
+
+**Src:** MML Ch. 2. **Note:** the 6 chapters that already exist are kept; two new ones are inserted at 05 and 06, so the slugs are renumbered.
+
+| # | Chapter (id / slug) | Subtopics | Lens | Apply |
+|---|---------------------|-----------|------|-------|
+| 1 | `la-systems` / `01-systems-of-equations` | What a linear equation is · systems as intersecting lines/planes · no / one / infinitely many solutions · matrix form $Ax=b$ | geometry | Classify a 2×2 system by its solution count |
+| 2 | `la-matrices` / `02-matrices` | Matrix addition & scaling · matrix multiplication (row·column, and as composition) · identity, inverse, transpose · properties (not commutative) | grid | Implement `matmul` with loops; check it against `@` |
+| 3 | `la-gaussian` / `03-gaussian-elimination` | Elementary row operations · row-echelon & reduced form · pivots, free variables · solving $Ax=b$ · computing an inverse | grid, NEW: `row-reduction` stepper | Write `rref(A)` |
+| 4 | `la-vector-spaces` / `04-vector-spaces` | Groups (brief) · vector space axioms · subspaces · span | geometry | Test whether a set of vectors is closed under addition/scaling |
+| 5 | `la-independence` / `05-linear-independence` | Linear combinations · linear independence · testing with Gaussian elimination | geometry | `is_independent(vectors)` |
+| 6 | `la-basis-rank` / `06-basis-and-rank` | Generating sets & basis · dimension · rank · column space & null space | geometry | `rank(A)` and `null_space(A)` from `rref` |
+| 7 | `la-linear-mappings` / `07-linear-mappings` | Linear maps · matrix of a map · kernel & image · basis change · injective/surjective/bijective | geometry (transform animation) | Apply a 2D transform to a shape; find its kernel |
+| 8 | `la-affine-spaces` / `08-affine-spaces` | Affine subspaces (lines/planes not through 0) · affine maps · link to $y = Wx + b$ in ML | geometry | Solution set of $Ax=b$ as point + null space |
+
+### A2. Analytic Geometry (`analytic-geometry`)
+
+**Src:** MML Ch. 3.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `ag-norms` / `01-norms` | Norm axioms · $\ell_1$, $\ell_2$, $\ell_\infty$ · unit balls · why ML cares (regularization) | geometry, NEW: `unit-ball` | Implement 3 norms; plot the unit balls |
+| 2 | `ag-inner-products` / `02-inner-products` | Dot product · general inner products · symmetric positive-definite matrices | geometry | Check whether a matrix defines an inner product |
+| 3 | `ag-lengths-angles` / `03-lengths-distances-angles` | Length & distance from inner products · angle between vectors · cosine similarity | geometry | `cosine_similarity`; rank documents by it |
+| 4 | `ag-orthogonality` / `04-orthogonality` | Orthogonal vectors & matrices · orthonormal basis · Gram–Schmidt · orthogonal complement | geometry | `gram_schmidt(vectors)` |
+| 5 | `ag-projections` / `05-orthogonal-projections` | Projection onto a line · projection onto a subspace · projection matrix · link to least squares | geometry | Project points onto a line; the residual is orthogonal |
+| 6 | `ag-rotations` / `06-rotations` | Rotation matrices in 2D/3D · properties · inner products of functions (brief, optional) | geometry | Rotate a point cloud; distances stay the same |
+
+### A3. Matrix Decompositions (`matrix-decompositions`)
+
+**Src:** MML Ch. 4.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `md-determinant-trace` / `01-determinant-and-trace` | Determinant as area/volume scale · computing it · invertibility test · trace | geometry (area scaling) | `det` by cofactor expansion; compare with `np.linalg.det` |
+| 2 | `md-eigen` / `02-eigenvalues-eigenvectors` | Eigenvectors as "directions that only stretch" · characteristic polynomial · eigenspaces · examples | geometry, NEW: `eigen-explorer` | Power iteration to find the top eigenvector |
+| 3 | `md-cholesky` / `03-cholesky` | Positive-definite matrices · Cholesky factorization · uses (sampling Gaussians, solving systems) | grid | Sample from a 2D Gaussian with Cholesky |
+| 4 | `md-eigendecomposition` / `04-eigendecomposition-diagonalization` | Diagonalization $A = PDP^{-1}$ · symmetric matrices & spectral theorem · matrix powers | geometry | Compute $A^{100}$ through diagonalization |
+| 5 | `md-svd` / `05-singular-value-decomposition` | SVD geometry (rotate–stretch–rotate) · computing it · relation to eigendecomposition | geometry | SVD of an image matrix |
+| 6 | `md-approximation` / `06-matrix-approximation` | Low-rank approximation · Eckart–Young · image compression · family tree of decompositions | grid, comparator | Compress an image to rank *k*; plot error vs *k* |
+
+### A4. Vector Calculus (`vector-calculus`)
+
+**Src:** MML Ch. 5.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `vc-derivatives` / `01-derivatives-and-taylor` | Derivative as slope/rate · rules (product, chain) · Taylor series & approximation | NEW: `function-plot` (tangent line, Taylor terms) | Numerical derivative vs analytic |
+| 2 | `vc-partials-gradients` / `02-partial-derivatives-gradients` | Partial derivatives · the gradient vector · gradient = steepest ascent · contour plots | `loss` (contour), NEW: `gradient-field` | Gradient of $f(x,y)$ numerically and analytically |
+| 3 | `vc-jacobians` / `03-gradients-of-vector-functions` | Vector-valued functions · Jacobian · determinant of the Jacobian (change of variables) | geometry | Jacobian of a 2D transform |
+| 4 | `vc-matrix-gradients` / `04-gradients-of-matrices` | Gradients w.r.t. matrices · shapes & dimension checking · useful identities | grid | Gradient of $\|Ax - b\|^2$; check with finite differences |
+| 5 | `vc-backprop` / `05-backpropagation-autodiff` | Chain rule on graphs · forward vs reverse mode · automatic differentiation | pipeline, NEW: `computation-graph` | Tiny autodiff class for `+`, `*`, `sin` |
+| 6 | `vc-hessian` / `06-hessian-multivariate-taylor` | Second derivatives & Hessian · curvature · multivariate Taylor · minima/maxima/saddle points | `loss` (3D) | Classify critical points using the Hessian |
+
+### A5. Probability & Statistics (`probability`)
+
+**Src:** MML Ch. 6 (plus Ch. 8.3 for MLE/MAP in B1).
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `pr-foundations` / `01-probability-foundations` | Sample space, events, probability · interpretations (frequentist vs Bayesian) · random variables | probability | Simulate dice; compare frequencies to theory |
+| 2 | `pr-discrete-continuous` / `02-discrete-and-continuous` | PMF, PDF, CDF · common distributions (Bernoulli, binomial, uniform) · joint & marginal | distribution | Plot a PMF/PDF; compute probabilities |
+| 3 | `pr-rules-bayes` / `03-sum-product-bayes` | Sum rule · product rule · conditional probability · Bayes' theorem · medical test example | probability, NEW: `bayes-box` | Bayesian spam score for a word |
+| 4 | `pr-summary-stats` / `04-summary-statistics-independence` | Mean, variance, covariance · correlation · independence vs zero correlation · sample statistics | distribution, scatter | Covariance matrix from scratch |
+| 5 | `pr-gaussian` / `05-gaussian-distribution` | 1D & multivariate Gaussian · marginals & conditionals · sums of Gaussians · why it's everywhere (CLT) | distribution (2D contours) | Fit a Gaussian to data; sample from it |
+| 6 | `pr-advanced` / `06-conjugacy-and-transformations` | Conjugate priors (Beta–Bernoulli) · exponential family (brief) · change of variables | distribution | Beta–Bernoulli coin posterior update |
+
+### A6. Continuous Optimization (`optimization`)
+
+**Src:** MML Ch. 7.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `op-gradient-descent` / `01-gradient-descent` | Descent idea · update rule · stopping · convergence on a bowl | `loss`, `simulator` | Gradient descent on a 2D quadratic |
+| 2 | `op-step-size-momentum` / `02-step-size-and-momentum` | Learning rate too small/large · divergence · momentum | `loss`, `comparator` | Compare learning rates; add momentum |
+| 3 | `op-sgd` / `03-stochastic-gradient-descent` | Mini-batches · noisy gradients · batch size trade-offs | `simulator` | SGD vs full-batch on linear regression |
+| 4 | `op-constrained` / `04-constrained-optimization-lagrange` | Constraints · Lagrange multipliers · geometric picture | geometry, NEW: `constraint-plot` | Maximize area with a fixed perimeter |
+| 5 | `op-convex` / `05-convex-optimization` | Convex sets & functions · why convex means "one minimum" · linear/quadratic programs (brief) | `loss`, `comparator` | Check convexity numerically on a grid |
+
+---
+
+## Part B: Classical Machine Learning
+
+*Goal: draw boundaries and fit lines before building brains.*
+Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
+
+### B1. ML Foundations (`ml-foundations`)
+
+**Src:** ISLP Ch. 2, 5 · Géron Ch. 1–2 · MML Ch. 8.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `mf-what-is-ml` / `01-what-is-machine-learning` | Supervised vs unsupervised vs RL · regression vs classification · the model–loss–optimizer recipe | pipeline | Frame 5 real problems as ML tasks |
+| 2 | `mf-data-splits` / `02-train-validation-test` | Why we split · train/val/test · data leakage · i.i.d. assumption | pipeline, comparator | Find the leak in a broken pipeline |
+| 3 | `mf-bias-variance` / `03-bias-variance-tradeoff` | Under/overfitting · bias–variance decomposition · model complexity curve | `boundary`, `loss` (U-curve) | Fit polynomials of degree 1–15; plot train vs val error |
+| 4 | `mf-mle-map` / `04-mle-and-map` | Likelihood · maximum likelihood · MAP & priors · link to loss functions & regularization | distribution | MLE of a Gaussian's mean and variance |
+| 5 | `mf-regression-metrics` / `05-regression-metrics` | MSE, RMSE, MAE, $R^2$ · choosing a metric · outliers | comparator | Implement all 4 metrics |
+| 6 | `mf-classification-metrics` / `06-classification-metrics` | Confusion matrix · accuracy, precision, recall, F1 · ROC & AUC · thresholds | grid, NEW: `threshold-slider` | Plot ROC from scores; compute AUC |
+| 7 | `mf-cross-validation` / `07-cross-validation` | k-fold CV · stratified CV · leave-one-out · CV for model selection | pipeline | Write k-fold CV by hand |
+
+### B2. Linear Models (`linear-models`)
+
+**Src:** ISLP Ch. 3, 4, 6 · Géron Ch. 4 · MML Ch. 9.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `lm-linear-regression` / `01-linear-regression` | Model $y = w^\top x + b$ · least squares · normal equations · geometric view (projection) | `boundary` (line fit), geometry | Normal-equation regression from scratch |
+| 2 | `lm-gd-regression` / `02-regression-with-gradient-descent` | MSE gradient · batch vs SGD · feature scaling | `loss`, `simulator` | GD regression; match the closed form |
+| 3 | `lm-polynomial` / `03-polynomial-features` | Basis functions · polynomial regression · overfitting again | `boundary` | Polynomial features plus regression |
+| 4 | `lm-regularization` / `04-ridge-lasso` | Ridge ($\ell_2$) · Lasso ($\ell_1$) and sparsity · Elastic Net · choosing $\lambda$ | `comparator`, `unit-ball` | Ridge from scratch; Lasso path with sklearn |
+| 5 | `lm-logistic` / `05-logistic-regression` | Sigmoid · log-loss · decision boundary · gradient | `boundary` | Logistic regression with GD |
+| 6 | `lm-softmax` / `06-softmax-multiclass` | One-vs-rest · softmax · cross-entropy | `boundary` | Softmax classifier on iris |
+
+### B3. Classification Methods (`classification`)
+
+**Src:** ISLP Ch. 4, 8, 9 · Géron Ch. 5–6 · PRML Ch. 7 (SVM maths).
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `cl-knn` / `01-k-nearest-neighbors` | Distance-based prediction · choosing *k* · curse of dimensionality | `boundary` | kNN from scratch |
+| 2 | `cl-naive-bayes` / `02-naive-bayes` | Bayes for classification · independence assumption · text classification | probability | Naive Bayes spam filter |
+| 3 | `cl-svm-margin` / `03-svm-maximum-margin` | Margin · hard-margin SVM · support vectors | `boundary` | Find the support vectors with sklearn |
+| 4 | `cl-svm-soft-kernels` / `04-soft-margin-and-kernels` | Soft margin & C · kernel trick · RBF & polynomial kernels | `boundary`, `comparator` | Compare kernels on moons data |
+| 5 | `cl-decision-trees` / `05-decision-trees` | Splits · Gini & entropy · depth & overfitting · interpretability | NEW: `tree-viewer`, `boundary` | Decision stump, then a tree, from scratch |
+
+### B4. Ensemble Methods (`ensembles`)
+
+**Src:** ISLP Ch. 8 · Géron Ch. 7.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `en-bagging-rf` / `01-bagging-random-forests` | Bootstrap · bagging · random forests · out-of-bag error · feature importance | `boundary`, `interpreter` | Random forest vs one tree |
+| 2 | `en-boosting` / `02-adaboost-and-boosting` | Weak learners · AdaBoost weights · sequential correction | `simulator` | AdaBoost with stumps |
+| 3 | `en-gradient-boosting` / `03-gradient-boosting` | Fitting residuals · learning rate & trees · XGBoost/LightGBM in practice | `loss`, `comparator` | Gradient boosting by hand (residual fitting) |
+| 4 | `en-stacking` / `04-voting-and-stacking` | Hard/soft voting · stacking · when ensembles help | pipeline | Stack 3 models |
+
+### B5. Unsupervised Learning (`unsupervised`)
+
+**Src:** ISLP Ch. 12 · Géron Ch. 8–9 · MML Ch. 10–11.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `un-kmeans` / `01-k-means` | Clustering objective · Lloyd's algorithm · choosing *k* (elbow, silhouette) | NEW: `cluster-animator` | k-means from scratch |
+| 2 | `un-gmm-em` / `02-gaussian-mixtures-em` | Soft clustering · GMM · Expectation–Maximization | distribution, `cluster-animator` | EM for a 1D two-component GMM |
+| 3 | `un-pca` / `03-principal-component-analysis` | Variance maximization · PCA through eigendecomposition/SVD · explained variance · reconstruction | geometry | PCA from scratch on digits |
+| 4 | `un-manifold` / `04-t-sne-and-umap` | Nonlinear structure · t-SNE & UMAP intuition · pitfalls of reading the plots | comparator | Compare PCA vs t-SNE embeddings |
+| 5 | `un-anomaly` / `05-anomaly-detection` | Density-based detection · isolation forest · thresholds | distribution | Detect outliers in sensor data |
+
+### B6. Practical ML (`practical-ml`)
+
+**Src:** Géron Ch. 2 & appendix · sklearn docs.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `pm-feature-engineering` / `01-feature-engineering-scaling` | Scaling (standard/min-max) · encoding categoricals · feature creation | pipeline | Prepare a messy table |
+| 2 | `pm-missing-data` / `02-missing-data` | Missingness types · imputation strategies · indicator features | grid | Compare imputers |
+| 3 | `pm-pipelines` / `03-sklearn-pipelines` | `Pipeline`, `ColumnTransformer` · avoiding leakage · reproducibility | pipeline | Build a full sklearn pipeline |
+| 4 | `pm-imbalanced` / `04-imbalanced-data` | Why accuracy lies · class weights · resampling · threshold moving | `threshold-slider` | Fix a fraud classifier |
+| 5 | `pm-tuning` / `05-hyperparameter-tuning` | Grid vs random search · nested CV · early stopping | `comparator` | Tune a model with `RandomizedSearchCV` |
+| 6 | `pm-capstone` / `06-end-to-end-project` | Problem → data → baseline → model → evaluation → write-up | pipeline | Full house-price project (graded tests on the final metric) |
+
+---
+
+## Part C: Deep Learning Foundations
+
+*Goal: the architecture of neural networks.*
+
+**Code note:** PyTorch does **not** run in Pyodide. Two options:
+- **C1–C2:** build networks **in NumPy from scratch**. This works in the browser and is better for learning.
+- **C3 (PyTorch):** needs the server sandbox from build Phase 4, or "read and predict the output" exercises instead of running code.
+
+Decide this before writing C3.
+
+### C1. Neural Network Basics (`neural-networks`)
+
+**Src:** Goodfellow Ch. 6 · Géron Ch. 10.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `nn-perceptron` / `01-perceptron` | Biological inspiration · perceptron rule · linear separability · XOR problem | `boundary` | Perceptron from scratch; watch it fail on XOR |
+| 2 | `nn-mlp` / `02-multilayer-perceptron` | Hidden layers · forward pass · universal approximation (intuition) | `graph` (network topology), NEW: `nn-playground` | Forward pass of a 2-layer net in NumPy |
+| 3 | `nn-activations` / `03-activation-functions` | Sigmoid, tanh, ReLU, GELU · saturation · why nonlinearity is needed | NEW: `function-plot` | Implement activations and their derivatives |
+| 4 | `nn-losses` / `04-loss-functions` | MSE vs cross-entropy · softmax + CE · loss as negative log-likelihood | `loss` | Stable softmax-cross-entropy |
+| 5 | `nn-backprop` / `05-backpropagation` | Backprop step by step · computational graphs · gradient checking | `computation-graph` | Train a 2-layer net on XOR from scratch |
+
+### C2. Training Deep Networks (`training-deep-nets`)
+
+**Src:** Goodfellow Ch. 7–8 · Géron Ch. 11.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `td-initialization` / `01-weight-initialization` | Vanishing/exploding signals · Xavier & He init | `distribution` (activation histograms) | Compare inits on a deep MLP |
+| 2 | `td-optimizers` / `02-optimizers-sgd-to-adam` | Momentum · RMSProp · Adam · when to use which | `loss`, `comparator` | Implement Adam |
+| 3 | `td-lr-schedules` / `03-learning-rate-schedules` | Step decay · cosine · warmup · LR finder | `loss` | LR range test |
+| 4 | `td-regularization` / `04-regularization-dropout` | Weight decay · dropout · early stopping · data augmentation (intro) | `comparator` | Add dropout to the NumPy net |
+| 5 | `td-normalization` / `05-batch-and-layer-norm` | Internal covariate shift (debate) · batch norm · layer norm | `distribution` | Batch norm forward pass |
+| 6 | `td-debugging` / `06-debugging-training` | Overfit one batch · loss curves diagnosis · gradient norms · common bugs | `loss`, `interpreter` | Find 3 bugs in a training loop |
+
+### C3. PyTorch Fundamentals (`pytorch`)
+
+**Src:** *Deep Learning with PyTorch* Ch. 3–8 · fast.ai.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `pt-tensors` / `01-tensors-and-autograd` | Tensors vs NumPy · `requires_grad` · `.backward()` | `computation-graph` | Rebuild the A4 autodiff example in PyTorch |
+| 2 | `pt-modules` / `02-nn-module` | `nn.Module`, `nn.Linear`, parameters · `state_dict` | pipeline | MLP as an `nn.Module` |
+| 3 | `pt-data` / `03-datasets-and-dataloaders` | `Dataset`, `DataLoader` · batching & shuffling · transforms | pipeline | Custom `Dataset` for a CSV |
+| 4 | `pt-training-loop` / `04-the-training-loop` | Zero-grad, forward, loss, backward, step · eval mode · metrics | `simulator` | Full training loop on MNIST |
+| 5 | `pt-gpu-saving` / `05-gpu-saving-loading` | Devices · saving/loading checkpoints · reproducibility (seeds) | — | Checkpoint and resume training |
+| 6 | `pt-capstone` / `06-mlp-project` | End-to-end classifier with a write-up | pipeline | Fashion-MNIST MLP with ≥ 85% accuracy |
+
+---
+
+## Part D: Advanced Architectures
+
+*Goal: specialized intelligence for images, sequences and language.* Same code note as Part C.
+
+### D1. Convolutional Networks (`cnns`)
+
+**Src:** Goodfellow Ch. 9 · Géron Ch. 14.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `cnn-convolution` / `01-the-convolution-operation` | Kernels/filters · sliding window · edge detection · feature maps | `grid`, NEW: `conv-stepper` | `conv2d` in NumPy |
+| 2 | `cnn-layers` / `02-padding-stride-pooling` | Padding · stride · output-size formula · max/avg pooling | `grid` | Output-shape calculator plus pooling |
+| 3 | `cnn-architectures` / `03-cnn-architectures` | LeNet → AlexNet → VGG → ResNet · skip connections | `graph`, pipeline | Count parameters of a small CNN |
+| 4 | `cnn-transfer` / `04-transfer-learning` | Pretrained features · fine-tuning vs feature extraction | pipeline | Fine-tune plan for a small dataset |
+| 5 | `cnn-augmentation` / `05-data-augmentation` | Flips, crops, color jitter · why it regularizes | `comparator` | Augmentation functions in NumPy |
+
+### D2. Sequence Models (`sequence-models`)
+
+**Src:** Goodfellow Ch. 10 · Géron Ch. 15–16.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `seq-rnn` / `01-recurrent-neural-networks` | Sequences & state · RNN cell · unrolling | `pipeline`, NEW: `unroll-viewer` | RNN forward pass in NumPy |
+| 2 | `seq-bptt` / `02-bptt-and-vanishing-gradients` | Backprop through time · vanishing/exploding gradients · gradient clipping | `loss`, `distribution` | Show gradient shrinkage over time steps |
+| 3 | `seq-lstm-gru` / `03-lstm-and-gru` | Gates · cell state · GRU simplification | `pipeline` | LSTM cell forward pass |
+| 4 | `seq-seq2seq` / `04-sequence-to-sequence` | Encoder–decoder · teacher forcing · the bottleneck problem (motivates attention) | `pipeline` | Toy reverse-a-sequence model design |
+
+### D3. Attention & Transformers (`transformers`)
+
+**Src:** Géron Ch. 16 · "Attention Is All You Need" (Vaswani et al., 2017) · *The Illustrated Transformer* (as a reference only).
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `tf-embeddings` / `01-tokens-and-embeddings` | Tokenization · one-hot vs embeddings · semantic similarity | geometry | Cosine-similarity word search |
+| 2 | `tf-attention` / `02-attention-mechanism` | Queries, keys, values · scaled dot-product · attention weights as soft lookup | `grid` (attention heatmap), NEW: `attention-viewer` | Scaled dot-product attention in NumPy |
+| 3 | `tf-self-attention` / `03-self-and-multi-head-attention` | Self-attention · multi-head · masking | `attention-viewer` | Multi-head attention with masking |
+| 4 | `tf-transformer-block` / `04-the-transformer-block` | Positional encoding · residuals + layer norm · feed-forward · full block | pipeline | Transformer block forward pass |
+| 5 | `tf-bert-gpt` / `05-encoders-decoders-bert-gpt` | Encoder-only vs decoder-only · BERT (masked LM) vs GPT (next token) | comparator | Causal mask vs bidirectional mask |
+| 6 | `tf-pretraining` / `06-pretraining-and-fine-tuning` | Pretraining objectives · fine-tuning · scaling (brief) · where LLMs go next | pipeline | Design a fine-tuning plan for a task |
+| 7 | `tf-capstone` / `07-mini-gpt-project` | Character-level tiny transformer, end to end | pipeline | Train on a tiny text; sample output |
+
+---
+
+## New visualizers to build (in order of first need)
+
+| Visualizer | First needed in | What it shows |
+|------------|-----------------|---------------|
+| `row-reduction` | A1.3 | Gaussian elimination step by step on a matrix |
+| `unit-ball` | A2.1 | $\ell_1$ / $\ell_2$ / $\ell_\infty$ unit balls; reused in B2.4 |
+| `eigen-explorer` | A3.2 | Drag a vector; see when $Av$ stays on the same line |
+| `function-plot` | A4.1 | 1D function, tangent line, Taylor terms; reused in C1.3 |
+| `gradient-field` | A4.2 | Arrows of the gradient over a contour plot |
+| `computation-graph` | A4.5 | Nodes with forward values and backward gradients |
+| `bayes-box` | A5.3 | Area diagram for prior × likelihood |
+| `constraint-plot` | A6.4 | Contours plus a constraint curve and the tangent point |
+| `threshold-slider` | B1.6 | Move the threshold and watch the confusion matrix and ROC point |
+| `tree-viewer` | B3.5 | Decision tree with splits |
+| `cluster-animator` | B5.1 | k-means / EM iterations |
+| `nn-playground` | C1.2 | Small trainable network (TensorFlow-Playground style) |
+| `conv-stepper` | D1.1 | Kernel sliding over an image grid |
+| `unroll-viewer` | D2.1 | RNN unrolled across time |
+| `attention-viewer` | D3.2 | Token-to-token attention heatmap |
+
+Build each one only when its first chapter is being written, and add its data shape to `docs/CONTENT_GUIDE.md`.
+
+---
+
+## How to produce each chapter (repeat for all 103)
+
+1. **Pick the next chapter** from this file, in order.
+2. **Extract** the listed book section (the `plan.txt` workflow: send the table of contents, filter the topics, send the text).
+3. **Check components:** every block and visualizer the chapter needs must be ✅ in `docs/COMPONENTS.md`. If one isn't, use the closest ✅ one and mark the block with `"_upgrade"`.
+4. **Generate** the chapter JSON with the prompt in `docs/CONTENT_GUIDE.md`. Give it this chapter's **id, slug, subtopics, lens and Apply idea** from the table above.
+5. **Run `npm run validate:content`** and fix what it reports.
+6. **Review it yourself** with `NEXT_PUBLIC_UNLOCK_ALL=true`: read everything, then solve it as a learner. AI-written answers and tests are often slightly wrong, and the validator can't check the maths.
+7. **Commit** as `content(A1.5): linear independence`, and mark it done in the tracker below.
+
+### Progress tracker
+
+Update the status as chapters are finished: `todo` → `draft` → `reviewed` → `done`.
+
+| Module | Chapters | Status |
+|--------|----------|--------|
+| A1 Linear Algebra | 8 | 6 draft (existing), 2 todo |
+| A2 Analytic Geometry | 6 | 1 draft (`01-norms`, the reference chapter), 5 todo |
+| A3 Matrix Decompositions | 6 | todo |
+| A4 Vector Calculus | 6 | todo |
+| A5 Probability | 6 | todo |
+| A6 Optimization | 5 | todo |
+| B1 ML Foundations | 7 | todo |
+| B2 Linear Models | 6 | todo |
+| B3 Classification | 5 | todo |
+| B4 Ensembles | 4 | todo |
+| B5 Unsupervised | 5 | todo |
+| B6 Practical ML | 6 | todo |
+| C1 Neural Networks | 5 | todo |
+| C2 Training Deep Nets | 6 | todo |
+| C3 PyTorch | 6 | todo |
+| D1 CNNs | 5 | todo |
+| D2 Sequence Models | 4 | todo |
+| D3 Transformers | 7 | todo |

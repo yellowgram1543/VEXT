@@ -30,21 +30,22 @@ interface InterpreterVisualizerProps {
 }
 
 export default function InterpreterVisualizer({ data, title, className }: InterpreterVisualizerProps) {
+  const safeData = data ?? { type: 'importance' as const };
   // Defensive mapping for JSON variations (features vs items)
-  const items: ImportanceItem[] = data.items || data.features?.map((f: any) => ({
+  const items: ImportanceItem[] = safeData.items || safeData.features?.map((f: any) => ({
     feature: f.name || f.feature,
     value: f.importance || f.value || 0,
     impact: f.impact || 'neutral',
     description: f.description
   })) || [];
   
-  const type = data.type || 'importance';
-  const baseValue = data.baseValue ?? 0.5;
-  const prediction = data.prediction ?? 0.8;
+  const type = safeData.type || 'importance';
+  const baseValue = safeData.baseValue ?? 0.5;
+  const prediction = safeData.prediction ?? 0.8;
 
   const renderImportance = () => (
     <div className="space-y-4">
-      {items.sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).map((item, i) => (
+      {[...items].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).map((item, i) => (
         <div key={i} className="space-y-1">
           <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
             <span className="text-brand-dark/60">{item.feature}</span>

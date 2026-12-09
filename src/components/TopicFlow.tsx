@@ -245,6 +245,7 @@ export default function TopicFlow({
                   />
                 )}
                 <UnderstandCell 
+                  chapterId={topic._id}
                   content={topic.understand?.content || []} 
                   blocks={topic.understand?.blocks}
                   onComplete={() => handleUnlock(StageType.UNDERSTAND)}
@@ -256,6 +257,7 @@ export default function TopicFlow({
 
             {activeStage === StageType.REINFORCE && (
               <ReinforceCell 
+                chapterId={topic._id}
                 practices={topic.reinforce?.practices || []} 
                 blocks={topic.reinforce?.blocks}
                 onComplete={() => handleUnlock(StageType.REINFORCE)}

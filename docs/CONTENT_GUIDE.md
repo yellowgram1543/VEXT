@@ -82,19 +82,19 @@ Every block requires a unique `id` and a `type` from `BLOCK_TYPES` (`src/content
 
 | Type | Purpose | Key Fields | Minimal Example |
 |---|---|---|---|
-| `text` | Rich narrative prose via PortableText | `content` (PortableText blocks array) | `{"id":"b1","type":"text","content":[{"_type":"block","_key":"k1","style":"normal","markDefs":[],"children":[{"_type":"span","_key":"s1","text":"A vector has magnitude and direction.","marks":[]}]}]}` |
+| `text` | Rich narrative prose (markdown string via `RichText`, or legacy PortableText array) | `content` (markdown string with `$...$` / `$$...$$`, `**bold**`, `` `code` ``, lists, links; or PortableText array) | `{"id":"b1","type":"text","content":"A **norm** measures size.\n\nFor example $\\|(3,4)\\|_2 = 5$."}` |
 | `story` | Historical or motivating narrative | `title`, `content` | `{"id":"b2","type":"story","title":"Navigation","content":"A robot walks east then north."}` |
 | `case-study` | Real-world industry application | `title`, `content` | `{"id":"b3","type":"case-study","title":"Search Ranking","content":"Embeddings score documents by dot product."}` |
 | `analogy` | Everyday comparison to anchor intuition | `title`, `content` | `{"id":"b4","type":"analogy","title":"Scaling a Recipe","content":"Multiplying a vector by 2 doubles every ingredient."}` |
 | `mental-model` | High-contrast takeaway card | `meta.anchor`, `content` | `{"id":"b5","type":"mental-model","meta":{"anchor":"Stretch, don't bend"},"content":"Positive scalars scale length without changing direction."}` |
-| `formula-intuition` | Display LaTeX formula + plain-English intuition | `data.formula`, `content`, `meta.insight` | `{"id":"b6","type":"formula-intuition","data":{"formula":"c\\mathbf{v} = (cv_1, cv_2)"},"content":"Scalar multiplication","meta":{"insight":"Every coordinate multiplies by the same scalar $c$."}}` |
-| `worked-example` | Numbered step-by-step derivation | `title`, `data` (`{label, content}[]`), `meta.insight` | `{"id":"b7","type":"worked-example","title":"Scale (2, 3) by 4","data":[{"label":"Step 1","content":"$4 \\cdot 2 = 8$"},{"label":"Step 2","content":"$4 \\cdot 3 = 12$"}],"meta":{"insight":"Result is $(8, 12)$."}}` |
+| `formula-intuition` | Display LaTeX formula + optional symbol legend + intuition | `data.formula`, `data.symbols?` (`[{symbol, meaning}]`), `content`, `meta.insight` | `{"id":"b6","type":"formula-intuition","data":{"formula":"c\\mathbf{v} = (cv_1, cv_2)","symbols":[{"symbol":"c","meaning":"scalar multiplier"}]},"content":"Scalar multiplication","meta":{"insight":"Every coordinate multiplies by $c$."}}` |
+| `worked-example` | Step-by-step derivation (reveals one step at a time) | `title`, `data` (`{label, content}[]`), `meta.insight` | `{"id":"b7","type":"worked-example","title":"Scale (2, 3) by 4","data":[{"label":"Step 1","content":"$4 \\cdot 2 = 8$"},{"label":"Step 2","content":"$4 \\cdot 3 = 12$"}],"meta":{"insight":"Result is $(8, 12)$."}}` |
 | `pitfall` | Common mistake vs. correction | `meta.misconception`, `meta.correction` | `{"id":"b8","type":"pitfall","meta":{"misconception":"Negative scalars leave direction unchanged.","correction":"Negative scalars reverse the vector's direction."}}` |
 | `counterexample` | High-contrast disproof of a false rule | `title`, `content`, `meta.misconception`, `meta.correction` | `{"id":"b9","type":"counterexample","title":"Zero scalar","content":"$0 \\cdot (3, 4) = (0, 0)$","meta":{"misconception":"Scaling preserves direction.","correction":"Multiplying by 0 collapses any vector to the origin."}}` |
-| `socratic-prompt` | Self-check question with collapsible hint | `content`, `meta.insight` | `{"id":"b10","type":"socratic-prompt","content":"What is $-1 \\cdot (2, -5)$?","meta":{"insight":"$(-2, 5)$ — both signs flip."}}` |
-| `prediction-prompt` | Type-before-reveal prediction card (non-graded) | `content`, `data.answer`, `data.explanation` | `{"id":"b11","type":"prediction-prompt","content":"What happens when $c = 0.5$?","data":{"answer":"The vector shrinks to half its length.","explanation":"Each component is halved."}}` |
+| `socratic-prompt` | Reflection box + revealable insight (non-graded) | `content`, `meta.insight` | `{"id":"b10","type":"socratic-prompt","content":"What is $-1 \\cdot (2, -5)$?","meta":{"insight":"$(-2, 5)$ — both signs flip."}}` |
+| `prediction-prompt` | Type or pick-an-option prediction before reveal (non-graded, recorded as block Submission) | `content`, `data.options?` (`string[]`), `data.answer`, `data.explanation` | `{"id":"b11","type":"prediction-prompt","content":"What happens when $c = 0.5$?","data":{"options":["Shrinks by half","Doubles"],"answer":"The vector shrinks to half its length.","explanation":"Each component is halved."}}` |
 | `think-aloud` | Expert reasoning speech bubble | `content` | `{"id":"b12","type":"think-aloud","content":"First I check the sign of the scalar, then its magnitude."}` |
-| `comparison` | Structured comparison table | `data.headers`, `data.items` (`string[][]`) | `{"id":"b13","type":"comparison","data":{"headers":["Scalar","Effect"],"items":[["$c > 1$","Stretch"],["$0 < c < 1$","Shrink"]]}}` |
+| `comparison` | Horizontally scrollable comparison table with sticky first column | `data.headers`, `data.items` (`string[][]`) | `{"id":"b13","type":"comparison","data":{"headers":["Scalar","Effect"],"items":[["$c > 1$","Stretch"],["$0 < c < 1$","Shrink"]]}}` |
 | `visualizer` | Embeds any registered visualizer lens | `title`, `data.lens`, `data.visualizerData` | `{"id":"b14","type":"visualizer","title":"Vector Scaling","data":{"lens":"geometry","visualizerData":{"vectors":[{"x":1,"y":2,"label":"v","color":"#7B287D"}]}}}` |
 | `pipeline` | Shortcut to the `pipeline` visualizer | `title`, `data` (`nodes`/`steps`, `edges`) | `{"id":"b15","type":"pipeline","title":"Scaling Pipeline","data":{"nodes":[{"id":"v","label":"v","type":"input"},{"id":"out","label":"cv","type":"output"}]}}` |
 | `comparator` | Shortcut to side-by-side `comparator` lens | `data.left`, `data.right`, `data.layout` | `{"id":"b16","type":"comparator","data":{"left":{"lens":"geometry","data":{"vectors":[{"x":1,"y":1}]}},"right":{"lens":"geometry","data":{"vectors":[{"x":2,"y":2}]}}}}` |
@@ -104,25 +104,175 @@ Every block requires a unique `id` and a `type` from `BLOCK_TYPES` (`src/content
 
 ---
 
-## 4. Visualizer Lenses (`VisualizerRegistry`)
+## 4. Existing lenses (`VisualizerRegistry`)
 
-When using `"type": "visualizer"`, set `data.lens` to one of the 13 keys below and provide the matching `data.visualizerData` shape:
+When using `"type": "visualizer"`, set `data.lens` to one of the 13 registered lenses below and provide a `data.visualizerData` object matching its validated Zod schema in `src/content/validation.ts`:
 
-| Lens | `visualizerData` Shape |
-|---|---|
-| `geometry` | `{ vectors?: [{ x, y, label?, color?, width? }], points?: [{ x, y, label?, color?, radius? }], lines?: [{ m, c, label?, color?, width?, dashed? }], gridSize?, showGrid?, xAxisLabel?, yAxisLabel? }` |
-| `graph` | `{ nodes: [{ id, x, y, label?, color?, type?: 'circle'\|'rect', size?, value? }], edges: [{ from, to, label?, color?, width?, opacity? }], layout?: 'manual'\|'neural'\|'tree', viewBox?: { x, y, width, height } }` |
-| `grid` | `{ rows: number, cols: number, cells: Array<Array<{ value: number, label?, color?, highlight? }>>, showLabels?, colorScale?: { min, max, startColor, endColor } }` |
-| `pipeline` | `{ steps?: [{ id, label, type: 'data'\|'transform'\|'model'\|'eval'\|'deploy', description?, status? }], nodes?: [...], dataShapes?: Record<stepId, { label, color? }>, orientation?: 'horizontal'\|'vertical' }` |
-| `interpreter` | `{ type: 'importance'\|'force'\|'saliency', items?: [{ feature, value, impact: 'positive'\|'negative'\|'neutral', description? }], baseValue?, prediction?, grid?: number[][] }` |
-| `comparator` | `{ left: { lens, data, title? }, right: { lens, data, title? }, layout?: 'horizontal'\|'vertical', insight? }` |
-| `simulator` | `{ lens: string, frames: Array<LensData>, fps?: number, loop?: boolean, autoPlay?: boolean, title? }` |
-| `playground` | `{ lens: string, controls: [{ id, label, type: 'slider'\|'toggle'\|'select', min?, max?, step?, options?, default, description? }], initialData: LensData, mapping: Record<controlId, dotPath>, title? }` |
-| `sandbox` | `{ initialCode?: string, language?: 'python' }` |
-| `probability` | `{}` (interactive Gaussian slider visualizer; controls mean and standard deviation internally) |
-| `loss` | Chart.js line/curve data `{ labels?: string[], values?: number[], datasets?: [...] }` rendered via `MLVisualizer` |
-| `distribution` | Chart.js bar/histogram data `{ labels?: string[], values?: number[], datasets?: [...] }` rendered via `MLVisualizer` |
-| `boundary` | Chart.js scatter/decision-boundary data `{ points?: [...], datasets?: [...] }` rendered via `MLVisualizer` |
+### `geometry`
+2D coordinate plane with arrows, points, infinite lines, finite segments, polygons, and circles.
+```json
+{
+  "gridSize": 5,
+  "range": { "x": [-4, 6], "y": [-4, 6] },
+  "showGrid": true,
+  "xAxisLabel": "x1",
+  "yAxisLabel": "x2",
+  "vectors": [{ "x": 3, "y": 4, "label": "v", "color": "#7B287D", "width": 3 }],
+  "points": [{ "x": 3, "y": 4, "label": "(3,4)", "color": "#330C2F", "radius": 4 }],
+  "lines": [{ "m": 0.5, "c": 1, "label": "y = 0.5x + 1", "color": "#330C2F", "dashed": true }],
+  "segments": [{ "from": [0, 0], "to": [3, 0], "color": "#E07A5F", "dashed": true, "label": "3" }],
+  "polygons": [{ "points": [[1, 0], [0, 1], [-1, 0], [0, -1]], "color": "#7B287D", "fill": "rgba(123,40,125,0.12)", "label": "L1 ball" }],
+  "circles": [{ "center": [0, 0], "radius": 1, "color": "#330C2F", "dashed": true, "label": "L2 ball" }]
+}
+```
+All keys are optional. When `range` is omitted, both axes default to `[-gridSize, gridSize]` (`gridSize` defaults to `10`).
+
+### `grid`
+2D cell matrix / heatmap grid.
+```json
+{
+  "rows": 2,
+  "cols": 2,
+  "showLabels": true,
+  "colorScale": { "min": 0, "max": 1, "startColor": "#ffffff", "endColor": "#F1D6FF" },
+  "cells": [
+    [{ "value": 1, "label": "1", "highlight": true }, { "value": 0, "label": "0" }],
+    [{ "value": 0, "label": "0" }, { "value": 1, "label": "1", "highlight": true }]
+  ]
+}
+```
+
+### `graph`
+Directed node-and-edge diagram in SVG coordinates.
+```json
+{
+  "layout": "manual",
+  "viewBox": { "x": 0, "y": 0, "width": 400, "height": 220 },
+  "nodes": [
+    { "id": "x", "x": 80, "y": 110, "label": "x", "type": "circle", "size": 36, "color": "#7B287D" },
+    { "id": "y", "x": 300, "y": 110, "label": "y", "type": "rect", "size": 40, "color": "#330C2F" }
+  ],
+  "edges": [
+    { "from": "x", "to": "y", "label": "W", "color": "#330C2F", "width": 2, "opacity": 0.7 }
+  ]
+}
+```
+
+### `pipeline`
+Sequential multi-step ML pipeline (`steps` or `nodes`, optional `edges`, `dataShapes`, `orientation`).
+```json
+{
+  "orientation": "horizontal",
+  "steps": [
+    { "id": "in", "label": "Input", "type": "data", "status": "completed", "description": "Raw features" },
+    { "id": "tr", "label": "Normalize", "type": "transform", "status": "active" },
+    { "id": "out", "label": "Predict", "type": "model", "status": "pending" }
+  ],
+  "dataShapes": { "in": { "label": "(N, d)" } }
+}
+```
+Valid step `type` values: `data`, `input`, `transform`, `process`, `model`, `eval`, `deploy`, `output`.
+
+### `comparator`
+Side-by-side comparison of any two registered lenses (`left`/`right`, or aliases `itemA`/`itemB`).
+```json
+{
+  "layout": "horizontal",
+  "insight": "Compare unit balls side by side.",
+  "left": { "lens": "geometry", "title": "L1", "data": { "gridSize": 2, "polygons": [{ "points": [[1,0],[0,1],[-1,0],[0,-1]] }] } },
+  "right": { "lens": "geometry", "title": "L2", "data": { "gridSize": 2, "circles": [{ "center": [0,0], "radius": 1 }] } }
+}
+```
+
+### `simulator`
+Frame-by-frame playback wrapping any registered lens.
+```json
+{
+  "lens": "geometry",
+  "title": "Vector Scaling",
+  "fps": 2,
+  "loop": true,
+  "autoPlay": false,
+  "frames": [
+    { "gridSize": 5, "vectors": [{ "x": 1, "y": 1, "label": "1v" }] },
+    { "gridSize": 5, "vectors": [{ "x": 2, "y": 2, "label": "2v" }] }
+  ]
+}
+```
+
+### `playground`
+Interactive controls (`slider` | `toggle` | `select`) mapped via dot-paths onto any registered lens's `initialData`.
+```json
+{
+  "lens": "geometry",
+  "title": "Line Slope Lab",
+  "controls": [
+    { "id": "slope", "label": "Slope m", "type": "slider", "min": -3, "max": 3, "step": 0.5, "default": 1 }
+  ],
+  "initialData": { "gridSize": 5, "lines": [{ "m": 1, "c": 0, "color": "#7B287D" }] },
+  "mapping": { "slope": "lines[0].m" }
+}
+```
+
+### `sandbox`
+Interactive in-browser Python (Pyodide) code playground.
+```json
+{ "language": "python", "initialCode": "import numpy as np\nprint(np.linalg.norm([3, 4]))" }
+```
+
+### `probability`
+Interactive Gaussian density plot with mean (`mean`, default `0`) and standard deviation (`stdDev`, default `1`) sliders.
+```json
+{ "mean": 0, "stdDev": 1 }
+```
+
+### `boundary`
+2D scatter plot with two classes and a decision boundary (Chart.js via `MLVisualizer`). Deterministic fallback uses `seed` (default `42`).
+```json
+{
+  "xAxisLabel": "x1",
+  "yAxisLabel": "x2",
+  "classA": [{ "x": 0.2, "y": 0.3 }, { "x": 0.3, "y": 0.2 }],
+  "classB": [{ "x": 0.7, "y": 0.8 }, { "x": 0.8, "y": 0.7 }],
+  "boundary": [{ "x": 0, "y": 1 }, { "x": 1, "y": 0 }]
+}
+```
+
+### `loss`
+Training and optional validation loss curves (Chart.js via `MLVisualizer`).
+```json
+{
+  "labels": ["E1", "E2", "E3", "E4"],
+  "trainLoss": [0.9, 0.5, 0.25, 0.12],
+  "valLoss": [0.95, 0.58, 0.35, 0.38],
+  "xAxisLabel": "Epoch",
+  "yAxisLabel": "Loss"
+}
+```
+
+### `distribution`
+Bar histogram / frequency chart (Chart.js via `MLVisualizer`).
+```json
+{
+  "labels": ["-2", "-1", "0", "1", "2"],
+  "values": [2, 8, 16, 8, 2],
+  "xAxisLabel": "Bin",
+  "yAxisLabel": "Count"
+}
+```
+
+### `interpreter`
+Model explanation view (`type`: `importance` | `force` | `saliency`).
+```json
+{
+  "type": "importance",
+  "items": [
+    { "feature": "Income", "value": 0.45, "impact": "positive" },
+    { "feature": "Debt ratio", "value": 0.3, "impact": "negative" }
+  ]
+}
+```
+For `type: "force"`, pass `baseValue` (0–1) and `prediction` (0–1). For `type: "saliency"`, pass `grid: number[][]`.
 
 ---
 

@@ -1,0 +1,557 @@
+{
+  "id": "test-component-gallery",
+  "slug": "02-component-gallery",
+  "title": "Component Gallery (Dev Reference)",
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "gal-text-md",
+          "type": "text",
+          "content": "A **norm** measures *size* using `np.linalg.norm`. For example $\\|(3,4)\\|_2 = 5$.\n\n$$\n\\|\\mathbf{x}\\|_p = \\left(\\sum_{i=1}^n |x_i|^p\\right)^{1/p}\n$$\n\n- Supports **bold**, *italic*, and `inline code`\n- Supports [external links](https://mml-book.github.io/)\n\n```python\nimport numpy as np\nprint(np.linalg.norm([3, 4]))\n```"
+        },
+        {
+          "id": "gal-text-pt",
+          "type": "text",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "pt1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "pts1",
+                  "text": "Legacy PortableText array still renders alongside markdown string text blocks.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gal-story",
+          "type": "story",
+          "title": "Why Geometry Matters",
+          "content": "Every ML model turns data into points in $\\mathbb{R}^n$ and measures **distance** between them."
+        },
+        {
+          "id": "gal-case-study",
+          "type": "case-study",
+          "title": "Semantic Search at Scale",
+          "content": "Vector databases normalize embeddings with $\\|\\mathbf{x}\\|_2 = 1$ so cosine similarity reduces to a fast dot product."
+        },
+        {
+          "id": "gal-analogy",
+          "type": "analogy",
+          "title": "Norms Are Rulers",
+          "content": "Choosing $\\ell_1$, $\\ell_2$, or $\\ell_\\infty$ is choosing which **ruler** measures the same vector."
+        },
+        {
+          "id": "gal-mental-model",
+          "type": "mental-model",
+          "meta": {
+            "anchor": "Same vector, different ruler"
+          },
+          "content": "A norm maps $\\mathbb{R}^n \\to \\mathbb{R}_{\\ge 0}$ and satisfies homogeneity, triangle inequality, and positive definiteness."
+        },
+        {
+          "id": "gal-formula-intuition",
+          "type": "formula-intuition",
+          "data": {
+            "formula": "\\|\\lambda\\mathbf{x}\\|_2 = |\\lambda|\\,\\|\\mathbf{x}\\|_2",
+            "symbols": [
+              { "symbol": "\\lambda", "meaning": "Scalar scaling factor in $\\mathbb{R}$" },
+              { "symbol": "\\mathbf{x}", "meaning": "Input vector in $\\mathbb{R}^n$" },
+              { "symbol": "\\|\\cdot\\|_2", "meaning": "Euclidean (L2) norm" }
+            ]
+          },
+          "content": "Absolute homogeneity of a norm",
+          "meta": {
+            "insight": "Scaling a vector by $\\lambda$ scales its length by $|\\lambda|$, never negative."
+          }
+        },
+        {
+          "id": "gal-worked-example",
+          "type": "worked-example",
+          "title": "Compute $\\|(3, -4)\\|_2$",
+          "data": [
+            { "label": "Square entries", "content": "$3^2 = 9$ and $(-4)^2 = 16$." },
+            { "label": "Sum squares", "content": "$9 + 16 = 25$." },
+            { "label": "Take square root", "content": "$\\sqrt{25} = 5$." }
+          ],
+          "meta": {
+            "insight": "Signs vanish when squared, so $\\|(3, -4)\\|_2 = \\|(3, 4)\\|_2 = 5$."
+          }
+        },
+        {
+          "id": "gal-pitfall",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "The squared norm $\\|\\mathbf{x}\\|_2^2$ is also a norm.",
+            "correction": "False: $\\|2\\mathbf{x}\\|_2^2 = 4\\|\\mathbf{x}\\|_2^2 \\ne 2\\|\\mathbf{x}\\|_2^2$, violating homogeneity."
+          }
+        },
+        {
+          "id": "gal-counterexample",
+          "type": "counterexample",
+          "title": "Squaring breaks homogeneity",
+          "content": "Take $\\mathbf{x}=(1,0)$ and $\\lambda=3$: $\\|3\\mathbf{x}\\|_2^2 = 9 \\ne 3 \\cdot 1$.",
+          "meta": {
+            "misconception": "Any non-negative function of a vector is a norm.",
+            "correction": "Homogeneity requires linear scaling with $|\\lambda|$, not $|\\lambda|^2$."
+          }
+        },
+        {
+          "id": "gal-socratic",
+          "type": "socratic-prompt",
+          "content": "Why can two vectors have the same $\\ell_1$ norm but different $\\ell_2$ norms?",
+          "meta": {
+            "insight": "$(1,0)$ and $(0.5, 0.5)$ both have $\\ell_1 = 1$, yet $\\|(1,0)\\|_2 = 1$ while $\\|(0.5,0.5)\\|_2 = \\sqrt{0.5} \\approx 0.707$."
+          }
+        },
+        {
+          "id": "gal-prediction-text",
+          "type": "prediction-prompt",
+          "content": "Which is larger for $\\mathbf{x} = (3, 4)$: $\\|\\mathbf{x}\\|_1$ or $\\|\\mathbf{x}\\|_2$?",
+          "data": {
+            "answer": "$\\|\\mathbf{x}\\|_1 = 7 > \\|\\mathbf{x}\\|_2 = 5$.",
+            "explanation": "For every vector, $\\|\\mathbf{x}\\|_\\infty \\le \\|\\mathbf{x}\\|_2 \\le \\|\\mathbf{x}\\|_1$."
+          }
+        },
+        {
+          "id": "gal-prediction-options",
+          "type": "prediction-prompt",
+          "content": "Pick the shape of the 2D **unit ball** $\\{\\mathbf{x} : \\|\\mathbf{x}\\|_1 \\le 1\\}$:",
+          "data": {
+            "options": ["Circle", "Diamond (rotated square)", "Axis-aligned square", "Triangle"],
+            "answer": "Diamond (rotated square) with corners at $(\\pm 1, 0)$ and $(0, \\pm 1)$.",
+            "explanation": "$|x_1| + |x_2| = 1$ draws four straight segments connecting the unit axis intercepts."
+          }
+        },
+        {
+          "id": "gal-think-aloud",
+          "type": "think-aloud",
+          "content": "When checking if a function is a norm, I always test $\\lambda = 2$ first—homogeneity catches most non-norms in two seconds."
+        },
+        {
+          "id": "gal-comparison",
+          "type": "comparison",
+          "data": {
+            "headers": ["Norm", "Formula", "Unit ball", "ML role"],
+            "items": [
+              ["$\\ell_1$", "$\\sum |x_i|$", "Diamond", "Sparse weights (Lasso)"],
+              ["$\\ell_2$", "$\\sqrt{\\sum x_i^2}$", "Circle", "Weight decay (Ridge)"],
+              ["$\\ell_\\infty$", "$\\max |x_i|$", "Square", "Adversarial bounds"]
+            ]
+          }
+        },
+        {
+          "id": "gal-viz-geometry",
+          "type": "visualizer",
+          "title": "Geometry Lens: Vectors, Segments, Polygons, Circles, Range",
+          "data": {
+            "lens": "geometry",
+            "visualizerData": {
+              "range": { "x": [-3, 5], "y": [-3, 5] },
+              "xAxisLabel": "x1",
+              "yAxisLabel": "x2",
+              "polygons": [
+                {
+                  "points": [[1, 0], [0, 1], [-1, 0], [0, -1]],
+                  "color": "#7B287D",
+                  "fill": "rgba(123, 40, 125, 0.14)",
+                  "label": "L1"
+                }
+              ],
+              "circles": [
+                {
+                  "center": [0, 0],
+                  "radius": 1,
+                  "color": "#330C2F",
+                  "dashed": true,
+                  "label": "L2"
+                }
+              ],
+              "segments": [
+                { "from": [0, 0], "to": [3, 0], "color": "#E07A5F", "dashed": true, "label": "3" },
+                { "from": [3, 0], "to": [3, 4], "color": "#E07A5F", "dashed": true, "label": "4" }
+              ],
+              "vectors": [
+                { "x": 3, "y": 4, "label": "v=(3,4)", "color": "#7B287D", "width": 3 }
+              ],
+              "points": [
+                { "x": 3, "y": 4, "label": "||v||2=5", "color": "#330C2F", "radius": 4 }
+              ],
+              "lines": [
+                { "m": -1, "c": 4, "color": "#A7C7E7", "dashed": true }
+              ]
+            }
+          }
+        },
+        {
+          "id": "gal-viz-grid",
+          "type": "visualizer",
+          "title": "Grid Lens: 2x2 Identity Matrix",
+          "data": {
+            "lens": "grid",
+            "visualizerData": {
+              "rows": 2,
+              "cols": 2,
+              "showLabels": true,
+              "colorScale": { "min": 0, "max": 1, "startColor": "#ffffff", "endColor": "#F1D6FF" },
+              "cells": [
+                [{ "value": 1, "label": "1", "highlight": true }, { "value": 0, "label": "0" }],
+                [{ "value": 0, "label": "0" }, { "value": 1, "label": "1", "highlight": true }]
+              ]
+            }
+          }
+        },
+        {
+          "id": "gal-viz-graph",
+          "type": "visualizer",
+          "title": "Graph Lens: Linear Layer",
+          "data": {
+            "lens": "graph",
+            "visualizerData": {
+              "layout": "manual",
+              "viewBox": { "x": 0, "y": 0, "width": 400, "height": 200 },
+              "nodes": [
+                { "id": "x1", "x": 80, "y": 60, "label": "x1", "type": "circle", "size": 32, "color": "#7B287D" },
+                { "id": "x2", "x": 80, "y": 140, "label": "x2", "type": "circle", "size": 32, "color": "#7B287D" },
+                { "id": "y", "x": 300, "y": 100, "label": "y", "type": "rect", "size": 36, "color": "#330C2F" }
+              ],
+              "edges": [
+                { "from": "x1", "to": "y", "label": "w1", "width": 2, "opacity": 0.7 },
+                { "from": "x2", "to": "y", "label": "w2", "width": 2, "opacity": 0.7 }
+              ]
+            }
+          }
+        },
+        {
+          "id": "gal-viz-pipeline",
+          "type": "visualizer",
+          "title": "Pipeline Lens",
+          "data": {
+            "lens": "pipeline",
+            "visualizerData": {
+              "orientation": "horizontal",
+              "steps": [
+                { "id": "s1", "label": "Input", "type": "data", "status": "completed", "description": "Raw vector" },
+                { "id": "s2", "label": "Normalize", "type": "transform", "status": "active", "description": "Divide by L2" },
+                { "id": "s3", "label": "Score", "type": "model", "status": "pending", "description": "Dot product" }
+              ],
+              "dataShapes": { "s1": { "label": "(N, d)" }, "s2": { "label": "(N, d)" } }
+            }
+          }
+        },
+        {
+          "id": "gal-viz-comparator",
+          "type": "visualizer",
+          "title": "Comparator Lens",
+          "data": {
+            "lens": "comparator",
+            "visualizerData": {
+              "layout": "horizontal",
+              "insight": "L1 diamond has corners on the axes; L2 circle is rotation-invariant.",
+              "left": {
+                "lens": "geometry",
+                "title": "L1 Ball",
+                "data": {
+                  "gridSize": 2,
+                  "polygons": [{ "points": [[1, 0], [0, 1], [-1, 0], [0, -1]], "color": "#7B287D" }]
+                }
+              },
+              "right": {
+                "lens": "geometry",
+                "title": "L2 Ball",
+                "data": {
+                  "gridSize": 2,
+                  "circles": [{ "center": [0, 0], "radius": 1, "color": "#330C2F" }]
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "gal-viz-simulator",
+          "type": "visualizer",
+          "title": "Simulator Lens",
+          "data": {
+            "lens": "simulator",
+            "visualizerData": {
+              "lens": "geometry",
+              "title": "Scaling a Vector",
+              "fps": 2,
+              "loop": true,
+              "autoPlay": false,
+              "frames": [
+                { "gridSize": 5, "vectors": [{ "x": 1, "y": 1, "label": "1v", "color": "#7B287D" }] },
+                { "gridSize": 5, "vectors": [{ "x": 2, "y": 2, "label": "2v", "color": "#7B287D" }] },
+                { "gridSize": 5, "vectors": [{ "x": 3, "y": 3, "label": "3v", "color": "#7B287D" }] }
+              ]
+            }
+          }
+        },
+        {
+          "id": "gal-viz-playground",
+          "type": "visualizer",
+          "title": "Playground Lens",
+          "data": {
+            "lens": "playground",
+            "visualizerData": {
+              "lens": "geometry",
+              "title": "Interactive Vector Scale",
+              "controls": [
+                { "id": "vx", "label": "x component", "type": "slider", "min": -4, "max": 4, "step": 1, "default": 2 }
+              ],
+              "initialData": {
+                "gridSize": 5,
+                "vectors": [{ "x": 2, "y": 3, "label": "v", "color": "#7B287D" }]
+              },
+              "mapping": { "vx": "vectors[0].x" }
+            }
+          }
+        },
+        {
+          "id": "gal-viz-sandbox",
+          "type": "visualizer",
+          "title": "Sandbox Lens",
+          "data": {
+            "lens": "sandbox",
+            "visualizerData": {
+              "language": "python",
+              "initialCode": "import numpy as np\nprint(np.linalg.norm([3, 4]))"
+            }
+          }
+        },
+        {
+          "id": "gal-viz-probability",
+          "type": "visualizer",
+          "title": "Probability Lens",
+          "data": {
+            "lens": "probability",
+            "visualizerData": { "mean": 0, "stdDev": 1 }
+          }
+        },
+        {
+          "id": "gal-viz-boundary",
+          "type": "visualizer",
+          "title": "Boundary Lens",
+          "data": {
+            "lens": "boundary",
+            "visualizerData": {
+              "xAxisLabel": "x1",
+              "yAxisLabel": "x2",
+              "seed": 42,
+              "classA": [{ "x": 0.2, "y": 0.3 }, { "x": 0.3, "y": 0.2 }],
+              "classB": [{ "x": 0.7, "y": 0.8 }, { "x": 0.8, "y": 0.7 }],
+              "boundary": [{ "x": 0, "y": 1 }, { "x": 1, "y": 0 }]
+            }
+          }
+        },
+        {
+          "id": "gal-viz-loss",
+          "type": "visualizer",
+          "title": "Loss Lens",
+          "data": {
+            "lens": "loss",
+            "visualizerData": {
+              "labels": ["E1", "E2", "E3", "E4"],
+              "trainLoss": [0.9, 0.5, 0.25, 0.12],
+              "valLoss": [0.95, 0.58, 0.35, 0.38],
+              "xAxisLabel": "Epoch",
+              "yAxisLabel": "Loss"
+            }
+          }
+        },
+        {
+          "id": "gal-viz-distribution",
+          "type": "visualizer",
+          "title": "Distribution Lens",
+          "data": {
+            "lens": "distribution",
+            "visualizerData": {
+              "labels": ["-2", "-1", "0", "1", "2"],
+              "values": [2, 8, 16, 8, 2],
+              "xAxisLabel": "Bin",
+              "yAxisLabel": "Count"
+            }
+          }
+        },
+        {
+          "id": "gal-viz-interpreter",
+          "type": "visualizer",
+          "title": "Interpreter Lens",
+          "data": {
+            "lens": "interpreter",
+            "visualizerData": {
+              "type": "importance",
+              "items": [
+                { "feature": "L2 norm", "value": 0.55, "impact": "positive" },
+                { "feature": "Noise", "value": 0.25, "impact": "negative" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "gal-shortcut-pipeline",
+          "type": "pipeline",
+          "title": "Pipeline Shortcut Block",
+          "data": {
+            "nodes": [
+              { "id": "in", "label": "x", "type": "input" },
+              { "id": "out", "label": "||x||", "type": "output" }
+            ]
+          }
+        },
+        {
+          "id": "gal-shortcut-comparator",
+          "type": "comparator",
+          "data": {
+            "left": { "lens": "geometry", "title": "v", "data": { "gridSize": 3, "vectors": [{ "x": 1, "y": 1 }] } },
+            "right": { "lens": "geometry", "title": "2v", "data": { "gridSize": 3, "vectors": [{ "x": 2, "y": 2 }] } }
+          }
+        },
+        {
+          "id": "gal-shortcut-concept-map",
+          "type": "concept-map",
+          "title": "Concept Map Shortcut Block",
+          "data": {
+            "nodes": [
+              { "id": "c1", "label": "Vector", "type": "input" },
+              { "id": "c2", "label": "Norm", "type": "output" }
+            ]
+          }
+        },
+        {
+          "id": "gal-shortcut-diagram",
+          "type": "diagram",
+          "title": "Diagram Shortcut Block",
+          "data": {
+            "nodes": [
+              { "id": "d1", "x": 100, "y": 100, "label": "A" },
+              { "id": "d2", "x": 280, "y": 100, "label": "B" }
+            ],
+            "edges": [{ "from": "d1", "to": "d2", "label": "f" }]
+          }
+        },
+        {
+          "id": "gal-shortcut-simulation",
+          "type": "simulation",
+          "title": "Simulation Shortcut Block",
+          "data": {
+            "lens": "geometry",
+            "fps": 2,
+            "frames": [
+              { "gridSize": 3, "vectors": [{ "x": 1, "y": 0 }] },
+              { "gridSize": 3, "vectors": [{ "x": 2, "y": 0 }] }
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "gal-rp1",
+          "instruction": "State why `||2x||_2 = 2 ||x||_2` holds for any vector **x**.",
+          "solution": "Factor $2^2$ out of the sum of squares, then $\\sqrt{4} = 2$.",
+          "iconName": "help"
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "gal-m1",
+              "type": "math-numerical",
+              "question": "Compute $\\|(3, 4)\\|_2$.",
+              "answer": "5",
+              "hint": "$\\sqrt{3^2 + 4^2} = \\sqrt{25}$.",
+              "tolerance": 0
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "gal-c1",
+              "type": "code-completion",
+              "instruction": "Return the L2 norm of a 1D NumPy array `x`.",
+              "initialCode": "import numpy as np\n\ndef l2_norm(x):\n    # TODO\n    return 0.0\n",
+              "solution": "import numpy as np\n\ndef l2_norm(x):\n    return float(np.sqrt(np.sum(np.asarray(x, dtype=float) ** 2)))\n",
+              "tests": "assert abs(l2_norm([3, 4]) - 5.0) < 1e-9\nassert abs(l2_norm([0, 0]) - 0.0) < 1e-9\n",
+              "hints": ["Square each entry, sum, and take `np.sqrt`."]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "gal-con1",
+              "question": "Which norm encourages sparse (exact zero) weights?",
+              "options": ["$\\ell_1$ norm", "$\\ell_2$ norm", "Squared $\\ell_2$"],
+              "correctAnswer": 0,
+              "explanation": "The $\\ell_1$ diamond has sharp corners on the coordinate axes."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "gal-q1",
+          "type": "image-analysis",
+          "question": "In the diagram of 2D unit balls, which curve is the $\\ell_1$ unit ball?",
+          "image": "/content/test-lab/unit-balls-sample.svg",
+          "options": [
+            "The inner purple diamond",
+            "The middle dark circle",
+            "The outer blue dashed square"
+          ],
+          "correctAnswer": 0,
+          "explanation": "$|x_1| + |x_2| = 1$ forms the diamond inscribed inside the $\\ell_2$ circle.",
+          "dimension": "Intuition"
+        },
+        {
+          "id": "gal-q2",
+          "type": "numerical",
+          "question": "Compute $\\|(3, -4)\\|_1$.",
+          "correctAnswer": "7",
+          "tolerance": 0,
+          "explanation": "$|3| + |-4| = 7$.",
+          "dimension": "Numerical"
+        },
+        {
+          "id": "gal-q3",
+          "type": "ordering",
+          "question": "Order these norms for $\\mathbf{x}=(3,4)$ from smallest to largest:",
+          "items": ["$\\|\\mathbf{x}\\|_1 = 7$", "$\\|\\mathbf{x}\\|_\\infty = 4$", "$\\|\\mathbf{x}\\|_2 = 5$"],
+          "correctAnswer": [1, 2, 0],
+          "explanation": "$4 \\le 5 \\le 7$, illustrating $\\|\\mathbf{x}\\|_\\infty \\le \\|\\mathbf{x}\\|_2 \\le \\|\\mathbf{x}\\|_1$.",
+          "dimension": "Theory"
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "Implement `unit_normalize(x)` returning $\\mathbf{x} / \\|\\mathbf{x}\\|_2$, raising `ValueError` on the zero vector.",
+      "initialCode": "import numpy as np\n\ndef unit_normalize(x):\n    pass\n",
+      "tests": "import numpy as np\nu = unit_normalize([3.0, 4.0])\nassert np.allclose(u, [0.6, 0.8])\n",
+      "milestones": [
+        {
+          "id": "gal-ms1",
+          "title": "Unit length output",
+          "description": "Returns a vector with $\\|\\mathbf{u}\\|_2 = 1$.",
+          "tests": "import numpy as np\nu = unit_normalize([3.0, 4.0])\nassert np.allclose(u, [0.6, 0.8])\n"
+        }
+      ]
+    }
+  }
+}
