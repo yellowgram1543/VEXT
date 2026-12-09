@@ -206,13 +206,13 @@ export async function submitQuiz(
 }
 
 /**
- * DB: Evaluate a practice submission and record it.
+ * DB: Evaluate a math practice submission and record it.
  * `expected` must come from the server's copy of the content.
  */
 export async function evaluatePractice(
   userId: string,
   topicId: string,
-  type: "math" | "code",
+  type: "math",
   submission: string,
   expected: string
 ) {
@@ -221,17 +221,8 @@ export async function evaluatePractice(
     throw new StageLockedError("Practice is still locked.");
   }
 
-  let success = false;
-  let result = "";
-
-  if (type === "math") {
-    success = compareMath(submission, expected);
-    result = success ? "Correct" : "Incorrect";
-  } else {
-    const evalResult = await runPython(submission);
-    result = evalResult.stdout || evalResult.stderr || evalResult.error || "";
-    success = !evalResult.error && evalResult.stdout.trim() === expected.trim();
-  }
+  const success = type === "math" && compareMath(submission, expected);
+  const result = success ? "Correct" : "Incorrect";
 
   await prisma.submission.create({
     data: { topicId, stage: StageType.PRACTICE, userId, content: submission, result, success },

@@ -61,7 +61,7 @@ npx vitest
 ## 🔒 Known limitations
 - Practice coding exercises and Apply milestone tests run in the browser (Pyodide); test source is fetched just before running (`/api/practice/code-tests`, `/api/apply/tests`) and pass/fail results are reported by the browser (`/api/practice/code-result`, `/api/apply/result`). Math and concept exercises and quizzes are graded on the server. Full server-side sandboxed code grading is planned for Phase 4.
 - All signed-out visitors currently share a single `guest-user` account (per-user Google sign-in is planned for Phase 2).
-- The server-side Python runner (`/api/evaluate/*`) is not sandboxed. Do not deploy it publicly.
+- **Server-side Python runner is disabled by default.** Setting `ENABLE_SERVER_PYTHON=true` re-enables `/api/evaluate/apply` and `runPython`, which are **not sandboxed** — **never** enable `ENABLE_SERVER_PYTHON=true` on a public deployment until a real container/sandbox exists (Phase 4).
 
 ---
 *Built with technical playfulness and high-contrast signal.*

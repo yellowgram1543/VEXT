@@ -15,7 +15,21 @@ describe('Math Evaluator', () => {
   });
 });
 
-describe('Python Evaluator', () => {
+describe('Python Evaluator gate (T9)', () => {
+  it('refuses to spawn Python when ENABLE_SERVER_PYTHON is not true', async () => {
+    const prev = process.env.ENABLE_SERVER_PYTHON;
+    delete process.env.ENABLE_SERVER_PYTHON;
+    try {
+      const result = await runPython('print(1 + 1)');
+      expect(result.stdout).toBe('');
+      expect(result.error).toBe('Server-side Python is disabled');
+    } finally {
+      if (prev !== undefined) process.env.ENABLE_SERVER_PYTHON = prev;
+    }
+  });
+});
+
+describe.skipIf(process.env.ENABLE_SERVER_PYTHON !== 'true')('Python Evaluator (live)', () => {
   it('should execute simple code and capture stdout', async () => {
     const result = await runPython('print(1 + 1)');
     expect(result.stdout.trim()).toBe('2');
