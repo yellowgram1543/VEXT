@@ -101,6 +101,16 @@ Every block requires a unique `id` and a `type` from `BLOCK_TYPES` (`src/content
 | `concept-map` | Structural diagram (defaults to `pipeline` lens) | `title`, `data.lens?`, `data.visualizerData` | `{"id":"b17","type":"concept-map","title":"Map","data":{"nodes":[{"id":"a","label":"Scalar","type":"input"},{"id":"b","label":"Vector","type":"output"}]}}` |
 | `diagram` | Visual schematic (defaults to `graph` lens) | `title`, `data.lens?`, `data.visualizerData` | `{"id":"b18","type":"diagram","title":"Graph","data":{"nodes":[{"id":"n1","x":80,"y":120,"label":"x"},{"id":"n2","x":240,"y":120,"label":"cx"}],"edges":[{"from":"n1","to":"n2","label":"*c"}]}}` |
 | `simulation` | Frame-by-frame animated `simulator` lens | `title`, `data.lens`, `data.frames`, `data.fps` | `{"id":"b19","type":"simulation","title":"Grow Vector","data":{"lens":"geometry","fps":2,"frames":[{"vectors":[{"x":1,"y":1}]},{"vectors":[{"x":2,"y":2}]}]}}` |
+| `callout` | Formal statement card (`definition`\|`theorem`\|`lemma`\|`example`\|`note`\|`warning`\|`key-idea`) with optional collapsible `proof` | `data.variant`, `data.label`, `data.body`, `data.proof?` | `{"id":"b20","type":"callout","data":{"variant":"definition","label":"Definition 1","body":"A **norm** measures vector size."}}` |
+| `figure` | Local image/SVG from `public/content/<module>/` with click-to-zoom lightbox (no external URLs) | `data.src`, `data.alt`, `data.caption?`, `data.credit?`, `data.maxWidth?` | `{"id":"b21","type":"figure","data":{"src":"/content/test-lab/unit-balls-sample.svg","alt":"Unit balls","caption":"L1, L2, L-inf unit balls."}}` |
+| `go-deeper` | Collapsed optional/advanced aside (supports 1 level of nested `data.blocks`) | `title`, `content?`, `data.level` (`optional`\|`advanced`), `data.blocks?` | `{"id":"b22","type":"go-deeper","title":"General p-norm","content":"For $p \\ge 1$...","data":{"level":"optional"}}` |
+| `summary` | Key takeaways + display LaTeX formula grid | `title?`, `data.points`, `data.formulas?` | `{"id":"b23","type":"summary","data":{"points":["Homogeneity, triangle inequality, positive definiteness."],"formulas":["\\|\\mathbf{x}\\|_2 = \\sqrt{\\sum_i x_i^2}"]}}` |
+| `quick-check` | Non-gating inline graded question (`numeric`\|`choice`\|`multi`\|`matrix`) via `/api/check-answer` | `data.question`, `data.format`, `data.answer` (secret), `data.options?`, `data.rows?`, `data.cols?`, `data.tolerance?`, `data.explanation?` | `{"id":"b24","type":"quick-check","data":{"question":"What is $\\|(-2,5)\\|_1$?","format":"numeric","answer":"7","explanation":"$|-2|+|5|=7$."}}` |
+| `runnable-code` | In-browser Pyodide Python demo with package preloading and matplotlib PNG capture | `title?`, `data.code`, `data.editable?`, `data.packages?`, `data.expectedOutput?` | `{"id":"b25","type":"runnable-code","title":"Try it","data":{"code":"import numpy as np\nprint(np.linalg.norm([3,4]))","packages":["numpy"],"expectedOutput":"5.0"}}` |
+| `fill-step` | Step-by-step derivation with gated blank step(s) | `title?`, `data.steps[]`, `data.explanation?` | `{"id":"b26","type":"fill-step","data":{"steps":[{"content":"$3^2+4^2$"},{"blank":true,"prompt":"$=$ ?","format":"numeric","answer":"25"}]}}` |
+| `spot-the-error` | Clickable math or code lines with 1 erroneous line (`errorLine` 0-based, secret) | `title?`, `data.mode` (`math`\|`code`), `data.lines[]`, `data.errorLine`, `data.explanation` | `{"id":"b27","type":"spot-the-error","data":{"mode":"math","lines":["$2^2=4$","$2^2=2$"],"errorLine":1,"explanation":"$2^2=4$, not 2."}}` |
+| `flip-cards` | Tap/keyboard/swipe flashcards with "Got it / Review again" | `title?`, `data.cards[{front, back}]`, `data.shuffle?` | `{"id":"b28","type":"flip-cards","data":{"cards":[{"front":"$\\ell_1$","back":"Sum of absolute values"}],"shuffle":true}}` |
+| `drag-order` | Drag/tap/keyboard ordering exercise (public copy shuffled; `correctOrder` secret) | `title?`, `data.items[]`, `data.correctOrder[]`, `data.explanation?` | `{"id":"b29","type":"drag-order","data":{"items":["First","Second"],"correctOrder":[0,1]}}` |
 
 ---
 
@@ -274,6 +284,50 @@ Model explanation view (`type`: `importance` | `force` | `saliency`).
 ```
 For `type: "force"`, pass `baseValue` (0–1) and `prediction` (0–1). For `type: "saliency"`, pass `grid: number[][]`.
 
+### `matrix-transform` (Tier 1)
+Interactive 2×2 linear transformation of the grid, unit square, basis vectors, and optional vectors, with determinant readout, interpolation slider ($I \to A$), and presets.
+```json
+{
+  "matrix": [[1, 1], [0, 1]],
+  "editable": true,
+  "show": ["grid", "basis", "unit-square", "determinant"],
+  "vectors": [{ "x": 1, "y": 2, "label": "v", "color": "#7B287D" }],
+  "animate": true,
+  "presets": [
+    { "label": "Shear", "matrix": [[1, 1], [0, 1]] },
+    { "label": "Rotate 90°", "matrix": [[0, -1], [1, 0]] },
+    { "label": "Singular", "matrix": [[1, 2], [2, 4]] }
+  ]
+}
+```
+
+### `row-reduction` (Tier 1)
+Step-by-step Gaussian elimination with exact rational (`mathjs` fraction) arithmetic, pivot highlighting, and REF/RREF detection.
+```json
+{
+  "matrix": [[2, 1, -1, 8], [-3, -1, 2, -11], [-2, 1, 2, -3]],
+  "augmented": true,
+  "mode": "guided",
+  "steps": [
+    { "op": "scale", "row": 0, "factor": "1/2" },
+    { "op": "add", "target": 1, "source": 0, "factor": "3" },
+    { "op": "swap", "a": 1, "b": 2 }
+  ]
+}
+```
+Set `"mode": "free"` to let learners pick row operations themselves.
+
+### `unit-ball` (Tier 1)
+Interactive $\ell_p$ unit ball explorer with $p$-slider ($0.5 \to \infty$, flagging $p < 1$ as non-convex), draggable vector with live $\ell_1$/$\ell_2$/$\ell_\infty$/$\ell_p$ readouts, and optional concentric contours.
+```json
+{
+  "norms": ["1", "2", "inf"],
+  "pSlider": true,
+  "vector": { "x": 0.6, "y": 0.8, "draggable": true },
+  "showContours": false
+}
+```
+
 ---
 
 ## 5. Quiz Question Types (`stages.quiz.questions`)
@@ -283,9 +337,11 @@ Every chapter must have **at least 1 quiz question**. Every question requires `i
 | `type` | Required Extra Fields | `correctAnswer` Meaning | Grading Rule |
 |---|---|---|---|
 | `mcq`, `true-false`, `debugging`, `interpretation`, `model-selection`, `image-analysis` | `options: string[]` (min 2) | 0-based integer index into `options` | Exact integer equality |
+| `multi-select` | `options: string[]` (min 2) | `number[]` (0-based indices of all correct options) | Exact set equality (order does not matter) |
 | `numerical` | `tolerance?: number` (optional, >= 0) | Number or numeric string (e.g. `"5"`, `"0.67"`) | Parses signed decimals and simple fractions (`2/3`); passes when `|given - expected| <= tolerance` (default `1e-9`) |
+| `matrix` | `rows: int`, `cols: int`, `tolerance?: number` | 2D numeric/string array (`rows × cols`) | Same shape and every entry within `tolerance` (accepts fractions like `1/2`) |
 | `interview`, `scenario` | — | `string[]` (min 2 rubric points) | Self-assessment checklist; passes when learner ticks >= 70% of the rubric points. Sent to browser as `rubric`. |
-| `ordering` | `items: string[]` (min 2) | `number[]` permutation of `0..items.length - 1` | Exact array order match |
+| `ordering` | `items: string[]` (min 2) | `number[]` permutation of `0..items.length - 1` | Drag/tap/keyboard reorder UI (displayed shuffled); exact array order match |
 
 ### Mastery Dimensions (`dimension`)
 

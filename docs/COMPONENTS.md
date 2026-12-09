@@ -76,26 +76,26 @@ Status: ✅ ready to use in lessons · 🔧 exists but needs the fix in this fil
 | C0.5 | existing visualizer contracts | visualizers | 0 | ✅ (all 13 lens Zod schemas, `geometry` polygons/segments/circles/range, `docs/CONTENT_GUIDE.md`) |
 | C0.6 | component gallery chapter + `/debug/components` | infra | 0 | ✅ (`02-component-gallery.json`, `/debug/components`, Playwright console-error check) |
 | C0.7 | answer hiding + checking for blocks | infra | 0 | ✅ (`toPublicChapter()` block sanitization + seeded shuffle, `src/lib/block-grading.ts`, `POST /api/check-answer` `kind: "block"`) |
-| B1 | `callout` | block | 1 | ⬜ |
-| B2 | `figure` | block | 1 | ⬜ |
-| B3 | `go-deeper` | block | 1 | ⬜ |
-| B4 | `summary` | block | 1 | ⬜ |
-| B5 | `quick-check` | block (graded, non-gating) | 1 | ⬜ |
-| B6 | `runnable-code` | block | 1 | ⬜ |
-| B7 | `fill-step` | block (graded, non-gating) | 1 | ⬜ |
-| B8 | `spot-the-error` | block (graded, non-gating) | 1 | ⬜ |
-| B9 | `flip-cards` | block | 1 | ⬜ |
-| B10 | `drag-order` | block (graded, non-gating) | 1 | ⬜ |
+| B1 | `callout` | block | 1 | ✅ (`CalloutBlock` — 7 variants + collapsible proof) |
+| B2 | `figure` | block | 1 | ✅ (`FigureBlock` — local `/content/...` check + zoom modal) |
+| B3 | `go-deeper` | block | 1 | ✅ (`GoDeeperBlock` — collapsible optional/advanced + 1-level nested blocks) |
+| B4 | `summary` | block | 1 | ✅ (`SummaryBlock` — points + display formulas) |
+| B5 | `quick-check` | block (graded, non-gating) | 1 | ✅ (`QuickCheckBlock` — numeric/choice/multi/matrix via `/api/check-answer`) |
+| B6 | `runnable-code` | block | 1 | ✅ (`RunnableCodeBlock` — Pyodide packages + matplotlib PNG capture) |
+| B7 | `fill-step` | block (graded, non-gating) | 1 | ✅ (`FillStepBlock` — gated blanks + 2-try reveal) |
+| B8 | `spot-the-error` | block (graded, non-gating) | 1 | ✅ (`SpotTheErrorBlock` — math/code clickable lines) |
+| B9 | `flip-cards` | block | 1 | ✅ (`FlipCardsBlock` — tap/keyboard/swipe flip + Got it/Review again) |
+| B10 | `drag-order` | block (graded, non-gating) | 1 | ✅ (`DragOrderBlock` — shared `ReorderableList` drag/tap/keyboard) |
 | B11 | `matching` | block (graded, non-gating) | 2 | ⬜ |
 | B12 | `code-trace` | block | 2 | ⬜ |
 | B13 | `explain-back` | block | 2 | ⬜ |
-| Q1 | `ordering` drag UI | quiz type | 1 | ⬜ |
-| Q2 | `multi-select` | quiz type | 1 | ⬜ |
-| Q3 | `matrix` answers (quiz + practice) | answer type | 1 | ⬜ |
+| Q1 | `ordering` drag UI | quiz type | 1 | ✅ (`ReorderableList` in `QuizCell`, seeded shuffle display) |
+| Q2 | `multi-select` | quiz type | 1 | ✅ (checkbox UI, exact set equality grading, Zod schema) |
+| Q3 | `matrix` answers (quiz + practice) | answer type | 1 | ✅ (`MatrixInput` grid + fraction/tolerance grading in Quiz, Practice, B5/B7) |
 | Q4 | `expression` answers | answer type | 4 | ⬜ |
-| V1 | `matrix-transform` | visualizer | 1 | ⬜ |
-| V2 | `row-reduction` | visualizer | 1 | ⬜ |
-| V3 | `unit-ball` | visualizer | 1 | ⬜ |
+| V1 | `matrix-transform` | visualizer | 1 | ✅ (`MatrixTransformVisualizer` — editable 2×2, $t$-animation, det warnings, presets) |
+| V2 | `row-reduction` | visualizer | 1 | ✅ (`RowReductionVisualizer` — exact `mathjs` fractions, guided + free modes, REF/RREF) |
+| V3 | `unit-ball` | visualizer | 1 | ✅ (`UnitBallVisualizer` — $p$-slider 0.5..$\infty$, draggable vector, contours; upgraded `01-norms`) |
 | V4 | `eigen-explorer` | visualizer | 2 | ⬜ |
 | V5 | `function-plot` | visualizer | 2 | ⬜ |
 | V6 | `gradient-field` | visualizer | 2 | ⬜ |
