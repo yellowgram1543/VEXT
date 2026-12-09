@@ -259,6 +259,7 @@ export default function TopicFlow({
               <ApplyCell 
                 topicId={topic._id} 
                 instruction={topic.apply?.instruction} 
+                initialCode={topic.apply?.initialCode}
                 milestones={topic.apply?.milestones}
                 onComplete={() => handleUnlock(StageType.APPLY)}
               />

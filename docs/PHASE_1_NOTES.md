@@ -39,3 +39,11 @@ Per Rule 5, learning content in `src/content/modules/demo` and `src/content/modu
 Because coding exercises execute in the browser via Pyodide, the server cannot independently verify code execution without a server-side sandbox (planned for Phase 4):
 - Test assert snippets are kept out of initial page props (`toPublicChapter`) and fetched on demand via `POST /api/practice/code-tests` right before running.
 - Pass/fail results are reported by the browser to `POST /api/practice/code-result` and persisted as `Submission` rows checked by `advanceStage`.
+
+---
+
+## T8: Apply stage Pyodide milestone tests
+
+Apply milestone tests follow the same browser-side Pyodide pattern as Practice coding:
+- Milestone assert snippets are fetched on demand via `POST /api/apply/tests` and executed in Pyodide.
+- Milestone pass/fail results and postmortem reflections (>= 50 chars) are submitted via `POST /api/apply/result` and verified by `markChapterComplete`.

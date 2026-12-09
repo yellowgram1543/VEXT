@@ -270,7 +270,9 @@ export async function evaluateApply(userId: string, topicId: string, submission:
 }
 
 /**
- * DB: Mark a chapter complete. Only allowed once APPLY is unlocked.
+ * DB: Mark a chapter complete. Only allowed once APPLY is unlocked, and for local
+ * chapters with milestones, once all milestones have passed and a >= 50-char
+ * postmortem reflection has been recorded via /api/apply/result.
  */
 export async function markChapterComplete(userId: string, topicId: string) {
   const progress = await getTopicProgress(userId, topicId);
@@ -278,6 +280,58 @@ export async function markChapterComplete(userId: string, topicId: string) {
     throw new StageLockedError("A chapter can only be completed after passing the quiz.");
   }
   if (progress.completedAt) return progress;
+
+  const chapter = getChapterById(topicId);
+  const requiredMilestones = (chapter?.apply.milestones as Array<{ id: string }> | undefined)
+    ?.map((m) => m.id)
+    .filter((id) => id.length > 0) ?? [];
+
+  if (requiredMilestones.length > 0) {
+    const submissions = await prisma.submission.findMany({
+      where: {
+        userId,
+        topicId,
+        stage: StageType.APPLY,
+      },
+      orderBy: { createdAt: "desc" },
+      select: { content: true },
+    });
+
+    let satisfied = false;
+    let failureReason = "Complete all Apply milestones and submit a reflection (at least 50 characters) first.";
+
+    for (const row of submissions) {
+      try {
+        const parsed = JSON.parse(row.content) as {
+          kind?: string;
+          milestoneResults?: Record<string, boolean>;
+          reflection?: string;
+        };
+        if (parsed.kind !== "apply-result") continue;
+
+        const results = parsed.milestoneResults ?? {};
+        const missingMilestones = requiredMilestones.filter((id) => results[id] !== true);
+        const reflectionLen = typeof parsed.reflection === "string" ? parsed.reflection.trim().length : 0;
+
+        if (missingMilestones.length === 0 && reflectionLen >= 50) {
+          satisfied = true;
+          break;
+        }
+        if (missingMilestones.length > 0) {
+          failureReason = `Apply milestones not yet passed: ${missingMilestones.join(", ")}`;
+        } else {
+          failureReason = "Postmortem reflection must be at least 50 characters.";
+        }
+        break;
+      } catch {
+        // Ignore non-JSON apply rows
+      }
+    }
+
+    if (!satisfied) {
+      throw new StageLockedError(failureReason);
+    }
+  }
 
   return prisma.progress.update({
     where: { userId_chapterId: { userId, chapterId: topicId } },
