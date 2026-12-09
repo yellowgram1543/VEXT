@@ -23,6 +23,17 @@ export const BLOCK_TYPES = [
   'concept-map',
   'diagram',
   'simulation',
+  // Tier 1 blocks (B1-B10)
+  'callout',
+  'figure',
+  'go-deeper',
+  'summary',
+  'quick-check',
+  'runnable-code',
+  'fill-step',
+  'spot-the-error',
+  'flip-cards',
+  'drag-order',
 ] as const;
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
