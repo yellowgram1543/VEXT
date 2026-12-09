@@ -69,13 +69,13 @@ Status: ✅ ready to use in lessons · 🔧 exists but needs the fix in this fil
 
 | ID | Key | Kind | Tier | Status |
 |----|-----|------|------|--------|
-| C0.1 | `RichText` (shared renderer) | infra | 0 | 🔧 (MathRenderer: LaTeX only, no markdown) |
-| C0.2 | quiz single-choice types | quiz | 0 | ✅ (fixed in Phase 1 T5: `CHOICE_TYPES` in QuizCell) |
+| C0.1 | `RichText` (shared renderer) | infra | 0 | ✅ (`src/components/RichText.tsx` + markdown `text` block) |
+| C0.2 | quiz single-choice types | quiz | 0 | ✅ (`CHOICE_TYPES` + `image-analysis` `alt` + gallery example) |
 | C0.3 | quiz `ordering` grading | quiz | 0 | ✅ (fixed in Phase 1 T5); drag UI in Q1 |
-| C0.4 | existing block cleanup | blocks | 0 | 🔧 |
-| C0.5 | existing visualizer contracts | visualizers | 0 | 🔧 |
-| C0.6 | component gallery chapter + `/debug/components` | infra | 0 | ⬜ |
-| C0.7 | answer hiding + checking for blocks | infra | 0 | ⬜ |
+| C0.4 | existing block cleanup | blocks | 0 | ✅ (step-by-step `worked-example`, `prediction-prompt` options/submission, `socratic-prompt` thoughts, sticky `comparison`, `formula-intuition` symbols, dev-only unknown/missing notes) |
+| C0.5 | existing visualizer contracts | visualizers | 0 | ✅ (all 13 lens Zod schemas, `geometry` polygons/segments/circles/range, `docs/CONTENT_GUIDE.md`) |
+| C0.6 | component gallery chapter + `/debug/components` | infra | 0 | ✅ (`02-component-gallery.json`, `/debug/components`, Playwright console-error check) |
+| C0.7 | answer hiding + checking for blocks | infra | 0 | ✅ (`toPublicChapter()` block sanitization + seeded shuffle, `src/lib/block-grading.ts`, `POST /api/check-answer` `kind: "block"`) |
 | B1 | `callout` | block | 1 | ⬜ |
 | B2 | `figure` | block | 1 | ⬜ |
 | B3 | `go-deeper` | block | 1 | ⬜ |
