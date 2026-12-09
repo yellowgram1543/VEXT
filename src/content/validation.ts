@@ -528,6 +528,117 @@ export const UnitBallVisualizerDataSchema = z.object({
   instructions: z.string().optional(),
 });
 
+export const EigenExplorerVisualizerDataSchema = z.object({
+  matrix: Matrix2x2Schema,
+  editable: z.boolean().optional(),
+  showEigenvectors: z.enum(['always', 'on-request', 'never']).optional(),
+  instructions: z.string().optional(),
+});
+
+export const FunctionPlotVisualizerDataSchema = z.object({
+  x: z.object({ min: z.number(), max: z.number(), label: z.string().optional() }),
+  y: z.object({ min: z.number(), max: z.number(), label: z.string().optional() }),
+  params: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        min: z.number(),
+        max: z.number(),
+        step: z.number().positive().optional(),
+        value: z.number(),
+        label: z.string().optional(),
+      })
+    )
+    .optional(),
+  functions: z
+    .array(
+      z.object({
+        expr: z.string().min(1),
+        label: z.string().optional(),
+        color: z.string().optional(),
+        dashed: z.boolean().optional(),
+      })
+    )
+    .min(1),
+  points: z
+    .array(
+      z.object({
+        x: z.union([z.number(), z.string().min(1)]),
+        y: z.union([z.number(), z.string().min(1)]),
+        label: z.string().optional(),
+        color: z.string().optional(),
+      })
+    )
+    .optional(),
+  taylor: z
+    .object({
+      expr: z.string().min(1),
+      at: z.union([z.number(), z.string().min(1)]),
+      maxOrder: z.number().int().min(1).max(10),
+    })
+    .nullable()
+    .optional(),
+  shadeBetween: z
+    .object({
+      f: z.number().int().nonnegative(),
+      from: z.union([z.number(), z.string().min(1)]),
+      to: z.union([z.number(), z.string().min(1)]),
+    })
+    .nullable()
+    .optional(),
+  instructions: z.string().optional(),
+});
+
+export const GradientFieldVisualizerDataSchema = z.object({
+  expr: z.string().min(1),
+  range: z
+    .object({
+      x: Point2DSchema,
+      y: Point2DSchema,
+    })
+    .optional(),
+  show: z.array(z.enum(['contours', 'arrows'])).optional(),
+  probe: z
+    .object({
+      x: z.number(),
+      y: z.number(),
+      draggable: z.boolean().optional(),
+    })
+    .optional(),
+  instructions: z.string().optional(),
+});
+
+export const ComputationGraphVisualizerDataSchema = z.object({
+  nodes: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        op: z.enum([
+          'input',
+          'add',
+          'sub',
+          'mul',
+          'div',
+          'pow',
+          'exp',
+          'log',
+          'sin',
+          'cos',
+          'relu',
+          'sigmoid',
+          'tanh',
+          'square',
+        ]),
+        value: z.number().optional(),
+        inputs: z.array(z.string().min(1)).optional(),
+        label: z.string().optional(),
+      })
+    )
+    .min(1),
+  mode: z.enum(['forward-then-backward', 'interactive']).optional(),
+  instructions: z.string().optional(),
+});
+
 export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number], z.ZodTypeAny> = {
   geometry: GeometryVisualizerDataSchema,
   grid: GridVisualizerDataSchema,
@@ -545,6 +656,10 @@ export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number],
   'matrix-transform': MatrixTransformVisualizerDataSchema,
   'row-reduction': RowReductionVisualizerDataSchema,
   'unit-ball': UnitBallVisualizerDataSchema,
+  'eigen-explorer': EigenExplorerVisualizerDataSchema,
+  'function-plot': FunctionPlotVisualizerDataSchema,
+  'gradient-field': GradientFieldVisualizerDataSchema,
+  'computation-graph': ComputationGraphVisualizerDataSchema,
 };
 
 function validateVisualizerPayload(
@@ -742,6 +857,68 @@ const DragOrderBlockDataSchema = z
     }
   });
 
+const MatchingBlockDataSchema = z
+  .object({
+    left: z.array(z.string().min(1)).min(2),
+    right: z.array(z.string().min(1)).min(2),
+    correctPairs: z.array(z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()])).min(2),
+    explanation: z.string().optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.left.length !== d.right.length || d.correctPairs.length !== d.left.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['correctPairs'],
+        message: 'matching requires left, right, and correctPairs to have the same length',
+      });
+      return;
+    }
+    const seenL = new Set<number>();
+    const seenR = new Set<number>();
+    for (const [l, r] of d.correctPairs) {
+      if (l >= d.left.length || r >= d.right.length || seenL.has(l) || seenR.has(r)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['correctPairs'],
+          message: 'correctPairs must form a one-to-one mapping between left and right indices',
+        });
+        return;
+      }
+      seenL.add(l);
+      seenR.add(r);
+    }
+  });
+
+const CodeTraceBlockDataSchema = z.object({
+  code: z.string().min(1),
+  trace: z
+    .array(
+      z.object({
+        line: z.number().int().positive(),
+        vars: z.record(z.string(), z.unknown()),
+        note: z.string().optional(),
+      })
+    )
+    .min(1),
+  predict: z
+    .array(
+      z.object({
+        atStep: z.number().int().nonnegative(),
+        variable: z.string().min(1),
+        answer: z.union([z.string().min(1), z.number()]),
+        tolerance: z.number().nonnegative().optional(),
+      })
+    )
+    .optional(),
+});
+
+const ExplainBackBlockDataSchema = z.object({
+  prompt: z.string().min(1),
+  minChars: z.number().int().nonnegative().optional(),
+  modelAnswer: z.string().min(1),
+  rubric: z.array(z.string().min(1)).min(1),
+});
+
 function forwardZodIssues(
   res: { success: boolean; error?: z.ZodError },
   prefix: (string | number)[],
@@ -892,6 +1069,12 @@ export const BlockSchema = z
       forwardZodIssues(FlipCardsBlockDataSchema.safeParse(block.data), ['data'], ctx);
     } else if (block.type === 'drag-order') {
       forwardZodIssues(DragOrderBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'matching') {
+      forwardZodIssues(MatchingBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'code-trace') {
+      forwardZodIssues(CodeTraceBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'explain-back') {
+      forwardZodIssues(ExplainBackBlockDataSchema.safeParse(block.data), ['data'], ctx);
     }
   });
 

@@ -34,6 +34,10 @@ export const BLOCK_TYPES = [
   'spot-the-error',
   'flip-cards',
   'drag-order',
+  // Tier 2 blocks (B11-B13)
+  'matching',
+  'code-trace',
+  'explain-back',
 ] as const;
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -56,6 +60,11 @@ export const VISUALIZER_LENSES = [
   'matrix-transform',
   'row-reduction',
   'unit-ball',
+  // Tier 2 visualizers (V4-V7)
+  'eigen-explorer',
+  'function-plot',
+  'gradient-field',
+  'computation-graph',
 ] as const;
 
 export type VisualizerLens = (typeof VISUALIZER_LENSES)[number];

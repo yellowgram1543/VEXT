@@ -111,6 +111,9 @@ Every block requires a unique `id` and a `type` from `BLOCK_TYPES` (`src/content
 | `spot-the-error` | Clickable math or code lines with 1 erroneous line (`errorLine` 0-based, secret) | `title?`, `data.mode` (`math`\|`code`), `data.lines[]`, `data.errorLine`, `data.explanation` | `{"id":"b27","type":"spot-the-error","data":{"mode":"math","lines":["$2^2=4$","$2^2=2$"],"errorLine":1,"explanation":"$2^2=4$, not 2."}}` |
 | `flip-cards` | Tap/keyboard/swipe flashcards with "Got it / Review again" | `title?`, `data.cards[{front, back}]`, `data.shuffle?` | `{"id":"b28","type":"flip-cards","data":{"cards":[{"front":"$\\ell_1$","back":"Sum of absolute values"}],"shuffle":true}}` |
 | `drag-order` | Drag/tap/keyboard ordering exercise (public copy shuffled; `correctOrder` secret) | `title?`, `data.items[]`, `data.correctOrder[]`, `data.explanation?` | `{"id":"b29","type":"drag-order","data":{"items":["First","Second"],"correctOrder":[0,1]}}` |
+| `matching` | Pair left and right columns (right column shuffled; `correctPairs` secret) | `title?`, `data.left[]`, `data.right[]`, `data.correctPairs`, `data.explanation?` | `{"id":"b30","type":"matching","data":{"left":["MSE","MAE"],"right":["Robust","Squared"],"correctPairs":[[0,1],[1,0]]}}` |
+| `code-trace` | Deterministic line-by-line code stepper with changed-variable table and optional `predict` checks (`answer` secret) | `title?`, `data.code`, `data.trace[{line, vars, note?}]`, `data.predict?` | `{"id":"b31","type":"code-trace","data":{"code":"x=2\nx=x*3","trace":[{"line":1,"vars":{"x":2}},{"line":2,"vars":{"x":6}}]}}` |
+| `explain-back` | Free-text explanation (`minChars`) revealing hidden `modelAnswer` + self-check `rubric` | `title?`, `data.prompt`, `data.minChars?`, `data.modelAnswer` (secret), `data.rubric[]` | `{"id":"b32","type":"explain-back","data":{"prompt":"Explain L1 sparsity.","minChars":40,"modelAnswer":"...","rubric":["Diamond ball"]}}` |
 
 ---
 
@@ -325,6 +328,57 @@ Interactive $\ell_p$ unit ball explorer with $p$-slider ($0.5 \to \infty$, flagg
   "pSlider": true,
   "vector": { "x": 0.6, "y": 0.8, "draggable": true },
   "showContours": false
+}
+```
+
+### `eigen-explorer` (Tier 2)
+Drag unit vector $\mathbf{v}$ around the unit circle while $A\mathbf{v}$ updates live; flashes `"Eigenvector! λ = ..."` within 2° of alignment, or notes rotation when eigenvalues are complex.
+```json
+{
+  "matrix": [[2, 1], [1, 2]],
+  "editable": true,
+  "showEigenvectors": "on-request"
+}
+```
+
+### `function-plot` (Tier 2)
+Formula-driven 2D function plotter using safe `mathjs` evaluation, parameter sliders, hover coordinates, discontinuity breaks, optional `taylor` approximation slider, and optional `shadeBetween`.
+```json
+{
+  "x": { "min": -3, "max": 3, "label": "x" },
+  "y": { "min": -2, "max": 10, "label": "f(x)" },
+  "params": [{ "name": "a", "min": -3, "max": 3, "step": 0.1, "value": 1, "label": "a" }],
+  "functions": [
+    { "expr": "x^2", "label": "$f(x) = x^2$", "color": "#7B287D" },
+    { "expr": "2*a*(x - a) + a^2", "label": "tangent at $a$", "color": "#E07A5F", "dashed": true }
+  ],
+  "points": [{ "x": "a", "y": "a^2", "label": "$(a, a^2)$" }]
+}
+```
+
+### `gradient-field` (Tier 2)
+2D level-set contours and gradient vector field for a mathjs expression `expr`, with a draggable probe showing $f(x,y)$, $+\nabla f$, $\|\nabla f\|_2$, and steepest descent $-\nabla f / \|\nabla f\|$.
+```json
+{
+  "expr": "x^2 + 3*y^2",
+  "range": { "x": [-3, 3], "y": [-3, 3] },
+  "show": ["contours", "arrows"],
+  "probe": { "x": 1.5, "y": 1, "draggable": true }
+}
+```
+
+### `computation-graph` (Tier 2)
+Auto-laid-out DAG with forward and reverse-mode autodiff (`input`, `add`, `sub`, `mul`, `div`, `pow`, `exp`, `log`, `sin`, `cos`, `relu`, `sigmoid`, `tanh`, `square`), editable input values, and local derivatives on edges.
+```json
+{
+  "nodes": [
+    { "id": "x", "op": "input", "value": 2 },
+    { "id": "y", "op": "input", "value": 3 },
+    { "id": "m", "op": "mul", "inputs": ["x", "y"] },
+    { "id": "s", "op": "sin", "inputs": ["m"] },
+    { "id": "out", "op": "add", "inputs": ["s", "x"] }
+  ],
+  "mode": "forward-then-backward"
 }
 ```
 

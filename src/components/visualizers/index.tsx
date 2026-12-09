@@ -17,6 +17,10 @@ import GridVisualizer from './GridVisualizer';
 import MatrixTransformVisualizer from './MatrixTransformVisualizer';
 import RowReductionVisualizer from './RowReductionVisualizer';
 import UnitBallVisualizer from './UnitBallVisualizer';
+import EigenExplorerVisualizer from './EigenExplorerVisualizer';
+import FunctionPlotVisualizer from './FunctionPlotVisualizer';
+import GradientFieldVisualizer from './GradientFieldVisualizer';
+import ComputationGraphVisualizer from './ComputationGraphVisualizer';
 
 // Components from parent directory
 import MLVisualizer from '../MLVisualizer';
@@ -39,6 +43,10 @@ VisualizerRegistry['distribution'] = (props: any) => <MLVisualizer {...props} ty
 VisualizerRegistry['matrix-transform'] = (props: any) => <MatrixTransformVisualizer {...props} />;
 VisualizerRegistry['row-reduction'] = (props: any) => <RowReductionVisualizer {...props} />;
 VisualizerRegistry['unit-ball'] = (props: any) => <UnitBallVisualizer {...props} />;
+VisualizerRegistry['eigen-explorer'] = (props: any) => <EigenExplorerVisualizer {...props} />;
+VisualizerRegistry['function-plot'] = (props: any) => <FunctionPlotVisualizer {...props} />;
+VisualizerRegistry['gradient-field'] = (props: any) => <GradientFieldVisualizer {...props} />;
+VisualizerRegistry['computation-graph'] = (props: any) => <ComputationGraphVisualizer {...props} />;
 
 export { VisualizerRegistry };
 
