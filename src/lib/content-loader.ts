@@ -1,4 +1,4 @@
-import { ChapterSchema } from '@/content/validation';
+import { ChapterSchema, formatZodErrors } from '@/content/validation';
 import {
   getChapterContent,
   getModuleConfig,
@@ -128,8 +128,9 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
   if (!rawContent) return null;
 
   const result = ChapterSchema.safeParse(rawContent);
+  const validationErrors = result.success ? [] : formatZodErrors(result.error);
   if (!result.success) {
-    console.error(`Film Validation Error [${chapterSlug}]:`, result.error.format());
+    console.error(`Film Validation Error [${chapterSlug}]:`, validationErrors);
   }
 
   const stages = (rawContent.stages ?? {}) as RawChapterStages;
@@ -201,6 +202,7 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
       tests: stages.apply?.tests,
       milestones: stages.apply?.milestones || [],
     },
+    validationErrors,
   };
 }
 

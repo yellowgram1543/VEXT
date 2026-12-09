@@ -256,10 +256,27 @@
     },
     "apply": {
       "instruction": "TEST APPLY. Write `add_all(vectors)` that adds a list of same-length NumPy arrays and returns the total.",
+      "initialCode": "import numpy as np\n\ndef add_all(vectors):\n    # TODO: sum all vectors, raising ValueError if lengths differ\n    pass\n",
+      "tests": "import numpy as np\nassert np.allclose(add_all([np.array([1, 2]), np.array([3, 4])]), np.array([4, 6]))\nassert np.allclose(add_all([np.array([1, 0]), np.array([2, 3]), np.array([4, 5])]), np.array([7, 8]))\ntry:\n    add_all([np.array([1, 2]), np.array([1, 2, 3])])\n    raise AssertionError('Expected ValueError for mismatched lengths')\nexcept ValueError:\n    pass",
       "milestones": [
-        { "id": "t-m1", "title": "Handle two vectors", "description": "add_all([a, b]) equals a + b." },
-        { "id": "t-m2", "title": "Handle many vectors", "description": "Works for any number of vectors." },
-        { "id": "t-m3", "title": "Reject bad input", "description": "Raises ValueError when lengths differ." }
+        {
+          "id": "t-m1",
+          "title": "Handle two vectors",
+          "description": "add_all([a, b]) equals a + b.",
+          "tests": "import numpy as np\nassert np.allclose(add_all([np.array([1, 2]), np.array([3, 4])]), np.array([4, 6]))"
+        },
+        {
+          "id": "t-m2",
+          "title": "Handle many vectors",
+          "description": "Works for any number of vectors.",
+          "tests": "import numpy as np\nassert np.allclose(add_all([np.array([1, 0]), np.array([2, 3]), np.array([4, 5])]), np.array([7, 8]))"
+        },
+        {
+          "id": "t-m3",
+          "title": "Reject bad input",
+          "description": "Raises ValueError when lengths differ.",
+          "tests": "import numpy as np\ntry:\n    add_all([np.array([1, 2]), np.array([1, 2, 3])])\n    raise AssertionError('Expected ValueError for mismatched lengths')\nexcept ValueError:\n    pass"
+        }
       ]
     }
   }

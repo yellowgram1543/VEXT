@@ -46,6 +46,8 @@ export interface Topic {
   };
   apply?: {
     instruction: string;
+    initialCode?: string;
+    tests?: string;
     milestones?: any[];
     spec: any[];
     sandbox: {
@@ -54,6 +56,7 @@ export interface Topic {
       requirements: string[];
     };
   };
+  validationErrors?: string[];
 }
 
 export interface QuizQuestion {

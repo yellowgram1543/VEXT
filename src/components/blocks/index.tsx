@@ -9,6 +9,7 @@ import {
 import { PortableText } from '@portabletext/react';
 import MathRenderer from '../MathRenderer';
 import Visualizer from '../visualizers';
+import type { BlockType } from '@/content/registry-keys';
 
 /**
  * THE BLOCK REGISTRY
@@ -299,7 +300,7 @@ const ComparisonBlock = ({ items, headers }: BlockProps) => (
   </div>
 );
 
-export const BlockRegistry: Record<string, React.FC<BlockProps>> = {
+export const BlockRegistry: Record<BlockType, React.FC<BlockProps>> = {
   'text': ({ content }) => <div className="prose prose-slate max-w-none prose-sm font-body font-bold text-brand-dark/70 leading-relaxed"><PortableText value={content} /></div>,
   'mental-model': ({ meta, content }) => <MentalModelBlock anchor={meta?.anchor} content={content} />,
   'pitfall': ({ meta }) => <PitfallBlock misconception={meta?.misconception} correction={meta?.correction} />,
@@ -323,7 +324,7 @@ export const BlockRegistry: Record<string, React.FC<BlockProps>> = {
 
 export default function TeachingBlock({ block }: { block: BlockProps }) {
   console.log('Rendering TeachingBlock:', block.type, block);
-  const Component = BlockRegistry[block.type as string];
+  const Component = BlockRegistry[block.type as BlockType];
   if (!Component) {
     return (
       <div className="bg-slate-50 border-3 border-dashed border-slate-300 p-8 rounded-neo flex flex-col items-center justify-center text-slate-400 gap-2 my-4">

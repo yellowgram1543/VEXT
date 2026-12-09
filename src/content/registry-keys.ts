@@ -1,0 +1,46 @@
+/**
+ * Plain TypeScript key lists for BlockRegistry and VisualizerRegistry.
+ * Kept React-free so Node scripts and Zod validators can import them safely.
+ */
+
+export const BLOCK_TYPES = [
+  'text',
+  'mental-model',
+  'pitfall',
+  'analogy',
+  'socratic-prompt',
+  'worked-example',
+  'visualizer',
+  'story',
+  'case-study',
+  'think-aloud',
+  'counterexample',
+  'formula-intuition',
+  'prediction-prompt',
+  'comparison',
+  'comparator',
+  'pipeline',
+  'concept-map',
+  'diagram',
+  'simulation',
+] as const;
+
+export type BlockType = (typeof BLOCK_TYPES)[number];
+
+export const VISUALIZER_LENSES = [
+  'geometry',
+  'boundary',
+  'graph',
+  'grid',
+  'simulator',
+  'interpreter',
+  'pipeline',
+  'comparator',
+  'playground',
+  'sandbox',
+  'probability',
+  'loss',
+  'distribution',
+] as const;
+
+export type VisualizerLens = (typeof VISUALIZER_LENSES)[number];

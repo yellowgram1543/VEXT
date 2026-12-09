@@ -1,0 +1,27 @@
+# Phase 1 Notes
+
+Issues, trade-offs, and legacy content errors recorded during Phase 1 (per Rule 5 & Rule 9 of `docs/PHASE_1_PLATFORM_READINESS.md`).
+
+---
+
+## T3: Pre-existing content validation errors in `demo` and `linear-algebra`
+
+Per Rule 5, learning content in `src/content/modules/demo` and `src/content/modules/linear-algebra` is **not edited** during Phase 1. The files below are listed in `KNOWN_BAD_CONTENT` in `src/content/validate-all.ts` so `npm run validate:content` stays green while strictly validating `test-lab` and any newly added chapters. Run `npm run validate:content -- --all` to print them again.
+
+- `demo/chapters/01-ultimate-showcase.json`
+  - `stages.practice.tabs.coding.questions.0.tests`: missing required `tests` string
+  - `stages.apply.tests`: missing required `tests` string
+- `linear-algebra/chapters/01-systems-of-equations.json`
+  - `stages.apply.tests`: missing required `tests` string
+- `linear-algebra/chapters/02-matrices.json`
+  - `stages.practice.tabs.coding.questions.0.tests`: missing required `tests` string
+  - `stages.practice.tabs.coding.questions.1.tests`: missing required `tests` string
+  - `stages.apply.tests`: missing required `tests` string
+- `linear-algebra/chapters/03-gaussian-elimination.json`
+  - `stages.apply.tests`: missing required `tests` string
+- `linear-algebra/chapters/04-vector-spaces.json`
+  - `<file>`: invalid JSON syntax (`Unexpected token '\', ..."formula": \\mathcal{"... is not valid JSON`)
+- `linear-algebra/chapters/05-linear-mappings.json`
+  - `stages.apply.tests`: missing required `tests` string
+- `linear-algebra/chapters/06-affine-spaces.json`
+  - `stages.apply.tests`: missing required `tests` string
