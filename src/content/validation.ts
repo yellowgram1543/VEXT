@@ -74,6 +74,24 @@ const OrderingQuestionSchema = z.object({
   correctAnswer: z.array(z.number().int().nonnegative()).min(2),
 });
 
+const MultiSelectQuestionSchema = z.object({
+  ...QuizQuestionBase,
+  type: z.literal('multi-select'),
+  options: z.array(z.string().min(1)).min(2, 'At least 2 options are required'),
+  correctAnswer: z.array(z.number().int().nonnegative()).min(1, 'At least 1 correct option is required'),
+});
+
+const MatrixQuestionSchema = z.object({
+  ...QuizQuestionBase,
+  type: z.literal('matrix'),
+  rows: z.number().int().positive('rows must be a positive integer'),
+  cols: z.number().int().positive('cols must be a positive integer'),
+  correctAnswer: z
+    .array(z.array(z.union([z.number(), z.string().min(1)])).min(1))
+    .min(1),
+  tolerance: z.number().nonnegative().optional(),
+});
+
 const RawQuizQuestionSchema = z.discriminatedUnion('type', [
   makeChoiceQuestionSchema('mcq'),
   makeChoiceQuestionSchema('true-false'),
@@ -85,6 +103,8 @@ const RawQuizQuestionSchema = z.discriminatedUnion('type', [
   makeRubricQuestionSchema('interview'),
   makeRubricQuestionSchema('scenario'),
   OrderingQuestionSchema,
+  MultiSelectQuestionSchema,
+  MatrixQuestionSchema,
 ]);
 
 export const QuizQuestionSchema = RawQuizQuestionSchema.superRefine((q, ctx) => {
@@ -115,6 +135,27 @@ export const QuizQuestionSchema = RawQuizQuestionSchema.superRefine((q, ctx) => 
         code: z.ZodIssueCode.custom,
         path: ['correctAnswer'],
         message: `correctAnswer must be a permutation of indices 0..${n - 1}`,
+      });
+    }
+  } else if (q.type === 'multi-select') {
+    const n = q.options.length;
+    const invalid = q.correctAnswer.some((idx) => idx < 0 || idx >= n);
+    if (invalid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['correctAnswer'],
+        message: `All correctAnswer indices must be within 0..${n - 1}`,
+      });
+    }
+  } else if (q.type === 'matrix') {
+    if (
+      q.correctAnswer.length !== q.rows ||
+      q.correctAnswer.some((row) => row.length !== q.cols)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['correctAnswer'],
+        message: `correctAnswer must be a ${q.rows}x${q.cols} matrix`,
       });
     }
   }
@@ -415,6 +456,78 @@ export const InterpreterVisualizerDataSchema = z.object({
   grid: z.array(z.array(z.number())).optional(),
 });
 
+const Matrix2x2Schema = z.tuple([
+  z.tuple([z.number(), z.number()]),
+  z.tuple([z.number(), z.number()]),
+]);
+
+export const MatrixTransformVisualizerDataSchema = z.object({
+  matrix: Matrix2x2Schema,
+  editable: z.boolean().optional(),
+  show: z.array(z.enum(['grid', 'basis', 'unit-square', 'determinant'])).optional(),
+  vectors: z
+    .array(
+      z.object({
+        x: z.number(),
+        y: z.number(),
+        label: z.string().optional(),
+        color: z.string().optional(),
+      })
+    )
+    .optional(),
+  animate: z.boolean().optional(),
+  presets: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        matrix: Matrix2x2Schema,
+      })
+    )
+    .optional(),
+  instructions: z.string().optional(),
+});
+
+const RowOpSchema = z.discriminatedUnion('op', [
+  z.object({
+    op: z.literal('scale'),
+    row: z.number().int().nonnegative(),
+    factor: z.union([z.string().min(1), z.number()]),
+  }),
+  z.object({
+    op: z.literal('add'),
+    target: z.number().int().nonnegative(),
+    source: z.number().int().nonnegative(),
+    factor: z.union([z.string().min(1), z.number()]),
+  }),
+  z.object({
+    op: z.literal('swap'),
+    a: z.number().int().nonnegative(),
+    b: z.number().int().nonnegative(),
+  }),
+]);
+
+export const RowReductionVisualizerDataSchema = z.object({
+  matrix: z.array(z.array(z.union([z.number(), z.string().min(1)])).min(1)).min(1),
+  augmented: z.boolean().optional(),
+  mode: z.enum(['guided', 'free']).optional(),
+  steps: z.array(RowOpSchema).optional(),
+  instructions: z.string().optional(),
+});
+
+export const UnitBallVisualizerDataSchema = z.object({
+  norms: z.array(z.enum(['1', '2', 'inf'])).optional(),
+  pSlider: z.boolean().optional(),
+  vector: z
+    .object({
+      x: z.number(),
+      y: z.number(),
+      draggable: z.boolean().optional(),
+    })
+    .optional(),
+  showContours: z.boolean().optional(),
+  instructions: z.string().optional(),
+});
+
 export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number], z.ZodTypeAny> = {
   geometry: GeometryVisualizerDataSchema,
   grid: GridVisualizerDataSchema,
@@ -429,6 +542,9 @@ export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number],
   loss: LossVisualizerDataSchema,
   distribution: DistributionVisualizerDataSchema,
   interpreter: InterpreterVisualizerDataSchema,
+  'matrix-transform': MatrixTransformVisualizerDataSchema,
+  'row-reduction': RowReductionVisualizerDataSchema,
+  'unit-ball': UnitBallVisualizerDataSchema,
 };
 
 function validateVisualizerPayload(
@@ -448,6 +564,196 @@ function validateVisualizerPayload(
         message: `[${lens}] ${issue.message}`,
       });
     }
+  }
+}
+
+const CalloutBlockDataSchema = z.object({
+  variant: z.enum(['definition', 'theorem', 'lemma', 'example', 'note', 'warning', 'key-idea']),
+  label: z.string().min(1),
+  body: z.string().min(1),
+  proof: z.string().optional(),
+});
+
+const FigureBlockDataSchema = z.object({
+  src: z
+    .string()
+    .min(1)
+    .refine((s) => s.startsWith('/content/'), {
+      message: 'Figure src must be a local path starting with "/content/" (no external URLs)',
+    }),
+  alt: z.string().min(1, 'Figure alt text is required'),
+  caption: z.string().optional(),
+  credit: z.string().optional(),
+  maxWidth: z.number().positive().optional(),
+});
+
+const SummaryBlockDataSchema = z.object({
+  points: z.array(z.string().min(1)).min(1, 'Summary requires at least 1 point'),
+  formulas: z.array(z.string().min(1)).optional(),
+});
+
+const NumericMatrixSchema = z.array(z.array(z.union([z.number(), z.string().min(1)])).min(1)).min(1);
+
+const QuickCheckBlockDataSchema = z
+  .object({
+    question: z.string().min(1),
+    format: z.enum(['numeric', 'choice', 'multi', 'matrix']),
+    options: z.array(z.string().min(1)).optional(),
+    rows: z.number().int().positive().optional(),
+    cols: z.number().int().positive().optional(),
+    answer: z.unknown(),
+    tolerance: z.number().nonnegative().optional(),
+    explanation: z.string().optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.format === 'numeric') {
+      if (typeof d.answer !== 'string' && typeof d.answer !== 'number') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['answer'],
+          message: 'numeric quick-check requires string or number answer',
+        });
+      }
+    } else if (d.format === 'choice') {
+      if (!d.options || d.options.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['options'],
+          message: 'choice quick-check requires at least 2 options',
+        });
+      } else if (
+        typeof d.answer !== 'number' ||
+        !Number.isInteger(d.answer) ||
+        d.answer < 0 ||
+        d.answer >= d.options.length
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['answer'],
+          message: `choice quick-check answer must be an integer index 0..${d.options.length - 1}`,
+        });
+      }
+    } else if (d.format === 'multi') {
+      if (!d.options || d.options.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['options'],
+          message: 'multi quick-check requires at least 2 options',
+        });
+      } else if (
+        !Array.isArray(d.answer) ||
+        d.answer.length === 0 ||
+        !d.answer.every(
+          (idx) =>
+            typeof idx === 'number' &&
+            Number.isInteger(idx) &&
+            idx >= 0 &&
+            idx < d.options!.length
+        )
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['answer'],
+          message: 'multi quick-check answer must be a non-empty array of valid option indices',
+        });
+      }
+    } else if (d.format === 'matrix') {
+      if (!NumericMatrixSchema.safeParse(d.answer).success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['answer'],
+          message: 'matrix quick-check answer must be a non-empty 2D numeric array',
+        });
+      }
+    }
+  });
+
+const RunnableCodeBlockDataSchema = z.object({
+  code: z.string().min(1),
+  editable: z.boolean().optional(),
+  packages: z
+    .array(z.enum(['numpy', 'scipy', 'scikit-learn', 'pandas', 'matplotlib']))
+    .optional(),
+  expectedOutput: z.string().optional(),
+});
+
+const FillStepBlockDataSchema = z.object({
+  steps: z
+    .array(
+      z.object({
+        content: z.string().optional(),
+        blank: z.boolean().optional(),
+        prompt: z.string().optional(),
+        format: z.enum(['numeric', 'choice', 'expression', 'matrix']).optional(),
+        options: z.array(z.string().min(1)).optional(),
+        rows: z.number().int().positive().optional(),
+        cols: z.number().int().positive().optional(),
+        answer: z.unknown().optional(),
+        tolerance: z.number().nonnegative().optional(),
+      })
+    )
+    .min(1),
+  explanation: z.string().optional(),
+});
+
+const SpotTheErrorBlockDataSchema = z
+  .object({
+    mode: z.enum(['math', 'code']),
+    lines: z.array(z.string().min(1)).min(2),
+    errorLine: z.number().int().nonnegative(),
+    explanation: z.string().min(1),
+  })
+  .superRefine((d, ctx) => {
+    if (d.errorLine >= d.lines.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['errorLine'],
+        message: `errorLine (${d.errorLine}) must be within 0..${d.lines.length - 1}`,
+      });
+    }
+  });
+
+const FlipCardsBlockDataSchema = z.object({
+  cards: z
+    .array(z.object({ front: z.string().min(1), back: z.string().min(1) }))
+    .min(1, 'flip-cards requires at least 1 card'),
+  shuffle: z.boolean().optional(),
+});
+
+const DragOrderBlockDataSchema = z
+  .object({
+    items: z.array(z.string().min(1)).min(2),
+    correctOrder: z.array(z.number().int().nonnegative()).min(2),
+    explanation: z.string().optional(),
+  })
+  .superRefine((d, ctx) => {
+    const n = d.items.length;
+    const seen = new Set(d.correctOrder);
+    const valid =
+      d.correctOrder.length === n &&
+      seen.size === n &&
+      d.correctOrder.every((idx) => idx >= 0 && idx < n);
+    if (!valid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['correctOrder'],
+        message: `correctOrder must be a permutation of 0..${n - 1}`,
+      });
+    }
+  });
+
+function forwardZodIssues(
+  res: { success: boolean; error?: z.ZodError },
+  prefix: (string | number)[],
+  ctx: z.RefinementCtx
+) {
+  if (res.success || !res.error) return;
+  for (const issue of res.error.issues) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [...prefix, ...issue.path],
+      message: issue.message,
+    });
   }
 }
 
@@ -519,33 +825,73 @@ export const BlockSchema = z
     } else if (block.type === 'formula-intuition' && block.data && typeof block.data === 'object') {
       const d = block.data as { symbols?: unknown };
       if (d.symbols !== undefined) {
-        const res = z
-          .array(z.object({ symbol: z.string().min(1), meaning: z.string().min(1) }))
-          .safeParse(d.symbols);
-        if (!res.success) {
-          for (const issue of res.error.issues) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              path: ['data', 'symbols', ...issue.path],
-              message: issue.message,
-            });
-          }
-        }
+        forwardZodIssues(
+          z.array(z.object({ symbol: z.string().min(1), meaning: z.string().min(1) })).safeParse(d.symbols),
+          ['data', 'symbols'],
+          ctx
+        );
       }
     } else if (block.type === 'prediction-prompt' && block.data && typeof block.data === 'object') {
       const d = block.data as { options?: unknown };
       if (d.options !== undefined) {
-        const res = z.array(z.string().min(1)).min(2).safeParse(d.options);
-        if (!res.success) {
-          for (const issue of res.error.issues) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              path: ['data', 'options', ...issue.path],
-              message: issue.message,
-            });
-          }
+        forwardZodIssues(
+          z.array(z.string().min(1)).min(2).safeParse(d.options),
+          ['data', 'options'],
+          ctx
+        );
+      }
+    } else if (block.type === 'callout') {
+      forwardZodIssues(CalloutBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'figure') {
+      forwardZodIssues(FigureBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'go-deeper') {
+      const d = (block.data ?? {}) as { level?: unknown; blocks?: unknown };
+      if (d.level !== undefined && d.level !== 'optional' && d.level !== 'advanced') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['data', 'level'],
+          message: 'go-deeper data.level must be "optional" or "advanced"',
+        });
+      }
+      if (d.blocks !== undefined) {
+        if (!Array.isArray(d.blocks)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['data', 'blocks'],
+            message: 'go-deeper data.blocks must be an array of blocks',
+          });
+        } else {
+          d.blocks.forEach((nested, idx) => {
+            if (
+              nested &&
+              typeof nested === 'object' &&
+              (nested as { type?: unknown }).type === 'go-deeper'
+            ) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['data', 'blocks', idx, 'type'],
+                message: 'Nested go-deeper blocks are not allowed (max 1 level of nesting)',
+              });
+              return;
+            }
+            forwardZodIssues(BlockSchema.safeParse(nested), ['data', 'blocks', idx], ctx);
+          });
         }
       }
+    } else if (block.type === 'summary') {
+      forwardZodIssues(SummaryBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'quick-check') {
+      forwardZodIssues(QuickCheckBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'runnable-code') {
+      forwardZodIssues(RunnableCodeBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'fill-step') {
+      forwardZodIssues(FillStepBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'spot-the-error') {
+      forwardZodIssues(SpotTheErrorBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'flip-cards') {
+      forwardZodIssues(FlipCardsBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'drag-order') {
+      forwardZodIssues(DragOrderBlockDataSchema.safeParse(block.data), ['data'], ctx);
     }
   });
 
@@ -556,14 +902,38 @@ export const ReinforcePracticeSchema = z.object({
   iconName: z.string().optional(),
 });
 
-export const PracticeMathQuestionSchema = z.object({
-  id: z.string().min(1, 'Math question id is required'),
-  type: z.string().optional(),
-  question: z.string().min(1, 'Math question text is required'),
-  answer: z.string().min(1, 'Math answer is required'),
-  hint: z.string().optional(),
-  tolerance: z.number().nonnegative().optional(),
-});
+export const PracticeMathQuestionSchema = z
+  .object({
+    id: z.string().min(1, 'Math question id is required'),
+    type: z.string().optional(),
+    question: z.string().min(1, 'Math question text is required'),
+    answer: z.union([z.string().min(1, 'Math answer is required'), NumericMatrixSchema]),
+    rows: z.number().int().positive().optional(),
+    cols: z.number().int().positive().optional(),
+    hint: z.string().optional(),
+    tolerance: z.number().nonnegative().optional(),
+  })
+  .superRefine((q, ctx) => {
+    if (q.type === 'math-matrix' || Array.isArray(q.answer)) {
+      if (!Array.isArray(q.answer)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['answer'],
+          message: 'math-matrix requires a 2D numeric array answer',
+        });
+        return;
+      }
+      const rows = q.rows ?? q.answer.length;
+      const cols = q.cols ?? q.answer[0]?.length ?? 0;
+      if (q.answer.length !== rows || q.answer.some((r) => r.length !== cols)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['answer'],
+          message: `math-matrix answer must have dimensions ${rows}x${cols}`,
+        });
+      }
+    }
+  });
 
 export const PracticeCodingQuestionSchema = z.object({
   id: z.string().min(1, 'Coding question id is required'),

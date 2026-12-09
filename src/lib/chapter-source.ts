@@ -37,5 +37,5 @@ export function getMathPracticeAnswer(chapterId: string, questionId: string): st
   if (!localChapter) return null;
 
   const ex = localChapter.practice.exercises.find((e) => e.tab === 'math' && e.id === questionId);
-  return ex?.expected ?? null;
+  return typeof ex?.expected === 'string' ? ex.expected : null;
 }

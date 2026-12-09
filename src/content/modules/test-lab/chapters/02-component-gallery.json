@@ -394,6 +394,191 @@
               ]
             }
           }
+        },
+        {
+          "id": "gal-b1-callout",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Definition 3.1 (Norm)",
+            "body": "A **norm** on $\\mathbb{R}^n$ is a function $\\|\\cdot\\|$ satisfying homogeneity, the triangle inequality, and positive definiteness.",
+            "proof": "Every $p$-norm with $p \\ge 1$ satisfies these axioms via Minkowski's inequality."
+          }
+        },
+        {
+          "id": "gal-b2-figure",
+          "type": "figure",
+          "data": {
+            "src": "/content/test-lab/unit-balls-sample.svg",
+            "alt": "Unit balls of the L1, L2 and L-infinity norms",
+            "caption": "The unit balls: diamond ($\\ell_1$), circle ($\\ell_2$), square ($\\ell_\\infty$).",
+            "credit": "VEXT Component Gallery",
+            "maxWidth": 420
+          }
+        },
+        {
+          "id": "gal-b3-go-deeper",
+          "type": "go-deeper",
+          "title": "The general p-norm",
+          "content": "For any $p \\ge 1$: $\\|\\mathbf{x}\\|_p = (\\sum |x_i|^p)^{1/p}$. L1, L2 and L-infinity are the cases $p = 1, 2, \\infty$.",
+          "data": {
+            "level": "optional",
+            "blocks": [
+              {
+                "id": "gal-b3-nested-callout",
+                "type": "callout",
+                "data": {
+                  "variant": "key-idea",
+                  "label": "Convexity threshold",
+                  "body": "For $0 < p < 1$, the unit ball bends inward and the triangle inequality fails."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "gal-b4-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A norm is a size function with 3 rules: homogeneity, triangle inequality, positive definiteness.",
+              "$\\ell_1$ = sum of absolute values, $\\ell_2$ = Pythagoras, $\\ell_\\infty$ = largest absolute value."
+            ],
+            "formulas": [
+              "\\|\\mathbf{x}\\|_1 = \\sum_i |x_i|",
+              "\\|\\mathbf{x}\\|_2 = \\sqrt{\\sum_i x_i^2}"
+            ]
+          }
+        },
+        {
+          "id": "gal-b5-quick-check",
+          "type": "quick-check",
+          "data": {
+            "question": "What is $\\|(-2, 5)\\|_1$?",
+            "format": "numeric",
+            "answer": "7",
+            "tolerance": 0,
+            "explanation": "$|-2| + |5| = 7$."
+          }
+        },
+        {
+          "id": "gal-b6-runnable-code",
+          "type": "runnable-code",
+          "title": "Try it: NumPy Norms",
+          "data": {
+            "code": "import numpy as np\nx = np.array([3, -4, 12])\nprint(np.linalg.norm(x, 1), np.linalg.norm(x), np.linalg.norm(x, np.inf))",
+            "editable": true,
+            "packages": ["numpy"],
+            "expectedOutput": "19.0 13.0 12.0"
+          }
+        },
+        {
+          "id": "gal-b7-fill-step",
+          "type": "fill-step",
+          "title": "Finish the calculation",
+          "data": {
+            "steps": [
+              { "content": "$\\|(2, -3, 6)\\|_2 = \\sqrt{2^2 + (-3)^2 + 6^2}$" },
+              { "content": "$= \\sqrt{4 + 9 + 36}$" },
+              { "blank": true, "prompt": "$= \\sqrt{\\;?\\;}$", "format": "numeric", "answer": "49" },
+              { "content": "$= 7$" }
+            ],
+            "explanation": "$4 + 9 + 36 = 49$, and $\\sqrt{49} = 7$."
+          }
+        },
+        {
+          "id": "gal-b8-spot-the-error",
+          "type": "spot-the-error",
+          "title": "Find the mistake",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "$\\|2\\mathbf{x}\\|_2^2 = (2x_1)^2 + (2x_2)^2$",
+              "$= 4x_1^2 + 4x_2^2$",
+              "$= 4\\|\\mathbf{x}\\|_2^2$",
+              "$= 2\\|\\mathbf{x}\\|_2^2$, so the squared norm is homogeneous"
+            ],
+            "errorLine": 3,
+            "explanation": "Line 4 claims $4 = 2$. The squared L2 norm scales by $|\\lambda|^2$, so it is **not** a norm."
+          }
+        },
+        {
+          "id": "gal-b9-flip-cards",
+          "type": "flip-cards",
+          "data": {
+            "cards": [
+              { "front": "$\\|\\mathbf{x}\\|_1$", "back": "Sum of absolute values" },
+              { "front": "Unit ball of $\\ell_\\infty$", "back": "A square aligned with the axes" }
+            ],
+            "shuffle": true
+          }
+        },
+        {
+          "id": "gal-b10-drag-order",
+          "type": "drag-order",
+          "title": "Order the Gram-Schmidt steps",
+          "data": {
+            "items": [
+              "Normalize $\\mathbf{u}_1 = \\mathbf{v}_1 / \\|\\mathbf{v}_1\\|$",
+              "Subtract the projection of $\\mathbf{v}_2$ onto $\\mathbf{u}_1$",
+              "Normalize the result to get $\\mathbf{u}_2$",
+              "Repeat for $\\mathbf{v}_3$, subtracting projections onto $\\mathbf{u}_1$ and $\\mathbf{u}_2$"
+            ],
+            "correctOrder": [0, 1, 2, 3],
+            "explanation": "Each new vector is made orthogonal to all previous ones, then normalized."
+          }
+        },
+        {
+          "id": "gal-v1-matrix-transform",
+          "type": "visualizer",
+          "title": "V1: Matrix Transform",
+          "data": {
+            "lens": "matrix-transform",
+            "visualizerData": {
+              "matrix": [[1, 1], [0, 1]],
+              "editable": true,
+              "show": ["grid", "basis", "unit-square", "determinant"],
+              "vectors": [{ "x": 1, "y": 2, "label": "v", "color": "#7B287D" }],
+              "animate": true,
+              "presets": [
+                { "label": "Shear", "matrix": [[1, 1], [0, 1]] },
+                { "label": "Rotate 90°", "matrix": [[0, -1], [1, 0]] },
+                { "label": "Singular", "matrix": [[1, 2], [2, 4]] }
+              ]
+            }
+          }
+        },
+        {
+          "id": "gal-v2-row-reduction",
+          "type": "visualizer",
+          "title": "V2: Row Reduction",
+          "data": {
+            "lens": "row-reduction",
+            "visualizerData": {
+              "matrix": [[2, 1, -1, 8], [-3, -1, 2, -11], [-2, 1, 2, -3]],
+              "augmented": true,
+              "mode": "guided",
+              "steps": [
+                { "op": "scale", "row": 0, "factor": "1/2" },
+                { "op": "add", "target": 1, "source": 0, "factor": "3" },
+                { "op": "swap", "a": 1, "b": 2 }
+              ]
+            }
+          }
+        },
+        {
+          "id": "gal-v3-unit-ball",
+          "type": "visualizer",
+          "title": "V3: Unit Ball Explorer",
+          "data": {
+            "lens": "unit-ball",
+            "visualizerData": {
+              "norms": ["1", "2", "inf"],
+              "pSlider": true,
+              "vector": { "x": 0.6, "y": 0.8, "draggable": true },
+              "showContours": false
+            }
+          }
         }
       ]
     },
@@ -475,6 +660,16 @@
               "answer": "5",
               "hint": "$\\sqrt{3^2 + 4^2} = \\sqrt{25}$.",
               "tolerance": 0
+            },
+            {
+              "id": "gal-m2",
+              "type": "math-matrix",
+              "question": "Compute $2 I_2$ as a $2 \\times 2$ matrix.",
+              "rows": 2,
+              "cols": 2,
+              "answer": [[2, 0], [0, 2]],
+              "hint": "Multiply every entry of the identity matrix by 2.",
+              "tolerance": 0.001
             }
           ]
         },
@@ -537,6 +732,26 @@
           "correctAnswer": [1, 2, 0],
           "explanation": "$4 \\le 5 \\le 7$, illustrating $\\|\\mathbf{x}\\|_\\infty \\le \\|\\mathbf{x}\\|_2 \\le \\|\\mathbf{x}\\|_1$.",
           "dimension": "Theory"
+        },
+        {
+          "id": "gal-q4-multiselect",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which of these are norms on $\\mathbb{R}^2$? (Select all.)",
+          "options": ["$|x_1| + |x_2|$", "$x_1^2 + x_2^2$", "$\\max(|x_1|, |x_2|)$", "$|x_1|$"],
+          "correctAnswer": [0, 2],
+          "explanation": "$x_1^2 + x_2^2$ fails homogeneity; $|x_1|$ is 0 for $(0, 1)$."
+        },
+        {
+          "id": "gal-q5-matrix",
+          "type": "matrix",
+          "dimension": "Numerical",
+          "question": "Enter the matrix $\\frac{1}{2} \\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}$:",
+          "rows": 2,
+          "cols": 2,
+          "correctAnswer": [[0.5, 1], [1.5, 2]],
+          "tolerance": 0.001,
+          "explanation": "Divide every entry by 2: `1/2`, `1`, `3/2`, `2`."
         }
       ]
     },

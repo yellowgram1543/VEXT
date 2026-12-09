@@ -5,7 +5,12 @@ import { getCurrentUserId } from '@/lib/auth';
 import { getChapterById } from '@/lib/content-loader';
 import { assertChapterUnlocked } from '@/lib/learning-engine';
 import { getQuizQuestionsForChapter } from '@/lib/chapter-source';
-import { checkCorrect, type AnswerValue } from '@/lib/quiz-grading';
+import {
+  checkCorrect,
+  compareMatrices,
+  DEFAULT_NUMERICAL_TOLERANCE,
+  type AnswerValue,
+} from '@/lib/quiz-grading';
 import { checkBlockAnswer, type BlockLike } from '@/lib/block-grading';
 import { compareMath } from '@/lib/evaluators/math';
 import { errorResponse } from '@/lib/api-errors';
@@ -190,15 +195,29 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Math question not found' }, { status: 404 });
       }
 
-      const input = value === null || value === undefined ? '' : String(value);
-      const correct = compareMath(input, String(ex.expected), ex.tolerance);
+      const isMatrix = ex.type === 'math-matrix' || Array.isArray(ex.expected);
+      let correct: boolean;
+      let storedValue: unknown;
+
+      if (isMatrix) {
+        correct = compareMatrices(
+          value,
+          ex.expected,
+          ex.tolerance ?? DEFAULT_NUMERICAL_TOLERANCE
+        );
+        storedValue = value;
+      } else {
+        const input = value === null || value === undefined ? '' : String(value);
+        correct = compareMath(input, String(ex.expected), ex.tolerance);
+        storedValue = input;
+      }
 
       await prisma.submission.create({
         data: {
           userId,
           topicId: chapterId,
           stage: StageType.PRACTICE,
-          content: JSON.stringify({ kind: typedKind, questionId, value: input }),
+          content: JSON.stringify({ kind: typedKind, questionId, value: storedValue }),
           result: correct ? 'Correct' : 'Incorrect',
           success: correct,
         },
@@ -206,7 +225,9 @@ export async function POST(req: Request) {
 
       return NextResponse.json({
         correct,
-        explanation: ex.hints?.[0] || `Expected answer: ${ex.expected}`,
+        explanation:
+          ex.hints?.[0] ||
+          `Expected answer: ${Array.isArray(ex.expected) ? JSON.stringify(ex.expected) : ex.expected}`,
         correctAnswer: ex.expected,
       });
     }

@@ -82,7 +82,7 @@ export default function ComponentsGalleryDebugPage() {
                     {stage}
                   </span>
                 </div>
-                <TeachingBlock block={block} />
+                <TeachingBlock block={block} chapterId={chapter._id} />
               </section>
             );
           })}

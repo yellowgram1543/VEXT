@@ -27,6 +27,7 @@ const Editor = dynamic(() => import('@monaco-editor/react'), {
   ),
 });
 import RichText from '@/components/RichText';
+import MatrixInput, { createEmptyMatrix, isMatrixFilled } from '@/components/ui/MatrixInput';
 import { usePyodide } from '@/hooks/usePyodide';
 import { cn } from '@/lib/utils';
 
@@ -42,6 +43,8 @@ export interface PracticeExercise {
   hints?: string[];
   initialCode?: string;
   options?: string[];
+  rows?: number;
+  cols?: number;
 }
 
 interface PracticeCellProps {
@@ -133,6 +136,7 @@ export default function PracticeCell({
   });
 
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => new Set(initialSolvedIds));
+  const [matrixAnswers, setMatrixAnswers] = useState<Record<string, string[][]>>({});
   const [conceptChoices, setConceptChoices] = useState<Record<string, number>>({});
   const [feedbackById, setFeedbackById] = useState<Record<string, CheckFeedback>>({});
   const [checkingId, setCheckingId] = useState<string | null>(null);
@@ -173,7 +177,7 @@ export default function PracticeCell({
   const handleCheckAnswer = async (
     ex: PracticeExercise,
     kind: 'practice-math' | 'practice-concept',
-    value: string | number
+    value: string | number | string[][]
   ) => {
     setCheckingId(ex.id);
     try {
@@ -485,24 +489,64 @@ export default function PracticeCell({
 
               {activeTab === 'math' && (
                 <div className="mt-6 space-y-4">
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <input
-                      type="text"
-                      value={answers[ex.id] || ''}
-                      onChange={(e) => handleInputChange(ex.id, e.target.value)}
-                      placeholder="Enter your answer..."
-                      aria-label={`Math answer for ${ex.id}`}
-                      className="flex-1 px-4 py-3 border-3 border-brand-dark rounded-neo font-bold text-sm shadow-[4px_4px_0px_0px_#330C2F] focus:outline-none"
-                    />
-                    <button
-                      onClick={() => handleCheckAnswer(ex, 'practice-math', answers[ex.id] || '')}
-                      disabled={isChecking || !(answers[ex.id] || '').trim()}
-                      className="px-6 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-40 flex items-center justify-center gap-2"
-                    >
-                      {isChecking && <Loader2 className="w-4 h-4 animate-spin" />}
-                      Check Answer
-                    </button>
-                  </div>
+                  {ex.type === 'math-matrix' ? (
+                    <div className="space-y-4">
+                      <MatrixInput
+                        rows={ex.rows ?? 2}
+                        cols={ex.cols ?? 2}
+                        value={
+                          matrixAnswers[ex.id] ||
+                          createEmptyMatrix(ex.rows ?? 2, ex.cols ?? 2)
+                        }
+                        onChange={(grid) =>
+                          setMatrixAnswers((prev) => ({ ...prev, [ex.id]: grid }))
+                        }
+                        ariaLabelPrefix={`Math matrix for ${ex.id}`}
+                      />
+                      <div>
+                        <button
+                          onClick={() =>
+                            handleCheckAnswer(
+                              ex,
+                              'practice-math',
+                              matrixAnswers[ex.id] ||
+                                createEmptyMatrix(ex.rows ?? 2, ex.cols ?? 2)
+                            )
+                          }
+                          disabled={
+                            isChecking ||
+                            !isMatrixFilled(
+                              matrixAnswers[ex.id] ||
+                                createEmptyMatrix(ex.rows ?? 2, ex.cols ?? 2)
+                            )
+                          }
+                          className="px-6 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                        >
+                          {isChecking && <Loader2 className="w-4 h-4 animate-spin" />}
+                          Check Answer
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <input
+                        type="text"
+                        value={answers[ex.id] || ''}
+                        onChange={(e) => handleInputChange(ex.id, e.target.value)}
+                        placeholder="Enter your answer..."
+                        aria-label={`Math answer for ${ex.id}`}
+                        className="flex-1 px-4 py-3 border-3 border-brand-dark rounded-neo font-bold text-sm shadow-[4px_4px_0px_0px_#330C2F] focus:outline-none"
+                      />
+                      <button
+                        onClick={() => handleCheckAnswer(ex, 'practice-math', answers[ex.id] || '')}
+                        disabled={isChecking || !(answers[ex.id] || '').trim()}
+                        className="px-6 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                      >
+                        {isChecking && <Loader2 className="w-4 h-4 animate-spin" />}
+                        Check Answer
+                      </button>
+                    </div>
+                  )}
                   {feedback && (
                     <div
                       className={cn(

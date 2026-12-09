@@ -23,6 +23,17 @@ export const BLOCK_TYPES = [
   'concept-map',
   'diagram',
   'simulation',
+  // Tier 1 blocks (B1-B10)
+  'callout',
+  'figure',
+  'go-deeper',
+  'summary',
+  'quick-check',
+  'runnable-code',
+  'fill-step',
+  'spot-the-error',
+  'flip-cards',
+  'drag-order',
 ] as const;
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -41,6 +52,10 @@ export const VISUALIZER_LENSES = [
   'probability',
   'loss',
   'distribution',
+  // Tier 1 visualizers (V1-V3)
+  'matrix-transform',
+  'row-reduction',
+  'unit-ball',
 ] as const;
 
 export type VisualizerLens = (typeof VISUALIZER_LENSES)[number];

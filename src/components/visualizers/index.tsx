@@ -14,6 +14,9 @@ import Playground from './Playground';
 import SandboxVisualizer from './SandboxVisualizer';
 import GeometryVisualizer from './GeometryVisualizer';
 import GridVisualizer from './GridVisualizer';
+import MatrixTransformVisualizer from './MatrixTransformVisualizer';
+import RowReductionVisualizer from './RowReductionVisualizer';
+import UnitBallVisualizer from './UnitBallVisualizer';
 
 // Components from parent directory
 import MLVisualizer from '../MLVisualizer';
@@ -33,6 +36,9 @@ VisualizerRegistry['sandbox'] = (props: any) => <SandboxVisualizer {...props} />
 VisualizerRegistry['probability'] = (props: any) => <ProbabilityVisualizer {...props} />;
 VisualizerRegistry['loss'] = (props: any) => <MLVisualizer {...props} type="loss" />;
 VisualizerRegistry['distribution'] = (props: any) => <MLVisualizer {...props} type="distribution" />;
+VisualizerRegistry['matrix-transform'] = (props: any) => <MatrixTransformVisualizer {...props} />;
+VisualizerRegistry['row-reduction'] = (props: any) => <RowReductionVisualizer {...props} />;
+VisualizerRegistry['unit-ball'] = (props: any) => <UnitBallVisualizer {...props} />;
 
 export { VisualizerRegistry };
 

@@ -20,6 +20,16 @@ import type { PortableTextBlock } from '@portabletext/types';
 import RichText from '../RichText';
 import Visualizer from '../visualizers';
 import type { BlockType } from '@/content/registry-keys';
+import CalloutBlock, { type CalloutData } from './CalloutBlock';
+import FigureBlock, { type FigureData } from './FigureBlock';
+import GoDeeperBlock, { type GoDeeperData } from './GoDeeperBlock';
+import SummaryBlock, { type SummaryData } from './SummaryBlock';
+import QuickCheckBlock, { type QuickCheckData } from './QuickCheckBlock';
+import RunnableCodeBlock, { type RunnableCodeData } from './RunnableCodeBlock';
+import FillStepBlock, { type FillStepData } from './FillStepBlock';
+import SpotTheErrorBlock, { type SpotTheErrorData } from './SpotTheErrorBlock';
+import FlipCardsBlock, { type FlipCardsData } from './FlipCardsBlock';
+import DragOrderBlock, { type DragOrderData } from './DragOrderBlock';
 
 /**
  * THE BLOCK REGISTRY
@@ -772,6 +782,62 @@ export const BlockRegistry: Record<BlockType, React.FC<BlockProps>> = {
       />
     );
   },
+  // Tier 1 blocks (B1-B10)
+  callout: ({ data }) => <CalloutBlock data={asRecord(data) as CalloutData} />,
+  figure: ({ data }) => <FigureBlock data={asRecord(data) as FigureData} />,
+  'go-deeper': ({ title, content, data, chapterId }) => (
+    <GoDeeperBlock
+      title={title}
+      content={asString(content) || undefined}
+      data={asRecord(data) as GoDeeperData}
+      renderNestedBlock={(nested, idx) => {
+        if (!nested || typeof nested !== 'object') return null;
+        const nb = nested as BlockProps;
+        // Enforce 1-level nesting limit (Rule B3)
+        if (nb.type === 'go-deeper') return null;
+        return <TeachingBlock key={nb.id || idx} block={nb} chapterId={chapterId} />;
+      }}
+    />
+  ),
+  summary: ({ title, data }) => <SummaryBlock title={title} data={asRecord(data) as SummaryData} />,
+  'quick-check': ({ id, chapterId, title, data }) => (
+    <QuickCheckBlock
+      id={id}
+      chapterId={chapterId}
+      title={title}
+      data={asRecord(data) as QuickCheckData}
+    />
+  ),
+  'runnable-code': ({ title, data }) => (
+    <RunnableCodeBlock title={title} data={asRecord(data) as RunnableCodeData} />
+  ),
+  'fill-step': ({ id, chapterId, title, data }) => (
+    <FillStepBlock
+      id={id}
+      chapterId={chapterId}
+      title={title}
+      data={asRecord(data) as FillStepData}
+    />
+  ),
+  'spot-the-error': ({ id, chapterId, title, data }) => (
+    <SpotTheErrorBlock
+      id={id}
+      chapterId={chapterId}
+      title={title}
+      data={asRecord(data) as SpotTheErrorData}
+    />
+  ),
+  'flip-cards': ({ id, title, data }) => (
+    <FlipCardsBlock id={id} title={title} data={asRecord(data) as FlipCardsData} />
+  ),
+  'drag-order': ({ id, chapterId, title, data }) => (
+    <DragOrderBlock
+      id={id}
+      chapterId={chapterId}
+      title={title}
+      data={asRecord(data) as DragOrderData}
+    />
+  ),
 };
 
 export default function TeachingBlock({

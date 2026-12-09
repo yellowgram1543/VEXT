@@ -130,6 +130,31 @@ export function validateAllContent(options?: {
           const message = sep === -1 ? formatted : formatted.slice(sep + 2);
           record(relChapter, fieldPath, message);
         }
+      } else {
+        // Verify local `figure` assets exist under public/ (Rule B2)
+        const publicDir = path.join(process.cwd(), 'public');
+        const checkFigures = (blocks: unknown[] | undefined, stagePrefix: string) => {
+          if (!Array.isArray(blocks)) return;
+          blocks.forEach((rawBlock, idx) => {
+            if (!rawBlock || typeof rawBlock !== 'object') return;
+            const b = rawBlock as { type?: string; data?: { src?: string; blocks?: unknown[] } };
+            if (b.type === 'figure' && typeof b.data?.src === 'string') {
+              const absAsset = path.join(publicDir, b.data.src.replace(/^\//, ''));
+              if (!fs.existsSync(absAsset)) {
+                record(
+                  relChapter,
+                  `${stagePrefix}.blocks.${idx}.data.src`,
+                  `Figure image not found on disk: public/${b.data.src.replace(/^\//, '')}`
+                );
+              }
+            }
+            if (b.type === 'go-deeper' && Array.isArray(b.data?.blocks)) {
+              checkFigures(b.data.blocks, `${stagePrefix}.blocks.${idx}.data`);
+            }
+          });
+        };
+        checkFigures(chapterResult.data.stages.understand?.blocks, 'stages.understand');
+        checkFigures(chapterResult.data.stages.reinforce?.blocks, 'stages.reinforce');
       }
     }
 
