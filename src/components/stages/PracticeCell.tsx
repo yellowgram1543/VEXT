@@ -50,6 +50,7 @@ interface PracticeCellProps {
   status?: 'COMPLETED' | 'ACTIVE' | 'LOCKED';
   loading?: boolean;
   exercises?: PracticeExercise[];
+  initialSolvedIds?: string[];
 }
 
 interface CheckFeedback {
@@ -112,6 +113,7 @@ export default function PracticeCell({
   status,
   loading: externalLoading,
   exercises: providedExercises,
+  initialSolvedIds = [],
 }: PracticeCellProps) {
   const currentExercises = providedExercises || [];
 
@@ -130,18 +132,33 @@ export default function PracticeCell({
     return initial;
   });
 
+  const [solvedIds, setSolvedIds] = useState<Set<string>>(() => new Set(initialSolvedIds));
   const [conceptChoices, setConceptChoices] = useState<Record<string, number>>({});
   const [feedbackById, setFeedbackById] = useState<Record<string, CheckFeedback>>({});
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const [solutions, setSolutions] = useState<Record<string, { text?: string; error?: string }>>({});
   const [loadingSolutionId, setLoadingSolutionId] = useState<string | null>(null);
 
-  const [outputs, setOutputs] = useState<Record<string, { stdout: string; stderr: string }>>({});
+  const [outputs, setOutputs] = useState<
+    Record<string, { stdout: string; stderr: string; testsPassed?: boolean; testError?: string }>
+  >({});
   const [executingId, setExecutingId] = useState<string | null>(null);
   const [isDone, setIsDone] = useState(false);
   const isCompleted = status === 'COMPLETED';
 
   const { runCode, resetKernel } = usePyodide();
+
+  const markSolved = (id: string) => {
+    setSolvedIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  };
+
+  const allSolved =
+    currentExercises.length === 0 || currentExercises.every((ex) => solvedIds.has(ex.id));
+  const solvedCount = currentExercises.filter((ex) => solvedIds.has(ex.id)).length;
 
   const handleInputChange = (id: string, value: string) => {
     setAnswers((prev) => ({ ...prev, [id]: value }));
@@ -172,10 +189,12 @@ export default function PracticeCell({
         }));
         return;
       }
+      const isCorrect = Boolean(data.correct);
+      if (isCorrect) markSolved(ex.id);
       setFeedbackById((prev) => ({
         ...prev,
         [ex.id]: {
-          correct: Boolean(data.correct),
+          correct: isCorrect,
           explanation: data.explanation,
           correctAnswer: data.correctAnswer,
         },
@@ -223,11 +242,72 @@ export default function PracticeCell({
 
     setExecutingId(id);
     try {
-      const result = await runCode(code);
-      setOutputs((prev) => ({ ...prev, [id]: result }));
+      await resetKernel();
+      const userResult = await runCode(code);
+      let passed = false;
+      let testError = '';
+      let combinedStdout = userResult.stdout;
+      let combinedStderr = userResult.stderr;
+
+      if (!userResult.stderr) {
+        const testsRes = await fetch('/api/practice/code-tests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chapterId: topicId, questionId: id }),
+        });
+        const testsData = await testsRes.json().catch(() => ({}));
+        const testSource = typeof testsData.tests === 'string' ? testsData.tests.trim() : '';
+
+        if (testSource.length > 0) {
+          const testRun = await runCode(testSource);
+          if (testRun.stdout) {
+            combinedStdout = combinedStdout
+              ? `${combinedStdout}\n${testRun.stdout}`
+              : testRun.stdout;
+          }
+          if (testRun.stderr) {
+            passed = false;
+            testError = testRun.stderr;
+            combinedStderr = testRun.stderr;
+          } else {
+            passed = true;
+          }
+        } else {
+          passed = true;
+        }
+      } else {
+        testError = userResult.stderr;
+      }
+
+      setOutputs((prev) => ({
+        ...prev,
+        [id]: {
+          stdout: combinedStdout,
+          stderr: combinedStderr,
+          testsPassed: passed,
+          testError: testError || undefined,
+        },
+      }));
+
+      await fetch('/api/practice/code-result', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chapterId: topicId,
+          questionId: id,
+          passed,
+          stdout: combinedStdout,
+          code,
+        }),
+      });
+
+      if (passed) markSolved(id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      setOutputs((prev) => ({ ...prev, [id]: { stdout: '', stderr: msg } }));
+      setOutputs((prev) => ({
+        ...prev,
+        [id]: { stdout: '', stderr: msg, testsPassed: false, testError: msg },
+      }));
     } finally {
       setExecutingId(null);
     }
@@ -359,18 +439,36 @@ export default function PracticeCell({
               key={ex.id}
               className="border-3 border-brand-dark rounded-neo p-8 bg-white shadow-[8px_8px_0px_0px_#330C2F] animate-in fade-in slide-in-from-bottom-2 duration-300"
             >
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2.5 bg-brand-dark/5 rounded-xl border-2 border-brand-dark/10">
-                  <Icon className="w-6 h-6 text-[#7B287D]" />
+              <div className="flex items-center justify-between gap-3 mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-brand-dark/5 rounded-xl border-2 border-brand-dark/10">
+                    <Icon className="w-6 h-6 text-[#7B287D]" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40">
+                      {ex.type}
+                    </span>
+                    <h3 className="font-heading font-black uppercase text-base tracking-tighter">
+                      {ex.label}
+                    </h3>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40">
-                    {ex.type}
-                  </span>
-                  <h3 className="font-heading font-black uppercase text-base tracking-tighter">
-                    {ex.label}
-                  </h3>
-                </div>
+                <span
+                  className={cn(
+                    'px-3 py-1 rounded-full border-2 text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5',
+                    solvedIds.has(ex.id)
+                      ? 'bg-green-100 border-green-700 text-green-800'
+                      : 'bg-slate-100 border-brand-dark/20 text-brand-dark/50'
+                  )}
+                >
+                  {solvedIds.has(ex.id) ? (
+                    <>
+                      <CheckCircle className="w-3.5 h-3.5" /> Solved
+                    </>
+                  ) : (
+                    'Unsolved'
+                  )}
+                </span>
               </div>
 
               <div className="text-base font-bold mb-6 text-brand-dark/80 leading-relaxed bg-slate-50 p-6 rounded-neo border-2 border-dashed border-brand-dark/10">
@@ -581,6 +679,16 @@ export default function PracticeCell({
                           {output.stderr}
                         </pre>
                       )}
+                      {output && output.testsPassed !== undefined && (
+                        <div
+                          className={cn(
+                            'mt-3 pt-3 border-t border-white/10 font-black uppercase tracking-widest text-[10px]',
+                            output.testsPassed ? 'text-green-400' : 'text-red-400'
+                          )}
+                        >
+                          {output.testsPassed ? 'All tests passed' : 'Tests failed'}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -590,13 +698,17 @@ export default function PracticeCell({
         })}
       </div>
 
-      <div className="flex justify-center pt-12 border-t-4 border-brand-dark/10">
+      <div className="flex flex-col items-center gap-3 pt-12 border-t-4 border-brand-dark/10">
+        <p className="text-xs font-black uppercase tracking-widest text-brand-dark/50">
+          Exercises solved: {solvedCount} / {currentExercises.length}
+        </p>
         <button
           onClick={() => setIsDone(true)}
-          className="bg-[#7B287D] text-white border-3 border-brand-dark px-16 py-5 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[10px_10px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-3 group"
+          disabled={!allSolved && !isCompleted}
+          className="bg-[#7B287D] text-white border-3 border-brand-dark px-16 py-5 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[10px_10px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-3 group disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <CheckCircle className="w-6 h-6" />
-          {isCompleted ? 'Re-Finish Practice' : 'Mark Practice as Finished'}
+          {isCompleted ? 'Re-Finish Practice' : 'Complete Practice'}
         </button>
       </div>
     </div>

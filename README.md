@@ -59,8 +59,8 @@ npx vitest
 `tests/evaluators.test.ts` also needs `python` on your PATH.
 
 ## 🔒 Known limitations
-- Practice code runs in the browser (Pyodide), so the server trusts the client when Practice is finished. Planned for Phase 4.
-- Quiz answers are still sent to the browser with the page, so a determined user can read them. The server grades every submission, but hiding the answers is a later step.
+- Practice coding exercises run in the browser (Pyodide); test source is fetched just before running (`/api/practice/code-tests`) and pass/fail results are reported by the browser (`/api/practice/code-result`). Math and concept exercises are graded on the server. Full server-side sandboxed code grading is planned for Phase 4.
+- All signed-out visitors currently share a single `guest-user` account (per-user Google sign-in is planned for Phase 2).
 - The server-side Python runner (`/api/evaluate/*`) is not sandboxed. Do not deploy it publicly.
 
 ---

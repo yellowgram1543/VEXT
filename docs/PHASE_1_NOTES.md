@@ -31,3 +31,11 @@ Per Rule 5, learning content in `src/content/modules/demo` and `src/content/modu
 ## T5: `prediction-prompt` blocks
 
 `prediction-prompt` blocks in Understand/Reinforce are non-graded self-reflection reveals, so their `data.answer` / `data.explanation` fields are kept in `toPublicChapter` rather than routed through `/api/check-answer`. All graded answers, explanations, reference solutions, and test suites in `practice`, `quiz`, and `apply` are stripped before serialization (except interview/scenario quiz rubrics, which are renamed from `correctAnswer` to `rubric`).
+
+---
+
+## T7: Practice coding test delivery and Pyodide trust boundary
+
+Because coding exercises execute in the browser via Pyodide, the server cannot independently verify code execution without a server-side sandbox (planned for Phase 4):
+- Test assert snippets are kept out of initial page props (`toPublicChapter`) and fetched on demand via `POST /api/practice/code-tests` right before running.
+- Pass/fail results are reported by the browser to `POST /api/practice/code-result` and persisted as `Submission` rows checked by `advanceStage`.

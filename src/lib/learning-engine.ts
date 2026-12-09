@@ -4,6 +4,7 @@ import { STAGE_ORDER } from "./constants";
 import { compareMath } from "./evaluators/math";
 import { runPython } from "./evaluators/python";
 import { AnswerValue, PASS_MARK, QuizBreakdown, QuizQuestion, gradeQuiz } from "./quiz-grading";
+import { getChapterById } from "./content-loader";
 
 /** Thrown when a learner tries to act on a stage they have not unlocked. */
 export class StageLockedError extends Error {
@@ -77,9 +78,41 @@ async function raiseStageTo(userId: string, topicId: string, target: StageType) 
 }
 
 /**
+ * Returns the set of practice exercise ids that the user has solved at least once
+ * for a given chapter (recorded via /api/check-answer or /api/practice/code-result).
+ */
+export async function getSolvedPracticeIds(userId: string, topicId: string): Promise<string[]> {
+  const rows = await prisma.submission.findMany({
+    where: {
+      userId,
+      topicId,
+      stage: StageType.PRACTICE,
+      success: true,
+    },
+    select: { content: true },
+  });
+
+  const solved = new Set<string>();
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row.content) as { questionId?: unknown };
+      if (typeof parsed.questionId === "string" && parsed.questionId.length > 0) {
+        solved.add(parsed.questionId);
+      }
+    } catch {
+      // Ignore legacy non-JSON practice submission rows
+    }
+  }
+  return Array.from(solved);
+}
+
+/**
  * DB: The learner finished UNDERSTAND, REINFORCE or PRACTICE; unlock the next stage.
  * Re-finishing an earlier stage is a no-op. Finishing a stage that is still
  * locked, or trying to finish TEST/APPLY this way, is refused.
+ *
+ * For PRACTICE, verifies that every math, concept, and coding exercise in the
+ * chapter has at least one successful Submission row for this user.
  */
 export async function advanceStage(userId: string, topicId: string, fromStage: StageType) {
   if (!SELF_COMPLETABLE.includes(fromStage)) {
@@ -93,6 +126,23 @@ export async function advanceStage(userId: string, topicId: string, fromStage: S
   }
 
   if (fromStage !== progress.highestStage) return progress;
+
+  if (fromStage === StageType.PRACTICE) {
+    const chapter = getChapterById(topicId);
+    const requiredIds = (chapter?.practice.exercises ?? [])
+      .map((ex) => ex.id)
+      .filter((id) => id.length > 0);
+
+    if (requiredIds.length > 0) {
+      const solvedSet = new Set(await getSolvedPracticeIds(userId, topicId));
+      const missing = requiredIds.filter((id) => !solvedSet.has(id));
+      if (missing.length > 0) {
+        throw new StageLockedError(
+          `Practice is incomplete. Solve all exercises first: ${missing.join(", ")}`
+        );
+      }
+    }
+  }
 
   return raiseStageTo(userId, topicId, getNextStage(fromStage));
 }

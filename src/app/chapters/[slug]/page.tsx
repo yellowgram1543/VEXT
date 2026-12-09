@@ -3,7 +3,7 @@ import { fetchSanity } from '@/lib/sanity'
 import { chapterBySlugQuery } from '@/lib/sanity.queries'
 import { Topic } from '@/types'
 import TopicFlow from '@/components/TopicFlow'
-import { getTopicProgress } from '@/lib/learning-engine'
+import { getSolvedPracticeIds, getTopicProgress } from '@/lib/learning-engine'
 import { getCurrentUserId } from '@/lib/auth'
 import { StageType } from '@prisma/client'
 import { getLocalChapterBySlug } from '@/lib/content-loader'
@@ -32,10 +32,15 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
 
   // Fetch or initialize this user's progress and update lastVisitedAt
   let initialHighestStage: StageType = StageType.UNDERSTAND
+  let initialSolvedPracticeIds: string[] = []
   try {
     const userId = await getCurrentUserId()
-    const progress = await getTopicProgress(userId, topic._id)
+    const [progress, solvedIds] = await Promise.all([
+      getTopicProgress(userId, topic._id),
+      getSolvedPracticeIds(userId, topic._id),
+    ])
     initialHighestStage = progress.highestStage
+    initialSolvedPracticeIds = solvedIds
   } catch (e) {
     console.warn(`Database unreachable for ${topic._id}, starting at UNDERSTAND:`, e)
   }
@@ -63,7 +68,11 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
           </div>
         </div>
       )}
-      <TopicFlow topic={publicTopic} initialHighestStage={initialHighestStage} />
+      <TopicFlow
+        topic={publicTopic}
+        initialHighestStage={initialHighestStage}
+        initialSolvedPracticeIds={initialSolvedPracticeIds}
+      />
     </main>
   )
 }

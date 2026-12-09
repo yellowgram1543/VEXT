@@ -19,11 +19,16 @@ import type { AnswerValue, PublicQuizQuestion, QuizBreakdown } from '@/lib/quiz-
 interface TopicFlowProps {
   topic: Topic;
   initialHighestStage: StageType;
+  initialSolvedPracticeIds?: string[];
 }
 
 type BlockStatus = 'COMPLETED' | 'ACTIVE' | 'LOCKED';
 
-export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps) {
+export default function TopicFlow({
+  topic,
+  initialHighestStage,
+  initialSolvedPracticeIds = [],
+}: TopicFlowProps) {
   const router = useRouter();
   const { setContextualInfo } = useProgress();
   const [highestStage, setHighestStage] = useState<StageType>(initialHighestStage);
@@ -234,6 +239,7 @@ export default function TopicFlow({ topic, initialHighestStage }: TopicFlowProps
               <PracticeCell 
                 topicId={topic._id} 
                 exercises={topic.practice?.exercises || []}
+                initialSolvedIds={initialSolvedPracticeIds}
                 onComplete={() => handleUnlock(StageType.PRACTICE)}
                 status={status}
                 loading={isUnlocking}
