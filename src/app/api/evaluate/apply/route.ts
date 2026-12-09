@@ -1,9 +1,17 @@
 import { NextResponse } from "next/server";
 import { evaluateApply } from "@/lib/learning-engine";
+import { isServerPythonEnabled } from "@/lib/evaluators/python";
 import { getCurrentUserId } from "@/lib/auth";
 import { errorResponse } from "@/lib/api-errors";
 
 export async function POST(req: Request) {
+  if (!isServerPythonEnabled()) {
+    return NextResponse.json(
+      { error: "Server-side Python is disabled. Apply code runs in the browser via Pyodide." },
+      { status: 501 }
+    );
+  }
+
   try {
     const { topicId, submission } = await req.json();
 

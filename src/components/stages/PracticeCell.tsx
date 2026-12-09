@@ -1,16 +1,30 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  CheckCircle, Loader2, 
-  RefreshCw, ArrowRight, Calculator, Search, 
-  Layers, MessageSquare, Lightbulb, TrendingUp, FileCode, Play, Terminal,
-  Eye, HelpCircle, RotateCcw, MonitorPlay, AlertTriangle, BrainCircuit, Target, Sparkles
+import {
+  CheckCircle,
+  XCircle,
+  Loader2,
+  RefreshCw,
+  ArrowRight,
+  Calculator,
+  Lightbulb,
+  FileCode,
+  Play,
+  Terminal,
+  Eye,
+  HelpCircle,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
-const Editor = dynamic(() => import('@monaco-editor/react'), { 
+const Editor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
-  loading: () => <div className="h-[200px] bg-[#1e1e1e] flex items-center justify-center text-gray-500 font-code text-xs">Loading Editor...</div>
+  loading: () => (
+    <div className="h-[200px] bg-[#1e1e1e] flex items-center justify-center text-gray-500 font-code text-xs">
+      Loading Editor...
+    </div>
+  ),
 });
 import MathRenderer from '@/components/MathRenderer';
 import { usePyodide } from '@/hooks/usePyodide';
@@ -18,303 +32,208 @@ import { cn } from '@/lib/utils';
 
 type TabType = 'coding' | 'math' | 'concept';
 
-interface PracticeCellProps {
-  topicId: string;
-  onComplete?: () => void;
-  status?: 'COMPLETED' | 'ACTIVE' | 'LOCKED';
-  loading?: boolean;
-}
-
-interface Exercise {
+export interface PracticeExercise {
   id: string;
   tab: TabType;
   type: string;
   label: string;
   instruction: string;
   iconName?: string;
-  icon: any;
-  hints: string[];
-  solution: string;
-  checklist?: string[];
-  expected: string;
+  hints?: string[];
   initialCode?: string;
-  // 7-Point Rubric Fields
-  scenario?: string;
-  observation?: string;
-  why?: string;
-  commonMistake?: string;
-  realWorldImplication?: string;
-  mentalModel?: string;
+  options?: string[];
 }
 
-const ALL_EXERCISES: Exercise[] = [
-  // CODING TAB
-  { 
-    id: 'code-completion', 
-    tab: 'coding', 
-    type: 'Completion',
-    label: 'Vectorized Dot Product', 
-    icon: FileCode,
-    instruction: 'Complete the vectorized implementation of the dot product using NumPy. Do NOT use loops.',
-    hints: [
-      'NumPy provides a dedicated function for matrix multiplication and dot products.',
-      'Check the `np.dot()` or `@` operator documentation.'
-    ],
-    solution: 'import numpy as np\n\ndef dot_product(a, b):\n    return np.dot(a, b)',
-    expected: 'dot',
-    initialCode: 'import numpy as np\n\ndef dot_product(a, b):\n    # TODO: Implement vectorized dot product\n    pass'
-  },
-  { 
-    id: 'code-debugging', 
-    tab: 'coding', 
-    type: 'Debugging',
-    label: 'Shape Mismatch Debug', 
-    icon: Search,
-    instruction: 'Fix the error in this matrix multiplication. The weights $W$ and input $X$ have incompatible shapes.',
-    hints: [
-      'Matrix multiplication $AB$ requires the columns of $A$ to match the rows of $B$.',
-      'Use `.T` to transpose a matrix if needed.'
-    ],
-    solution: 'import numpy as np\n\nX = np.random.randn(10, 5)\nW = np.random.randn(10, 5)\n# Fix: Transpose W\nresult = np.dot(X, W.T)',
-    expected: 'W.T',
-    initialCode: 'import numpy as np\n\nX = np.random.randn(10, 5)\nW = np.random.randn(10, 5)\n\n# This currently fails. Fix it!\nresult = np.dot(X, W)'
-  },
-  
-  // MATH TAB
-  { 
-    id: 'math-numerical', 
-    tab: 'math', 
-    type: 'Numerical',
-    label: 'Gradient Calculation', 
-    icon: Calculator,
-    instruction: 'Calculate the partial derivative $\\frac{\\partial f}{\\partial w}$ for $f(w, x) = \\sigma(wx + b)$ where $\\sigma$ is the sigmoid function, at $w=0.5, x=2, b=0$. (Recall: $\\sigma\'(z) = \\sigma(z)(1-\\sigma(z))$)',
-    hints: [
-      'Use the chain rule: $\\frac{\\partial f}{\\partial w} = \\frac{\\partial \\sigma}{\\partial z} \\cdot \\frac{\\partial z}{\\partial w}$.',
-      'First calculate $z = wx + b$, then $\\sigma(z)$, then the final derivative.',
-      '$\\sigma(1) \\approx 0.73$. So $\\sigma\'(1) = 0.73 \\cdot (1 - 0.73) \\approx 0.197$. Now multiply by $x=2$.'
-    ],
-    solution: 'The final result is approximately 0.394.',
-    expected: '0.39'
-  },
-  { 
-    id: 'math-derivation', 
-    tab: 'math', 
-    type: 'Derivations',
-    label: 'MSE Gradient', 
-    icon: Layers,
-    instruction: 'Derive the gradient of the Mean Squared Error loss $L = \\frac{1}{2}(y - \\hat{y})^2$ with respect to $\\hat{y}$.',
-    hints: [
-      'Apply the power rule and the chain rule.',
-      'The outer derivative is $2 \\cdot \\frac{1}{2} (y - \\hat{y})^{2-1}$.',
-      'Don\'t forget the inner derivative of $(y - \\hat{y})$ with respect to $\\hat{y}$.'
-    ],
-    solution: 'Using the chain rule: $\\frac{\\partial L}{\\partial \\hat{y}} = (y - \\hat{y}) \\cdot (-1) = \\hat{y} - y$.',
-    expected: 'y'
-  },
+interface PracticeCellProps {
+  topicId: string;
+  onComplete?: () => void;
+  status?: 'COMPLETED' | 'ACTIVE' | 'LOCKED';
+  loading?: boolean;
+  exercises?: PracticeExercise[];
+  initialSolvedIds?: string[];
+}
 
-  // CONCEPT TAB
-  { 
-    id: 'concept-scenario', 
-    tab: 'concept', 
-    type: 'Scenarios',
-    label: 'Regularization Strategy', 
-    icon: MessageSquare,
-    instruction: 'Your model is overfitting heavily (Train Accuracy: 99%, Val Accuracy: 72%). Which regularization would you apply if you want to perform feature selection simultaneously?',
-    hints: [
-      'L2 (Ridge) penalizes large weights but keeps them non-zero.',
-      'L1 (Lasso) encourages sparsity by driving some weights exactly to zero.'
-    ],
-    checklist: [
-      'Identified L1 Regularization (Lasso) as the technique.',
-      'Explained that L1 penalties create sparse weight vectors.',
-      'Noted that zeroed-out weights effectively perform feature selection.'
-    ],
-    solution: 'L1 Regularization (Lasso) is the ideal choice here. Unlike L2, the L1 penalty uses the absolute value of weights, which tends to shrink less important feature weights to exactly zero, thus performing automated feature selection while reducing overfitting.',
-    expected: 'l1'
-  },
-  { 
-    id: 'concept-tradeoff', 
-    tab: 'concept', 
-    type: 'Trade-offs',
-    label: 'Bias-Variance Dilemma', 
-    icon: TrendingUp,
-    instruction: 'As you decrease the $k$ in $k$-Nearest Neighbors ($k$-NN), what happens to the model\'s complexity and variance?',
-    hints: [
-      'Small $k$ (e.g., $k=1$) makes the model very sensitive to local noise.',
-      'Higher sensitivity to noise means higher variance and higher complexity.'
-    ],
-    checklist: [
-      'Mentioned that smaller $k$ leads to a more complex decision boundary.',
-      'Correctly identified that variance increases as $k$ decreases.',
-      'Noted that small $k$ models are prone to overfitting local noise.'
-    ],
-    solution: 'As $k$ decreases, the model complexity increases because it begins to fit the local noise in the training data rather than the overall distribution. Consequently, the variance increases because the model\'s predictions become highly sensitive to changes in the training set.',
-    expected: 'increase'
-  }
-];
+interface CheckFeedback {
+  correct: boolean;
+  explanation?: string;
+  correctAnswer?: string | number;
+}
 
-const ProgressiveHint = ({ exercise }: { exercise: Exercise }) => {
+const ProgressiveHint = ({
+  hints,
+}: {
+  hints: string[];
+}) => {
   const [hintLevel, setHintLevel] = useState(0);
-  const [showSolution, setShowSolution] = useState(false);
+
+  if (hints.length === 0) return null;
 
   return (
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap gap-2">
-        {exercise.hints.map((_, idx) => (
+        {hints.map((_, idx) => (
           <button
             key={idx}
-            onClick={() => {
-              setHintLevel(idx + 1);
-              setShowSolution(false);
-            }}
+            onClick={() => setHintLevel(idx + 1)}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 font-black text-[10px] uppercase tracking-wider transition-all",
-              hintLevel > idx 
-                ? "bg-yellow-100 border-yellow-600 text-yellow-700" 
-                : "bg-white border-brand-dark/10 text-brand-dark/40 hover:border-brand-dark/30"
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 font-black text-[10px] uppercase tracking-wider transition-all',
+              hintLevel > idx
+                ? 'bg-yellow-100 border-yellow-600 text-yellow-700'
+                : 'bg-white border-brand-dark/10 text-brand-dark/40 hover:border-brand-dark/30'
             )}
           >
             <Lightbulb className="w-3 h-3" />
             Hint {idx + 1}
           </button>
         ))}
-        <button
-          onClick={() => setShowSolution(!showSolution)}
-          className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 font-black text-[10px] uppercase tracking-wider transition-all",
-            showSolution 
-              ? "bg-purple-100 border-purple-600 text-purple-700 shadow-[2px_2px_0px_0px_#581C58]" 
-              : "bg-white border-brand-dark/10 text-brand-dark/40 hover:border-brand-dark/30"
-          )}
-        >
-          <Eye className="w-3 h-3" />
-          {showSolution ? 'Hide Solution' : 'Reveal Solution'}
-        </button>
       </div>
 
-      <div className="space-y-2">
-        {hintLevel > 0 && Array.from({ length: hintLevel }).map((_, idx) => (
-          <div key={idx} className="p-3 bg-yellow-50 border-2 border-yellow-200 rounded-neo-sm flex items-start gap-3 animate-in slide-in-from-left-2 duration-200">
-            <HelpCircle className="w-4 h-4 text-yellow-600 shrink-0 mt-0.5" />
-            <div className="text-xs font-medium text-yellow-900 italic">
-              <MathRenderer math={exercise.hints[idx]} />
-            </div>
-          </div>
-        ))}
-        {showSolution && (
-          <div className="p-6 bg-purple-50 border-3 border-purple-200 rounded-neo shadow-[4px_4px_0px_0px_#CDB4DB] animate-in zoom-in-95 duration-200 space-y-6">
-            {/* Scenario & Observation */}
-            {exercise.scenario && (
-              <div className="flex flex-col gap-1 border-b border-purple-200/50 pb-4">
-                <p className="text-[10px] font-black uppercase text-purple-600 tracking-widest flex items-center gap-2">
-                  <MonitorPlay className="w-3 h-3" /> Contextual Scenario
-                </p>
-                <p className="text-sm font-bold text-purple-900/80 leading-relaxed italic">&quot;{exercise.scenario}&quot;</p>
-                {exercise.observation && (
-                   <p className="text-xs font-bold text-purple-800/60 mt-1 pl-4 border-l-2 border-purple-200">Observed: {exercise.observation}</p>
-                )}
+      {hintLevel > 0 && (
+        <div className="space-y-2">
+          {Array.from({ length: hintLevel }).map((_, idx) => (
+            <div
+              key={idx}
+              className="p-3 bg-yellow-50 border-2 border-yellow-200 rounded-neo-sm flex items-start gap-3 animate-in slide-in-from-left-2 duration-200"
+            >
+              <HelpCircle className="w-4 h-4 text-yellow-600 shrink-0 mt-0.5" />
+              <div className="text-xs font-medium text-yellow-900 italic">
+                <MathRenderer math={hints[idx]} />
               </div>
-            )}
-
-            {/* Reference Solution */}
-            <div>
-               <div className="text-[10px] font-black uppercase text-purple-600 mb-2 flex items-center gap-2">
-                 <Target className="w-3 h-3" /> Reference Solution
-               </div>
-               <div className="font-body text-xs text-purple-900 bg-white/60 p-4 rounded-xl border border-purple-100 leading-relaxed shadow-inner">
-                 <MathRenderer math={exercise.solution} />
-               </div>
             </div>
-
-            {/* Rubric */}
-            {exercise.checklist && (
-              <div className="p-4 bg-white/40 rounded-xl border border-purple-100">
-                <div className="text-[10px] font-black uppercase text-purple-600 mb-3 flex items-center gap-2">
-                  <CheckCircle className="w-3 h-3" /> Self-Evaluation Rubric
-                </div>
-                <ul className="space-y-2.5">
-                  {exercise.checklist.map((point, i) => (
-                    <li key={i} className="flex items-start gap-2 text-xs font-bold text-purple-800/70">
-                      <div className="w-1.5 h-1.5 rounded-full bg-purple-400 mt-1.5 shrink-0" />
-                      <MathRenderer math={point} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Pitfalls & Mental Models */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {exercise.commonMistake && (
-                <div className="p-4 bg-orange-50 border-2 border-orange-100 rounded-xl flex items-start gap-3">
-                  <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-[10px] font-black uppercase text-orange-600 tracking-widest mb-0.5">Pitfall to Avoid</p>
-                    <p className="text-[11px] font-bold text-orange-800/80 leading-snug">{exercise.commonMistake}</p>
-                  </div>
-                </div>
-              )}
-              {exercise.mentalModel && (
-                <div className="p-4 bg-[#330C2F] text-white rounded-xl shadow-lg transform rotate-[1deg] flex items-start gap-3 border-t-4 border-purple-400">
-                   <BrainCircuit className="w-5 h-5 text-purple-300 shrink-0 mt-1" />
-                   <div>
-                      <p className="text-[10px] font-black uppercase text-purple-300 tracking-widest mb-1">Mental Anchor</p>
-                      <p className="text-sm font-black italic">&quot;{exercise.mentalModel}&quot;</p>
-                   </div>
-                </div>
-              )}
-            </div>
-
-            {exercise.realWorldImplication && (
-              <div className="pt-4 border-t border-purple-200/50 flex items-center gap-3 text-purple-900/40">
-                <Target className="w-4 h-4" />
-                <p className="text-[10px] font-black uppercase tracking-widest leading-relaxed">
-                  Job-Ready Insight: <span className="text-purple-700/60 font-bold normal-case">{exercise.realWorldImplication}</span>
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
 
-export default function PracticeCell({ 
-  topicId, 
+export default function PracticeCell({
+  topicId,
   onComplete,
   status,
   loading: externalLoading,
-  exercises: providedExercises
-}: PracticeCellProps & { exercises?: Exercise[] }) {
-  // Use provided exercises if available, otherwise default to empty array
+  exercises: providedExercises,
+  initialSolvedIds = [],
+}: PracticeCellProps) {
   const currentExercises = providedExercises || [];
 
-  // Initialize active tab to the first one that actually has content
   const [activeTab, setActiveTab] = useState<TabType>(() => {
-    if (currentExercises.some(ex => ex.tab === 'coding')) return 'coding';
-    if (currentExercises.some(ex => ex.tab === 'math')) return 'math';
-    if (currentExercises.some(ex => ex.tab === 'concept')) return 'concept';
+    if (currentExercises.some((ex) => ex.tab === 'coding')) return 'coding';
+    if (currentExercises.some((ex) => ex.tab === 'math')) return 'math';
+    if (currentExercises.some((ex) => ex.tab === 'concept')) return 'concept';
     return 'coding';
   });
-  
+
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
-    currentExercises.forEach(ex => {
+    currentExercises.forEach((ex) => {
       if (ex.initialCode) initial[ex.id] = ex.initialCode;
     });
     return initial;
   });
 
-  const [outputs, setOutputs] = useState<Record<string, { stdout: string; stderr: string }>>({});
+  const [solvedIds, setSolvedIds] = useState<Set<string>>(() => new Set(initialSolvedIds));
+  const [conceptChoices, setConceptChoices] = useState<Record<string, number>>({});
+  const [feedbackById, setFeedbackById] = useState<Record<string, CheckFeedback>>({});
+  const [checkingId, setCheckingId] = useState<string | null>(null);
+  const [solutions, setSolutions] = useState<Record<string, { text?: string; error?: string }>>({});
+  const [loadingSolutionId, setLoadingSolutionId] = useState<string | null>(null);
+
+  const [outputs, setOutputs] = useState<
+    Record<string, { stdout: string; stderr: string; testsPassed?: boolean; testError?: string }>
+  >({});
   const [executingId, setExecutingId] = useState<string | null>(null);
   const [isDone, setIsDone] = useState(false);
   const isCompleted = status === 'COMPLETED';
 
   const { runCode, resetKernel } = usePyodide();
 
+  const markSolved = (id: string) => {
+    setSolvedIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  };
+
+  const allSolved =
+    currentExercises.length === 0 || currentExercises.every((ex) => solvedIds.has(ex.id));
+  const solvedCount = currentExercises.filter((ex) => solvedIds.has(ex.id)).length;
+
   const handleInputChange = (id: string, value: string) => {
-    setAnswers(prev => ({ ...prev, [id]: value }));
+    setAnswers((prev) => ({ ...prev, [id]: value }));
+  };
+
+  const handleCheckAnswer = async (
+    ex: PracticeExercise,
+    kind: 'practice-math' | 'practice-concept',
+    value: string | number
+  ) => {
+    setCheckingId(ex.id);
+    try {
+      const res = await fetch('/api/check-answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chapterId: topicId,
+          kind,
+          questionId: ex.id,
+          value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedbackById((prev) => ({
+          ...prev,
+          [ex.id]: { correct: false, explanation: data.error || 'Could not check answer.' },
+        }));
+        return;
+      }
+      const isCorrect = Boolean(data.correct);
+      if (isCorrect) markSolved(ex.id);
+      setFeedbackById((prev) => ({
+        ...prev,
+        [ex.id]: {
+          correct: isCorrect,
+          explanation: data.explanation,
+          correctAnswer: data.correctAnswer,
+        },
+      }));
+    } catch {
+      setFeedbackById((prev) => ({
+        ...prev,
+        [ex.id]: { correct: false, explanation: 'Network error while checking answer.' },
+      }));
+    } finally {
+      setCheckingId(null);
+    }
+  };
+
+  const handleFetchSolution = async (questionId: string) => {
+    setLoadingSolutionId(questionId);
+    try {
+      const params = new URLSearchParams({ chapterId: topicId, questionId });
+      const res = await fetch(`/api/solution?${params.toString()}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSolutions((prev) => ({
+          ...prev,
+          [questionId]: { error: data.error || 'Solution is locked until you run the exercise.' },
+        }));
+        return;
+      }
+      setSolutions((prev) => ({
+        ...prev,
+        [questionId]: { text: String(data.solution ?? '') },
+      }));
+    } catch {
+      setSolutions((prev) => ({
+        ...prev,
+        [questionId]: { error: 'Network error while fetching solution.' },
+      }));
+    } finally {
+      setLoadingSolutionId(null);
+    }
   };
 
   const handleRunCode = async (id: string) => {
@@ -323,20 +242,82 @@ export default function PracticeCell({
 
     setExecutingId(id);
     try {
-      const result = await runCode(code);
-      setOutputs(prev => ({ ...prev, [id]: result }));
-    } catch (err: any) {
-      setOutputs(prev => ({ ...prev, [id]: { stdout: "", stderr: err.message } }));
+      await resetKernel();
+      const userResult = await runCode(code);
+      let passed = false;
+      let testError = '';
+      let combinedStdout = userResult.stdout;
+      let combinedStderr = userResult.stderr;
+
+      if (!userResult.stderr) {
+        const testsRes = await fetch('/api/practice/code-tests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chapterId: topicId, questionId: id }),
+        });
+        const testsData = await testsRes.json().catch(() => ({}));
+        const testSource = typeof testsData.tests === 'string' ? testsData.tests.trim() : '';
+
+        if (testSource.length > 0) {
+          const testRun = await runCode(testSource);
+          if (testRun.stdout) {
+            combinedStdout = combinedStdout
+              ? `${combinedStdout}\n${testRun.stdout}`
+              : testRun.stdout;
+          }
+          if (testRun.stderr) {
+            passed = false;
+            testError = testRun.stderr;
+            combinedStderr = testRun.stderr;
+          } else {
+            passed = true;
+          }
+        } else {
+          passed = true;
+        }
+      } else {
+        testError = userResult.stderr;
+      }
+
+      setOutputs((prev) => ({
+        ...prev,
+        [id]: {
+          stdout: combinedStdout,
+          stderr: combinedStderr,
+          testsPassed: passed,
+          testError: testError || undefined,
+        },
+      }));
+
+      await fetch('/api/practice/code-result', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chapterId: topicId,
+          questionId: id,
+          passed,
+          stdout: combinedStdout,
+          code,
+        }),
+      });
+
+      if (passed) markSolved(id);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setOutputs((prev) => ({
+        ...prev,
+        [id]: { stdout: '', stderr: msg, testsPassed: false, testError: msg },
+      }));
     } finally {
       setExecutingId(null);
     }
   };
 
   const resetToStarter = (id: string) => {
-    const original = currentExercises.find(ex => ex.id === id)?.initialCode;
+    const original = currentExercises.find((ex) => ex.id === id)?.initialCode;
     if (original) {
-      setAnswers(prev => ({ ...prev, [id]: original }));
-      setOutputs(prev => {
+      setAnswers((prev) => ({ ...prev, [id]: original }));
+      setOutputs((prev) => {
         const next = { ...prev };
         delete next[id];
         return next;
@@ -344,7 +325,7 @@ export default function PracticeCell({
     }
   };
 
-  const activeExercises = currentExercises.filter(ex => ex.tab === activeTab);
+  const activeExercises = currentExercises.filter((ex) => ex.tab === activeTab);
 
   if (currentExercises.length === 0) {
     return (
@@ -354,9 +335,11 @@ export default function PracticeCell({
         </div>
         <div className="space-y-2">
           <h3 className="font-heading font-black uppercase text-xl">Practice Complete</h3>
-          <p className="text-brand-dark/60 font-medium max-w-xs">You've mastered the concepts. Ready to test your knowledge?</p>
+          <p className="text-brand-dark/60 font-medium max-w-xs">
+            You&apos;ve mastered the concepts. Ready to test your knowledge?
+          </p>
         </div>
-        <button 
+        <button
           onClick={onComplete}
           disabled={externalLoading || isCompleted}
           className="px-8 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
@@ -376,24 +359,31 @@ export default function PracticeCell({
               <CheckCircle className="w-10 h-10 text-white" />
             </div>
             <div>
-              <h2 className="text-3xl font-black uppercase tracking-tight mb-2">Practice Session Finished</h2>
+              <h2 className="text-3xl font-black uppercase tracking-tight mb-2">
+                Practice Session Finished
+              </h2>
               <p className="text-brand-dark/60 font-medium max-w-md">
-                You've completed the coding, math, and conceptual exercises. Your foundation is solid!
+                You&apos;ve completed the coding, math, and conceptual exercises. Your foundation is
+                solid!
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-4 w-full pt-4">
-              <button 
-                onClick={() => setIsDone(false)} 
+              <button
+                onClick={() => setIsDone(false)}
                 className="px-8 py-3 bg-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
               >
                 Review Tasks
               </button>
-              <button 
-                onClick={onComplete} 
-                disabled={externalLoading || isCompleted} 
+              <button
+                onClick={onComplete}
+                disabled={externalLoading || isCompleted}
                 className="px-8 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2 disabled:opacity-50"
               >
-                {externalLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+                {externalLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ArrowRight className="w-4 h-4" />
+                )}
                 Go to Quiz
               </button>
             </div>
@@ -403,33 +393,30 @@ export default function PracticeCell({
     );
   }
 
-  const getIcon = (iconName?: string | any) => {
-    if (!iconName) return HelpCircle;
-    if (typeof iconName !== 'string') return iconName;
-    switch (iconName.toLowerCase()) {
-      case 'calculator': return Calculator;
-      case 'help': return HelpCircle;
-      case 'code': return FileCode;
-      default: return HelpCircle;
+  const getIcon = (iconName?: string) => {
+    switch (iconName?.toLowerCase()) {
+      case 'calculator':
+        return Calculator;
+      case 'code':
+        return FileCode;
+      default:
+        return HelpCircle;
     }
   };
 
-  // ... previous logic ...
-
   return (
     <div className="w-full flex flex-col gap-8">
-      
       {/* Tab Selection */}
       <div className="flex flex-wrap gap-2 p-1.5 bg-slate-50 border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F]">
         {(['coding', 'math', 'concept'] as TabType[]).map((tab) => (
-          <button 
-            key={tab} 
+          <button
+            key={tab}
             onClick={() => setActiveTab(tab)}
             className={cn(
-              "flex-1 px-4 py-3 rounded-neo border-3 border-brand-dark font-heading font-black uppercase text-[10px] tracking-widest transition-all",
-              activeTab === tab 
-                ? "bg-[#7B287D] text-white shadow-[3px_3px_0px_0px_#330C2F] translate-y-[-2px]" 
-                : "bg-white text-brand-dark hover:bg-white/80"
+              'flex-1 px-4 py-3 rounded-neo border-3 border-brand-dark font-heading font-black uppercase text-[10px] tracking-widest transition-all',
+              activeTab === tab
+                ? 'bg-[#7B287D] text-white shadow-[3px_3px_0px_0px_#330C2F] translate-y-[-2px]'
+                : 'bg-white text-brand-dark hover:bg-white/80'
             )}
           >
             {tab}
@@ -442,26 +429,157 @@ export default function PracticeCell({
         {activeExercises.map((ex) => {
           const output = outputs[ex.id];
           const isExecuting = executingId === ex.id;
-          const Icon = getIcon(ex.iconName || ex.icon);
+          const isChecking = checkingId === ex.id;
+          const feedback = feedbackById[ex.id];
+          const solutionState = solutions[ex.id];
+          const Icon = getIcon(ex.iconName);
 
           return (
-            <div key={ex.id} className="border-3 border-brand-dark rounded-neo p-8 bg-white shadow-[8px_8px_0px_0px_#330C2F] animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2.5 bg-brand-dark/5 rounded-xl border-2 border-brand-dark/10">
-                  <Icon className="w-6 h-6 text-[#7B287D]" />
+            <div
+              key={ex.id}
+              className="border-3 border-brand-dark rounded-neo p-8 bg-white shadow-[8px_8px_0px_0px_#330C2F] animate-in fade-in slide-in-from-bottom-2 duration-300"
+            >
+              <div className="flex items-center justify-between gap-3 mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-brand-dark/5 rounded-xl border-2 border-brand-dark/10">
+                    <Icon className="w-6 h-6 text-[#7B287D]" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40">
+                      {ex.type}
+                    </span>
+                    <h3 className="font-heading font-black uppercase text-base tracking-tighter">
+                      {ex.label}
+                    </h3>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40">{ex.type}</span>
-                  <h3 className="font-heading font-black uppercase text-base tracking-tighter">{ex.label}</h3>
-                </div>
+                <span
+                  className={cn(
+                    'px-3 py-1 rounded-full border-2 text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5',
+                    solvedIds.has(ex.id)
+                      ? 'bg-green-100 border-green-700 text-green-800'
+                      : 'bg-slate-100 border-brand-dark/20 text-brand-dark/50'
+                  )}
+                >
+                  {solvedIds.has(ex.id) ? (
+                    <>
+                      <CheckCircle className="w-3.5 h-3.5" /> Solved
+                    </>
+                  ) : (
+                    'Unsolved'
+                  )}
+                </span>
               </div>
-              
+
               <div className="text-base font-bold mb-6 text-brand-dark/80 leading-relaxed bg-slate-50 p-6 rounded-neo border-2 border-dashed border-brand-dark/10">
                 <MathRenderer math={ex.instruction} />
               </div>
 
-              <ProgressiveHint exercise={ex} />
-              
+              <ProgressiveHint hints={ex.hints || []} />
+
+              {activeTab === 'math' && (
+                <div className="mt-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="text"
+                      value={answers[ex.id] || ''}
+                      onChange={(e) => handleInputChange(ex.id, e.target.value)}
+                      placeholder="Enter your answer..."
+                      aria-label={`Math answer for ${ex.id}`}
+                      className="flex-1 px-4 py-3 border-3 border-brand-dark rounded-neo font-bold text-sm shadow-[4px_4px_0px_0px_#330C2F] focus:outline-none"
+                    />
+                    <button
+                      onClick={() => handleCheckAnswer(ex, 'practice-math', answers[ex.id] || '')}
+                      disabled={isChecking || !(answers[ex.id] || '').trim()}
+                      className="px-6 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                    >
+                      {isChecking && <Loader2 className="w-4 h-4 animate-spin" />}
+                      Check Answer
+                    </button>
+                  </div>
+                  {feedback && (
+                    <div
+                      className={cn(
+                        'p-4 rounded-neo border-3 flex items-start gap-3 text-xs font-bold',
+                        feedback.correct
+                          ? 'bg-green-50 border-green-700 text-green-900'
+                          : 'bg-red-50 border-red-700 text-red-900'
+                      )}
+                    >
+                      {feedback.correct ? (
+                        <CheckCircle className="w-4 h-4 shrink-0 mt-0.5 text-green-700" />
+                      ) : (
+                        <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
+                      )}
+                      <div>
+                        <p className="uppercase tracking-widest text-[10px] font-black mb-1">
+                          {feedback.correct ? 'Correct' : 'Incorrect'}
+                        </p>
+                        {feedback.explanation && <MathRenderer math={feedback.explanation} />}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'concept' && (
+                <div className="mt-6 space-y-4">
+                  <div className="grid grid-cols-1 gap-3">
+                    {(ex.options || []).map((opt, idx) => {
+                      const isSelected = conceptChoices[ex.id] === idx;
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() =>
+                            setConceptChoices((prev) => ({ ...prev, [ex.id]: idx }))
+                          }
+                          className={cn(
+                            'p-4 text-left border-3 border-brand-dark rounded-neo font-bold text-sm transition-all shadow-[4px_4px_0px_0px_#330C2F]',
+                            isSelected
+                              ? 'bg-[#7B287D] text-white'
+                              : 'bg-white text-brand-dark hover:bg-slate-50'
+                          )}
+                        >
+                          <MathRenderer math={opt} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    onClick={() =>
+                      handleCheckAnswer(ex, 'practice-concept', conceptChoices[ex.id])
+                    }
+                    disabled={isChecking || conceptChoices[ex.id] === undefined}
+                    className="px-6 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-40 flex items-center gap-2"
+                  >
+                    {isChecking && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Check Answer
+                  </button>
+                  {feedback && (
+                    <div
+                      className={cn(
+                        'p-4 rounded-neo border-3 flex items-start gap-3 text-xs font-bold',
+                        feedback.correct
+                          ? 'bg-green-50 border-green-700 text-green-900'
+                          : 'bg-red-50 border-red-700 text-red-900'
+                      )}
+                    >
+                      {feedback.correct ? (
+                        <CheckCircle className="w-4 h-4 shrink-0 mt-0.5 text-green-700" />
+                      ) : (
+                        <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
+                      )}
+                      <div>
+                        <p className="uppercase tracking-widest text-[10px] font-black mb-1">
+                          {feedback.correct ? 'Correct' : 'Incorrect'}
+                        </p>
+                        {feedback.explanation && <MathRenderer math={feedback.explanation} />}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {activeTab === 'coding' && (
                 <div className="mt-8 flex flex-col gap-4">
                   <div className="w-full min-h-[200px] bg-[#1E1E2F] border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F] font-code text-sm relative">
@@ -470,27 +588,38 @@ export default function PracticeCell({
                         <div className="w-2 h-2 rounded-full bg-yellow-500" /> python kernel
                       </span>
                       <div className="flex items-center gap-3">
-                        <button 
+                        <button
+                          onClick={() => handleFetchSolution(ex.id)}
+                          disabled={loadingSolutionId === ex.id}
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 rounded-neo-sm text-[9px] font-black uppercase tracking-widest transition-all"
+                        >
+                          <Eye className="w-3 h-3" /> Show Solution
+                        </button>
+                        <button
                           onClick={() => resetToStarter(ex.id)}
                           title="Reset Code"
                           className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded-neo-sm text-[9px] font-black uppercase tracking-widest transition-all"
                         >
                           <RotateCcw className="w-3 h-3" /> Reset
                         </button>
-                        <button 
+                        <button
                           onClick={() => resetKernel()}
                           title="Restart Kernel"
                           className="p-1.5 hover:bg-yellow-500/20 text-white/40 hover:text-yellow-400 rounded transition-all"
                         >
                           <RefreshCw className="w-4 h-4" />
                         </button>
-                        <button 
+                        <button
                           onClick={() => handleRunCode(ex.id)}
                           disabled={isExecuting}
                           className="flex items-center gap-2 px-5 py-2 bg-[#7B287D] hover:bg-[#923494] text-white rounded-neo-sm border-2 border-brand-dark/20 text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 disabled:opacity-50 transition-all"
                         >
-                          {isExecuting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
-                          {isExecuting ? "Running..." : "Run Code"}
+                          {isExecuting ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Play className="w-3 h-3" />
+                          )}
+                          {isExecuting ? 'Running...' : 'Run Code'}
                         </button>
                       </div>
                     </div>
@@ -513,17 +642,53 @@ export default function PracticeCell({
                     />
                   </div>
 
-                  {/* Output Console */}
+                  {solutionState?.error && (
+                    <div className="p-4 bg-orange-50 border-2 border-orange-400 rounded-neo text-xs font-bold text-orange-900">
+                      {solutionState.error}
+                    </div>
+                  )}
+
+                  {solutionState?.text && (
+                    <div className="p-5 bg-purple-50 border-3 border-purple-400 rounded-neo shadow-[4px_4px_0px_0px_#CDB4DB]">
+                      <p className="text-[10px] font-black uppercase text-purple-700 tracking-widest mb-2">
+                        Reference Solution
+                      </p>
+                      <pre className="text-xs font-mono bg-white p-4 rounded border border-purple-200 whitespace-pre-wrap text-brand-dark">
+                        {solutionState.text}
+                      </pre>
+                    </div>
+                  )}
+
                   {(output || isExecuting) && (
                     <div className="w-full bg-[#0F0F17] border-3 border-brand-dark rounded-neo p-6 font-code text-xs animate-in slide-in-from-top-2 duration-200 shadow-[6px_6px_0px_0px_#330C2F]">
                       <div className="flex items-center gap-2 mb-3 text-white/30 uppercase font-black tracking-widest">
                         <Terminal className="w-3.5 h-3.5" /> Runtime Output
                       </div>
                       {isExecuting && !output && (
-                        <div className="text-yellow-400/80 animate-pulse font-bold">Mounting virtual environment...</div>
+                        <div className="text-yellow-400/80 animate-pulse font-bold">
+                          Mounting virtual environment...
+                        </div>
                       )}
-                      {output?.stdout && <pre className="text-green-400 whitespace-pre-wrap font-bold leading-relaxed">{output.stdout}</pre>}
-                      {output?.stderr && <pre className="text-red-400 whitespace-pre-wrap font-bold leading-relaxed">{output.stderr}</pre>}
+                      {output?.stdout && (
+                        <pre className="text-green-400 whitespace-pre-wrap font-bold leading-relaxed">
+                          {output.stdout}
+                        </pre>
+                      )}
+                      {output?.stderr && (
+                        <pre className="text-red-400 whitespace-pre-wrap font-bold leading-relaxed">
+                          {output.stderr}
+                        </pre>
+                      )}
+                      {output && output.testsPassed !== undefined && (
+                        <div
+                          className={cn(
+                            'mt-3 pt-3 border-t border-white/10 font-black uppercase tracking-widest text-[10px]',
+                            output.testsPassed ? 'text-green-400' : 'text-red-400'
+                          )}
+                        >
+                          {output.testsPassed ? 'All tests passed' : 'Tests failed'}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -533,13 +698,17 @@ export default function PracticeCell({
         })}
       </div>
 
-      <div className="flex justify-center pt-12 border-t-4 border-brand-dark/10">
-        <button 
-          onClick={() => setIsDone(true)} 
-          className="bg-[#7B287D] text-white border-3 border-brand-dark px-16 py-5 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[10px_10px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-3 group"
+      <div className="flex flex-col items-center gap-3 pt-12 border-t-4 border-brand-dark/10">
+        <p className="text-xs font-black uppercase tracking-widest text-brand-dark/50">
+          Exercises solved: {solvedCount} / {currentExercises.length}
+        </p>
+        <button
+          onClick={() => setIsDone(true)}
+          disabled={!allSolved && !isCompleted}
+          className="bg-[#7B287D] text-white border-3 border-brand-dark px-16 py-5 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[10px_10px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-3 group disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <CheckCircle className="w-6 h-6" />
-          {isCompleted ? "Re-Finish Practice" : "Mark Practice as Finished"}
+          {isCompleted ? 'Re-Finish Practice' : 'Complete Practice'}
         </button>
       </div>
     </div>

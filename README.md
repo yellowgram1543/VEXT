@@ -46,6 +46,11 @@ Until login pages exist, visitors who are not signed in share a `guest-user` acc
 npm run dev
 ```
 
+## 🗺️ Roadmap
+The current phase is documented task by task in [`docs/PHASE_1_PLATFORM_READINESS.md`](docs/PHASE_1_PLATFORM_READINESS.md).
+A fixture chapter with known answers lives at `/chapters/00-pipeline-test` (dev only).
+Numerical quiz and math practice questions support an optional `tolerance` field (defaults to `1e-9`) and accept signed decimals and simple fractions such as `2/3`.
+
 ## 🧪 Testing
 Run the test suites for the learning engine and evaluators (after step 3, so the database exists):
 ```bash
@@ -54,9 +59,9 @@ npx vitest
 `tests/evaluators.test.ts` also needs `python` on your PATH.
 
 ## 🔒 Known limitations
-- Practice code runs in the browser (Pyodide), so the server trusts the client when Practice is finished. Planned for Phase 4.
-- Quiz answers are still sent to the browser with the page, so a determined user can read them. The server grades every submission, but hiding the answers is a later step.
-- The server-side Python runner (`/api/evaluate/*`) is not sandboxed. Do not deploy it publicly.
+- Practice coding exercises and Apply milestone tests run in the browser (Pyodide); test source is fetched just before running (`/api/practice/code-tests`, `/api/apply/tests`) and pass/fail results are reported by the browser (`/api/practice/code-result`, `/api/apply/result`). Math and concept exercises and quizzes are graded on the server. Full server-side sandboxed code grading is planned for Phase 4.
+- All signed-out visitors currently share a single `guest-user` account (per-user Google sign-in is planned for Phase 2).
+- **Server-side Python runner is disabled by default.** Setting `ENABLE_SERVER_PYTHON=true` re-enables `/api/evaluate/apply` and `runPython`, which are **not sandboxed** — **never** enable `ENABLE_SERVER_PYTHON=true` on a public deployment until a real container/sandbox exists (Phase 4).
 
 ---
 *Built with technical playfulness and high-contrast signal.*

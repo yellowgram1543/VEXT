@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { gradeQuiz, checkCorrect, QuizQuestion, DEMO_QUESTIONS, questionsOrDemo } from '../src/lib/quiz-grading'
+import { compareMath } from '../src/lib/evaluators/math'
 
 const questions: QuizQuestion[] = [
   { id: 'q1', type: 'mcq', question: '', options: ['a', 'b', 'c'], correctAnswer: 1, explanation: '', dimension: 'Theory' },
@@ -38,5 +39,32 @@ describe('Quiz grading (server and client share this)', () => {
   it('falls back to demo questions when a chapter has none', () => {
     expect(questionsOrDemo([])).toBe(DEMO_QUESTIONS)
     expect(questionsOrDemo(questions)).toBe(questions)
+  })
+
+  it('grades numerical answers with tolerance and fractions', () => {
+    const tolQuestion: QuizQuestion = {
+      id: 'q-tol',
+      type: 'numerical',
+      question: 'What is 2/3?',
+      correctAnswer: '0.67',
+      tolerance: 0.01,
+      explanation: '2/3 is approximately 0.67.',
+    }
+
+    expect(checkCorrect(tolQuestion, '0.666')).toBe(true)
+    expect(checkCorrect(tolQuestion, '2/3')).toBe(true)
+    expect(checkCorrect(tolQuestion, '0.67')).toBe(true)
+    expect(checkCorrect(tolQuestion, '0.7')).toBe(false)
+    expect(checkCorrect(tolQuestion, 'abc')).toBe(false)
+    expect(checkCorrect(tolQuestion, '1/0')).toBe(false)
+    expect(checkCorrect(tolQuestion, 'process.exit(1)')).toBe(false)
+  })
+
+  it('supports numerical tolerance in practice math while keeping symbolic comparison', () => {
+    expect(compareMath('0.666', '0.67', 0.01)).toBe(true)
+    expect(compareMath('2/3', '0.67', 0.01)).toBe(true)
+    expect(compareMath('0.7', '0.67', 0.01)).toBe(false)
+    expect(compareMath('1/0', '0.67', 0.01)).toBe(false)
+    expect(compareMath('x + x', '2x')).toBe(true)
   })
 })

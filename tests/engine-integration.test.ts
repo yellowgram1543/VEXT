@@ -4,13 +4,18 @@ import {
   evaluatePractice,
   submitQuiz,
   evaluateApply,
+  markChapterComplete,
   getTopicProgress,
   StageLockedError,
 } from '../src/lib/learning-engine'
 import { QuizQuestion } from '../src/lib/quiz-grading'
 import { StageType } from '@prisma/client'
 
-// Needs a migrated database (`npx prisma migrate dev`) and `python` on PATH.
+if (!process.env.DATABASE_URL?.includes('test.db')) {
+  throw new Error(
+    `Refusing to run DB tests against non-test DATABASE_URL: "${process.env.DATABASE_URL ?? ''}"`
+  )
+}
 
 const CHAPTER = 'integration-chapter'
 const QUESTIONS: QuizQuestion[] = [
@@ -57,9 +62,12 @@ describe('Learning Engine Integration', () => {
     expect(quiz.passed).toBe(true)
     expect((await getTopicProgress(user.id, CHAPTER)).highestStage).toBe(StageType.APPLY)
 
-    // 3. Apply marks the chapter complete
-    const applyResult = await evaluateApply(user.id, CHAPTER, 'print("hello world")')
-    expect(applyResult.success).toBe(true)
+    // 3. Server-side Python is disabled by default; Apply completion marks the chapter complete
+    const serverApplyResult = await evaluateApply(user.id, CHAPTER, 'print("hello world")')
+    expect(serverApplyResult.success).toBe(false)
+    expect(serverApplyResult.result).toBe('Server-side Python is disabled')
+
+    await markChapterComplete(user.id, CHAPTER)
     expect((await getTopicProgress(user.id, CHAPTER)).completedAt).not.toBeNull()
   })
 

@@ -6,29 +6,17 @@ export interface PythonResult {
   error?: string;
 }
 
-/**
- * Executes Python code in a child process with a timeout.
- * 
- * SECURITY NOTE: This executes arbitrary code. In a production environment,
- * this MUST be run in a sandboxed container (e.g., Docker, gVisor, or AWS Lambda).
- * For this prototype, we rely on a process timeout and basic size limits.
- */
-export async function runPython(code: string, timeoutMs: number = 5000): Promise<PythonResult> {
-  return new Promise((resolve) => {
-    // Basic sanitization: check for obviously dangerous imports
-    // This is not a real security measure, just a sanity check for a prototype.
-    const forbidden = ['os', 'sys', 'shutil', 'subprocess', 'socket', 'requests', 'urllib'];
-    for (const mod of forbidden) {
-      if (new RegExp(`\\bimport\\s+${mod}\\b`).test(code) || new RegExp(`\\bfrom\\s+${mod}\\b`).test(code)) {
-        return resolve({
-          stdout: '',
-          stderr: '',
-          error: `Security error: Import of '${mod}' is forbidden in this environment.`
-        });
-      }
-    }
+export function isServerPythonEnabled(): boolean {
+  return process.env.ENABLE_SERVER_PYTHON === 'true';
+}
 
-    const child = spawn('python', ['-u', '-']); // -u for unbuffered, - to read from stdin
+function runWithBinary(
+  binary: 'python3' | 'python',
+  code: string,
+  timeoutMs: number
+): Promise<{ result: PythonResult; notFound: boolean }> {
+  return new Promise((resolve) => {
+    const child = spawn(binary, ['-u', '-']); // -u for unbuffered, - to read from stdin
 
     let stdout = '';
     let stderr = '';
@@ -39,21 +27,24 @@ export async function runPython(code: string, timeoutMs: number = 5000): Promise
         child.kill('SIGKILL');
         isFinished = true;
         resolve({
-          stdout,
-          stderr,
-          error: `Execution timed out after ${timeoutMs}ms`
+          notFound: false,
+          result: {
+            stdout,
+            stderr,
+            error: `Execution timed out after ${timeoutMs}ms`,
+          },
         });
       }
     }, timeoutMs);
 
     child.stdout.on('data', (data: Buffer) => {
-      if (stdout.length < 1000000) { // 1MB limit
+      if (stdout.length < 1_000_000) {
         stdout += data.toString();
       }
     });
 
     child.stderr.on('data', (data: Buffer) => {
-      if (stderr.length < 1000000) {
+      if (stderr.length < 1_000_000) {
         stderr += data.toString();
       }
     });
@@ -62,22 +53,29 @@ export async function runPython(code: string, timeoutMs: number = 5000): Promise
       if (!isFinished) {
         isFinished = true;
         clearTimeout(timeout);
+        const isWindowsAliasMissing = process.platform === 'win32' && exitCode === 9009;
         resolve({
-          stdout,
-          stderr,
-          error: (exitCode !== 0 && exitCode !== null) ? `Exited with code ${exitCode}` : undefined
+          notFound: isWindowsAliasMissing,
+          result: {
+            stdout,
+            stderr,
+            error: exitCode !== 0 && exitCode !== null ? `Exited with code ${exitCode}` : undefined,
+          },
         });
       }
     });
 
-    child.on('error', (err: Error) => {
+    child.on('error', (err: NodeJS.ErrnoException) => {
       if (!isFinished) {
         isFinished = true;
         clearTimeout(timeout);
         resolve({
-          stdout,
-          stderr,
-          error: err.message
+          notFound: err.code === 'ENOENT',
+          result: {
+            stdout,
+            stderr,
+            error: err.message,
+          },
         });
       }
     });
@@ -85,16 +83,59 @@ export async function runPython(code: string, timeoutMs: number = 5000): Promise
     try {
       child.stdin.write(code);
       child.stdin.end();
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!isFinished) {
         isFinished = true;
         clearTimeout(timeout);
+        const message = err instanceof Error ? err.message : String(err);
         resolve({
-          stdout,
-          stderr,
-          error: `Failed to write to stdin: ${err.message}`
+          notFound: false,
+          result: {
+            stdout,
+            stderr,
+            error: `Failed to write to stdin: ${message}`,
+          },
         });
       }
     }
   });
+}
+
+/**
+ * Executes Python code in a child process with a timeout.
+ *
+ * SECURITY: Disabled by default. Only runs when ENABLE_SERVER_PYTHON=true.
+ * NEVER enable this flag on a public deployment until a real sandbox exists (Phase 4).
+ */
+export async function runPython(code: string, timeoutMs: number = 5000): Promise<PythonResult> {
+  if (!isServerPythonEnabled()) {
+    return {
+      stdout: '',
+      stderr: '',
+      error: 'Server-side Python is disabled',
+    };
+  }
+
+  // Basic sanitization (not a real sandbox; keep ENABLE_SERVER_PYTHON disabled in production).
+  const forbidden = ['os', 'sys', 'shutil', 'subprocess', 'socket', 'requests', 'urllib'];
+  for (const mod of forbidden) {
+    if (
+      new RegExp(`\\bimport\\s+${mod}\\b`).test(code) ||
+      new RegExp(`\\bfrom\\s+${mod}\\b`).test(code)
+    ) {
+      return {
+        stdout: '',
+        stderr: '',
+        error: `Security error: Import of '${mod}' is forbidden in this environment.`,
+      };
+    }
+  }
+
+  const firstAttempt = await runWithBinary('python3', code, timeoutMs);
+  if (!firstAttempt.notFound) {
+    return firstAttempt.result;
+  }
+
+  const fallback = await runWithBinary('python', code, timeoutMs);
+  return fallback.result;
 }

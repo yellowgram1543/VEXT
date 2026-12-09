@@ -4,6 +4,7 @@ import { STAGE_ORDER } from "./constants";
 import { compareMath } from "./evaluators/math";
 import { runPython } from "./evaluators/python";
 import { AnswerValue, PASS_MARK, QuizBreakdown, QuizQuestion, gradeQuiz } from "./quiz-grading";
+import { getChapterById } from "./content-loader";
 
 /** Thrown when a learner tries to act on a stage they have not unlocked. */
 export class StageLockedError extends Error {
@@ -77,9 +78,41 @@ async function raiseStageTo(userId: string, topicId: string, target: StageType) 
 }
 
 /**
+ * Returns the set of practice exercise ids that the user has solved at least once
+ * for a given chapter (recorded via /api/check-answer or /api/practice/code-result).
+ */
+export async function getSolvedPracticeIds(userId: string, topicId: string): Promise<string[]> {
+  const rows = await prisma.submission.findMany({
+    where: {
+      userId,
+      topicId,
+      stage: StageType.PRACTICE,
+      success: true,
+    },
+    select: { content: true },
+  });
+
+  const solved = new Set<string>();
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row.content) as { questionId?: unknown };
+      if (typeof parsed.questionId === "string" && parsed.questionId.length > 0) {
+        solved.add(parsed.questionId);
+      }
+    } catch {
+      // Ignore legacy non-JSON practice submission rows
+    }
+  }
+  return Array.from(solved);
+}
+
+/**
  * DB: The learner finished UNDERSTAND, REINFORCE or PRACTICE; unlock the next stage.
  * Re-finishing an earlier stage is a no-op. Finishing a stage that is still
  * locked, or trying to finish TEST/APPLY this way, is refused.
+ *
+ * For PRACTICE, verifies that every math, concept, and coding exercise in the
+ * chapter has at least one successful Submission row for this user.
  */
 export async function advanceStage(userId: string, topicId: string, fromStage: StageType) {
   if (!SELF_COMPLETABLE.includes(fromStage)) {
@@ -93,6 +126,23 @@ export async function advanceStage(userId: string, topicId: string, fromStage: S
   }
 
   if (fromStage !== progress.highestStage) return progress;
+
+  if (fromStage === StageType.PRACTICE) {
+    const chapter = getChapterById(topicId);
+    const requiredIds = (chapter?.practice.exercises ?? [])
+      .map((ex) => ex.id)
+      .filter((id) => id.length > 0);
+
+    if (requiredIds.length > 0) {
+      const solvedSet = new Set(await getSolvedPracticeIds(userId, topicId));
+      const missing = requiredIds.filter((id) => !solvedSet.has(id));
+      if (missing.length > 0) {
+        throw new StageLockedError(
+          `Practice is incomplete. Solve all exercises first: ${missing.join(", ")}`
+        );
+      }
+    }
+  }
 
   return raiseStageTo(userId, topicId, getNextStage(fromStage));
 }
@@ -156,13 +206,13 @@ export async function submitQuiz(
 }
 
 /**
- * DB: Evaluate a practice submission and record it.
+ * DB: Evaluate a math practice submission and record it.
  * `expected` must come from the server's copy of the content.
  */
 export async function evaluatePractice(
   userId: string,
   topicId: string,
-  type: "math" | "code",
+  type: "math",
   submission: string,
   expected: string
 ) {
@@ -171,17 +221,8 @@ export async function evaluatePractice(
     throw new StageLockedError("Practice is still locked.");
   }
 
-  let success = false;
-  let result = "";
-
-  if (type === "math") {
-    success = compareMath(submission, expected);
-    result = success ? "Correct" : "Incorrect";
-  } else {
-    const evalResult = await runPython(submission);
-    result = evalResult.stdout || evalResult.stderr || evalResult.error || "";
-    success = !evalResult.error && evalResult.stdout.trim() === expected.trim();
-  }
+  const success = type === "math" && compareMath(submission, expected);
+  const result = success ? "Correct" : "Incorrect";
 
   await prisma.submission.create({
     data: { topicId, stage: StageType.PRACTICE, userId, content: submission, result, success },
@@ -220,7 +261,9 @@ export async function evaluateApply(userId: string, topicId: string, submission:
 }
 
 /**
- * DB: Mark a chapter complete. Only allowed once APPLY is unlocked.
+ * DB: Mark a chapter complete. Only allowed once APPLY is unlocked, and for local
+ * chapters with milestones, once all milestones have passed and a >= 50-char
+ * postmortem reflection has been recorded via /api/apply/result.
  */
 export async function markChapterComplete(userId: string, topicId: string) {
   const progress = await getTopicProgress(userId, topicId);
@@ -228,6 +271,58 @@ export async function markChapterComplete(userId: string, topicId: string) {
     throw new StageLockedError("A chapter can only be completed after passing the quiz.");
   }
   if (progress.completedAt) return progress;
+
+  const chapter = getChapterById(topicId);
+  const requiredMilestones = (chapter?.apply.milestones as Array<{ id: string }> | undefined)
+    ?.map((m) => m.id)
+    .filter((id) => id.length > 0) ?? [];
+
+  if (requiredMilestones.length > 0) {
+    const submissions = await prisma.submission.findMany({
+      where: {
+        userId,
+        topicId,
+        stage: StageType.APPLY,
+      },
+      orderBy: { createdAt: "desc" },
+      select: { content: true },
+    });
+
+    let satisfied = false;
+    let failureReason = "Complete all Apply milestones and submit a reflection (at least 50 characters) first.";
+
+    for (const row of submissions) {
+      try {
+        const parsed = JSON.parse(row.content) as {
+          kind?: string;
+          milestoneResults?: Record<string, boolean>;
+          reflection?: string;
+        };
+        if (parsed.kind !== "apply-result") continue;
+
+        const results = parsed.milestoneResults ?? {};
+        const missingMilestones = requiredMilestones.filter((id) => results[id] !== true);
+        const reflectionLen = typeof parsed.reflection === "string" ? parsed.reflection.trim().length : 0;
+
+        if (missingMilestones.length === 0 && reflectionLen >= 50) {
+          satisfied = true;
+          break;
+        }
+        if (missingMilestones.length > 0) {
+          failureReason = `Apply milestones not yet passed: ${missingMilestones.join(", ")}`;
+        } else {
+          failureReason = "Postmortem reflection must be at least 50 characters.";
+        }
+        break;
+      } catch {
+        // Ignore non-JSON apply rows
+      }
+    }
+
+    if (!satisfied) {
+      throw new StageLockedError(failureReason);
+    }
+  }
 
   return prisma.progress.update({
     where: { userId_chapterId: { userId, chapterId: topicId } },

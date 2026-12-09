@@ -1,5 +1,5 @@
 import { groq } from 'next-sanity';
-import { getAllModules, getLocalChapterBySlug } from '@/lib/content-loader';
+import { getChapterById } from '@/lib/content-loader';
 import { fetchSanity } from '@/lib/sanity';
 import { QuizQuestion, questionsOrDemo } from '@/lib/quiz-grading';
 
@@ -9,13 +9,9 @@ import { QuizQuestion, questionsOrDemo } from '@/lib/quiz-grading';
  */
 export async function getQuizQuestionsForChapter(chapterId: string): Promise<QuizQuestion[] | null> {
   // 1. Local JSON content
-  for (const m of getAllModules() as any[]) {
-    const chapter = (m.chapters || []).find((c: any) => c._id === chapterId);
-    if (chapter) {
-      const full = getLocalChapterBySlug(chapter.slug.current) as any;
-      if (!full) return null;
-      return questionsOrDemo(full.quiz?.questions);
-    }
+  const localChapter = getChapterById(chapterId);
+  if (localChapter) {
+    return questionsOrDemo(localChapter.quiz.questions as QuizQuestion[]);
   }
 
   // 2. Sanity (only when a project is configured)
@@ -37,12 +33,9 @@ export async function getQuizQuestionsForChapter(chapterId: string): Promise<Qui
  * Server-side expected answer for a math practice question (local content only for now).
  */
 export function getMathPracticeAnswer(chapterId: string, questionId: string): string | null {
-  for (const m of getAllModules() as any[]) {
-    const chapter = (m.chapters || []).find((c: any) => c._id === chapterId);
-    if (!chapter) continue;
-    const full = getLocalChapterBySlug(chapter.slug.current) as any;
-    const ex = (full?.practice?.exercises || []).find((e: any) => e.tab === 'math' && e.id === questionId);
-    return ex?.expected ?? null;
-  }
-  return null;
+  const localChapter = getChapterById(chapterId);
+  if (!localChapter) return null;
+
+  const ex = localChapter.practice.exercises.find((e) => e.tab === 'math' && e.id === questionId);
+  return ex?.expected ?? null;
 }

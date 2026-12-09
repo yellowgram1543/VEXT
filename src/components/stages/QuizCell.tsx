@@ -1,151 +1,274 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { 
-  HelpCircle, Timer, Send, CheckCircle2, XCircle, 
-  Loader2, Lightbulb, UserCheck, 
-  ArrowRight, BarChart, Smile, Meh, Frown
+import React, { useState } from 'react';
+import {
+  Timer, Send, CheckCircle2, XCircle,
+  Loader2, Lightbulb, UserCheck,
+  ArrowRight, BarChart, Smile, Meh, Frown,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import MathRenderer from '@/components/MathRenderer';
 import dynamic from 'next/dynamic';
-const Editor = dynamic(() => import('@monaco-editor/react'), { 
+const Editor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
-  loading: () => <div className="h-[200px] bg-[#1e1e1e] flex items-center justify-center text-gray-500 font-code text-xs">Loading Editor...</div>
+  loading: () => (
+    <div className="h-[200px] bg-[#1e1e1e] flex items-center justify-center text-gray-500 font-code text-xs">
+      Loading Editor...
+    </div>
+  ),
 });
 
 import {
-  QuizQuestion, AnswerValue, QuizBreakdown,
-  checkCorrect, dimensionLabel, questionsOrDemo, PASS_MARK,
+  type QuestionType,
+  type PublicQuizQuestion,
+  type AnswerValue,
+  type QuizBreakdown,
+  DEMO_QUESTIONS,
+  dimensionLabel,
+  PASS_MARK,
 } from '@/lib/quiz-grading';
+import { toPublicQuizQuestion } from '@/lib/public-chapter';
 
-export type { QuestionType, QuizQuestion } from '@/lib/quiz-grading';
+export type { QuestionType, QuizQuestion, PublicQuizQuestion } from '@/lib/quiz-grading';
+
+const CHOICE_TYPES: ReadonlySet<QuestionType> = new Set([
+  'mcq',
+  'true-false',
+  'debugging',
+  'interpretation',
+  'model-selection',
+  'image-analysis',
+]);
+
+interface QuestionFeedback {
+  correct: boolean;
+  explanation: string;
+  correctAnswer: string | number | string[] | number[];
+}
+
+interface QuizServerResult {
+  score: number;
+  passed: boolean;
+  breakdown: QuizBreakdown;
+}
 
 interface QuizCellProps {
   topicId?: string;
-  questions: QuizQuestion[];
+  questions: PublicQuizQuestion[];
   title?: string;
   description?: string;
-  /** `answers` are what the server grades; score/breakdown are only for display. */
-  onComplete?: (score: number, breakdown: QuizBreakdown | undefined, answers: Record<string, AnswerValue>) => void;
+  onSubmitQuiz?: (answers: Record<string, AnswerValue>) => Promise<QuizServerResult | null>;
+  onProceedToApply?: () => void;
+  onComplete?: (
+    score: number,
+    breakdown: QuizBreakdown | undefined,
+    answers: Record<string, AnswerValue>
+  ) => void;
 }
 
-export default function QuizCell({ 
-  questions, 
-  title = "Mastery Check", 
-  description = "Demonstrate your understanding across all 7 cognitive dimensions.", 
-  onComplete 
+const PUBLIC_DEMO_QUESTIONS: PublicQuizQuestion[] = DEMO_QUESTIONS.map(toPublicQuizQuestion);
+
+export default function QuizCell({
+  topicId,
+  questions,
+  title = 'Mastery Check',
+  description = 'Demonstrate your understanding across all 7 cognitive dimensions.',
+  onSubmitQuiz,
+  onProceedToApply,
+  onComplete,
 }: QuizCellProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<any>(null);
+  const [selectedOption, setSelectedOption] = useState<number | number[] | null>(null);
   const [numericalAnswer, setNumericalAnswer] = useState<string>('');
   const [essayAnswer, setEssayAnswer] = useState<string>('');
   const [checkedPoints, setCheckedPoints] = useState<boolean[]>([]);
   const [showChecklist, setShowChecklist] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [confidence, setConfidence] = useState<'low' | 'med' | 'high' | null>(null);
-  
+
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [answers, setAnswers] = useState<Record<string, { val: number | string | boolean[] | null; confidence: string | null }>>({});
+  const [answers, setAnswers] = useState<
+    Record<string, { val: AnswerValue; confidence: string | null }>
+  >({});
+  const [feedbackById, setFeedbackById] = useState<Record<string, QuestionFeedback>>({});
+  const [checkError, setCheckError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [quizFinished, setQuizFinished] = useState(false);
-  const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [serverResult, setServerResult] = useState<QuizServerResult | null>(null);
 
-  const activeQuestions = questionsOrDemo(questions);
+  const activeQuestions =
+    questions && questions.length > 0 ? questions : PUBLIC_DEMO_QUESTIONS;
   const currentQuestion = activeQuestions[currentQuestionIndex];
-  
-  const dimensionBreakdown = useMemo(() => {
-    if (!quizFinished) return null;
-    
-    const breakdown: Record<string, { total: number; correct: number }> = {};
-    activeQuestions.forEach(q => {
-      const typeLabel = dimensionLabel(q);
-      if (!breakdown[typeLabel]) breakdown[typeLabel] = { total: 0, correct: 0 };
-      breakdown[typeLabel].total += 1;
-      
-      const answer = answers[q.id];
-      if (answer && checkCorrect(q, answer.val)) {
-        breakdown[typeLabel].correct += 1;
-      }
-    });
-    return breakdown;
-  }, [quizFinished, answers, activeQuestions]);
+  const currentFeedback = feedbackById[currentQuestion.id];
 
-  const getCurrentVal = () => {
+  const isChoiceQuestion = CHOICE_TYPES.has(currentQuestion.type);
+  const isRubricQuestion =
+    currentQuestion.type === 'interview' || currentQuestion.type === 'scenario';
+
+  const getCurrentVal = (): AnswerValue => {
     if (currentQuestion.type === 'numerical') return numericalAnswer;
-    if (currentQuestion.type === 'interview' || currentQuestion.type === 'scenario') return checkedPoints;
+    if (isRubricQuestion) return checkedPoints;
     return selectedOption;
   };
 
-  const handleRevealChecklist = async () => {
-    if (essayAnswer.length < 20) return;
-    setIsAnalyzing(true);
-    await new Promise(r => setTimeout(r, 1200));
-    setIsAnalyzing(false);
+  const resetQuestionInputs = () => {
+    setSelectedOption(null);
+    setNumericalAnswer('');
+    setEssayAnswer('');
+    setCheckedPoints([]);
+    setShowChecklist(false);
+    setIsSubmitted(false);
+    setConfidence(null);
+    setCheckError(null);
+  };
+
+  const resetQuiz = () => {
+    setCurrentQuestionIndex(0);
+    setAnswers({});
+    setFeedbackById({});
+    setServerResult(null);
+    setQuizFinished(false);
+    resetQuestionInputs();
+  };
+
+  const handleRevealChecklist = () => {
+    if (essayAnswer.trim().length < 20) return;
     setShowChecklist(true);
   };
 
-  const handleSubmit = () => {
-    setIsSubmitted(true);
+  const handleSubmit = async () => {
     const val = getCurrentVal();
-    setAnswers(prev => ({ ...prev, [currentQuestion.id]: { val, confidence } }));
+    setLoading(true);
+    setCheckError(null);
+
+    try {
+      if (topicId) {
+        const res = await fetch('/api/check-answer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chapterId: topicId,
+            kind: 'quiz',
+            questionId: currentQuestion.id,
+            value: val,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setCheckError(data.error || 'Could not check answer right now.');
+          return;
+        }
+        setFeedbackById((prev) => ({
+          ...prev,
+          [currentQuestion.id]: {
+            correct: Boolean(data.correct),
+            explanation: String(data.explanation ?? ''),
+            correctAnswer: data.correctAnswer,
+          },
+        }));
+      }
+
+      setAnswers((prev) => ({
+        ...prev,
+        [currentQuestion.id]: { val, confidence },
+      }));
+      setIsSubmitted(true);
+    } catch {
+      setCheckError('Network error while checking answer.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const buildFallbackSummary = (
+    allFeedback: Record<string, QuestionFeedback>
+  ): QuizServerResult => {
+    const breakdown: QuizBreakdown = {};
+    let correctCount = 0;
+    for (const q of activeQuestions) {
+      const label = dimensionLabel(q);
+      if (!breakdown[label]) breakdown[label] = { total: 0, correct: 0 };
+      breakdown[label].total += 1;
+      if (allFeedback[q.id]?.correct) {
+        correctCount += 1;
+        breakdown[label].correct += 1;
+      }
+    }
+    const score = activeQuestions.length > 0 ? correctCount / activeQuestions.length : 0;
+    return { score, passed: score >= PASS_MARK, breakdown };
   };
 
   const handleNext = async () => {
     if (currentQuestionIndex < activeQuestions.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
-      setSelectedOption(null);
-      setNumericalAnswer('');
-      setEssayAnswer('');
-      setCheckedPoints([]);
-      setShowChecklist(false);
-      setIsSubmitted(false);
-      setConfidence(null);
-    } else {
-      setLoading(true);
-      const allAnswers = { ...answers, [currentQuestion.id]: { val: getCurrentVal(), confidence } };
-      setAnswers(allAnswers);
-      const correctCount = activeQuestions.filter(q => checkCorrect(q, allAnswers[q.id]?.val)).length;
-      const score = correctCount / activeQuestions.length;
-            setFinalScore(score);
-      setQuizFinished(true);
+      resetQuestionInputs();
+      return;
+    }
 
-      // Pass the breakdown up to the parent
-      const breakdown: Record<string, { total: number; correct: number }> = {};
-      activeQuestions.forEach(q => {
-        const typeLabel = q.dimension || q.type.charAt(0).toUpperCase() + q.type.slice(1).replace('-', ' ');
-        if (!breakdown[typeLabel]) breakdown[typeLabel] = { total: 0, correct: 0 };
-        breakdown[typeLabel].total += 1;
-        
-        const answer = allAnswers[q.id];
-        if (answer && checkCorrect(q, answer.val)) {
-          breakdown[typeLabel].correct += 1;
-        }
-      });
-      
-      // We don't call onComplete immediately, so the user can read their results
+    setLoading(true);
+    setCheckError(null);
+    const allAnswers = {
+      ...answers,
+      [currentQuestion.id]: { val: getCurrentVal(), confidence },
+    };
+    setAnswers(allAnswers);
+
+    const rawAnswers: Record<string, AnswerValue> = Object.fromEntries(
+      Object.entries(allAnswers).map(([id, entry]) => [id, entry.val])
+    );
+
+    try {
+      let graded: QuizServerResult | null = null;
+      if (onSubmitQuiz) {
+        graded = await onSubmitQuiz(rawAnswers);
+      }
+      const summary = graded ?? buildFallbackSummary(feedbackById);
+      setServerResult(summary);
+      setQuizFinished(true);
+    } finally {
       setLoading(false);
     }
   };
 
-  if (quizFinished) {
-    const passed = finalScore !== null && finalScore >= PASS_MARK;
+  const canSubmit = () => {
+    if (loading) return false;
+    if (isChoiceQuestion) return selectedOption !== null;
+    if (currentQuestion.type === 'numerical') return numericalAnswer.trim().length > 0;
+    if (isRubricQuestion) return showChecklist;
+    if (currentQuestion.type === 'ordering') {
+      const itemCount = (currentQuestion.items || currentQuestion.options || []).length;
+      return Array.isArray(selectedOption) && selectedOption.length === itemCount;
+    }
+    return false;
+  };
+
+  if (quizFinished && serverResult) {
+    const { score: finalScore, passed, breakdown: dimensionBreakdown } = serverResult;
+    const rawAnswers: Record<string, AnswerValue> = Object.fromEntries(
+      Object.entries(answers).map(([id, entry]) => [id, entry.val])
+    );
+
     return (
       <div className="flex flex-col gap-8">
         <div className="bg-white flex flex-col items-center gap-8 p-12 text-center border-3 border-brand-dark rounded-neo shadow-[12px_12px_0px_0px_#330C2F] animate-in zoom-in-95 duration-500">
-          <div className={cn(
-            "w-24 h-24 rounded-full border-4 border-brand-dark flex items-center justify-center shadow-[4px_4px_0px_0px_#330C2F]",
-            passed ? "bg-green-400" : "bg-red-400"
-          )}>
-            {passed ? <CheckCircle2 className="w-12 h-12 text-brand-dark" /> : <XCircle className="w-12 h-12 text-brand-dark" />}
+          <div
+            className={cn(
+              'w-24 h-24 rounded-full border-4 border-brand-dark flex items-center justify-center shadow-[4px_4px_0px_0px_#330C2F]',
+              passed ? 'bg-green-400' : 'bg-red-400'
+            )}
+          >
+            {passed ? (
+              <CheckCircle2 className="w-12 h-12 text-brand-dark" />
+            ) : (
+              <XCircle className="w-12 h-12 text-brand-dark" />
+            )}
           </div>
-          
+
           <div className="space-y-2">
             <h2 className="text-5xl font-black text-brand-dark uppercase tracking-tighter">
-              {passed ? "Mastery Achieved!" : "Mastery Failed"}
+              {passed ? 'Mastery Achieved!' : 'Mastery Failed'}
             </h2>
             <div className="text-brand-dark/40 font-black uppercase tracking-[0.3em] text-xs">
-              Score: {Math.round((finalScore || 0) * 100)}% | Goal: 80%+
+              Score: {Math.round(finalScore * 100)}% | Goal: 80%+
             </div>
           </div>
 
@@ -154,17 +277,26 @@ export default function QuizCell({
               <BarChart className="w-4 h-4" /> Dimension Breakdown
             </h3>
             <div className="space-y-4">
-              {dimensionBreakdown && Object.entries(dimensionBreakdown).map(([dim, stats], idx) => {
-                const perc = (stats.correct / stats.total) * 100;
+              {Object.entries(dimensionBreakdown).map(([dim, stats], idx) => {
+                const perc = stats.total > 0 ? (stats.correct / stats.total) * 100 : 0;
                 return (
-                  <div key={dim} className="space-y-2 animate-in slide-in-from-left duration-500" style={{ animationDelay: `${idx * 150}ms` } as React.CSSProperties}>
+                  <div
+                    key={dim}
+                    className="space-y-2 animate-in slide-in-from-left duration-500"
+                    style={{ animationDelay: `${idx * 150}ms` } as React.CSSProperties}
+                  >
                     <div className="flex justify-between text-[10px] font-black uppercase tracking-wider text-brand-dark/70">
                       <span>{dim}</span>
-                      <span>{stats.correct} / {stats.total}</span>
+                      <span>
+                        {stats.correct} / {stats.total}
+                      </span>
                     </div>
                     <div className="h-3 bg-white border-2 border-brand-dark rounded-full overflow-hidden">
-                      <div 
-                        className={cn("h-full transition-all duration-1000", perc >= 80 ? "bg-green-400" : perc >= 50 ? "bg-yellow-400" : "bg-red-400")} 
+                      <div
+                        className={cn(
+                          'h-full transition-all duration-1000',
+                          perc >= 80 ? 'bg-green-400' : perc >= 50 ? 'bg-yellow-400' : 'bg-red-400'
+                        )}
                         style={{ width: `${perc}%` } as React.CSSProperties}
                       />
                     </div>
@@ -176,16 +308,22 @@ export default function QuizCell({
 
           <div className="flex gap-4">
             {!passed && (
-              <button 
-                onClick={() => window.location.reload()}
+              <button
+                onClick={resetQuiz}
                 className="bg-white text-brand-dark border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
               >
-                Retry Assessment
+                Try Again
               </button>
             )}
             {passed && (
-              <button 
-                onClick={() => onComplete?.(finalScore!, dimensionBreakdown ?? undefined, Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a.val])))}
+              <button
+                onClick={() => {
+                  if (onProceedToApply) {
+                    onProceedToApply();
+                  } else {
+                    onComplete?.(finalScore, dimensionBreakdown, rawAnswers);
+                  }
+                }}
                 title="Proceed to Apply Stage"
                 className="bg-[#7B287D] text-white border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
               >
@@ -198,17 +336,26 @@ export default function QuizCell({
     );
   }
 
+  const orderingItems = currentQuestion.items || currentQuestion.options || [];
+  const rubricPoints = currentQuestion.rubric || [];
+
   return (
     <div className="flex flex-col gap-8">
       <div className="bg-white flex flex-col gap-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b-3 border-brand-dark pb-6">
           <div className="space-y-1">
-            <h2 className="text-3xl font-black text-brand-dark uppercase tracking-tighter leading-none">{title}</h2>
-            <p className="text-sm text-brand-dark/50 font-bold uppercase tracking-widest">{description}</p>
+            <h2 className="text-3xl font-black text-brand-dark uppercase tracking-tighter leading-none">
+              {title}
+            </h2>
+            <p className="text-sm text-brand-dark/50 font-bold uppercase tracking-widest">
+              {description}
+            </p>
           </div>
           <div className="flex items-center gap-3 bg-white border-3 border-brand-dark text-brand-dark px-6 py-3 rounded-neo text-xs font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_#330C2F]">
             <Timer className="w-4 h-4 text-[#7B287D]" />
-            <span>Question {currentQuestionIndex + 1} / {activeQuestions.length}</span>
+            <span>
+              Question {currentQuestionIndex + 1} / {activeQuestions.length}
+            </span>
           </div>
         </div>
 
@@ -219,7 +366,8 @@ export default function QuizCell({
             </div>
             <div className="flex flex-col gap-3 mt-1">
               <div className="flex items-center gap-2 px-3 py-1.5 bg-brand-dark/5 border-2 border-brand-dark/10 rounded-full w-fit text-[10px] font-black uppercase tracking-widest text-brand-dark/60">
-                {currentQuestion.type.charAt(0).toUpperCase() + currentQuestion.type.slice(1).replace('-', ' ')}
+                {currentQuestion.type.charAt(0).toUpperCase() +
+                  currentQuestion.type.slice(1).replace('-', ' ')}
               </div>
               <h4 className="text-2xl font-black text-brand-dark leading-tight max-w-3xl">
                 <MathRenderer math={currentQuestion.question} />
@@ -228,17 +376,20 @@ export default function QuizCell({
           </div>
 
           <div className="grid grid-cols-1 gap-4 pl-16">
-            {/* Image Analysis Support */}
             {currentQuestion.image && (
               <div className="mb-6 border-3 border-brand-dark rounded-neo overflow-hidden bg-slate-50 shadow-[6px_6px_0px_0px_#330C2F]">
-                <img src={currentQuestion.image} alt="Visual Analysis" className="w-full h-auto object-contain max-h-[300px]" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={currentQuestion.image}
+                  alt="Visual Analysis"
+                  className="w-full h-auto object-contain max-h-[300px]"
+                />
                 <div className="p-2 bg-brand-dark text-white text-[8px] font-black uppercase tracking-widest text-center">
                   Visual Evidence Reference
                 </div>
               </div>
             )}
 
-            {/* Code Review Support */}
             {currentQuestion.code && (
               <div className="mb-6 border-3 border-brand-dark rounded-neo overflow-hidden bg-[#1E1E2F] shadow-[6px_6px_0px_0px_#330C2F] h-[200px]">
                 <Editor
@@ -253,24 +404,29 @@ export default function QuizCell({
 
             {currentQuestion.type === 'ordering' && (
               <div className="space-y-4">
-                <p className="text-[10px] font-black uppercase text-brand-dark/40 mb-2">Select items in the correct sequence</p>
+                <p className="text-[10px] font-black uppercase text-brand-dark/40 mb-2">
+                  Select items in the correct sequence
+                </p>
                 <div className="flex flex-col gap-2">
-                  {(currentQuestion.options || []).map((option, idx) => {
+                  {orderingItems.map((option, idx) => {
                     const currentArr = Array.isArray(selectedOption) ? selectedOption : [];
                     const orderPos = currentArr.indexOf(idx);
                     return (
                       <button
                         key={idx}
+                        disabled={isSubmitted || loading}
                         onClick={() => {
                           if (orderPos !== -1) {
-                            setSelectedOption(currentArr.filter(i => i !== idx) as any);
+                            setSelectedOption(currentArr.filter((i) => i !== idx));
                           } else {
-                            setSelectedOption([...currentArr, idx] as any);
+                            setSelectedOption([...currentArr, idx]);
                           }
                         }}
                         className={cn(
-                          "p-4 border-2 rounded-neo-sm font-bold text-left transition-all flex justify-between items-center",
-                          orderPos !== -1 ? "border-[#7B287D] bg-[#F1D6FF]/20 text-[#7B287D]" : "border-brand-dark/10 bg-white"
+                          'p-4 border-2 rounded-neo-sm font-bold text-left transition-all flex justify-between items-center',
+                          orderPos !== -1
+                            ? 'border-[#7B287D] bg-[#F1D6FF]/20 text-[#7B287D]'
+                            : 'border-brand-dark/10 bg-white'
                         )}
                       >
                         <span>{option}</span>
@@ -285,51 +441,62 @@ export default function QuizCell({
                 </div>
               </div>
             )}
-            {currentQuestion.type === 'mcq' && (
+
+            {isChoiceQuestion && (
               <div className="space-y-8">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {currentQuestion.options?.map((option, index) => (
-                    <button
-                      key={index}
-                      disabled={isSubmitted || loading}
-                      onClick={() => setSelectedOption(index)}
-                      title={`Option ${index + 1}: ${option}`}
-                      className={cn(
-                        "p-6 text-left border-3 border-brand-dark rounded-neo font-black transition-all shadow-[6px_6px_0px_0px_#330C2F] active:translate-x-1 active:translate-y-1 active:shadow-none group",
-                        selectedOption === index 
-                          ? isSubmitted 
-                            ? checkCorrect(currentQuestion, index) 
-                              ? "bg-green-400 text-brand-dark" 
-                              : "bg-red-400 text-brand-dark"
-                            : "bg-[#7B287D] text-white"
-                          : isSubmitted && index === currentQuestion.correctAnswer
-                            ? "bg-green-100 border-green-600 text-green-900 border-dashed"
-                            : "bg-white text-brand-dark hover:bg-surface-container"
-                      )}
-                    >
-                      <MathRenderer math={option} />
-                    </button>
-                  ))}
+                  {currentQuestion.options?.map((option, index) => {
+                    const isSelected = selectedOption === index;
+                    const isRevealedCorrect =
+                      isSubmitted &&
+                      currentFeedback &&
+                      currentFeedback.correctAnswer === index;
+
+                    return (
+                      <button
+                        key={index}
+                        disabled={isSubmitted || loading}
+                        onClick={() => setSelectedOption(index)}
+                        title={`Option ${index + 1}: ${option}`}
+                        className={cn(
+                          'p-6 text-left border-3 border-brand-dark rounded-neo font-black transition-all shadow-[6px_6px_0px_0px_#330C2F] active:translate-x-1 active:translate-y-1 active:shadow-none group',
+                          isSelected
+                            ? isSubmitted
+                              ? currentFeedback?.correct
+                                ? 'bg-green-400 text-brand-dark'
+                                : 'bg-red-400 text-brand-dark'
+                              : 'bg-[#7B287D] text-white'
+                            : isRevealedCorrect
+                              ? 'bg-green-100 border-green-600 text-green-900 border-dashed'
+                              : 'bg-white text-brand-dark hover:bg-surface-container'
+                        )}
+                      >
+                        <MathRenderer math={option} />
+                      </button>
+                    );
+                  })}
                 </div>
-                
+
                 {selectedOption !== null && !isSubmitted && (
                   <div className="animate-in slide-in-from-top-4 duration-300 space-y-4">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand-dark/40 text-center">Confidence Level</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand-dark/40 text-center">
+                      Confidence Level (optional)
+                    </p>
                     <div className="flex justify-center gap-3">
                       {[
                         { id: 'low', icon: Frown, label: 'Uncertain' },
                         { id: 'med', icon: Meh, label: 'Fair' },
-                        { id: 'high', icon: Smile, label: 'Confident' }
+                        { id: 'high', icon: Smile, label: 'Confident' },
                       ].map((level) => (
-                        <button 
+                        <button
                           key={level.id}
                           title={level.label}
                           onClick={() => setConfidence(level.id as 'low' | 'med' | 'high')}
                           className={cn(
-                            "flex items-center gap-2 px-6 py-3 rounded-neo border-3 border-brand-dark text-xs font-black uppercase tracking-widest transition-all",
-                            confidence === level.id 
-                              ? "bg-[#7B287D] text-white shadow-[4px_4px_0px_0px_#330C2F] translate-y-[-2px]" 
-                              : "bg-white text-brand-dark/60 hover:text-brand-dark"
+                            'flex items-center gap-2 px-6 py-3 rounded-neo border-3 border-brand-dark text-xs font-black uppercase tracking-widest transition-all',
+                            confidence === level.id
+                              ? 'bg-[#7B287D] text-white shadow-[4px_4px_0px_0px_#330C2F] translate-y-[-2px]'
+                              : 'bg-white text-brand-dark/60 hover:text-brand-dark'
                           )}
                         >
                           <level.icon className="w-4 h-4" />
@@ -344,7 +511,7 @@ export default function QuizCell({
 
             {currentQuestion.type === 'numerical' && (
               <div className="space-y-4">
-                <input 
+                <input
                   type="text"
                   value={numericalAnswer}
                   onChange={(e) => setNumericalAnswer(e.target.value)}
@@ -359,7 +526,9 @@ export default function QuizCell({
                       <Lightbulb className="w-4 h-4 text-yellow-700" />
                     </div>
                     <div className="text-sm font-bold text-yellow-800">
-                      <span className="uppercase text-[9px] font-black opacity-50 block tracking-widest">Pro-tip</span>
+                      <span className="uppercase text-[9px] font-black opacity-50 block tracking-widest">
+                        Pro-tip
+                      </span>
                       <MathRenderer math={currentQuestion.hint} />
                     </div>
                   </div>
@@ -367,37 +536,33 @@ export default function QuizCell({
               </div>
             )}
 
-            {(currentQuestion.type === 'interview' || currentQuestion.type === 'scenario') && (
+            {isRubricQuestion && (
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <label htmlFor="essay-answer" className="text-xs font-black uppercase tracking-widest text-brand-dark/40">Your Explanation</label>
-                  <textarea 
+                  <label
+                    htmlFor="essay-answer"
+                    className="text-xs font-black uppercase tracking-widest text-brand-dark/40"
+                  >
+                    Your Explanation
+                  </label>
+                  <textarea
                     id="essay-answer"
                     value={essayAnswer}
                     onChange={(e) => setEssayAnswer(e.target.value)}
-                    disabled={isSubmitted || showChecklist || isAnalyzing}
-                    placeholder="Explain your reasoning..."
+                    disabled={isSubmitted || showChecklist}
+                    placeholder="Explain your reasoning (at least 20 characters)..."
                     className="w-full p-6 h-40 text-lg font-bold border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] focus:outline-none focus:translate-x-1 focus:translate-y-1 focus:shadow-none transition-all bg-slate-50"
                   />
                 </div>
-                
+
                 {!showChecklist && !isSubmitted && (
-                  <button 
+                  <button
                     onClick={handleRevealChecklist}
-                    disabled={essayAnswer.length < 20 || isAnalyzing}
+                    disabled={essayAnswer.trim().length < 20}
                     className="w-full py-4 bg-white border-3 border-brand-dark rounded-neo font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all flex items-center justify-center gap-3 disabled:opacity-30"
                   >
-                    {isAnalyzing ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Scanning Reasoning...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        <span>Finalize Answer & Self-Check</span>
-                      </>
-                    )}
+                    <Send className="w-4 h-4" />
+                    <span>Finalize Answer &amp; Self-Check</span>
                   </button>
                 )}
 
@@ -409,20 +574,23 @@ export default function QuizCell({
                       </h5>
                     </div>
                     <div className="border-3 border-brand-dark p-6 space-y-4 rounded-b-neo bg-white shadow-[6px_6px_0px_0px_#330C2F]">
-                      {(currentQuestion.correctAnswer as string[]).map((point, idx) => (
+                      {rubricPoints.map((point, idx) => (
                         <label key={idx} className="flex items-center gap-4 cursor-pointer group">
-                          <input 
+                          <input
                             type="checkbox"
                             checked={checkedPoints[idx] || false}
                             disabled={isSubmitted}
                             onChange={(e) => {
-                              const newPoints = [...checkedPoints];
-                              newPoints[idx] = e.target.checked;
+                              const newPoints = rubricPoints.map((_, i) =>
+                                i === idx ? e.target.checked : Boolean(checkedPoints[i])
+                              );
                               setCheckedPoints(newPoints);
                             }}
                             className="w-6 h-6 border-3 border-brand-dark rounded-md checked:bg-green-400 transition-all cursor-pointer"
                           />
-                          <span className="font-bold text-sm text-brand-dark/80 group-hover:text-brand-dark">{point}</span>
+                          <span className="font-bold text-sm text-brand-dark/80 group-hover:text-brand-dark">
+                            {point}
+                          </span>
                         </label>
                       ))}
                     </div>
@@ -433,37 +601,57 @@ export default function QuizCell({
           </div>
         </div>
 
-        {isSubmitted && (
-          <div className={cn(
-            "ml-16 p-8 border-3 rounded-neo animate-in fade-in slide-in-from-top-4 shadow-[6px_6px_0px_0px_#330C2F]",
-            checkCorrect(currentQuestion, getCurrentVal()) ? "bg-green-50 border-green-800" : "bg-red-50 border-red-800"
-          )}>
+        {checkError && (
+          <div className="ml-16 p-4 bg-red-50 border-3 border-red-600 rounded-neo text-xs font-bold text-red-900">
+            {checkError}
+          </div>
+        )}
+
+        {isSubmitted && currentFeedback && (
+          <div
+            className={cn(
+              'ml-16 p-8 border-3 rounded-neo animate-in fade-in slide-in-from-top-4 shadow-[6px_6px_0px_0px_#330C2F]',
+              currentFeedback.correct
+                ? 'bg-green-50 border-green-800'
+                : 'bg-red-50 border-red-800'
+            )}
+          >
             <div className="flex items-center gap-3 mb-3">
-              <CheckCircle2 className="w-6 h-6 text-brand-dark" />
-              <span className="font-black uppercase tracking-widest text-sm text-brand-dark">Coaching Insight</span>
+              {currentFeedback.correct ? (
+                <CheckCircle2 className="w-6 h-6 text-green-700" />
+              ) : (
+                <XCircle className="w-6 h-6 text-red-700" />
+              )}
+              <span className="font-black uppercase tracking-widest text-sm text-brand-dark">
+                {currentFeedback.correct ? 'Correct — Coaching Insight' : 'Not Quite — Coaching Insight'}
+              </span>
             </div>
             <div className="font-bold text-brand-dark/80 leading-relaxed border-t-2 border-brand-dark/10 pt-4">
-              <MathRenderer math={currentQuestion.explanation} />
+              <MathRenderer math={currentFeedback.explanation} />
             </div>
           </div>
         )}
 
         <div className="flex justify-end gap-6 pt-8 border-t-3 border-brand-dark border-dashed mt-8">
           {!isSubmitted ? (
-            <button 
-              disabled={(currentQuestion.type === 'mcq' && (selectedOption === null || !confidence)) || (currentQuestion.type === 'numerical' && !numericalAnswer) || ((currentQuestion.type === 'interview' || currentQuestion.type === 'scenario') && checkedPoints.filter(Boolean).length === 0) || loading}
+            <button
+              disabled={!canSubmit()}
               onClick={handleSubmit}
-              className="bg-[#7B287D] text-white border-3 border-brand-dark px-12 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[8px_8px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+              className="bg-[#7B287D] text-white border-3 border-brand-dark px-12 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[8px_8px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2"
             >
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               Submit Verdict
             </button>
           ) : (
-            <button 
+            <button
               onClick={handleNext}
               disabled={loading}
-              className="bg-white text-brand-dark border-3 border-brand-dark px-12 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[8px_8px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+              className="bg-white text-brand-dark border-3 border-brand-dark px-12 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[8px_8px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
             >
-              {currentQuestionIndex < activeQuestions.length - 1 ? 'Next Challenge' : 'Complete Assessment'}
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              {currentQuestionIndex < activeQuestions.length - 1
+                ? 'Next Challenge'
+                : 'Complete Assessment'}
             </button>
           )}
         </div>

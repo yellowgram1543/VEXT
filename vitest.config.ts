@@ -5,6 +5,11 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
+    globalSetup: ['./tests/setup/global-setup.ts'],
+    fileParallelism: false,
+    env: {
+      DATABASE_URL: process.env.DATABASE_URL || 'file:./test.db',
+    },
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
