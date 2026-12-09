@@ -50,7 +50,7 @@ export function compareMath(
     const combined = `(${expr1}) - (${expr2})`;
     
     // Simple way to get variables: anything that looks like a word but isn't a function
-    // For this prototype, we'll just try evaluating with some common variables if they exist
+    // Try evaluating with common variable names if they exist
     const testVars = ['x', 'y', 'z', 'a', 'b', 'c', 'm', 'n'];
     const scope1: any = {};
     const scope2: any = {};

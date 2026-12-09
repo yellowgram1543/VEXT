@@ -3,6 +3,7 @@ import { StageType } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUserId } from '@/lib/auth';
 import { getChapterById } from '@/lib/content-loader';
+import { assertChapterUnlocked } from '@/lib/learning-engine';
 import { getQuizQuestionsForChapter } from '@/lib/chapter-source';
 import { checkCorrect, type AnswerValue } from '@/lib/quiz-grading';
 import { compareMath } from '@/lib/evaluators/math';
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
     }
 
     const userId = await getCurrentUserId();
+    await assertChapterUnlocked(userId, chapterId);
     const typedKind = kind as CheckKind;
 
     if (typedKind === 'quiz') {

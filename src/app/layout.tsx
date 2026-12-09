@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "katex/dist/katex.min.css";
-import Script from "next/script";
 import AuthContext from "@/components/AuthContext";
 import ProgressProvider from "@/components/ProgressContext";
 import TopNav from "@/components/layout/TopNav";
@@ -11,6 +10,7 @@ import { fetchSanity } from "@/lib/sanity";
 import { sidebarHierarchyQuery } from "@/lib/sanity.queries";
 import { getCurrentUserId } from '@/lib/auth';
 import { prisma } from "@/lib/prisma";
+import { getUserStreak } from "@/lib/streak";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -45,6 +45,8 @@ export default async function RootLayout({
 }>) {
   let sanityModules: Module[] = [];
   let progressData: any[] = [];
+  let streak = 0;
+  let dbUnreachable = false;
 
   try {
     sanityModules = await fetchSanity<Module[]>(sidebarHierarchyQuery);
@@ -54,8 +56,12 @@ export default async function RootLayout({
 
   try {
     const userId = await getCurrentUserId();
-    progressData = await prisma.progress.findMany({ where: { userId } });
+    [progressData, streak] = await Promise.all([
+      prisma.progress.findMany({ where: { userId } }),
+      getUserStreak(userId),
+    ]);
   } catch (e) {
+    dbUnreachable = true;
     console.warn('Database unreachable in layout, progress hidden:', e);
   }
 
@@ -73,15 +79,22 @@ export default async function RootLayout({
         className="min-h-full bg-[#F7F7FB] text-[#330C2F] font-body"
         suppressHydrationWarning
       >
-        <Script src="https://cdn.jsdelivr.net/pyodide/v0.26.1/full/pyodide.js" strategy="beforeInteractive" />
         <AuthContext>
-          <ProgressProvider modules={modules || []} progressData={progressData || []}>
+          <ProgressProvider modules={modules || []} progressData={progressData || []} streak={streak}>
             <div className="flex min-h-screen">
               <Sidebar modules={modules || []} progress={progressData || []} />
               <TopNav />
               <div className="flex-1 flex flex-col min-w-0 ml-[var(--sidebar-width)] transition-[margin] duration-300">
                 <main className="flex-1 pt-20 pb-12 overflow-y-auto">
                   <div className="max-w-[1000px] mx-auto px-6 md:px-12">
+                    {dbUnreachable && (
+                      <div
+                        role="status"
+                        className="mb-6 bg-amber-50 border-3 border-amber-600 rounded-neo px-4 py-3 text-xs font-black uppercase tracking-widest text-amber-950 shadow-[4px_4px_0px_0px_#92400e]"
+                      >
+                        Progress can&apos;t be saved right now — database is unreachable.
+                      </div>
+                    )}
                     {children}
                   </div>
                 </main>

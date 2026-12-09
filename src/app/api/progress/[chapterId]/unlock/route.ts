@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { StageType } from '@prisma/client';
-import { advanceStage, markChapterComplete, submitQuiz } from '@/lib/learning-engine';
+import {
+  advanceStage,
+  assertChapterUnlocked,
+  markChapterComplete,
+  submitQuiz,
+} from '@/lib/learning-engine';
+import type { AnswerValue } from '@/lib/quiz-grading';
 import { getCurrentUserId } from '@/lib/auth';
 import { getQuizQuestionsForChapter } from '@/lib/chapter-source';
 import { errorResponse } from '@/lib/api-errors';
@@ -30,6 +36,7 @@ export async function POST(
     }
 
     const userId = await getCurrentUserId();
+    await assertChapterUnlocked(userId, chapterId);
     const stage = currentStage as StageType;
 
     if (stage === StageType.TEST) {
@@ -40,7 +47,12 @@ export async function POST(
       if (!questions) {
         return NextResponse.json({ error: 'Chapter not found' }, { status: 404 });
       }
-      const result = await submitQuiz(userId, chapterId, questions, answers as any);
+      const result = await submitQuiz(
+        userId,
+        chapterId,
+        questions,
+        answers as Record<string, AnswerValue | undefined>
+      );
       return NextResponse.json({
         ...result.progress,
         quiz: { score: result.score, passed: result.passed, breakdown: result.breakdown },

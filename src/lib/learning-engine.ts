@@ -4,7 +4,8 @@ import { STAGE_ORDER } from "./constants";
 import { compareMath } from "./evaluators/math";
 import { runPython } from "./evaluators/python";
 import { AnswerValue, PASS_MARK, QuizBreakdown, QuizQuestion, gradeQuiz } from "./quiz-grading";
-import { getChapterById } from "./content-loader";
+import { getAllModules, getChapterById } from "./content-loader";
+import { getPrerequisiteChapter, isChapterLocked } from "./progress-utils";
 
 /** Thrown when a learner tries to act on a stage they have not unlocked. */
 export class StageLockedError extends Error {
@@ -50,6 +51,27 @@ export function getNextStage(current: StageType, quizScore?: number): StageType 
   }
 
   return next;
+}
+
+/**
+ * Throws StageLockedError (403) if the chapter's prerequisite chapter in its
+ * module has not been completed by this user.
+ */
+export async function assertChapterUnlocked(userId: string, chapterId: string) {
+  const modules = getAllModules();
+  const progressData = await prisma.progress.findMany({
+    where: { userId },
+    select: { chapterId: true, completedAt: true },
+  });
+
+  if (isChapterLocked(chapterId, modules, progressData)) {
+    const prereq = getPrerequisiteChapter(chapterId, modules);
+    throw new StageLockedError(
+      prereq
+        ? `Chapter is locked. Finish "${prereq.title}" first.`
+        : "Chapter is locked. Complete the previous chapter first."
+    );
+  }
 }
 
 /**

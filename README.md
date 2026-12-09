@@ -46,10 +46,12 @@ Until login pages exist, visitors who are not signed in share a `guest-user` acc
 npm run dev
 ```
 
-## 🗺️ Roadmap
-The current phase is documented task by task in [`docs/PHASE_1_PLATFORM_READINESS.md`](docs/PHASE_1_PLATFORM_READINESS.md).
-A fixture chapter with known answers lives at `/chapters/00-pipeline-test` (dev only).
-Numerical quiz and math practice questions support an optional `tolerance` field (defaults to `1e-9`) and accept signed decimals and simple fractions such as `2/3`.
+## 🗺️ Roadmap & Authoring
+- Phase 1 readiness plan: [`docs/PHASE_1_PLATFORM_READINESS.md`](docs/PHASE_1_PLATFORM_READINESS.md) (notes in [`docs/PHASE_1_NOTES.md`](docs/PHASE_1_NOTES.md)).
+- Content authoring reference: [`docs/CONTENT_GUIDE.md`](docs/CONTENT_GUIDE.md) (validate chapters with `npm run validate:content`).
+- Fixture chapters with known answers live in `test-lab` (`/chapters/00-pipeline-test` and `/chapters/01-guide-check`, dev only).
+- Numerical quiz and math practice questions support an optional `tolerance` field (defaults to `1e-9`) and accept signed decimals and simple fractions such as `2/3`.
+- UI reference mockups are stored in [`design/mockups/`](design/mockups/).
 
 ## 🧪 Testing
 Run the test suites for the learning engine and evaluators (after step 3, so the database exists):

@@ -47,3 +47,22 @@ Because coding exercises execute in the browser via Pyodide, the server cannot i
 Apply milestone tests follow the same browser-side Pyodide pattern as Practice coding:
 - Milestone assert snippets are fetched on demand via `POST /api/apply/tests` and executed in Pyodide.
 - Milestone pass/fail results and postmortem reflections (>= 50 chars) are submitted via `POST /api/apply/result` and verified by `markChapterComplete`.
+
+---
+
+## T10: Chapter locking scope
+
+Within a module, chapter *n* is locked until chapter *n - 1* has a non-null `completedAt`. The first chapter of each module is always open, and modules themselves are **not** locked against each other (decision for Phase 1). Set `NEXT_PUBLIC_UNLOCK_ALL=true` in development to preview locked chapters.
+
+---
+
+## T14: Playwright E2E browser prerequisite
+
+`tests/e2e/test-chapter.spec.ts` and `playwright.config.ts` are configured to run against `test.db` (`NEXT_PUBLIC_UNLOCK_ALL` unset) via `npm run test:e2e`. Before running E2E locally for the first time, install Playwright's Chromium binary with `npx playwright install chromium`. All 4 API route integration suites in `tests/api/routes.test.ts` run under `npm test` with no browser required.
+
+---
+
+## T16: CI lint and Google Fonts notes
+
+- `eslint.config.mjs` ignores `scratch/**` and `design/**` and downgrades `@typescript-eslint/no-explicit-any` to `warn` so `npm run lint` in CI blocks on real React/Next/TypeScript errors without failing on ~110 pre-existing `any` annotations in legacy visualizers and tests.
+- `next/font/google` fetches `Space Grotesk`, `Inter`, and `JetBrains Mono` at build time. This works on GitHub Actions runners with internet access; offline local builds may fail fetching Google Fonts.

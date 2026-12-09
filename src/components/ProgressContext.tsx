@@ -31,9 +31,15 @@ interface ProgressProviderProps {
   children: ReactNode;
   modules: any[];
   progressData: any[];
+  streak?: number;
 }
 
-export default function ProgressProvider({ children, modules, progressData }: ProgressProviderProps) {
+export default function ProgressProvider({
+  children,
+  modules,
+  progressData,
+  streak = 0,
+}: ProgressProviderProps) {
   const [contextualInfo, setContextualInfo] = useState<ContextualInfo>({});
 
   const isChapterLocked = (chapterId: string) => {
@@ -51,8 +57,6 @@ export default function ProgressProvider({ children, modules, progressData }: Pr
   const totalMastery = totalChaptersAcrossAllModules > 0 
     ? Math.round((totalCompletedChapters / totalChaptersAcrossAllModules) * 100) 
     : 0;
-
-  const streak = 7;
 
   return (
     <ProgressContext.Provider value={{ 

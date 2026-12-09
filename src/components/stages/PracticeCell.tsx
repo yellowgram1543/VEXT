@@ -146,7 +146,13 @@ export default function PracticeCell({
   const [isDone, setIsDone] = useState(false);
   const isCompleted = status === 'COMPLETED';
 
-  const { runCode, resetKernel } = usePyodide();
+  const {
+    runCode,
+    resetKernel,
+    isLoading: pyodideLoading,
+    loadingMessage: pyodideLoadingMessage,
+    error: pyodideError,
+  } = usePyodide();
 
   const markSolved = (id: string) => {
     setSolvedIds((prev) => {
@@ -659,6 +665,22 @@ export default function PracticeCell({
                     </div>
                   )}
 
+                  {pyodideLoading && (
+                    <div className="p-4 bg-blue-50 border-2 border-blue-400 rounded-neo flex items-center gap-3 text-xs font-bold text-blue-900">
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      <span>{pyodideLoadingMessage || 'Loading Python... first time takes ~10 s'}</span>
+                    </div>
+                  )}
+
+                  {pyodideError && (
+                    <div
+                      role="alert"
+                      className="p-4 bg-red-50 border-2 border-red-600 rounded-neo text-xs font-bold text-red-900"
+                    >
+                      {pyodideError}
+                    </div>
+                  )}
+
                   {(output || isExecuting) && (
                     <div className="w-full bg-[#0F0F17] border-3 border-brand-dark rounded-neo p-6 font-code text-xs animate-in slide-in-from-top-2 duration-200 shadow-[6px_6px_0px_0px_#330C2F]">
                       <div className="flex items-center gap-2 mb-3 text-white/30 uppercase font-black tracking-widest">
@@ -666,7 +688,7 @@ export default function PracticeCell({
                       </div>
                       {isExecuting && !output && (
                         <div className="text-yellow-400/80 animate-pulse font-bold">
-                          Mounting virtual environment...
+                          {pyodideLoadingMessage || 'Running Python code...'}
                         </div>
                       )}
                       {output?.stdout && (
