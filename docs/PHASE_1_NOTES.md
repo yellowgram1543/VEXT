@@ -59,3 +59,10 @@ Within a module, chapter *n* is locked until chapter *n - 1* has a non-null `com
 ## T14: Playwright E2E browser prerequisite
 
 `tests/e2e/test-chapter.spec.ts` and `playwright.config.ts` are configured to run against `test.db` (`NEXT_PUBLIC_UNLOCK_ALL` unset) via `npm run test:e2e`. Before running E2E locally for the first time, install Playwright's Chromium binary with `npx playwright install chromium`. All 4 API route integration suites in `tests/api/routes.test.ts` run under `npm test` with no browser required.
+
+---
+
+## T16: CI lint and Google Fonts notes
+
+- `eslint.config.mjs` ignores `scratch/**` and `design/**` and downgrades `@typescript-eslint/no-explicit-any` to `warn` so `npm run lint` in CI blocks on real React/Next/TypeScript errors without failing on ~110 pre-existing `any` annotations in legacy visualizers and tests.
+- `next/font/google` fetches `Space Grotesk`, `Inter`, and `JetBrains Mono` at build time. This works on GitHub Actions runners with internet access; offline local builds may fail fetching Google Fonts.

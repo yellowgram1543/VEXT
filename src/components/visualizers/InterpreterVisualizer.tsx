@@ -132,7 +132,7 @@ export default function InterpreterVisualizer({ data, title, className }: Interp
         <div className="group relative">
            <HelpCircle className="w-4 h-4 text-brand-dark/20 cursor-help" />
            <div className="absolute right-0 bottom-full mb-2 w-48 p-2 bg-brand-dark text-white text-[8px] font-bold rounded opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none">
-             This view explains the "Reasoning" behind the model's output by showing feature contributions.
+             This view explains the &quot;Reasoning&quot; behind the model&apos;s output by showing feature contributions.
            </div>
         </div>
       </div>
