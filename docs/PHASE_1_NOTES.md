@@ -53,3 +53,9 @@ Apply milestone tests follow the same browser-side Pyodide pattern as Practice c
 ## T10: Chapter locking scope
 
 Within a module, chapter *n* is locked until chapter *n - 1* has a non-null `completedAt`. The first chapter of each module is always open, and modules themselves are **not** locked against each other (decision for Phase 1). Set `NEXT_PUBLIC_UNLOCK_ALL=true` in development to preview locked chapters.
+
+---
+
+## T14: Playwright E2E browser prerequisite
+
+`tests/e2e/test-chapter.spec.ts` and `playwright.config.ts` are configured to run against `test.db` (`NEXT_PUBLIC_UNLOCK_ALL` unset) via `npm run test:e2e`. Before running E2E locally for the first time, install Playwright's Chromium binary with `npx playwright install chromium`. All 4 API route integration suites in `tests/api/routes.test.ts` run under `npm test` with no browser required.
