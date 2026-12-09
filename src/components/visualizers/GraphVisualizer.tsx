@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
 import { cn } from '@/lib/utils';
+import RichText from '@/components/RichText';
 
 interface Node {
   id: string;
@@ -37,9 +38,11 @@ interface GraphVisualizerProps {
 }
 
 export default function GraphVisualizer({ data, title, className }: GraphVisualizerProps) {
-  const viewBox = data.viewBox || { x: 0, y: 0, width: 400, height: 300 };
+  const safeData = data ?? { nodes: [], edges: [] };
+  const markerId = useId();
+  const viewBox = safeData.viewBox || { x: 0, y: 0, width: 400, height: 300 };
   
-  const findNode = (id: string) => (data?.nodes || []).find(n => n.id === id);
+  const findNode = (id: string) => (safeData.nodes || []).find(n => n.id === id);
 
   return (
     <div className={cn(
@@ -49,7 +52,7 @@ export default function GraphVisualizer({ data, title, className }: GraphVisuali
       {title && (
         <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#7B287D]" />
-          {title}
+          <RichText text={title} />
         </h4>
       )}
 
@@ -61,7 +64,7 @@ export default function GraphVisualizer({ data, title, className }: GraphVisuali
           {/* Edges */}
           <defs>
             <marker
-              id="graph-arrowhead"
+              id={markerId}
               markerWidth="10"
               markerHeight="7"
               refX="15" // Offset so it doesn't overlap circle
@@ -72,7 +75,7 @@ export default function GraphVisualizer({ data, title, className }: GraphVisuali
             </marker>
           </defs>
 
-          {(data?.edges || []).map((edge, i) => {
+          {(safeData.edges || []).map((edge, i) => {
             const start = findNode(edge.from);
             const end = findNode(edge.to);
             if (!start || !end) return null;
@@ -87,7 +90,7 @@ export default function GraphVisualizer({ data, title, className }: GraphVisuali
                   stroke="currentColor"
                   strokeWidth={edge.width || 2}
                   strokeOpacity={edge.opacity || 0.3}
-                  markerEnd="url(#graph-arrowhead)"
+                  markerEnd={`url(#${markerId})`}
                 />
                 {edge.label && (
                   <text

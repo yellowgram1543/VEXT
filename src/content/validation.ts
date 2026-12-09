@@ -122,6 +122,335 @@ export const QuizQuestionSchema = RawQuizQuestionSchema.superRefine((q, ctx) => 
 
 const VISUALIZER_LENS_SET = new Set<string>(VISUALIZER_LENSES);
 
+const Point2DSchema = z.tuple([z.number(), z.number()]);
+
+export const GeometryVisualizerDataSchema = z.object({
+  vectors: z
+    .array(
+      z.object({
+        x: z.number(),
+        y: z.number(),
+        label: z.string().optional(),
+        color: z.string().optional(),
+        width: z.number().positive().optional(),
+      })
+    )
+    .optional(),
+  points: z
+    .array(
+      z.object({
+        x: z.number(),
+        y: z.number(),
+        label: z.string().optional(),
+        color: z.string().optional(),
+        radius: z.number().positive().optional(),
+      })
+    )
+    .optional(),
+  lines: z
+    .array(
+      z.object({
+        m: z.number(),
+        c: z.number(),
+        label: z.string().optional(),
+        color: z.string().optional(),
+        width: z.number().positive().optional(),
+        dashed: z.boolean().optional(),
+      })
+    )
+    .optional(),
+  polygons: z
+    .array(
+      z.object({
+        points: z.array(Point2DSchema).min(2),
+        color: z.string().optional(),
+        fill: z.string().optional(),
+        width: z.number().positive().optional(),
+        label: z.string().optional(),
+      })
+    )
+    .optional(),
+  segments: z
+    .array(
+      z.object({
+        from: Point2DSchema,
+        to: Point2DSchema,
+        color: z.string().optional(),
+        dashed: z.boolean().optional(),
+        width: z.number().positive().optional(),
+        label: z.string().optional(),
+      })
+    )
+    .optional(),
+  circles: z
+    .array(
+      z.object({
+        center: Point2DSchema,
+        radius: z.number().positive(),
+        color: z.string().optional(),
+        dashed: z.boolean().optional(),
+        fill: z.string().optional(),
+        width: z.number().positive().optional(),
+        label: z.string().optional(),
+      })
+    )
+    .optional(),
+  gridSize: z.number().positive().optional(),
+  range: z
+    .object({
+      x: Point2DSchema,
+      y: Point2DSchema,
+    })
+    .optional(),
+  showGrid: z.boolean().optional(),
+  xAxisLabel: z.string().optional(),
+  yAxisLabel: z.string().optional(),
+});
+
+export const GridVisualizerDataSchema = z.object({
+  rows: z.number().int().positive(),
+  cols: z.number().int().positive(),
+  cells: z.array(
+    z.array(
+      z.object({
+        value: z.number(),
+        label: z.string().optional(),
+        color: z.string().optional(),
+        highlight: z.boolean().optional(),
+      })
+    )
+  ),
+  showLabels: z.boolean().optional(),
+  colorScale: z
+    .object({
+      min: z.number(),
+      max: z.number(),
+      startColor: z.string(),
+      endColor: z.string(),
+    })
+    .optional(),
+});
+
+export const GraphVisualizerDataSchema = z.object({
+  nodes: z.array(
+    z.object({
+      id: z.string().min(1),
+      x: z.number(),
+      y: z.number(),
+      label: z.string().optional(),
+      color: z.string().optional(),
+      type: z.enum(['circle', 'rect']).optional(),
+      size: z.number().positive().optional(),
+      value: z.number().optional(),
+    })
+  ),
+  edges: z
+    .array(
+      z.object({
+        from: z.string().min(1),
+        to: z.string().min(1),
+        label: z.string().optional(),
+        color: z.string().optional(),
+        width: z.number().positive().optional(),
+        opacity: z.number().min(0).max(1).optional(),
+      })
+    )
+    .default([]),
+  layout: z.enum(['manual', 'neural', 'tree']).optional(),
+  viewBox: z
+    .object({
+      x: z.number(),
+      y: z.number(),
+      width: z.number().positive(),
+      height: z.number().positive(),
+    })
+    .optional(),
+});
+
+const PipelineStepSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  type: z.enum(['data', 'input', 'transform', 'process', 'model', 'eval', 'deploy', 'output']),
+  description: z.string().optional(),
+  status: z.enum(['pending', 'active', 'completed']).optional(),
+});
+
+export const PipelineVisualizerDataSchema = z
+  .object({
+    steps: z.array(PipelineStepSchema).optional(),
+    nodes: z.array(PipelineStepSchema).optional(),
+    edges: z
+      .array(
+        z.object({
+          from: z.string().min(1),
+          to: z.string().min(1),
+          label: z.string().optional(),
+        })
+      )
+      .optional(),
+    dataShapes: z
+      .record(z.string(), z.object({ label: z.string(), color: z.string().optional() }))
+      .optional(),
+    orientation: z.enum(['horizontal', 'vertical']).optional(),
+  })
+  .refine((d) => (d.steps && d.steps.length > 0) || (d.nodes && d.nodes.length > 0), {
+    message: 'Pipeline visualizer requires non-empty steps or nodes',
+  });
+
+const ComparatorSideSchema = z.object({
+  lens: z.enum(VISUALIZER_LENSES).optional(),
+  name: z.enum(VISUALIZER_LENSES).optional(),
+  type: z.enum(VISUALIZER_LENSES).optional(),
+  data: z.unknown().optional(),
+  visualizerData: z.unknown().optional(),
+  config: z.unknown().optional(),
+  title: z.string().optional(),
+});
+
+export const ComparatorVisualizerDataSchema = z
+  .object({
+    left: ComparatorSideSchema.optional(),
+    right: ComparatorSideSchema.optional(),
+    itemA: ComparatorSideSchema.optional(),
+    itemB: ComparatorSideSchema.optional(),
+    item1: ComparatorSideSchema.optional(),
+    item2: ComparatorSideSchema.optional(),
+    layout: z.enum(['horizontal', 'vertical']).optional(),
+    syncScroll: z.boolean().optional(),
+    insight: z.string().optional(),
+    content: z.string().optional(),
+  })
+  .refine((d) => Boolean((d.left || d.itemA || d.item1) && (d.right || d.itemB || d.item2)), {
+    message: 'Comparator visualizer requires both left (or itemA) and right (or itemB)',
+  });
+
+export const SimulatorVisualizerDataSchema = z.object({
+  lens: z.enum(VISUALIZER_LENSES),
+  frames: z.array(z.unknown()).min(1, 'Simulator requires at least 1 frame'),
+  fps: z.number().positive().optional(),
+  loop: z.boolean().optional(),
+  autoPlay: z.boolean().optional(),
+  title: z.string().optional(),
+});
+
+const PlaygroundControlSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  type: z.enum(['slider', 'toggle', 'select']),
+  min: z.number().optional(),
+  max: z.number().optional(),
+  step: z.number().positive().optional(),
+  options: z
+    .array(
+      z.object({
+        label: z.string(),
+        value: z.union([z.string(), z.number(), z.boolean()]),
+      })
+    )
+    .optional(),
+  default: z.union([z.string(), z.number(), z.boolean()]),
+  description: z.string().optional(),
+});
+
+export const PlaygroundVisualizerDataSchema = z.object({
+  lens: z.enum(VISUALIZER_LENSES),
+  controls: z.array(PlaygroundControlSchema).min(1),
+  initialData: z.record(z.string(), z.unknown()),
+  mapping: z.record(z.string(), z.string()),
+  title: z.string().optional(),
+});
+
+export const SandboxVisualizerDataSchema = z.object({
+  initialCode: z.string().optional(),
+  language: z.string().optional(),
+});
+
+export const ProbabilityVisualizerDataSchema = z.object({
+  mean: z.number().optional(),
+  stdDev: z.number().positive().optional(),
+});
+
+const XYPointSchema = z.object({ x: z.number(), y: z.number() });
+
+export const BoundaryVisualizerDataSchema = z.object({
+  classA: z.array(XYPointSchema).optional(),
+  classB: z.array(XYPointSchema).optional(),
+  boundary: z.array(XYPointSchema).optional(),
+  complexity: z.enum(['low', 'high']).optional(),
+  seed: z.number().int().optional(),
+  xAxisLabel: z.string().optional(),
+  yAxisLabel: z.string().optional(),
+});
+
+export const LossVisualizerDataSchema = z.object({
+  labels: z.array(z.union([z.string(), z.number()])),
+  trainLoss: z.array(z.number()),
+  valLoss: z.array(z.number()).optional(),
+  xAxisLabel: z.string().optional(),
+  yAxisLabel: z.string().optional(),
+});
+
+export const DistributionVisualizerDataSchema = z.object({
+  labels: z.array(z.union([z.string(), z.number()])),
+  values: z.array(z.number()),
+  xAxisLabel: z.string().optional(),
+  yAxisLabel: z.string().optional(),
+});
+
+const ImportanceItemSchema = z.object({
+  feature: z.string().optional(),
+  name: z.string().optional(),
+  value: z.number().optional(),
+  importance: z.number().optional(),
+  impact: z.enum(['positive', 'negative', 'neutral']).optional(),
+  description: z.string().optional(),
+});
+
+export const InterpreterVisualizerDataSchema = z.object({
+  type: z.enum(['importance', 'force', 'saliency']).default('importance'),
+  items: z.array(ImportanceItemSchema).optional(),
+  features: z.array(ImportanceItemSchema).optional(),
+  baseValue: z.number().optional(),
+  prediction: z.number().optional(),
+  grid: z.array(z.array(z.number())).optional(),
+});
+
+export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number], z.ZodTypeAny> = {
+  geometry: GeometryVisualizerDataSchema,
+  grid: GridVisualizerDataSchema,
+  graph: GraphVisualizerDataSchema,
+  pipeline: PipelineVisualizerDataSchema,
+  comparator: ComparatorVisualizerDataSchema,
+  simulator: SimulatorVisualizerDataSchema,
+  playground: PlaygroundVisualizerDataSchema,
+  sandbox: SandboxVisualizerDataSchema,
+  probability: ProbabilityVisualizerDataSchema,
+  boundary: BoundaryVisualizerDataSchema,
+  loss: LossVisualizerDataSchema,
+  distribution: DistributionVisualizerDataSchema,
+  interpreter: InterpreterVisualizerDataSchema,
+};
+
+function validateVisualizerPayload(
+  lens: string,
+  payload: unknown,
+  pathPrefix: (string | number)[],
+  ctx: z.RefinementCtx
+) {
+  const schema = VISUALIZER_DATA_SCHEMAS[lens as (typeof VISUALIZER_LENSES)[number]];
+  if (!schema) return;
+  const parsed = schema.safeParse(payload ?? {});
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [...pathPrefix, ...issue.path],
+        message: `[${lens}] ${issue.message}`,
+      });
+    }
+  }
+}
+
 export const BlockSchema = z
   .object({
     id: z.string().min(1, 'Block id is required'),
@@ -141,7 +470,7 @@ export const BlockSchema = z
   })
   .superRefine((block, ctx) => {
     if (block.type === 'visualizer') {
-      const data = block.data as { lens?: unknown } | undefined;
+      const data = block.data as { lens?: unknown; visualizerData?: unknown } | undefined;
       if (!data || typeof data !== 'object' || typeof data.lens !== 'string') {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -154,6 +483,68 @@ export const BlockSchema = z
           path: ['data', 'lens'],
           message: `Unknown visualizer lens "${data.lens}". Expected one of: ${VISUALIZER_LENSES.join(', ')}`,
         });
+      } else {
+        const payload = data.visualizerData !== undefined ? data.visualizerData : data;
+        const prefix = data.visualizerData !== undefined ? ['data', 'visualizerData'] : ['data'];
+        validateVisualizerPayload(data.lens, payload, prefix, ctx);
+      }
+    } else if (
+      block.type === 'pipeline' ||
+      block.type === 'comparator' ||
+      block.type === 'simulation' ||
+      block.type === 'concept-map' ||
+      block.type === 'diagram'
+    ) {
+      const data = (block.data ?? {}) as { lens?: unknown; visualizerData?: unknown };
+      const defaultLens =
+        block.type === 'simulation'
+          ? 'simulator'
+          : block.type === 'concept-map'
+            ? 'pipeline'
+            : block.type === 'diagram'
+              ? 'graph'
+              : block.type;
+      const lens = typeof data.lens === 'string' ? data.lens : defaultLens;
+      if (!VISUALIZER_LENS_SET.has(lens)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['data', 'lens'],
+          message: `Unknown visualizer lens "${lens}"`,
+        });
+      } else {
+        const payload = data.visualizerData !== undefined ? data.visualizerData : data;
+        const prefix = data.visualizerData !== undefined ? ['data', 'visualizerData'] : ['data'];
+        validateVisualizerPayload(lens, payload, prefix, ctx);
+      }
+    } else if (block.type === 'formula-intuition' && block.data && typeof block.data === 'object') {
+      const d = block.data as { symbols?: unknown };
+      if (d.symbols !== undefined) {
+        const res = z
+          .array(z.object({ symbol: z.string().min(1), meaning: z.string().min(1) }))
+          .safeParse(d.symbols);
+        if (!res.success) {
+          for (const issue of res.error.issues) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['data', 'symbols', ...issue.path],
+              message: issue.message,
+            });
+          }
+        }
+      }
+    } else if (block.type === 'prediction-prompt' && block.data && typeof block.data === 'object') {
+      const d = block.data as { options?: unknown };
+      if (d.options !== undefined) {
+        const res = z.array(z.string().min(1)).min(2).safeParse(d.options);
+        if (!res.success) {
+          for (const issue of res.error.issues) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['data', 'options', ...issue.path],
+              message: issue.message,
+            });
+          }
+        }
       }
     }
   });
