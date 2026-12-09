@@ -86,9 +86,9 @@ Status: ✅ ready to use in lessons · 🔧 exists but needs the fix in this fil
 | B8 | `spot-the-error` | block (graded, non-gating) | 1 | ✅ (`SpotTheErrorBlock` — math/code clickable lines) |
 | B9 | `flip-cards` | block | 1 | ✅ (`FlipCardsBlock` — tap/keyboard/swipe flip + Got it/Review again) |
 | B10 | `drag-order` | block (graded, non-gating) | 1 | ✅ (`DragOrderBlock` — shared `ReorderableList` drag/tap/keyboard) |
-| B11 | `matching` | block (graded, non-gating) | 2 | ⬜ |
-| B12 | `code-trace` | block | 2 | ⬜ |
-| B13 | `explain-back` | block | 2 | ⬜ |
+| B11 | `matching` | block (graded, non-gating) | 2 | ✅ (`MatchingBlock` — shuffled right column + `/api/check-answer`) |
+| B12 | `code-trace` | block | 2 | ✅ (`CodeTraceBlock` — highlighted code + changed-var table + `predict` gate) |
+| B13 | `explain-back` | block | 2 | ✅ (`ExplainBackBlock` — `minChars` + hidden `modelAnswer` reveal + rubric self-check) |
 | Q1 | `ordering` drag UI | quiz type | 1 | ✅ (`ReorderableList` in `QuizCell`, seeded shuffle display) |
 | Q2 | `multi-select` | quiz type | 1 | ✅ (checkbox UI, exact set equality grading, Zod schema) |
 | Q3 | `matrix` answers (quiz + practice) | answer type | 1 | ✅ (`MatrixInput` grid + fraction/tolerance grading in Quiz, Practice, B5/B7) |
@@ -96,10 +96,10 @@ Status: ✅ ready to use in lessons · 🔧 exists but needs the fix in this fil
 | V1 | `matrix-transform` | visualizer | 1 | ✅ (`MatrixTransformVisualizer` — editable 2×2, $t$-animation, det warnings, presets) |
 | V2 | `row-reduction` | visualizer | 1 | ✅ (`RowReductionVisualizer` — exact `mathjs` fractions, guided + free modes, REF/RREF) |
 | V3 | `unit-ball` | visualizer | 1 | ✅ (`UnitBallVisualizer` — $p$-slider 0.5..$\infty$, draggable vector, contours; upgraded `01-norms`) |
-| V4 | `eigen-explorer` | visualizer | 2 | ⬜ |
-| V5 | `function-plot` | visualizer | 2 | ⬜ |
-| V6 | `gradient-field` | visualizer | 2 | ⬜ |
-| V7 | `computation-graph` | visualizer | 2 | ⬜ |
+| V4 | `eigen-explorer` | visualizer | 2 | ✅ (`EigenExplorerVisualizer` — unit-circle drag, <2° eigenvector flash, rotation detection) |
+| V5 | `function-plot` | visualizer | 2 | ✅ (`FunctionPlotVisualizer` — safe mathjs plotter, sliders, Taylor polynomials, discontinuity breaks) |
+| V6 | `gradient-field` | visualizer | 2 | ✅ (`GradientFieldVisualizer` — marching-squares contours, gradient arrows, draggable probe) |
+| V7 | `computation-graph` | visualizer | 2 | ✅ (`ComputationGraphVisualizer` — 14 ops, auto depth layout, forward/backward autodiff) |
 | V8 | `bayes-box` | visualizer | 3 | ⬜ |
 | V9 | `distribution-lab` | visualizer | 3 | ⬜ |
 | V10 | `constraint-plot` | visualizer | 3 | ⬜ |
