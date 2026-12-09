@@ -39,6 +39,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
   let initialSolvedPracticeIds: string[] = []
   let lockedByTitle: string | null = null
   let lockedBySlug: string | undefined
+  let dbUnreachable = false
 
   try {
     const userId = await getCurrentUserId()
@@ -61,6 +62,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
       initialSolvedPracticeIds = solvedIds
     }
   } catch (e) {
+    dbUnreachable = true
     console.warn(`Database unreachable for ${topic._id}, starting at UNDERSTAND:`, e)
   }
 
@@ -109,6 +111,13 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
 
   return (
     <main className="min-h-screen bg-background animate-fade-in">
+      {dbUnreachable && (
+        <div role="status" className="mx-auto max-w-5xl mt-6 px-4">
+          <div className="bg-amber-50 border-3 border-amber-600 rounded-neo px-4 py-3 text-xs font-black uppercase tracking-widest text-amber-950 shadow-[4px_4px_0px_0px_#92400e]">
+            Progress can&apos;t be saved right now — database is unreachable.
+          </div>
+        </div>
+      )}
       {devContentErrors.length > 0 && (
         <div
           role="alert"

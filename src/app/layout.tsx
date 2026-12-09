@@ -46,6 +46,7 @@ export default async function RootLayout({
   let sanityModules: Module[] = [];
   let progressData: any[] = [];
   let streak = 0;
+  let dbUnreachable = false;
 
   try {
     sanityModules = await fetchSanity<Module[]>(sidebarHierarchyQuery);
@@ -60,6 +61,7 @@ export default async function RootLayout({
       getUserStreak(userId),
     ]);
   } catch (e) {
+    dbUnreachable = true;
     console.warn('Database unreachable in layout, progress hidden:', e);
   }
 
@@ -85,6 +87,14 @@ export default async function RootLayout({
               <div className="flex-1 flex flex-col min-w-0 ml-[var(--sidebar-width)] transition-[margin] duration-300">
                 <main className="flex-1 pt-20 pb-12 overflow-y-auto">
                   <div className="max-w-[1000px] mx-auto px-6 md:px-12">
+                    {dbUnreachable && (
+                      <div
+                        role="status"
+                        className="mb-6 bg-amber-50 border-3 border-amber-600 rounded-neo px-4 py-3 text-xs font-black uppercase tracking-widest text-amber-950 shadow-[4px_4px_0px_0px_#92400e]"
+                      >
+                        Progress can&apos;t be saved right now — database is unreachable.
+                      </div>
+                    )}
                     {children}
                   </div>
                 </main>

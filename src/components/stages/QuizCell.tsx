@@ -134,8 +134,8 @@ export default function QuizCell({
     };
   }, [topicId]);
 
-  const activeQuestions =
-    questions && questions.length > 0 ? questions : PUBLIC_DEMO_QUESTIONS;
+  const isUsingDemoFallback = !questions || questions.length === 0;
+  const activeQuestions = isUsingDemoFallback ? PUBLIC_DEMO_QUESTIONS : questions;
   const currentQuestion = activeQuestions[currentQuestionIndex];
   const currentFeedback = feedbackById[currentQuestion.id];
 
@@ -388,6 +388,14 @@ export default function QuizCell({
 
   return (
     <div className="flex flex-col gap-8">
+      {isUsingDemoFallback && process.env.NODE_ENV !== 'production' && (
+        <div
+          role="status"
+          className="bg-yellow-50 border-3 border-yellow-600 rounded-neo p-4 text-xs font-black uppercase tracking-wider text-yellow-900 shadow-[4px_4px_0px_0px_#a16207]"
+        >
+          Dev warning: this chapter has no quiz questions — showing demo fallback questions.
+        </div>
+      )}
       <div className="bg-white flex flex-col gap-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b-3 border-brand-dark pb-6">
           <div className="space-y-1">

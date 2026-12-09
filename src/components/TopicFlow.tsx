@@ -38,6 +38,7 @@ export default function TopicFlow({
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
   const [, setDirection] = useState<'next' | 'prev'>('next');
 
   const highestIndex = useMemo(() => STAGE_ORDER.indexOf(highestStage), [highestStage]);
@@ -59,6 +60,7 @@ export default function TopicFlow({
     if (isUnlocking) return;
     
     setIsUnlocking(true);
+    setUnlockError(null);
     try {
       // The server decides what unlocks. For the quiz we send the raw answers
       // and the server grades them; we never send a score.
@@ -70,7 +72,9 @@ export default function TopicFlow({
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        console.warn('Unlock refused:', data.error || response.status);
+        const message = data.error || `Unlock refused (${response.status})`;
+        setUnlockError(message);
+        console.warn('Unlock refused:', message);
         return;
       }
 
@@ -108,7 +112,9 @@ export default function TopicFlow({
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        console.warn('Quiz unlock refused:', data.error || response.status);
+        const message = data.error || `Quiz unlock refused (${response.status})`;
+        setUnlockError(message);
+        console.warn('Quiz unlock refused:', message);
         return null;
       }
 
@@ -375,6 +381,20 @@ export default function TopicFlow({
   return (
     <div className="max-w-[1000px] mx-auto py-12 px-6 flex flex-col min-h-screen">
       {renderStageIndicator()}
+      {unlockError && (
+        <div
+          role="alert"
+          className="mb-6 bg-red-50 border-3 border-red-600 rounded-neo p-4 shadow-[6px_6px_0px_0px_#991b1b] flex items-center justify-between gap-4 text-xs font-bold text-red-950"
+        >
+          <span>{unlockError}</span>
+          <button
+            onClick={() => setUnlockError(null)}
+            className="px-2.5 py-1 bg-white border-2 border-red-600 rounded text-[10px] font-black uppercase tracking-widest text-red-800 hover:bg-red-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {renderActiveStage()}
       
       {/* Visual background element */}
