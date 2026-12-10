@@ -28,6 +28,7 @@ export const ModuleConfigSchema = z.object({
   title: z.string().min(1, 'Module title is required'),
   description: z.string().optional(),
   devOnly: z.boolean().optional(),
+  prerequisites: z.array(z.string().min(1)).optional(),
   chapters: z.array(ModuleChapterRefSchema),
 });
 
@@ -1479,11 +1480,18 @@ export const ApplyStageSchema = z.object({
   milestones: z.array(MilestoneSchema).min(1, 'At least 1 milestone is required'),
 });
 
+export const GlossaryEntrySchema = z.object({
+  term: z.string().min(1, 'Glossary term is required'),
+  definition: z.string().min(1, 'Glossary definition is required'),
+  latex: z.string().optional(),
+});
+
 export const ChapterSchema = z
   .object({
     id: z.string().min(1, 'Chapter id is required'),
     slug: z.string().min(1, 'Chapter slug is required'),
     title: z.string().min(1, 'Chapter title is required'),
+    glossary: z.array(GlossaryEntrySchema).optional(),
     stages: z.object({
       understand: z.object({
         content: z.array(z.unknown()).optional(),

@@ -203,6 +203,7 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
     ...chapterConfig,
     _id: chapterConfig.id,
     _type: 'chapter' as const,
+    glossary: Array.isArray(rawContent.glossary) ? rawContent.glossary : undefined,
     understand: {
       content: stages.understand?.content || [],
       blocks: stages.understand?.blocks || [],

@@ -3,7 +3,8 @@ import { StageType } from "@prisma/client";
 import { STAGE_ORDER } from "./constants";
 import { compareMath } from "./evaluators/math";
 import { runPython } from "./evaluators/python";
-import { AnswerValue, PASS_MARK, QuizBreakdown, QuizQuestion, gradeQuiz } from "./quiz-grading";
+import { AnswerValue, PASS_MARK, QuizBreakdown, QuizQuestion, checkCorrect, gradeQuiz } from "./quiz-grading";
+import { scheduleReviewItem } from "./review-queue";
 import { getAllModules, getChapterById } from "./content-loader";
 import { getPrerequisiteChapter, isChapterLocked } from "./progress-utils";
 
@@ -217,6 +218,32 @@ export async function submitQuiz(
   const attempt = await prisma.quizAttempt.create({
     data: { userId, topicId, score, passed },
   });
+
+  // Schedule missed questions for spaced-repetition review (F1) and record for mistake log (F5)
+  for (const q of questions) {
+    const given = answers[q.id];
+    if (!checkCorrect(q, given)) {
+      await scheduleReviewItem({
+        userId,
+        chapterId: topicId,
+        itemId: q.id,
+        kind: "quiz",
+      }).catch((e) => console.warn("Failed to schedule review item:", e));
+
+      await prisma.submission
+        .create({
+          data: {
+            userId,
+            topicId,
+            stage: StageType.TEST,
+            content: JSON.stringify({ kind: "quiz", questionId: q.id, value: given ?? null }),
+            result: "Incorrect",
+            success: false,
+          },
+        })
+        .catch((e) => console.warn("Failed to record missed quiz submission:", e));
+    }
+  }
 
   let updated = progress;
   if (passed) {

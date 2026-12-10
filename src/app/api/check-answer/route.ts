@@ -13,6 +13,7 @@ import {
 } from '@/lib/quiz-grading';
 import { checkBlockAnswer, type BlockLike } from '@/lib/block-grading';
 import { compareExpression, compareMath, DEFAULT_EXPRESSION_TOLERANCE } from '@/lib/evaluators/math';
+import { scheduleReviewItem } from '@/lib/review-queue';
 import { errorResponse } from '@/lib/api-errors';
 
 type CheckKind = 'quiz' | 'practice-math' | 'practice-concept' | 'block';
@@ -105,6 +106,15 @@ export async function POST(req: Request) {
         },
       });
 
+      if (!correct) {
+        await scheduleReviewItem({
+          userId,
+          chapterId,
+          itemId: questionId,
+          kind: 'quiz',
+        }).catch((e) => console.warn('Failed to schedule quiz review item:', e));
+      }
+
       return NextResponse.json({
         correct,
         explanation: question.explanation,
@@ -164,6 +174,15 @@ export async function POST(req: Request) {
           success: graded.correct,
         },
       });
+
+      if (!graded.correct && block.type === 'quick-check') {
+        await scheduleReviewItem({
+          userId,
+          chapterId,
+          itemId: questionId,
+          kind: 'quick-check',
+        }).catch((e) => console.warn('Failed to schedule quick-check review item:', e));
+      }
 
       const totalWrong = priorWrongForBlock + (graded.correct ? 0 : 1);
       const shouldReveal =

@@ -18,10 +18,12 @@ export interface FlipCardsData {
 
 export default function FlipCardsBlock({
   id,
+  chapterId,
   title,
   data,
 }: {
   id?: string;
+  chapterId?: string;
   title?: string;
   data?: FlipCardsData;
 }) {
@@ -68,6 +70,18 @@ export default function FlipCardsBlock({
 
   const markCard = (verdict: 'got-it' | 'review') => {
     setStatus((prev) => ({ ...prev, [index]: verdict }));
+    if (verdict === 'review' && chapterId && id) {
+      fetch('/api/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'schedule',
+          chapterId,
+          itemId: `${id}::${index}`,
+          kind: 'flip-card',
+        }),
+      }).catch(() => {});
+    }
     if (index < orderedCards.length - 1) {
       goTo(index + 1);
     }

@@ -22,6 +22,7 @@ export interface RawModuleConfig {
   title: string;
   description?: string;
   devOnly?: boolean;
+  prerequisites?: string[];
   chapters?: RawChapterRef[];
 }
 

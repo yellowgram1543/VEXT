@@ -13,7 +13,8 @@ export type RichInline =
   | { type: 'display-math'; math: string; raw: string }
   | { type: 'bold'; children: RichInline[] }
   | { type: 'italic'; children: RichInline[] }
-  | { type: 'link'; label: RichInline[]; href: string };
+  | { type: 'link'; label: RichInline[]; href: string }
+  | { type: 'glossary-term'; term: string };
 
 export type RichBlock =
   | { type: 'paragraph'; children: RichInline[] }
@@ -208,6 +209,20 @@ export function parseRichInlines(src: string): RichInline[] {
         });
         i = end + 1;
         continue;
+      }
+    }
+
+    // Glossary hover term: [[term]]
+    if (ch === '[' && src[i + 1] === '[') {
+      const closeDouble = src.indexOf(']]', i + 2);
+      if (closeDouble !== -1) {
+        const term = src.slice(i + 2, closeDouble).trim();
+        if (term.length > 0 && !term.includes('\n')) {
+          flushText();
+          nodes.push({ type: 'glossary-term', term });
+          i = closeDouble + 2;
+          continue;
+        }
       }
     }
 

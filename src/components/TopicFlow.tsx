@@ -14,6 +14,10 @@ import { cn } from '@/lib/utils';
 import { CheckCircle2, Lock, Play, ArrowRight, ArrowLeft, Sparkles, RotateCcw } from 'lucide-react';
 import { useProgress } from './ProgressContext';
 import Visualizer from './visualizers';
+import { GlossaryProvider } from './GlossaryContext';
+import NotesDrawer from './NotesDrawer';
+import ChapterOutline from './ChapterOutline';
+import { buildChapterOutline } from '@/lib/chapter-outline';
 import type { AnswerValue, PublicQuizQuestion, QuizBreakdown } from '@/lib/quiz-grading';
 
 interface TopicFlowProps {
@@ -235,25 +239,35 @@ export default function TopicFlow({
 
           {/* Content */}
           <div className="p-8 md:p-12">
-            {activeStage === StageType.UNDERSTAND && (
-              <div className="space-y-12">
-                {topic.understand?.visualizer && (
-                  <Visualizer 
-                    name={topic.understand?.visualizer}
-                    data={topic.understand?.visualizerData}
-                    title={topic.title}
-                  />
-                )}
-                <UnderstandCell 
-                  chapterId={topic._id}
-                  content={topic.understand?.content || []} 
-                  blocks={topic.understand?.blocks}
-                  onComplete={() => handleUnlock(StageType.UNDERSTAND)}
-                  status={status}
-                  loading={isUnlocking}
-                />
-              </div>
-            )}
+            {activeStage === StageType.UNDERSTAND && (() => {
+              const outline = buildChapterOutline(topic.understand?.blocks);
+              return (
+                <div className={outline.items.length > 0 ? 'grid grid-cols-1 lg:grid-cols-12 gap-8 items-start' : 'space-y-12'}>
+                  {outline.items.length > 0 && (
+                    <div className="lg:col-span-3 lg:sticky lg:top-44 order-first lg:order-last">
+                      <ChapterOutline items={outline.items} totalMinutes={outline.totalMinutes} />
+                    </div>
+                  )}
+                  <div className={outline.items.length > 0 ? 'lg:col-span-9 space-y-12 min-w-0' : 'space-y-12'}>
+                    {topic.understand?.visualizer && (
+                      <Visualizer 
+                        name={topic.understand?.visualizer}
+                        data={topic.understand?.visualizerData}
+                        title={topic.title}
+                      />
+                    )}
+                    <UnderstandCell 
+                      chapterId={topic._id}
+                      content={topic.understand?.content || []} 
+                      blocks={topic.understand?.blocks}
+                      onComplete={() => handleUnlock(StageType.UNDERSTAND)}
+                      status={status}
+                      loading={isUnlocking}
+                    />
+                  </div>
+                </div>
+              );
+            })()}
 
             {activeStage === StageType.REINFORCE && (
               <ReinforceCell 
@@ -381,29 +395,33 @@ export default function TopicFlow({
   };
 
   return (
-    <div className="max-w-[1000px] mx-auto py-12 px-6 flex flex-col min-h-screen">
-      {renderStageIndicator()}
-      {unlockError && (
-        <div
-          role="alert"
-          className="mb-6 bg-red-50 border-3 border-red-600 rounded-neo p-4 shadow-[6px_6px_0px_0px_#991b1b] flex items-center justify-between gap-4 text-xs font-bold text-red-950"
-        >
-          <span>{unlockError}</span>
-          <button
-            onClick={() => setUnlockError(null)}
-            className="px-2.5 py-1 bg-white border-2 border-red-600 rounded text-[10px] font-black uppercase tracking-widest text-red-800 hover:bg-red-100"
+    <GlossaryProvider terms={topic.glossary}>
+      <div className="max-w-[1000px] mx-auto py-12 px-6 flex flex-col min-h-screen">
+        {renderStageIndicator()}
+        {unlockError && (
+          <div
+            role="alert"
+            className="mb-6 bg-red-50 border-3 border-red-600 rounded-neo p-4 shadow-[6px_6px_0px_0px_#991b1b] flex items-center justify-between gap-4 text-xs font-bold text-red-950"
           >
-            Dismiss
-          </button>
+            <span>{unlockError}</span>
+            <button
+              onClick={() => setUnlockError(null)}
+              className="px-2.5 py-1 bg-white border-2 border-red-600 rounded text-[10px] font-black uppercase tracking-widest text-red-800 hover:bg-red-100"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+        {renderActiveStage()}
+
+        <NotesDrawer chapterId={topic._id} chapterTitle={topic.title} />
+
+        {/* Visual background element */}
+        <div className="fixed inset-0 -z-10 pointer-events-none opacity-5">
+           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#7B287D] rounded-full blur-[128px]" />
+           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#CDB4DB] rounded-full blur-[128px]" />
         </div>
-      )}
-      {renderActiveStage()}
-      
-      {/* Visual background element */}
-      <div className="fixed inset-0 -z-10 pointer-events-none opacity-5">
-         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#7B287D] rounded-full blur-[128px]" />
-         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#CDB4DB] rounded-full blur-[128px]" />
       </div>
-    </div>
+    </GlossaryProvider>
   );
 }
