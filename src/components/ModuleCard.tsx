@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import ProgressBar from './ProgressBar';
-import CognitiveRadar from './CognitiveRadar';
 import { Module } from '@/types';
 
 interface ModuleCardProps {
@@ -9,7 +9,6 @@ interface ModuleCardProps {
   progressPercentage: number;
   completedCount: number;
   totalChapters: number;
-  cognitiveProfile?: { label: string; value: number }[];
 }
 
 const ModuleCard: React.FC<ModuleCardProps> = ({
@@ -17,63 +16,42 @@ const ModuleCard: React.FC<ModuleCardProps> = ({
   progressPercentage,
   completedCount,
   totalChapters,
-  cognitiveProfile
 }) => {
-  // Generate a mock profile if none exists, based on the module progress
-  const defaultProfile = [
-    { label: 'Theory', value: Math.min(1, (progressPercentage / 100) * 1.2) },
-    { label: 'Numerical', value: Math.min(1, (progressPercentage / 100) * 0.8) },
-    { label: 'Coding', value: Math.min(1, (progressPercentage / 100) * 0.9) },
-    { label: 'Practical', value: Math.min(1, (progressPercentage / 100) * 0.7) },
-    { label: 'Intuition', value: Math.min(1, (progressPercentage / 100) * 0.6) },
-    { label: 'Arch', value: Math.min(1, (progressPercentage / 100) * 0.5) },
-  ];
+  const pct = Math.round(progressPercentage);
 
   return (
     <Link
       href={`/modules/${module._id}`}
-      className="group block w-full bg-white border-3 border-brand-dark rounded-neo neo-brutal-shadow neo-brutal-interactive flex flex-col sm:flex-row h-full overflow-visible"
+      className="group bg-white border-3 border-brand-dark rounded-neo p-5 sm:p-6 shadow-[4px_4px_0px_0px_#330C2F] neo-brutal-interactive flex flex-col justify-between gap-5 h-full"
     >
-      {/* Left Column: Info (Flexible) */}
-      <div className="p-6 flex-1 flex flex-col justify-between border-b-3 sm:border-b-0 sm:border-r-3 border-brand-dark bg-primary-container/20 rounded-l-neo">
-        <div>
-          <div className="flex justify-between items-center mb-4">
-            <span className="font-heading font-bold text-xs uppercase tracking-widest text-brand-dark/60 bg-white px-2 py-1 border-2 border-brand-dark rounded-neo-sm">
-              Module 0{module.order}
-            </span>
-          </div>
-          <h2 className="text-2xl font-black text-brand-dark mb-2 leading-tight group-hover:text-[#7B287D] transition-colors">
-            {module.title}
-          </h2>
-          <p className="text-sm font-body font-medium text-brand-dark/80 line-clamp-2">
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-heading font-black text-xs uppercase tracking-[0.12em] text-brand-dark/70 bg-[#A7C7E7]/40 px-2.5 py-1 rounded-neo-sm">
+            Module 0{module.order}
+          </span>
+          <span className="inline-flex items-center gap-1 font-heading font-black text-xs text-[#7B287D] group-hover:translate-x-0.5 transition-transform">
+            Continue <ArrowRight className="w-3.5 h-3.5" />
+          </span>
+        </div>
+
+        <h2 className="text-[22px] font-heading font-black text-brand-dark leading-snug group-hover:text-[#7B287D] transition-colors">
+          {module.title}
+        </h2>
+
+        {module.description && (
+          <p className="text-sm font-body text-brand-dark/75 line-clamp-1">
             {module.description}
           </p>
-        </div>
-
-        <div className="mt-8">
-          <div className="flex justify-between items-center mb-2">
-            <span className="font-heading font-bold text-brand-dark uppercase text-xs tracking-widest">
-              {completedCount} / {totalChapters} Chapters
-            </span>
-            <span className="font-heading font-black text-brand-dark text-xs">
-              {Math.round(progressPercentage)}% Mastery
-            </span>
-          </div>
-          <ProgressBar progress={progressPercentage} size="sm" />
-        </div>
+        )}
       </div>
 
-      {/* Right Column: Cognitive Profile (Fixed Width) */}
-      <div className="p-6 bg-white flex flex-col items-center justify-center w-full sm:w-[260px] overflow-visible rounded-r-neo">
-        <span className="font-heading font-black text-xs uppercase tracking-[0.2em] text-brand-dark/40 mb-4">
-          Cognitive Profile
-        </span>
-        <div className="relative overflow-visible w-full flex justify-center items-center">
-          <CognitiveRadar 
-            data={cognitiveProfile || defaultProfile} 
-            size={180} 
-          />
+      <div className="space-y-2 pt-2 border-t border-brand-dark/10">
+        <div className="flex items-center justify-between text-xs font-bold text-brand-dark/75">
+          <span>
+            {completedCount}/{totalChapters} chapters · {pct}% mastery
+          </span>
         </div>
+        <ProgressBar progress={progressPercentage} size="sm" />
       </div>
     </Link>
   );
