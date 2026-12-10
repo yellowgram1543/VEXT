@@ -719,6 +719,112 @@ export const OptimizerRaceVisualizerDataSchema = z.object({
   instructions: z.string().optional(),
 });
 
+export const ScatterFitVisualizerDataSchema = z.object({
+  points: z.array(Point2DSchema).min(2),
+  fit: z.enum(['linear']).optional(),
+  showResiduals: z.boolean().optional(),
+  draggablePoints: z.boolean().optional(),
+  manualLine: z
+    .object({
+      enabled: z.boolean().optional(),
+      w: z.number().optional(),
+      b: z.number().optional(),
+    })
+    .optional(),
+  instructions: z.string().optional(),
+});
+
+export const FitLabVisualizerDataSchema = z.object({
+  trueFunction: z.string().min(1),
+  noise: z.number().nonnegative().optional(),
+  n: z.number().int().min(4).optional(),
+  seed: z.number().int().optional(),
+  degree: z
+    .object({
+      min: z.number().int().min(1).optional(),
+      max: z.number().int().max(18).optional(),
+      value: z.number().int().min(1).optional(),
+    })
+    .optional(),
+  regularization: z
+    .object({
+      enabled: z.boolean().optional(),
+      type: z.enum(['ridge']).optional(),
+      lambda: z.number().nonnegative().optional(),
+    })
+    .optional(),
+  showErrorCurve: z.boolean().optional(),
+  instructions: z.string().optional(),
+});
+
+export const ThresholdSliderVisualizerDataSchema = z.object({
+  scores: z.union([
+    z.object({
+      positive: z.array(z.number().min(0).max(1)).min(1),
+      negative: z.array(z.number().min(0).max(1)).min(1),
+    }),
+    z.object({
+      generate: z.object({
+        nPos: z.number().int().positive(),
+        nNeg: z.number().int().positive(),
+        separation: z.number(),
+        seed: z.number().int().optional(),
+      }),
+    }),
+  ]),
+  threshold: z.number().min(0).max(1).optional(),
+  show: z.array(z.enum(['histogram', 'confusion', 'metrics', 'roc'])).optional(),
+  instructions: z.string().optional(),
+});
+
+export const BoundaryPainterVisualizerDataSchema = z.object({
+  dataset: z.enum(['blobs', 'moons', 'circles', 'xor', 'custom']),
+  points: z.array(z.tuple([z.number(), z.number(), z.number()])).optional(),
+  seed: z.number().int().optional(),
+  models: z.array(z.enum(['logistic', 'knn', 'svm-rbf', 'tree'])).min(1).optional(),
+  params: z
+    .object({
+      knn: z.object({ k: z.number().int().positive().optional() }).optional(),
+      'svm-rbf': z
+        .object({ C: z.number().positive().optional(), gamma: z.number().positive().optional() })
+        .optional(),
+      tree: z.object({ maxDepth: z.number().int().positive().optional() }).optional(),
+    })
+    .optional(),
+  allowDrawing: z.boolean().optional(),
+  instructions: z.string().optional(),
+});
+
+const DecisionTreeNodeSchema: z.ZodTypeAny = z.lazy(() =>
+  z.object({
+    leaf: z.boolean().optional(),
+    feature: z.string().min(1).optional(),
+    threshold: z.number().optional(),
+    gini: z.number().min(0).max(1).optional(),
+    samples: z.number().int().nonnegative().optional(),
+    class: z.union([z.string(), z.number()]).optional(),
+    value: z.array(z.number()).optional(),
+    left: DecisionTreeNodeSchema.optional(),
+    right: DecisionTreeNodeSchema.optional(),
+  })
+);
+
+export const TreeViewerVisualizerDataSchema = z.object({
+  tree: DecisionTreeNodeSchema,
+  predict: z.record(z.string(), z.number()).optional(),
+  instructions: z.string().optional(),
+});
+
+export const ClusterAnimatorVisualizerDataSchema = z.object({
+  algorithm: z.enum(['kmeans', 'gmm-em']),
+  k: z.number().int().min(2).max(6),
+  dataset: z.enum(['blobs', 'anisotropic', 'circles', 'moons', 'varied']),
+  seed: z.number().int().optional(),
+  init: z.enum(['random', 'kmeans++']).optional(),
+  showInertia: z.boolean().optional(),
+  instructions: z.string().optional(),
+});
+
 export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number], z.ZodTypeAny> = {
   geometry: GeometryVisualizerDataSchema,
   grid: GridVisualizerDataSchema,
@@ -744,6 +850,12 @@ export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number],
   'distribution-lab': DistributionLabVisualizerDataSchema,
   'constraint-plot': ConstraintPlotVisualizerDataSchema,
   'optimizer-race': OptimizerRaceVisualizerDataSchema,
+  'scatter-fit': ScatterFitVisualizerDataSchema,
+  'fit-lab': FitLabVisualizerDataSchema,
+  'threshold-slider': ThresholdSliderVisualizerDataSchema,
+  'boundary-painter': BoundaryPainterVisualizerDataSchema,
+  'tree-viewer': TreeViewerVisualizerDataSchema,
+  'cluster-animator': ClusterAnimatorVisualizerDataSchema,
 };
 
 function validateVisualizerPayload(
@@ -1177,6 +1289,7 @@ export const PracticeMathQuestionSchema = z
     answer: z.union([z.string().min(1, 'Math answer is required'), NumericMatrixSchema]),
     rows: z.number().int().positive().optional(),
     cols: z.number().int().positive().optional(),
+    variables: z.array(z.string().min(1)).optional(),
     hint: z.string().optional(),
     tolerance: z.number().nonnegative().optional(),
   })
