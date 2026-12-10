@@ -825,6 +825,121 @@ export const ClusterAnimatorVisualizerDataSchema = z.object({
   instructions: z.string().optional(),
 });
 
+export const NnPlaygroundVisualizerDataSchema = z.object({
+  dataset: z.enum(['blobs', 'moons', 'circles', 'xor']),
+  hiddenLayers: z.array(z.number().int().min(1).max(8)).min(1).max(4).optional(),
+  activation: z.enum(['tanh', 'relu', 'sigmoid']).optional(),
+  learningRate: z.number().positive().optional(),
+  editable: z.array(z.enum(['hiddenLayers', 'activation', 'learningRate'])).optional(),
+  seed: z.number().int().optional(),
+  instructions: z.string().optional(),
+});
+
+export const ConvStepperVisualizerDataSchema = z
+  .object({
+    input: z.array(z.array(z.number()).min(1)).min(1).optional(),
+    image: z.string().min(1).optional(),
+    kernel: z.array(z.array(z.number()).min(1)).min(1),
+    stride: z.number().int().min(1).max(4).optional(),
+    padding: z.number().int().min(0).max(3).optional(),
+    editable: z.array(z.enum(['kernel', 'stride', 'padding'])).optional(),
+    presets: z
+      .array(z.enum(['edge-vertical', 'edge-horizontal', 'blur', 'sharpen']))
+      .optional(),
+    instructions: z.string().optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (!d.input && !d.image) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['input'],
+        message: 'conv-stepper requires either numeric `input` grid or `image` path',
+      });
+    }
+  });
+
+export const UnrollViewerVisualizerDataSchema = z.object({
+  cell: z.enum(['rnn', 'lstm', 'gru']),
+  sequence: z.array(z.string().min(1)).min(2),
+  showGradients: z.boolean().optional(),
+  instructions: z.string().optional(),
+});
+
+const AttentionMatrixSchema = z.array(z.array(z.number().min(0).max(1)).min(1)).min(1);
+
+export const AttentionViewerVisualizerDataSchema = z
+  .object({
+    tokens: z.array(z.string().min(1)).min(2),
+    weights: AttentionMatrixSchema.optional(),
+    heads: z.array(AttentionMatrixSchema).min(1).nullable().optional(),
+    causalMask: z.boolean().optional(),
+    instructions: z.string().optional(),
+  })
+  .superRefine((d, ctx) => {
+    const matrices: Array<{ mat: number[][]; path: (string | number)[] }> = [];
+    if (d.weights) matrices.push({ mat: d.weights, path: ['weights'] });
+    if (Array.isArray(d.heads)) {
+      d.heads.forEach((h, idx) => matrices.push({ mat: h, path: ['heads', idx] }));
+    }
+    if (matrices.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['weights'],
+        message: 'attention-viewer requires `weights` or `heads`',
+      });
+      return;
+    }
+    const n = d.tokens.length;
+    for (const { mat, path } of matrices) {
+      if (mat.length !== n) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path,
+          message: `Attention matrix has ${mat.length} rows, expected ${n}`,
+        });
+        continue;
+      }
+      for (let r = 0; r < n; r += 1) {
+        if (mat[r].length !== n) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [...path, r],
+            message: `Attention row ${r} has ${mat[r].length} columns, expected ${n}`,
+          });
+          continue;
+        }
+        const sum = mat[r].reduce((a, b) => a + b, 0);
+        if (Math.abs(sum - 1) > 0.02) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [...path, r],
+            message: `Attention row ${r} sums to ${sum.toFixed(4)}, expected 1.0 (±0.02)`,
+          });
+        }
+      }
+    }
+  });
+
+export const TensorShapeVisualizerDataSchema = z.object({
+  steps: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        shape: z.array(z.number().int().positive()).min(1),
+      })
+    )
+    .min(1),
+  quiz: z
+    .array(
+      z.object({
+        atStep: z.number().int().nonnegative(),
+        answer: z.array(z.number().int().positive()).min(1),
+      })
+    )
+    .optional(),
+  instructions: z.string().optional(),
+});
+
 export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number], z.ZodTypeAny> = {
   geometry: GeometryVisualizerDataSchema,
   grid: GridVisualizerDataSchema,
@@ -856,6 +971,11 @@ export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number],
   'boundary-painter': BoundaryPainterVisualizerDataSchema,
   'tree-viewer': TreeViewerVisualizerDataSchema,
   'cluster-animator': ClusterAnimatorVisualizerDataSchema,
+  'nn-playground': NnPlaygroundVisualizerDataSchema,
+  'conv-stepper': ConvStepperVisualizerDataSchema,
+  'unroll-viewer': UnrollViewerVisualizerDataSchema,
+  'attention-viewer': AttentionViewerVisualizerDataSchema,
+  'tensor-shape': TensorShapeVisualizerDataSchema,
 };
 
 function validateVisualizerPayload(
