@@ -25,6 +25,12 @@ import BayesBoxVisualizer from './BayesBoxVisualizer';
 import DistributionLabVisualizer from './DistributionLabVisualizer';
 import ConstraintPlotVisualizer from './ConstraintPlotVisualizer';
 import OptimizerRaceVisualizer from './OptimizerRaceVisualizer';
+import ScatterFitVisualizer from './ScatterFitVisualizer';
+import FitLabVisualizer from './FitLabVisualizer';
+import ThresholdSliderVisualizer from './ThresholdSliderVisualizer';
+import BoundaryPainterVisualizer from './BoundaryPainterVisualizer';
+import TreeViewerVisualizer from './TreeViewerVisualizer';
+import ClusterAnimatorVisualizer from './ClusterAnimatorVisualizer';
 
 // Components from parent directory
 import MLVisualizer from '../MLVisualizer';
@@ -55,6 +61,12 @@ VisualizerRegistry['bayes-box'] = (props: any) => <BayesBoxVisualizer {...props}
 VisualizerRegistry['distribution-lab'] = (props: any) => <DistributionLabVisualizer {...props} />;
 VisualizerRegistry['constraint-plot'] = (props: any) => <ConstraintPlotVisualizer {...props} />;
 VisualizerRegistry['optimizer-race'] = (props: any) => <OptimizerRaceVisualizer {...props} />;
+VisualizerRegistry['scatter-fit'] = (props: any) => <ScatterFitVisualizer {...props} />;
+VisualizerRegistry['fit-lab'] = (props: any) => <FitLabVisualizer {...props} />;
+VisualizerRegistry['threshold-slider'] = (props: any) => <ThresholdSliderVisualizer {...props} />;
+VisualizerRegistry['boundary-painter'] = (props: any) => <BoundaryPainterVisualizer {...props} />;
+VisualizerRegistry['tree-viewer'] = (props: any) => <TreeViewerVisualizer {...props} />;
+VisualizerRegistry['cluster-animator'] = (props: any) => <ClusterAnimatorVisualizer {...props} />;
 
 export { VisualizerRegistry };
 

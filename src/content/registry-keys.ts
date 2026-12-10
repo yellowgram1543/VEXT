@@ -70,6 +70,13 @@ export const VISUALIZER_LENSES = [
   'distribution-lab',
   'constraint-plot',
   'optimizer-race',
+  // Tier 4 visualizers (V12-V17)
+  'scatter-fit',
+  'fit-lab',
+  'threshold-slider',
+  'boundary-painter',
+  'tree-viewer',
+  'cluster-animator',
 ] as const;
 
 export type VisualizerLens = (typeof VISUALIZER_LENSES)[number];
