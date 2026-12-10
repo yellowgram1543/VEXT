@@ -173,22 +173,37 @@ export default function GeometryVisualizer({ data, title, className }: GeometryV
         </h4>
       )}
 
-      <div className="relative aspect-square w-full max-w-[420px] mx-auto bg-slate-50/50 rounded-neo-sm border-2 border-brand-dark/10 overflow-hidden">
+      <div
+        className="relative aspect-square w-full mx-auto bg-slate-50/50 rounded-neo-sm border-2 border-brand-dark/10 overflow-hidden"
+        style={{ maxWidth: 480, maxHeight: 480 }}
+      >
         <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full font-heading font-black">
           <defs>
             <clipPath id={clipId}>
               <rect x={padding} y={padding} width={innerSize} height={innerSize} />
             </clipPath>
-            <marker
-              id={markerId}
-              markerWidth="10"
-              markerHeight="7"
-              refX="9"
-              refY="3.5"
-              orient="auto"
-            >
-              <polygon points="0 0, 10 3.5, 0 7" fill="currentColor" />
-            </marker>
+            {Array.from(
+              new Set([
+                '#7B287D',
+                ...(safeData.vectors || []).map((v) => v.color || '#7B287D'),
+              ])
+            ).map((color) => {
+              const safeId = `${markerId}-${color.replace(/[^a-zA-Z0-9]/g, '')}`;
+              return (
+                <marker
+                  key={safeId}
+                  id={safeId}
+                  markerWidth="5"
+                  markerHeight="5"
+                  refX="4"
+                  refY="2.5"
+                  orient="auto"
+                  markerUnits="strokeWidth"
+                >
+                  <polygon points="0 0, 5 2.5, 0 5" fill={color} />
+                </marker>
+              );
+            })}
           </defs>
 
           {/* Grid */}
@@ -367,57 +382,114 @@ export default function GeometryVisualizer({ data, title, className }: GeometryV
             })}
           </g>
 
-          {/* Vectors (Arrows from origin) */}
-          {safeData.vectors?.map((vec, i) => (
-            <g key={`vec-${i}`} style={{ color: vec.color || '#7B287D' }}>
-              <line
-                x1={toScreenX(0)}
-                y1={toScreenY(0)}
-                x2={toScreenX(vec.x)}
-                y2={toScreenY(vec.y)}
-                stroke="currentColor"
-                strokeWidth={vec.width || 3.5}
-                markerEnd={`url(#${markerId})`}
-              />
-              {vec.label && (
-                <text
-                  x={toScreenX(vec.x)}
-                  y={toScreenY(vec.y) - 10}
-                  textAnchor="middle"
-                  fontSize="11"
-                  fill="currentColor"
-                  className="drop-shadow-sm"
-                >
-                  {vec.label}
-                </text>
-              )}
-            </g>
-          ))}
+          {/* Vectors (Arrows from origin) & collision-avoided haloed labels */}
+          {(() => {
+            const ox = toScreenX(0);
+            const oy = toScreenY(0);
+            const placedLabels: { x: number; y: number }[] = [];
 
-          {/* Points */}
-          {safeData.points?.map((pt, i) => (
-            <g key={`pt-${i}`}>
-              <circle
-                cx={toScreenX(pt.x)}
-                cy={toScreenY(pt.y)}
-                r={pt.radius || 4}
-                fill={pt.color || '#7B287D'}
-                stroke="#330C2F"
-                strokeWidth="1.5"
-              />
-              {pt.label && (
-                <text
-                  x={toScreenX(pt.x)}
-                  y={toScreenY(pt.y) + (pt.radius || 4) + 13}
-                  textAnchor="middle"
-                  fontSize="10"
-                  fill={pt.color || '#330C2F'}
-                >
-                  {pt.label}
-                </text>
-              )}
-            </g>
-          ))}
+            const resolveLabelPos = (x: number, y: number) => {
+              let ny = y;
+              for (let tries = 0; tries < 6; tries++) {
+                const collides = placedLabels.some(
+                  (p) => Math.abs(p.x - x) < 52 && Math.abs(p.y - ny) < 14
+                );
+                if (!collides) break;
+                ny += 14;
+              }
+              placedLabels.push({ x, y: ny });
+              return { x, y: ny };
+            };
+
+            return (
+              <>
+                {safeData.vectors?.map((vec, i) => {
+                  const color = vec.color || '#7B287D';
+                  const safeId = `${markerId}-${color.replace(/[^a-zA-Z0-9]/g, '')}`;
+                  const tx = toScreenX(vec.x);
+                  const ty = toScreenY(vec.y);
+                  const dx = tx - ox;
+                  const dy = ty - oy;
+                  const len = Math.hypot(dx, dy) || 1;
+                  const rawLx = tx + (dx / len) * 14;
+                  const rawLy = ty + (dy / len) * 14;
+                  const clampedX = Math.min(size - padding - 16, Math.max(padding + 16, rawLx));
+                  const clampedY = Math.min(size - padding - 8, Math.max(padding + 14, rawLy));
+                  const pos = vec.label ? resolveLabelPos(clampedX, clampedY) : null;
+
+                  return (
+                    <g key={`vec-${i}`}>
+                      <line
+                        x1={ox}
+                        y1={oy}
+                        x2={tx}
+                        y2={ty}
+                        stroke={color}
+                        strokeWidth={vec.width || 3}
+                        markerEnd={`url(#${safeId})`}
+                      />
+                      {vec.label && pos && (
+                        <text
+                          x={pos.x}
+                          y={pos.y}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          fontSize="12"
+                          fill={color}
+                          style={{
+                            paintOrder: 'stroke',
+                            stroke: 'white',
+                            strokeWidth: 4,
+                            strokeLinejoin: 'round',
+                          }}
+                        >
+                          {vec.label}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+
+                {/* Points */}
+                {safeData.points?.map((pt, i) => {
+                  const px = toScreenX(pt.x);
+                  const py = toScreenY(pt.y);
+                  const pos = pt.label
+                    ? resolveLabelPos(px, py + (pt.radius || 4) + 14)
+                    : null;
+                  return (
+                    <g key={`pt-${i}`}>
+                      <circle
+                        cx={px}
+                        cy={py}
+                        r={pt.radius || 4}
+                        fill={pt.color || '#7B287D'}
+                        stroke="#330C2F"
+                        strokeWidth="1.5"
+                      />
+                      {pt.label && pos && (
+                        <text
+                          x={pos.x}
+                          y={pos.y}
+                          textAnchor="middle"
+                          fontSize="12"
+                          fill={pt.color || '#330C2F'}
+                          style={{
+                            paintOrder: 'stroke',
+                            stroke: 'white',
+                            strokeWidth: 4,
+                            strokeLinejoin: 'round',
+                          }}
+                        >
+                          {pt.label}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </>
+            );
+          })()}
         </svg>
 
         {/* Axis Labels */}
