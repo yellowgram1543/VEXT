@@ -33,7 +33,7 @@ export default function ReviewSession({ initialItems }: { initialItems: Hydrated
 
   if (items.length === 0 || index >= items.length) {
     return (
-      <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[8px_8px_0px_0px_#330C2F] space-y-5">
+      <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[4px_4px_0px_0px_] space-y-5">
         <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 border-3 border-brand-dark flex items-center justify-center">
           <Sparkles className="w-7 h-7 text-emerald-700" />
         </div>
@@ -107,7 +107,7 @@ export default function ReviewSession({ initialItems }: { initialItems: Hydrated
         </Link>
       </div>
 
-      <div className="bg-white border-3 border-brand-dark rounded-neo p-6 sm:p-8 shadow-[8px_8px_0px_0px_#330C2F] space-y-6">
+      <div className="bg-white border-3 border-brand-dark rounded-neo p-6 sm:p-8 shadow-[4px_4px_0px_0px_] space-y-6">
         {/* Quiz or Quick-Check */}
         {(current.quizQuestion || current.quickCheck) && (() => {
           const q = current.quizQuestion;
@@ -123,7 +123,7 @@ export default function ReviewSession({ initialItems }: { initialItems: Hydrated
 
           return (
             <div className="space-y-5">
-              <div className="inline-block px-2.5 py-0.5 bg-[#F1D6FF] border-2 border-brand-dark rounded text-[10px] font-black uppercase text-brand-dark">
+              <div className="inline-block px-2.5 py-0.5 bg-[#F1D6FF] border-2 border-brand-dark rounded text-xs font-black uppercase text-brand-dark">
                 {current.kind === 'quiz' ? 'Quiz Recall' : 'Quick Check'}
               </div>
 
@@ -230,7 +230,7 @@ export default function ReviewSession({ initialItems }: { initialItems: Hydrated
         {/* Flip Card */}
         {current.flipCard && (
           <div className="space-y-5">
-            <div className="inline-block px-2.5 py-0.5 bg-[#A7C7E7] border-2 border-brand-dark rounded text-[10px] font-black uppercase text-brand-dark">
+            <div className="inline-block px-2.5 py-0.5 bg-[#A7C7E7] border-2 border-brand-dark rounded text-xs font-black uppercase text-brand-dark">
               Flashcard Recall
             </div>
 
@@ -239,7 +239,7 @@ export default function ReviewSession({ initialItems }: { initialItems: Hydrated
               onClick={() => setFlipped((f) => !f)}
               className="w-full min-h-[150px] p-6 border-3 border-brand-dark rounded-neo bg-slate-50 hover:bg-[#F1D6FF]/35 flex flex-col items-center justify-center text-center gap-3 transition-colors"
             >
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1">
+              <span className="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-1">
                 <RotateCw className="w-3 h-3" /> {flipped ? 'Answer' : 'Tap to reveal answer'}
               </span>
               <div className="text-lg font-black text-brand-dark">
@@ -287,7 +287,7 @@ export default function ReviewSession({ initialItems }: { initialItems: Hydrated
                 )}
                 {result.correct ? 'Nice recall!' : 'Needs another pass'}
               </div>
-              <span className="text-[11px] font-mono font-bold">
+              <span className="text-xs font-mono font-bold">
                 Next review in {result.nextIntervalDays} day{result.nextIntervalDays === 1 ? '' : 's'}
               </span>
             </div>

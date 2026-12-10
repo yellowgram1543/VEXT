@@ -93,7 +93,7 @@ export default function ProbabilityVisualizer({ data, title, className }: Probab
   };
 
   return (
-    <div className={`bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-6 ${className ?? ''}`}>
+    <div className={`bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-6 ${className ?? ''}`}>
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#A7C7E7]" />
@@ -110,8 +110,8 @@ export default function ProbabilityVisualizer({ data, title, className }: Probab
         {/* Mean Slider */}
         <div className="space-y-3">
           <div className="flex justify-between items-center">
-            <label htmlFor="mean-range" className="text-[10px] font-black uppercase tracking-widest text-brand-dark/60">Mean (μ)</label>
-            <span className="px-2 py-1 bg-brand-dark text-white rounded text-[10px] font-black">{mean}</span>
+            <label htmlFor="mean-range" className="text-xs font-black uppercase tracking-widest text-brand-dark/60">Mean (μ)</label>
+            <span className="px-2 py-1 bg-brand-dark text-white rounded text-xs font-black">{mean}</span>
           </div>
           <input 
             id="mean-range"
@@ -129,8 +129,8 @@ export default function ProbabilityVisualizer({ data, title, className }: Probab
         {/* Std Dev Slider */}
         <div className="space-y-3">
           <div className="flex justify-between items-center">
-            <label htmlFor="stddev-range" className="text-[10px] font-black uppercase tracking-widest text-brand-dark/60">Std Deviation (σ)</label>
-            <span className="px-2 py-1 bg-brand-dark text-white rounded text-[10px] font-black">{stdDev}</span>
+            <label htmlFor="stddev-range" className="text-xs font-black uppercase tracking-widest text-brand-dark/60">Std Deviation (σ)</label>
+            <span className="px-2 py-1 bg-brand-dark text-white rounded text-xs font-black">{stdDev}</span>
           </div>
           <input 
             id="stddev-range"

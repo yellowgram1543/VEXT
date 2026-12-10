@@ -52,17 +52,17 @@ export default function SandboxVisualizer({ data, title, className }: SandboxVis
 
   return (
     <div className={cn(
-      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[8px_8px_0px_0px_#330C2F] flex flex-col gap-6",
+      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-6",
       className
     )}>
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
+        <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <Code2 className="w-3 h-3 text-[#7B287D]" />
           Sandbox Environment
         </h4>
         {title && (
-          <div className="px-2 py-1 bg-slate-100 rounded text-[8px] font-black uppercase tracking-widest border border-brand-dark/10">
+          <div className="px-2 py-1 bg-slate-100 rounded text-xs font-black uppercase tracking-widest border border-brand-dark/10">
             {title}
           </div>
         )}
@@ -73,21 +73,21 @@ export default function SandboxVisualizer({ data, title, className }: SandboxVis
         <div className="w-full min-h-[300px] bg-[#1E1E2F] border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_#330C2F] font-code text-sm relative flex flex-col">
           {/* Toolbar */}
           <div className="flex items-center justify-between px-4 py-2 bg-brand-dark/20 border-b-2 border-brand-dark/30">
-            <span className="text-[10px] text-white/40 uppercase font-black tracking-widest flex items-center gap-2">
+            <span className="text-xs text-white/40 uppercase font-black tracking-widest flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-yellow-500" /> {language} kernel
             </span>
             <div className="flex items-center gap-2">
               <button 
                 onClick={handleReset}
                 title="Reset Code"
-                className="flex items-center gap-1.5 px-2 py-1 hover:bg-white/10 text-white/60 border border-transparent hover:border-white/20 rounded-neo-sm text-[9px] font-black uppercase tracking-widest transition-all"
+                className="flex items-center gap-1.5 px-2 py-1 hover:bg-white/10 text-white/60 border border-transparent hover:border-white/20 rounded-neo-sm text-xs font-black uppercase tracking-widest transition-all"
               >
                 <RotateCcw className="w-3 h-3" />
               </button>
               <button 
                 onClick={() => { resetKernel(); setOutput(null); }}
                 title="Restart Kernel"
-                className="flex items-center gap-1.5 px-2 py-1 hover:bg-yellow-500/20 text-white/60 hover:text-yellow-400 border border-transparent rounded-neo-sm text-[9px] font-black uppercase tracking-widest transition-all"
+                className="flex items-center gap-1.5 px-2 py-1 hover:bg-yellow-500/20 text-white/60 hover:text-yellow-400 border border-transparent rounded-neo-sm text-xs font-black uppercase tracking-widest transition-all"
               >
                 <RefreshCw className="w-3 h-3" />
               </button>
@@ -95,7 +95,7 @@ export default function SandboxVisualizer({ data, title, className }: SandboxVis
               <button 
                 onClick={handleRunCode}
                 disabled={isExecuting || language !== 'python'}
-                className="flex items-center gap-2 px-4 py-1.5 bg-[#7B287D] hover:bg-[#923494] text-white rounded-neo-sm border-2 border-brand-dark/20 text-[10px] font-black uppercase tracking-widest shadow-sm active:scale-95 disabled:opacity-50 transition-all"
+                className="flex items-center gap-2 px-4 py-1.5 bg-[#7B287D] hover:bg-[#923494] text-white rounded-neo-sm border-2 border-brand-dark/20 text-xs font-black uppercase tracking-widest shadow-sm active:scale-95 disabled:opacity-50 transition-all"
               >
                 {isExecuting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3 fill-white" />}
                 {isExecuting ? "Running..." : "Run"}
@@ -131,7 +131,7 @@ export default function SandboxVisualizer({ data, title, className }: SandboxVis
           "w-full bg-[#0F0F17] border-3 border-brand-dark rounded-neo p-4 font-code text-xs shadow-inner transition-all duration-300",
           (!output && !isExecuting) ? "h-12 overflow-hidden opacity-50" : "min-h-[100px]"
         )}>
-          <div className="flex items-center gap-2 mb-2 text-white/30 uppercase font-black tracking-widest text-[9px]">
+          <div className="flex items-center gap-2 mb-2 text-white/30 uppercase font-black tracking-widest text-xs">
             <Terminal className="w-3 h-3" /> Console Output
           </div>
           {isExecuting && !output && (

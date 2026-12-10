@@ -137,7 +137,7 @@ export default function MatrixTransformVisualizer({
   return (
     <div
       className={cn(
-        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-5',
+        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-5',
         className
       )}
     >
@@ -157,7 +157,7 @@ export default function MatrixTransformVisualizer({
           type="button"
           onClick={handleReset}
           aria-label="Reset matrix transformation"
-          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors"
+          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
         </button>
@@ -340,7 +340,7 @@ export default function MatrixTransformVisualizer({
         <div className="lg:col-span-2 space-y-5">
           {/* Matrix Controls */}
           <div className="p-4 bg-slate-50 border-2 border-brand-dark rounded-neo-sm space-y-3">
-            <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/55 block">
+            <span className="text-xs font-black uppercase tracking-widest text-brand-dark/55 block">
               Matrix A
             </span>
             <div className="grid grid-cols-2 gap-3">
@@ -353,7 +353,7 @@ export default function MatrixTransformVisualizer({
                 ] as const
               ).map(([r, col, label]) => (
                 <div key={label} className="space-y-1">
-                  <div className="flex justify-between items-center text-[10px] font-code font-bold text-brand-dark/65">
+                  <div className="flex justify-between items-center text-xs font-code font-bold text-brand-dark/65">
                     <label htmlFor={`mt-${markerId}-${label}`}>{label}</label>
                     <span>{matrix[r][col].toFixed(1)}</span>
                   </div>
@@ -396,7 +396,7 @@ export default function MatrixTransformVisualizer({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor={`mt-t-${markerId}`}
-                  className="text-[10px] font-black uppercase tracking-widest text-brand-dark/60"
+                  className="text-xs font-black uppercase tracking-widest text-brand-dark/60"
                 >
                   Interpolate I → A (t = {t.toFixed(2)})
                 </label>
@@ -407,7 +407,7 @@ export default function MatrixTransformVisualizer({
                     setPlaying((p) => !p);
                   }}
                   aria-label={playing ? 'Pause animation' : 'Play animation'}
-                  className="px-2.5 py-1 bg-[#7B287D] text-white rounded text-[10px] font-black uppercase tracking-widest flex items-center gap-1"
+                  className="px-2.5 py-1 bg-[#7B287D] text-white rounded text-xs font-black uppercase tracking-widest flex items-center gap-1"
                 >
                   {playing ? (
                     <Pause className="w-3 h-3" aria-hidden="true" />
@@ -446,7 +446,7 @@ export default function MatrixTransformVisualizer({
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-widest">
+                <span className="text-xs font-black uppercase tracking-widest">
                   Determinant (signed area)
                 </span>
                 <span className="font-code font-black text-sm">{det.toFixed(2)}</span>
@@ -469,7 +469,7 @@ export default function MatrixTransformVisualizer({
           {/* Presets */}
           {presets.length > 0 && (
             <div className="space-y-2">
-              <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/50 block">
+              <span className="text-xs font-black uppercase tracking-widest text-brand-dark/50 block">
                 Presets
               </span>
               <div className="flex flex-wrap gap-2">
@@ -485,7 +485,7 @@ export default function MatrixTransformVisualizer({
                       ]);
                       setT(1);
                     }}
-                    className="px-3 py-1.5 bg-white hover:bg-[#A7C7E7] border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest shadow-[2px_2px_0px_0px_#330C2F] transition-colors"
+                    className="px-3 py-1.5 bg-white hover:bg-[#A7C7E7] border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest shadow-[2px_2px_0px_0px_#330C2F] transition-colors"
                   >
                     {p.label}
                   </button>

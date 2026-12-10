@@ -103,8 +103,8 @@ export default function Visualizer({
     return (
       <div className="p-8 bg-slate-50 border-2 border-dashed border-slate-200 rounded-neo flex flex-col items-center justify-center text-slate-400 gap-2">
         <AlertTriangle className="w-8 h-8 opacity-20" />
-        <p className="text-[10px] font-black uppercase tracking-widest text-center">Broken Lens: {name || 'Unknown'}</p>
-        <span className="text-[8px] opacity-60">Lens hardware not found in registry.</span>
+        <p className="text-xs font-black uppercase tracking-widest text-center">Broken Lens: {name || 'Unknown'}</p>
+        <span className="text-xs opacity-60">Lens hardware not found in registry.</span>
       </div>
     );
   }

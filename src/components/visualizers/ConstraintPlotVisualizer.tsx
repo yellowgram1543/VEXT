@@ -283,7 +283,7 @@ export default function ConstraintPlotVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -420,7 +420,7 @@ export default function ConstraintPlotVisualizer({
                 <text
                   x={fArrowEnd.x + 5}
                   y={fArrowEnd.y - 4}
-                  className="fill-emerald-700 text-[10px] font-black"
+                  className="fill-emerald-700 text-xs font-black"
                 >
                   ∇f
                 </text>
@@ -440,7 +440,7 @@ export default function ConstraintPlotVisualizer({
                 <text
                   x={gArrowEnd.x + 5}
                   y={gArrowEnd.y + 11}
-                  className="fill-[#7B287D] text-[10px] font-black"
+                  className="fill-[#7B287D] text-xs font-black"
                 >
                   ∇g
                 </text>
@@ -458,16 +458,16 @@ export default function ConstraintPlotVisualizer({
             />
 
             {/* Axis bounds */}
-            <text x={pad} y={size - 12} className="fill-slate-500 text-[9px] font-mono">
+            <text x={pad} y={size - 12} className="fill-slate-500 text-xs font-mono">
               {xMin}
             </text>
-            <text x={size - pad} y={size - 12} textAnchor="end" className="fill-slate-500 text-[9px] font-mono">
+            <text x={size - pad} y={size - 12} textAnchor="end" className="fill-slate-500 text-xs font-mono">
               x = {xMax}
             </text>
-            <text x={pad - 6} y={size - pad} textAnchor="end" className="fill-slate-500 text-[9px] font-mono">
+            <text x={pad - 6} y={size - pad} textAnchor="end" className="fill-slate-500 text-xs font-mono">
               {yMin}
             </text>
-            <text x={pad - 6} y={pad + 8} textAnchor="end" className="fill-slate-500 text-[9px] font-mono">
+            <text x={pad - 6} y={pad + 8} textAnchor="end" className="fill-slate-500 text-xs font-mono">
               {yMax}
             </text>
           </svg>
@@ -475,7 +475,7 @@ export default function ConstraintPlotVisualizer({
           {/* Keyboard / mobile tap-fallback slider along constraint */}
           {curveSamples.length > 1 && (
             <div className="w-full max-w-[400px] mt-3 p-3 bg-slate-50 border-2 border-brand-dark/20 rounded-neo">
-              <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
+              <div className="flex justify-between text-xs font-bold text-slate-700 mb-1">
                 <label htmlFor="constraint-slide">Slide point along g(x, y) = 0</label>
                 <span className="font-mono text-[#7B287D]">
                   ({point.x.toFixed(2)}, {point.y.toFixed(2)})
@@ -519,15 +519,15 @@ export default function ConstraintPlotVisualizer({
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-black uppercase tracking-wider text-brand-dark">
+              <span className="text-xs font-black uppercase tracking-wider text-brand-dark">
                 Lagrange Condition (∇f ∥ ∇g)
               </span>
               {metrics.isParallel ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black uppercase bg-emerald-600 text-white rounded-neo">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-black uppercase bg-emerald-600 text-white rounded-neo">
                   <CheckCircle2 className="w-3 h-3" /> Parallel!
                 </span>
               ) : (
-                <span className="text-[10px] font-mono font-bold text-slate-500">
+                <span className="text-xs font-mono font-bold text-slate-500">
                   |cos θ| = {metrics.parallelism.toFixed(3)}
                 </span>
               )}
@@ -564,25 +564,25 @@ export default function ConstraintPlotVisualizer({
           {/* Live values */}
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="p-2.5 bg-white border-2 border-brand-dark/25 rounded-neo">
-              <div className="text-[10px] font-bold uppercase text-slate-500">f(x, y)</div>
+              <div className="text-xs font-bold uppercase text-slate-500">f(x, y)</div>
               <div className="font-mono font-black text-brand-dark text-sm">
                 {metrics.fv !== null ? metrics.fv.toFixed(3) : '—'}
               </div>
             </div>
             <div className="p-2.5 bg-white border-2 border-brand-dark/25 rounded-neo">
-              <div className="text-[10px] font-bold uppercase text-slate-500">g(x, y)</div>
+              <div className="text-xs font-bold uppercase text-slate-500">g(x, y)</div>
               <div className="font-mono font-black text-slate-700 text-sm">
                 {metrics.gv !== null ? metrics.gv.toFixed(4) : '—'}
               </div>
             </div>
             <div className="p-2.5 bg-emerald-50/70 border-2 border-emerald-700/30 rounded-neo">
-              <div className="text-[10px] font-black uppercase text-emerald-800">∇f(x, y)</div>
+              <div className="text-xs font-black uppercase text-emerald-800">∇f(x, y)</div>
               <div className="font-mono font-bold text-emerald-900">
                 ({metrics.fx.toFixed(2)}, {metrics.fy.toFixed(2)})
               </div>
             </div>
             <div className="p-2.5 bg-[#F1D6FF]/40 border-2 border-[#7B287D]/30 rounded-neo">
-              <div className="text-[10px] font-black uppercase text-[#7B287D]">∇g(x, y)</div>
+              <div className="text-xs font-black uppercase text-[#7B287D]">∇g(x, y)</div>
               <div className="font-mono font-bold text-brand-dark">
                 ({metrics.gx.toFixed(2)}, {metrics.gy.toFixed(2)})
               </div>

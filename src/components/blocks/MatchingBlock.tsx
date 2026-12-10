@@ -126,7 +126,7 @@ export default function MatchingBlock({
   }
 
   return (
-    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]">
       <div className="bg-[#A7C7E7] px-5 py-3 border-b-3 border-brand-dark flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Link2 className="w-4 h-4 text-brand-dark shrink-0" aria-hidden="true" />
@@ -137,14 +137,14 @@ export default function MatchingBlock({
         <button
           type="button"
           onClick={handleClear}
-          className="px-2.5 py-1 bg-white/80 hover:bg-white border-2 border-brand-dark rounded text-[10px] font-black uppercase tracking-widest flex items-center gap-1"
+          className="px-2.5 py-1 bg-white/80 hover:bg-white border-2 border-brand-dark rounded text-xs font-black uppercase tracking-widest flex items-center gap-1"
         >
           <RotateCcw className="w-3 h-3" aria-hidden="true" /> Clear
         </button>
       </div>
 
       <div className="p-5 sm:p-6 space-y-5">
-        <p className="text-[10px] font-black uppercase tracking-widest text-brand-dark/50">
+        <p className="text-xs font-black uppercase tracking-widest text-brand-dark/50">
           Select an item on the left, then tap its matching item on the right
         </p>
 
@@ -179,7 +179,7 @@ export default function MatchingBlock({
                 >
                   <span
                     className={cn(
-                      'w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center shrink-0',
+                      'w-6 h-6 rounded-full text-xs font-black flex items-center justify-center shrink-0',
                       pairedR !== undefined
                         ? PAIR_COLORS[lIdx % PAIR_COLORS.length]
                         : 'bg-slate-200 text-brand-dark'
@@ -223,7 +223,7 @@ export default function MatchingBlock({
                 >
                   <span
                     className={cn(
-                      'w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center shrink-0',
+                      'w-6 h-6 rounded-full text-xs font-black flex items-center justify-center shrink-0',
                       pairedL !== undefined
                         ? PAIR_COLORS[pairedL % PAIR_COLORS.length]
                         : 'bg-slate-100 border border-brand-dark/20 text-brand-dark/40'
@@ -283,7 +283,7 @@ export default function MatchingBlock({
               <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
             )}
             <div className="space-y-1">
-              <p className="text-[11px] font-black uppercase tracking-widest">
+              <p className="text-xs font-black uppercase tracking-widest">
                 {result.correct ? '✓ All pairs matched!' : `✗ Some pairs need another look (try ${wrongTries})`}
               </p>
               {(result.correct || showMatches) && (result.explanation || data?.explanation) && (

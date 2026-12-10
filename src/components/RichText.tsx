@@ -79,7 +79,7 @@ function GlossaryTermPopover({ term }: { term: string }) {
           role="tooltip"
           className="absolute left-0 top-full mt-1.5 z-50 w-64 p-3 bg-white border-2 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F] text-left block"
         >
-          <span className="block text-[10px] font-black uppercase tracking-wider text-[#7B287D]">
+          <span className="block text-xs font-black uppercase tracking-wider text-[#7B287D]">
             {entry.term}
           </span>
           {entry.latex && (
@@ -165,7 +165,7 @@ function renderBlock(node: RichBlock, index: number): React.ReactNode {
           className="my-3 border-2 border-brand-dark rounded-neo-sm overflow-hidden bg-[#1e1e2f] text-slate-100"
         >
           {node.language && (
-            <div className="px-3 py-1 bg-[#330C2F] text-[10px] font-code uppercase tracking-widest text-[#F1D6FF] border-b border-white/10">
+            <div className="px-3 py-1 bg-[#330C2F] text-xs font-code uppercase tracking-widest text-[#F1D6FF] border-b border-white/10">
               {node.language}
             </div>
           )}

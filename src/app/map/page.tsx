@@ -84,7 +84,7 @@ export default async function SkillTreePage() {
         </div>
 
         {/* DAG Canvas */}
-        <div className="bg-white border-3 border-brand-dark rounded-neo p-4 shadow-[8px_8px_0px_0px_#330C2F] overflow-x-auto">
+        <div className="bg-white border-3 border-brand-dark rounded-neo p-4 shadow-[4px_4px_0px_0px_] overflow-x-auto">
           <div
             className="relative"
             style={{ width: `${tree.width}px`, height: `${tree.height}px` }}
@@ -149,12 +149,12 @@ export default async function SkillTreePage() {
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-black uppercase text-slate-500">
+                    <span className="text-xs font-black uppercase text-slate-500">
                       Module {node.order}
                     </span>
                     <span
                       className={cn(
-                        'px-2 py-0.5 text-[9px] font-black uppercase rounded border border-brand-dark flex items-center gap-1',
+                        'px-2 py-0.5 text-xs font-black uppercase rounded border border-brand-dark flex items-center gap-1',
                         st.badge
                       )}
                     >
@@ -170,7 +170,7 @@ export default async function SkillTreePage() {
                     {node.title}
                   </div>
 
-                  <div className="text-[10px] font-mono font-bold text-slate-600">
+                  <div className="text-xs font-mono font-bold text-slate-600">
                     {node.completedChapters}/{node.totalChapters} chapters
                   </div>
                 </Link>

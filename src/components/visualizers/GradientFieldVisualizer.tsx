@@ -210,7 +210,7 @@ export default function GradientFieldVisualizer({
   return (
     <div
       className={cn(
-        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-5',
+        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-5',
         className
       )}
     >
@@ -230,7 +230,7 @@ export default function GradientFieldVisualizer({
           type="button"
           onClick={() => setProbe({ x: initialProbe.x, y: initialProbe.y })}
           aria-label="Reset probe position"
-          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5"
+          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest flex items-center gap-1.5"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
         </button>
@@ -383,7 +383,7 @@ export default function GradientFieldVisualizer({
           {draggable && (
             <div className="p-4 bg-slate-50 border-2 border-brand-dark/20 rounded-neo-sm space-y-3">
               <div>
-                <div className="flex justify-between text-[10px] font-code font-bold text-brand-dark/65">
+                <div className="flex justify-between text-xs font-code font-bold text-brand-dark/65">
                   <label htmlFor={`gf-x-${markerId}`}>x</label>
                   <span>{probe.x.toFixed(2)}</span>
                 </div>
@@ -399,7 +399,7 @@ export default function GradientFieldVisualizer({
                 />
               </div>
               <div>
-                <div className="flex justify-between text-[10px] font-code font-bold text-brand-dark/65">
+                <div className="flex justify-between text-xs font-code font-bold text-brand-dark/65">
                   <label htmlFor={`gf-y-${markerId}`}>y</label>
                   <span>{probe.y.toFixed(2)}</span>
                 </div>
@@ -417,7 +417,7 @@ export default function GradientFieldVisualizer({
             </div>
           )}
 
-          <div className="flex flex-wrap gap-3 text-[11px] font-bold text-brand-dark/75">
+          <div className="flex flex-wrap gap-3 text-xs font-bold text-brand-dark/75">
             <span className="flex items-center gap-1.5">
               <span className="w-3.5 h-1 bg-[#7B287D] inline-block" /> Steepest ascent (+∇f)
             </span>

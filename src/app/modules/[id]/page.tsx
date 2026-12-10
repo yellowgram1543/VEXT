@@ -83,7 +83,7 @@ export default async function ModulePage({ params }: { params: Promise<{ id: str
         <section className="space-y-cell-gap">
           <div className="flex items-center justify-between mb-4">
              <h2 className="text-sm font-black text-brand-dark uppercase tracking-widest">Chapters / Curriculum</h2>
-             <span className="text-[10px] font-bold text-brand-dark/50 uppercase">{chapters.length} Units</span>
+             <span className="text-xs font-bold text-brand-dark/50 uppercase">{chapters.length} Units</span>
           </div>
           
           <div className="flex flex-col gap-3">
@@ -125,16 +125,16 @@ export default async function ModulePage({ params }: { params: Promise<{ id: str
                           {chapter.title}
                         </span>
                         {isCompleted && (
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-accent-purple">Mastered</span>
+                          <span className="text-xs font-bold uppercase tracking-widest text-accent-purple">Mastered</span>
                         )}
                         {isLocked && (
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Locked</span>
+                          <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Locked</span>
                         )}
                       </div>
                     </div>
                     <div className="flex items-center">
                       <div className={cn(
-                        "px-4 py-1 border-3 border-brand-dark rounded-neo font-heading font-bold uppercase text-[10px] tracking-widest",
+                        "px-4 py-1 border-3 border-brand-dark rounded-neo font-heading font-bold uppercase text-xs tracking-widest",
                         isCompleted 
                           ? "bg-white text-brand-dark/40" 
                           : isLocked

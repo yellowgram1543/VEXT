@@ -82,7 +82,7 @@ export default function ExplainBackBlock({
   const coveredCount = checked.filter(Boolean).length;
 
   return (
-    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]">
       <div className="bg-[#F1D6FF] px-5 py-3 border-b-3 border-brand-dark flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <MessageSquareText className="w-4 h-4 text-[#7B287D] shrink-0" aria-hidden="true" />
@@ -90,7 +90,7 @@ export default function ExplainBackBlock({
             <RichText text={title || 'Explain It in Your Own Words'} />
           </span>
         </div>
-        <span className="text-[10px] font-black uppercase tracking-widest text-[#7B287D]">
+        <span className="text-xs font-black uppercase tracking-widest text-[#7B287D]">
           Self-assessment
         </span>
       </div>
@@ -116,7 +116,7 @@ export default function ExplainBackBlock({
             aria-label="Your explanation"
             className="w-full p-4 bg-slate-50 border-3 border-brand-dark rounded-neo-sm text-sm font-medium text-brand-dark focus:bg-white focus:outline-none focus:border-[#7B287D] disabled:opacity-75"
           />
-          <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-brand-dark/50">
+          <div className="flex justify-between items-center text-xs font-black uppercase tracking-widest text-brand-dark/50">
             <span>
               {trimmedLen} / {minChars} min characters
             </span>
@@ -140,7 +140,7 @@ export default function ExplainBackBlock({
           <div className="space-y-4">
             {modelAnswer && (
               <div className="p-4 bg-green-50 border-2 border-green-700 rounded-neo-sm space-y-1.5">
-                <span className="text-[10px] font-black uppercase tracking-widest text-green-800 block">
+                <span className="text-xs font-black uppercase tracking-widest text-green-800 block">
                   Model Answer
                 </span>
                 <div className="text-sm font-medium text-brand-dark leading-relaxed">
@@ -151,7 +151,7 @@ export default function ExplainBackBlock({
 
             {rubric.length > 0 && (
               <div className="p-4 bg-slate-50 border-2 border-brand-dark rounded-neo-sm space-y-3">
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#7B287D]">
+                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#7B287D]">
                   <UserCheck className="w-4 h-4" aria-hidden="true" />
                   Tick every key idea your explanation covered:
                 </div>
@@ -184,7 +184,7 @@ export default function ExplainBackBlock({
                     type="button"
                     disabled={submitting}
                     onClick={() => void handleSaveSelfCheck()}
-                    className="px-4 py-2 bg-[#330C2F] text-white border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest"
+                    className="px-4 py-2 bg-[#330C2F] text-white border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest"
                   >
                     Save Self-Check ({coveredCount}/{rubric.length})
                   </button>

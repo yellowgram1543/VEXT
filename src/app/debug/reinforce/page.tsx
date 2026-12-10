@@ -30,7 +30,7 @@ export default function ReinforceDebugPage() {
           </p>
         </header>
 
-        <div className="border-3 border-brand-dark rounded-neo bg-white shadow-[8px_8px_0px_0px_#330C2F] p-8">
+        <div className="border-3 border-brand-dark rounded-neo bg-white shadow-[4px_4px_0px_0px_] p-8">
           <ReinforceCell 
             practices={practices} 
             status="ACTIVE"

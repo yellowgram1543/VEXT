@@ -9,6 +9,7 @@ import TopicFlow from '@/components/TopicFlow'
 import { getSolvedPracticeIds, getTopicProgress } from '@/lib/learning-engine'
 import { getCurrentUserId } from '@/lib/auth'
 import { StageType } from '@prisma/client'
+import { DevContentErrorsBanner } from '@/components/StatusBanners'
 import { getAllModules, getLocalChapterBySlug } from '@/lib/content-loader'
 import { toPublicChapter } from '@/lib/public-chapter'
 import { getPrerequisiteChapter, isChapterLocked } from '@/lib/progress-utils'
@@ -69,12 +70,12 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
   if (lockedByTitle) {
     return (
       <main className="min-h-screen bg-background flex items-center justify-center p-6">
-        <div className="max-w-lg w-full bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[12px_12px_0px_0px_#330C2F] space-y-6">
+        <div className="max-w-lg w-full bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[4px_4px_0px_0px_] space-y-6">
           <div className="w-16 h-16 mx-auto rounded-full bg-slate-100 border-3 border-brand-dark flex items-center justify-center">
             <Lock className="w-8 h-8 text-[#7B287D]" />
           </div>
           <div className="space-y-2">
-            <p className="text-[10px] font-black uppercase tracking-[0.25em] text-brand-dark/40">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-brand-dark/40">
               Chapter Locked
             </p>
             <h1 className="text-3xl font-heading font-black uppercase tracking-tight text-brand-dark">
@@ -111,30 +112,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
 
   return (
     <main className="min-h-screen bg-background animate-fade-in">
-      {dbUnreachable && (
-        <div role="status" className="mx-auto max-w-5xl mt-6 px-4">
-          <div className="bg-amber-50 border-3 border-amber-600 rounded-neo px-4 py-3 text-xs font-black uppercase tracking-widest text-amber-950 shadow-[4px_4px_0px_0px_#92400e]">
-            Progress can&apos;t be saved right now — database is unreachable.
-          </div>
-        </div>
-      )}
-      {devContentErrors.length > 0 && (
-        <div
-          role="alert"
-          className="mx-auto max-w-5xl mt-6 px-4"
-        >
-          <div className="bg-red-50 border-3 border-red-600 rounded-neo p-5 shadow-[6px_6px_0px_0px_#991b1b] text-red-950">
-            <p className="text-xs font-black uppercase tracking-widest text-red-700 mb-2">
-              Content error ({devContentErrors.length}) — dev only
-            </p>
-            <ul className="list-disc pl-5 space-y-1 text-xs font-mono">
-              {devContentErrors.map((err, i) => (
-                <li key={i}>{err}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
+      <DevContentErrorsBanner errors={devContentErrors} />
       <TopicFlow
         topic={publicTopic}
         initialHighestStage={initialHighestStage}

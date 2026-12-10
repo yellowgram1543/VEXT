@@ -58,18 +58,18 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
   };
 
   return (
-    <div className="space-y-8 bg-white">
-      <div className="flex items-center gap-3 mb-8">
+    <div className="space-y-8">
+      <div className="reading-col flex items-center gap-3">
         <div className="bg-[#F1D6FF] p-2 rounded-neo-sm border-2 border-brand-dark">
-          <Layers className="w-6 h-6 text-brand-dark" />
+          <Layers className="w-5 h-5 text-brand-dark" />
         </div>
-        <h2 className="text-2xl font-black text-brand-dark uppercase tracking-tight">Reinforcement Lab</h2>
+        <h2 className="text-[22px] font-heading font-black text-brand-dark">Reinforcement Lab</h2>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-8">
         {/* Block Registry Support */}
         {blocks && blocks.length > 0 && (
-          <div className="flex flex-col gap-8">
+          <div className="flex flex-col gap-[var(--block-gap)]">
             {blocks.map((block: any, idx: number) => (
               <TeachingBlock key={block.id || idx} block={block} chapterId={chapterId} />
             ))}
@@ -80,13 +80,13 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
           practices.map((practice: any, index: number) => {
             const Icon = getIcon(practice.iconName || practice.icon);
             return (
-              <div key={practice.id || index} className="border-3 border-brand-dark rounded-neo p-6 bg-white shadow-[4px_4px_0px_0px_#330C2F]">
+              <div key={practice.id || index} className="reading-col border-3 border-brand-dark rounded-neo p-4 sm:p-6 bg-white shadow-[4px_4px_0px_0px_#330C2F]">
                 <div className="flex items-center gap-2 mb-4">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 bg-brand-dark/5 rounded-neo-xs border border-brand-dark/10 flex items-center justify-center">
                       <Icon className="w-4 h-4 text-brand-dark" />
                     </div>
-                    <span className="bg-brand-dark text-white text-[10px] font-black px-2 py-1 rounded-neo-sm">Q{index + 1}</span>
+                    <span className="bg-brand-dark text-white text-xs font-black px-2 py-1 rounded-neo-sm">Q{index + 1}</span>
                   </div>
                   <div className="font-bold text-lg text-brand-dark leading-snug">
                     <RichText text={practice.instruction} />
@@ -95,7 +95,7 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
                 
                 {practice.options ? (
                   <div className="grid gap-3">
-                    <div className="text-[10px] font-black uppercase text-brand-dark/40 mb-1 tracking-widest">Options & Analysis</div>
+                    <div className="text-xs font-black uppercase text-brand-dark/40 mb-1 tracking-widest">Options & Analysis</div>
                     {practice.options.map((option: string, i: number) => {
                       const isCorrect = i === (practice.correctAnswer - 1) || i === practice.correctAnswer; // Handle 0 or 1 based index
                       return (
@@ -109,7 +109,7 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
                           )}
                         >
                           <span className={cn(
-                            "w-5 h-5 flex-shrink-0 text-[10px] flex items-center justify-center rounded-full mt-0.5",
+                            "w-5 h-5 flex-shrink-0 text-xs flex items-center justify-center rounded-full mt-0.5",
                             isCorrect ? "bg-green-500 text-white" : "bg-brand-dark/20 text-brand-dark"
                           )}>
                             {isCorrect ? '✓' : i+1}
@@ -123,7 +123,7 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
                       {/* Scenario & Observation */}
                       {practice.scenario && (
                         <div className="flex flex-col gap-1">
-                          <p className="text-[10px] font-black uppercase text-blue-600 tracking-widest flex items-center gap-2">
+                          <p className="text-xs font-black uppercase text-blue-600 tracking-widest flex items-center gap-2">
                             <MonitorPlay className="w-3 h-3" /> Scenario
                           </p>
                           <div className="text-sm font-bold text-purple-900/80 leading-relaxed italic">
@@ -141,7 +141,7 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
                       <div className="flex items-start gap-3 p-4 bg-white/50 rounded-xl border-2 border-blue-100">
                         <Lightbulb className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                         <div>
-                          <p className="text-[10px] font-black uppercase text-blue-600 tracking-widest mb-1">Expert Logic</p>
+                          <p className="text-xs font-black uppercase text-blue-600 tracking-widest mb-1">Expert Logic</p>
                           <div className="text-sm font-bold text-blue-900 leading-relaxed">
                             <RichText text={practice.solution || practice.explanation || ''} />
                           </div>
@@ -153,7 +153,7 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
                         <div className="p-4 bg-red-50 border-2 border-red-200 rounded-xl flex items-start gap-3">
                           <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                           <div>
-                            <p className="text-[10px] font-black uppercase text-red-600 tracking-widest mb-0.5">Common Pitfall</p>
+                            <p className="text-xs font-black uppercase text-red-600 tracking-widest mb-0.5">Common Pitfall</p>
                             <div className="text-xs font-bold text-red-800/80">
                               <RichText text={practice.commonMistake} />
                             </div>
@@ -165,7 +165,7 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {practice.realWorldImplication && (
                           <div className="p-4 bg-emerald-50 border-2 border-emerald-100 rounded-xl">
-                            <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest mb-1">Industry Context</p>
+                            <p className="text-xs font-black uppercase text-emerald-600 tracking-widest mb-1">Industry Context</p>
                             <div className="text-xs font-bold text-emerald-800/70">
                               <RichText text={practice.realWorldImplication} />
                             </div>
@@ -175,7 +175,7 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
                           <div className="p-4 bg-[#7B287D] text-white rounded-xl shadow-lg transform rotate-[-1deg] flex items-start gap-3">
                              <BrainCircuit className="w-5 h-5 text-purple-200 shrink-0 mt-1" />
                              <div>
-                                <p className="text-[10px] font-black uppercase text-purple-200 tracking-widest mb-1">Mental Model</p>
+                                <p className="text-xs font-black uppercase text-purple-200 tracking-widest mb-1">Mental Model</p>
                                 <div className="text-sm font-black italic">
                                   &quot;<RichText text={practice.mentalModel} />&quot;
                                 </div>
@@ -195,7 +195,7 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
                       <div className="flex items-start gap-3 p-4 bg-white rounded-xl border-2 border-brand-dark/5 shadow-sm">
                         <Lightbulb className="w-5 h-5 text-[#7B287D] shrink-0 mt-0.5" />
                         <div>
-                          <p className="text-[10px] font-black uppercase text-[#7B287D] tracking-widest mb-1">Expert Logic</p>
+                          <p className="text-xs font-black uppercase text-[#7B287D] tracking-widest mb-1">Expert Logic</p>
                           <div className="text-sm font-bold text-brand-dark/80 leading-relaxed">
                             <RichText text={practice.solution || practice.explanation || 'Reflect on the core principle.'} />
                           </div>
@@ -203,7 +203,7 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
                       </div>
                     )}
                     {practice.hint && (
-                      <div className="flex items-center gap-2 text-[10px] font-bold text-brand-dark/40 italic">
+                      <div className="flex items-center gap-2 text-xs font-bold text-brand-dark/40 italic">
                         <HelpCircle className="w-3 h-3" /> Hint: <RichText text={practice.hint} />
                       </div>
                     )}
@@ -219,11 +219,11 @@ export default function ReinforceCell({ chapterId, practices, blocks, onComplete
         ) : null}
       </div>
 
-      <div className="flex justify-center pt-10">
+      <div className="reading-col flex justify-center pt-6">
         <button 
           onClick={onComplete}
           disabled={loading || isCompleted}
-          className="group relative px-12 py-4 bg-brand-dark text-white rounded-neo font-heading font-black uppercase tracking-widest text-sm shadow-[8px_8px_0px_0px_#F1D6FF] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-50"
+          className="group relative px-10 py-3.5 bg-brand-dark text-white rounded-neo font-heading font-black uppercase tracking-[0.12em] text-sm shadow-[4px_4px_0px_0px_#7B287D] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-50"
         >
           {loading ? 'Processing...' : isCompleted ? 'Completed' : 'Continue to Practice'}
           <ArrowRight className="inline-block ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />

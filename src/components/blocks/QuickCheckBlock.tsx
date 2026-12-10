@@ -116,7 +116,7 @@ export default function QuickCheckBlock({
   };
 
   return (
-    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]">
       <div className="bg-[#F1D6FF] px-5 py-3 border-b-3 border-brand-dark flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <HelpCircle className="w-4 h-4 text-[#7B287D] shrink-0" aria-hidden="true" />
@@ -124,7 +124,7 @@ export default function QuickCheckBlock({
             <RichText text={title || 'Quick Check'} />
           </span>
         </div>
-        <span className="text-[10px] font-black uppercase tracking-widest text-[#7B287D]">
+        <span className="text-xs font-black uppercase tracking-widest text-[#7B287D]">
           {format}
         </span>
       </div>
@@ -174,7 +174,7 @@ export default function QuickCheckBlock({
                 >
                   <span
                     className={cn(
-                      'w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-black shrink-0',
+                      'w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-black shrink-0',
                       selected
                         ? 'border-white bg-white text-[#7B287D]'
                         : 'border-brand-dark/40 text-brand-dark/60'
@@ -210,7 +210,7 @@ export default function QuickCheckBlock({
                 >
                   <span
                     className={cn(
-                      'w-5 h-5 rounded border-2 flex items-center justify-center text-[10px] font-black shrink-0',
+                      'w-5 h-5 rounded border-2 flex items-center justify-center text-xs font-black shrink-0',
                       selected
                         ? 'border-white bg-white text-[#7B287D]'
                         : 'border-brand-dark/40 text-transparent'
@@ -281,7 +281,7 @@ export default function QuickCheckBlock({
               <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
             )}
             <div className="space-y-1.5 min-w-0">
-              <p className="text-[11px] font-black uppercase tracking-widest">
+              <p className="text-xs font-black uppercase tracking-widest">
                 {result.correct ? '✓ Correct' : `✗ Not quite (try ${wrongTries})`}
               </p>
               {(result.correct || showAnswer) && result.reveal !== undefined && (

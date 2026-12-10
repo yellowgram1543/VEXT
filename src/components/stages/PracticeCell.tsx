@@ -82,10 +82,10 @@ const ProgressiveHint = ({
             key={idx}
             onClick={() => setHintLevel(idx + 1)}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 font-black text-[10px] uppercase tracking-wider transition-all',
+              'min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 font-black text-xs uppercase tracking-[0.12em] transition-all',
               hintLevel > idx
-                ? 'bg-yellow-100 border-yellow-600 text-yellow-700'
-                : 'bg-white border-brand-dark/10 text-brand-dark/40 hover:border-brand-dark/30'
+                ? 'bg-yellow-100 border-yellow-600 text-yellow-800'
+                : 'bg-white border-brand-dark/20 text-brand-dark/60 hover:border-brand-dark/40'
             )}
           >
             <Lightbulb className="w-3 h-3" />
@@ -357,7 +357,7 @@ export default function PracticeCell({
         <button
           onClick={onComplete}
           disabled={externalLoading || isCompleted}
-          className="px-8 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
+          className="px-8 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
         >
           Proceed to Quiz <ArrowRight className="w-4 h-4" />
         </button>
@@ -368,7 +368,7 @@ export default function PracticeCell({
   if (isDone) {
     return (
       <div className="space-y-8 bg-white">
-        <div className="bg-white border-4 border-brand-dark rounded-neo p-8 shadow-[12px_12px_0px_0px_#330C2F] animate-in zoom-in-95 duration-200">
+        <div className="bg-white border-4 border-brand-dark rounded-neo p-8 shadow-[4px_4px_0px_0px_] animate-in zoom-in-95 duration-200">
           <div className="flex flex-col items-center text-center gap-6">
             <div className="w-20 h-20 bg-green-400 rounded-full border-4 border-brand-dark flex items-center justify-center shadow-[4px_4px_0px_0px_#14532d]">
               <CheckCircle className="w-10 h-10 text-white" />
@@ -392,7 +392,7 @@ export default function PracticeCell({
               <button
                 onClick={onComplete}
                 disabled={externalLoading || isCompleted}
-                className="px-8 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2 disabled:opacity-50"
+                className="px-8 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 {externalLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -421,22 +421,31 @@ export default function PracticeCell({
 
   return (
     <div className="w-full flex flex-col gap-8">
-      {/* Tab Selection */}
-      <div className="flex flex-wrap gap-2 p-1.5 bg-slate-50 border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F]">
-        {(['coding', 'math', 'concept'] as TabType[]).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={cn(
-              'flex-1 px-4 py-3 rounded-neo border-3 border-brand-dark font-heading font-black uppercase text-[10px] tracking-widest transition-all',
-              activeTab === tab
-                ? 'bg-[#7B287D] text-white shadow-[3px_3px_0px_0px_#330C2F] translate-y-[-2px]'
-                : 'bg-white text-brand-dark hover:bg-white/80'
-            )}
-          >
-            {tab}
-          </button>
-        ))}
+      {/* Tab Selection: equal-width tabs with solved count */}
+      <div className="grid grid-cols-3 gap-2 p-1.5 bg-slate-50 border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F]">
+        {(['coding', 'math', 'concept'] as TabType[]).map((tab) => {
+          const tabExercises = currentExercises.filter((ex) => ex.tab === tab);
+          const tabSolved = tabExercises.filter((ex) => solvedIds.has(ex.id)).length;
+          const label = tab.charAt(0).toUpperCase() + tab.slice(1);
+          return (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              className={cn(
+                'min-h-[44px] px-3 py-2 rounded-neo border-2 border-brand-dark font-heading font-black text-xs transition-all flex items-center justify-center gap-1.5',
+                activeTab === tab
+                  ? 'bg-[#7B287D] text-white shadow-[2px_2px_0px_0px_#330C2F]'
+                  : 'bg-white text-brand-dark hover:bg-white/80'
+              )}
+            >
+              <span>{label}</span>
+              <span className={cn('font-mono text-xs', activeTab === tab ? 'text-white/85' : 'text-brand-dark/60')}>
+                {tabSolved}/{tabExercises.length}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Exercise Cards Stack */}
@@ -452,28 +461,28 @@ export default function PracticeCell({
           return (
             <div
               key={ex.id}
-              className="border-3 border-brand-dark rounded-neo p-8 bg-white shadow-[8px_8px_0px_0px_#330C2F] animate-in fade-in slide-in-from-bottom-2 duration-300"
+              className="border-3 border-brand-dark rounded-neo p-4 sm:p-6 bg-white shadow-[4px_4px_0px_0px_#330C2F] animate-in fade-in slide-in-from-bottom-2 duration-300"
             >
-              <div className="flex items-center justify-between gap-3 mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-brand-dark/5 rounded-xl border-2 border-brand-dark/10">
-                    <Icon className="w-6 h-6 text-[#7B287D]" />
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 bg-brand-dark/5 rounded-lg shrink-0">
+                    <Icon className="w-5 h-5 text-[#7B287D]" />
                   </div>
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40">
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-xs font-black uppercase tracking-[0.12em] text-brand-dark/55">
                       {ex.type}
                     </span>
-                    <h3 className="font-heading font-black uppercase text-base tracking-tighter">
+                    <h3 className="font-heading font-black text-lg leading-snug">
                       {ex.label}
                     </h3>
                   </div>
                 </div>
                 <span
                   className={cn(
-                    'px-3 py-1 rounded-full border-2 text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5',
+                    'px-3 py-1 rounded-full border-2 text-xs font-black uppercase tracking-[0.12em] flex items-center gap-1.5 shrink-0',
                     solvedIds.has(ex.id)
                       ? 'bg-green-100 border-green-700 text-green-800'
-                      : 'bg-slate-100 border-brand-dark/20 text-brand-dark/50'
+                      : 'bg-slate-100 border-brand-dark/25 text-brand-dark/65'
                   )}
                 >
                   {solvedIds.has(ex.id) ? (
@@ -486,7 +495,7 @@ export default function PracticeCell({
                 </span>
               </div>
 
-              <div className="text-base font-bold mb-6 text-brand-dark/80 leading-relaxed bg-slate-50 p-6 rounded-neo border-2 border-dashed border-brand-dark/10">
+              <div className="prose-reading bg-slate-50 px-4 py-3 rounded-neo-sm border-l-3 border-brand-dark/25 mb-4">
                 <RichText text={ex.instruction} />
               </div>
 
@@ -550,23 +559,31 @@ export default function PracticeCell({
                       </button>
                     </div>
                   ) : (
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      <input
-                        type="text"
-                        value={answers[ex.id] || ''}
-                        onChange={(e) => handleInputChange(ex.id, e.target.value)}
-                        placeholder="Enter your answer..."
-                        aria-label={`Math answer for ${ex.id}`}
-                        className="flex-1 px-4 py-3 border-3 border-brand-dark rounded-neo font-bold text-sm shadow-[4px_4px_0px_0px_#330C2F] focus:outline-none"
-                      />
-                      <button
-                        onClick={() => handleCheckAnswer(ex, 'practice-math', answers[ex.id] || '')}
-                        disabled={isChecking || !(answers[ex.id] || '').trim()}
-                        className="px-6 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-40 flex items-center justify-center gap-2"
-                      >
-                        {isChecking && <Loader2 className="w-4 h-4 animate-spin" />}
-                        Check Answer
-                      </button>
+                    <div className="space-y-1.5">
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <input
+                          type="text"
+                          value={answers[ex.id] || ''}
+                          onChange={(e) => handleInputChange(ex.id, e.target.value)}
+                          placeholder="Enter your answer..."
+                          aria-label={`Math answer for ${ex.id}`}
+                          className="flex-1 min-h-[44px] px-4 py-2.5 border-2 border-brand-dark rounded-neo font-medium text-base focus:outline-none focus:border-[#7B287D]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleCheckAnswer(ex, 'practice-math', answers[ex.id] || '')}
+                          disabled={isChecking || !(answers[ex.id] || '').trim()}
+                          className="min-h-[44px] px-6 py-2.5 bg-[#7B287D] text-white border-2 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-[0.12em] shadow-[3px_3px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shrink-0"
+                        >
+                          {isChecking && <Loader2 className="w-4 h-4 animate-spin" />}
+                          Check Answer
+                        </button>
+                      </div>
+                      {!(answers[ex.id] || '').trim() && (
+                        <p className="text-xs font-medium text-brand-dark/60">
+                          Type an answer first to enable checking.
+                        </p>
+                      )}
                     </div>
                   )}
                   {feedback && (
@@ -588,7 +605,7 @@ export default function PracticeCell({
                         <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
                       )}
                       <div>
-                        <p className="uppercase tracking-widest text-[10px] font-black mb-1">
+                        <p className="uppercase tracking-widest text-xs font-black mb-1">
                           {feedback.correct
                             ? 'Correct'
                             : feedback.parseError
@@ -614,10 +631,10 @@ export default function PracticeCell({
                             setConceptChoices((prev) => ({ ...prev, [ex.id]: idx }))
                           }
                           className={cn(
-                            'p-4 text-left border-3 border-brand-dark rounded-neo font-bold text-sm transition-all shadow-[4px_4px_0px_0px_#330C2F]',
+                            'min-h-[44px] p-3.5 text-left rounded-neo-sm font-medium text-base transition-colors border-l-3',
                             isSelected
-                              ? 'bg-[#7B287D] text-white'
-                              : 'bg-white text-brand-dark hover:bg-slate-50'
+                              ? 'bg-[#7B287D] text-white border-brand-dark'
+                              : 'bg-slate-50 text-brand-dark border-brand-dark/20 hover:bg-[#F1D6FF]/35'
                           )}
                         >
                           <RichText text={opt} />
@@ -650,7 +667,7 @@ export default function PracticeCell({
                         <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
                       )}
                       <div>
-                        <p className="uppercase tracking-widest text-[10px] font-black mb-1">
+                        <p className="uppercase tracking-widest text-xs font-black mb-1">
                           {feedback.correct ? 'Correct' : 'Incorrect'}
                         </p>
                         {feedback.explanation && <RichText text={feedback.explanation} />}
@@ -662,23 +679,23 @@ export default function PracticeCell({
 
               {activeTab === 'coding' && (
                 <div className="mt-8 flex flex-col gap-4">
-                  <div className="w-full min-h-[200px] bg-[#1E1E2F] border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F] font-code text-sm relative">
+                  <div className="w-full min-h-[200px] bg-[#1E1E2F] border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_] font-code text-sm relative">
                     <div className="flex items-center justify-between px-6 py-3 bg-brand-dark/20 border-b-2 border-brand-dark/30">
-                      <span className="text-[10px] text-white/40 uppercase font-black tracking-widest flex items-center gap-2">
+                      <span className="text-xs text-white/40 uppercase font-black tracking-widest flex items-center gap-2">
                         <div className="w-2 h-2 rounded-full bg-yellow-500" /> python kernel
                       </span>
                       <div className="flex items-center gap-3">
                         <button
                           onClick={() => handleFetchSolution(ex.id)}
                           disabled={loadingSolutionId === ex.id}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 rounded-neo-sm text-[9px] font-black uppercase tracking-widest transition-all"
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 rounded-neo-sm text-xs font-black uppercase tracking-widest transition-all"
                         >
                           <Eye className="w-3 h-3" /> Show Solution
                         </button>
                         <button
                           onClick={() => resetToStarter(ex.id)}
                           title="Reset Code"
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded-neo-sm text-[9px] font-black uppercase tracking-widest transition-all"
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded-neo-sm text-xs font-black uppercase tracking-widest transition-all"
                         >
                           <RotateCcw className="w-3 h-3" /> Reset
                         </button>
@@ -692,7 +709,7 @@ export default function PracticeCell({
                         <button
                           onClick={() => handleRunCode(ex.id)}
                           disabled={isExecuting}
-                          className="flex items-center gap-2 px-5 py-2 bg-[#7B287D] hover:bg-[#923494] text-white rounded-neo-sm border-2 border-brand-dark/20 text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 disabled:opacity-50 transition-all"
+                          className="flex items-center gap-2 px-5 py-2 bg-[#7B287D] hover:bg-[#923494] text-white rounded-neo-sm border-2 border-brand-dark/20 text-xs font-black uppercase tracking-widest shadow-lg active:scale-95 disabled:opacity-50 transition-all"
                         >
                           {isExecuting ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
@@ -730,7 +747,7 @@ export default function PracticeCell({
 
                   {solutionState?.text && (
                     <div className="p-5 bg-purple-50 border-3 border-purple-400 rounded-neo shadow-[4px_4px_0px_0px_#CDB4DB]">
-                      <p className="text-[10px] font-black uppercase text-purple-700 tracking-widest mb-2">
+                      <p className="text-xs font-black uppercase text-purple-700 tracking-widest mb-2">
                         Reference Solution
                       </p>
                       <pre className="text-xs font-mono bg-white p-4 rounded border border-purple-200 whitespace-pre-wrap text-brand-dark">
@@ -756,7 +773,7 @@ export default function PracticeCell({
                   )}
 
                   {(output || isExecuting) && (
-                    <div className="w-full bg-[#0F0F17] border-3 border-brand-dark rounded-neo p-6 font-code text-xs animate-in slide-in-from-top-2 duration-200 shadow-[6px_6px_0px_0px_#330C2F]">
+                    <div className="w-full bg-[#0F0F17] border-3 border-brand-dark rounded-neo p-6 font-code text-xs animate-in slide-in-from-top-2 duration-200 shadow-[4px_4px_0px_0px_]">
                       <div className="flex items-center gap-2 mb-3 text-white/30 uppercase font-black tracking-widest">
                         <Terminal className="w-3.5 h-3.5" /> Runtime Output
                       </div>
@@ -778,7 +795,7 @@ export default function PracticeCell({
                       {output && output.testsPassed !== undefined && (
                         <div
                           className={cn(
-                            'mt-3 pt-3 border-t border-white/10 font-black uppercase tracking-widest text-[10px]',
+                            'mt-3 pt-3 border-t border-white/10 font-black uppercase tracking-widest text-xs',
                             output.testsPassed ? 'text-green-400' : 'text-red-400'
                           )}
                         >
@@ -801,7 +818,7 @@ export default function PracticeCell({
         <button
           onClick={() => setIsDone(true)}
           disabled={!allSolved && !isCompleted}
-          className="bg-[#7B287D] text-white border-3 border-brand-dark px-16 py-5 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[10px_10px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-3 group disabled:opacity-40 disabled:cursor-not-allowed"
+          className="bg-[#7B287D] text-white border-3 border-brand-dark px-16 py-5 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-3 group disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <CheckCircle className="w-6 h-6" />
           {isCompleted ? 'Re-Finish Practice' : 'Complete Practice'}

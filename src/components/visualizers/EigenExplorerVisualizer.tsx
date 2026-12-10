@@ -106,7 +106,7 @@ export default function EigenExplorerVisualizer({
   return (
     <div
       className={cn(
-        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-5',
+        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-5',
         className
       )}
     >
@@ -129,7 +129,7 @@ export default function EigenExplorerVisualizer({
           type="button"
           onClick={handleReset}
           aria-label="Reset eigenvector explorer"
-          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5"
+          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest flex items-center gap-1.5"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
         </button>
@@ -285,14 +285,14 @@ export default function EigenExplorerVisualizer({
                 <strong className="font-code text-brand-dark">{parallelAngleDeg.toFixed(1)}°</strong>
               </p>
             )}
-            <div className="text-[11px] font-code text-brand-dark/70 pt-1">
+            <div className="text-xs font-code text-brand-dark/70 pt-1">
               v = ({vx.toFixed(2)}, {vy.toFixed(2)}) → Av = ({avx.toFixed(2)}, {avy.toFixed(2)})
             </div>
           </div>
 
           {/* Angle slider for keyboard & touch precision */}
           <div className="p-4 bg-slate-50 border-2 border-brand-dark rounded-neo-sm space-y-2">
-            <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-brand-dark/65">
+            <div className="flex justify-between text-xs font-black uppercase tracking-widest text-brand-dark/65">
               <label htmlFor={`eig-ang-${markerId}`}>Direction θ</label>
               <span className="font-code">{angleDeg.toFixed(1)}°</span>
             </div>
@@ -311,7 +311,7 @@ export default function EigenExplorerVisualizer({
           {/* Matrix editor */}
           {editable && (
             <div className="p-4 bg-slate-50 border-2 border-brand-dark/25 rounded-neo-sm space-y-2">
-              <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/55 block">
+              <span className="text-xs font-black uppercase tracking-widest text-brand-dark/55 block">
                 Matrix A
               </span>
               <div className="grid grid-cols-2 gap-2.5">

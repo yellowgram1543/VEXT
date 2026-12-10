@@ -121,7 +121,7 @@ export default function UnitBallVisualizer({
   return (
     <div
       className={cn(
-        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-5',
+        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-5',
         className
       )}
     >
@@ -141,7 +141,7 @@ export default function UnitBallVisualizer({
           type="button"
           onClick={handleReset}
           aria-label="Reset unit ball visualizer"
-          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors"
+          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
         </button>
@@ -299,7 +299,7 @@ export default function UnitBallVisualizer({
           </div>
 
           {/* Legend */}
-          <div className="flex flex-wrap justify-center gap-3 text-[11px] font-black text-brand-dark/75">
+          <div className="flex flex-wrap justify-center gap-3 text-xs font-black text-brand-dark/75">
             {norms.includes('1') && (
               <span className="flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-sm bg-[#E07A5F]" /> L1 (diamond)
@@ -330,7 +330,7 @@ export default function UnitBallVisualizer({
               <div className="flex items-center justify-between">
                 <label
                   htmlFor={`ub-p-${markerId}`}
-                  className="text-[10px] font-black uppercase tracking-widest text-brand-dark/65"
+                  className="text-xs font-black uppercase tracking-widest text-brand-dark/65"
                 >
                   Exponent p
                 </label>
@@ -348,7 +348,7 @@ export default function UnitBallVisualizer({
                 onChange={(e) => setPRaw(parseFloat(e.target.value))}
                 className="w-full h-2 accent-[#7B287D] cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] font-code font-bold text-brand-dark/45">
+              <div className="flex justify-between text-xs font-code font-bold text-brand-dark/45">
                 <span>0.5</span>
                 <span>1</span>
                 <span>2</span>
@@ -356,7 +356,7 @@ export default function UnitBallVisualizer({
                 <span>∞</span>
               </div>
               {isNonConvex && (
-                <div className="p-2.5 bg-amber-100 border-2 border-amber-600 rounded text-[11px] font-bold text-amber-950 flex items-center gap-2">
+                <div className="p-2.5 bg-amber-100 border-2 border-amber-600 rounded text-xs font-bold text-amber-950 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700" aria-hidden="true" />
                   <span>Not a norm: not convex (p &lt; 1 fails the triangle inequality)</span>
                 </div>
@@ -367,7 +367,7 @@ export default function UnitBallVisualizer({
           {/* Live vector readouts + keyboard-accessible sliders */}
           <div className="p-4 bg-[#F1D6FF]/25 border-2 border-brand-dark rounded-neo-sm space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#7B287D]">
+              <span className="text-xs font-black uppercase tracking-widest text-[#7B287D]">
                 Vector x {draggable ? '(drag point or adjust)' : ''}
               </span>
               <span className="font-code text-xs font-black text-brand-dark">
@@ -378,7 +378,7 @@ export default function UnitBallVisualizer({
             {draggable && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor={`ub-x-${markerId}`} className="text-[10px] font-code font-bold text-brand-dark/60">
+                  <label htmlFor={`ub-x-${markerId}`} className="text-xs font-code font-bold text-brand-dark/60">
                     x1 = {vec.x.toFixed(2)}
                   </label>
                   <input
@@ -393,7 +393,7 @@ export default function UnitBallVisualizer({
                   />
                 </div>
                 <div>
-                  <label htmlFor={`ub-y-${markerId}`} className="text-[10px] font-code font-bold text-brand-dark/60">
+                  <label htmlFor={`ub-y-${markerId}`} className="text-xs font-code font-bold text-brand-dark/60">
                     x2 = {vec.y.toFixed(2)}
                   </label>
                   <input
@@ -412,20 +412,20 @@ export default function UnitBallVisualizer({
 
             <dl className="grid grid-cols-2 gap-2 pt-2 border-t border-brand-dark/15 font-code text-xs">
               <div className="bg-white p-2 rounded border border-brand-dark/15">
-                <dt className="text-[10px] text-[#E07A5F] font-black">||x||₁</dt>
+                <dt className="text-xs text-[#E07A5F] font-black">||x||₁</dt>
                 <dd className="font-black text-brand-dark">{l1.toFixed(3)}</dd>
               </div>
               <div className="bg-white p-2 rounded border border-brand-dark/15">
-                <dt className="text-[10px] text-[#330C2F] font-black">||x||₂</dt>
+                <dt className="text-xs text-[#330C2F] font-black">||x||₂</dt>
                 <dd className="font-black text-brand-dark">{l2.toFixed(3)}</dd>
               </div>
               <div className="bg-white p-2 rounded border border-brand-dark/15">
-                <dt className="text-[10px] text-[#3D8BFD] font-black">||x||∞</dt>
+                <dt className="text-xs text-[#3D8BFD] font-black">||x||∞</dt>
                 <dd className="font-black text-brand-dark">{linf.toFixed(3)}</dd>
               </div>
               {showPSlider && (
                 <div className="bg-white p-2 rounded border border-[#7B287D]/30">
-                  <dt className="text-[10px] text-[#7B287D] font-black">
+                  <dt className="text-xs text-[#7B287D] font-black">
                     ||x||_{pValue === 'inf' ? '∞' : pValue.toFixed(1)}
                   </dt>
                   <dd className="font-black text-brand-dark">{lp.toFixed(3)}</dd>

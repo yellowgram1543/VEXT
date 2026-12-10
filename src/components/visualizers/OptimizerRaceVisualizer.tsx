@@ -186,7 +186,7 @@ export default function OptimizerRaceVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -198,7 +198,7 @@ export default function OptimizerRaceVisualizer({
             {title ? <RichText text={title} /> : `Optimizer Race · ${surface.name}`}
           </span>
         </div>
-        <span className="text-[11px] font-mono font-bold text-brand-dark/80">
+        <span className="text-xs font-mono font-bold text-brand-dark/80">
           {surface.formulaLabel}
         </span>
       </div>
@@ -270,7 +270,7 @@ export default function OptimizerRaceVisualizer({
               type="button"
               onClick={() => setSpeed(sp)}
               className={cn(
-                'px-2 py-1 text-[10px] font-black',
+                'px-2 py-1 text-xs font-black',
                 speed === sp ? 'bg-brand-dark text-white' : 'text-brand-dark'
               )}
             >
@@ -372,16 +372,16 @@ export default function OptimizerRaceVisualizer({
             </g>
 
             {/* Axis bounds */}
-            <text x={pad} y={size - 10} className="fill-slate-500 text-[9px] font-mono">
+            <text x={pad} y={size - 10} className="fill-slate-500 text-xs font-mono">
               {xMin}
             </text>
-            <text x={size - pad} y={size - 10} textAnchor="end" className="fill-slate-500 text-[9px] font-mono">
+            <text x={size - pad} y={size - 10} textAnchor="end" className="fill-slate-500 text-xs font-mono">
               x = {xMax}
             </text>
-            <text x={pad - 5} y={size - pad} textAnchor="end" className="fill-slate-500 text-[9px] font-mono">
+            <text x={pad - 5} y={size - pad} textAnchor="end" className="fill-slate-500 text-xs font-mono">
               {yMin}
             </text>
-            <text x={pad - 5} y={pad + 8} textAnchor="end" className="fill-slate-500 text-[9px] font-mono">
+            <text x={pad - 5} y={pad + 8} textAnchor="end" className="fill-slate-500 text-xs font-mono">
               {yMax}
             </text>
           </svg>
@@ -392,13 +392,13 @@ export default function OptimizerRaceVisualizer({
           {/* Loss vs Step chart */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-600">
+              <span className="text-xs font-black uppercase tracking-wider text-slate-600">
                 Loss vs Step
               </span>
               <button
                 type="button"
                 onClick={() => setLogLossScale((v) => !v)}
-                className="px-2 py-0.5 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo bg-white hover:bg-[#F1D6FF]"
+                className="px-2 py-0.5 text-xs font-black uppercase border-2 border-brand-dark rounded-neo bg-white hover:bg-[#F1D6FF]"
               >
                 {logLossScale ? 'Log₁₀ scale' : 'Linear scale'}
               </button>
@@ -417,7 +417,7 @@ export default function OptimizerRaceVisualizer({
                 return (
                   <g key={t}>
                     <line x1={lPadL} y1={py} x2={lossW - lPadR} y2={py} stroke="#E2E8F0" strokeWidth={1} />
-                    <text x={lPadL - 5} y={py + 3} textAnchor="end" className="fill-slate-400 text-[8px] font-mono">
+                    <text x={lPadL - 5} y={py + 3} textAnchor="end" className="fill-slate-400 text-xs font-mono">
                       {logLossScale ? `1e${v.toFixed(0)}` : v.toFixed(1)}
                     </text>
                   </g>
@@ -486,7 +486,7 @@ export default function OptimizerRaceVisualizer({
                         {tr.label}
                       </span>
                       {isDivergedNow && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-black uppercase bg-red-600 text-white rounded">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-black uppercase bg-red-600 text-white rounded">
                           <AlertTriangle className="w-2.5 h-2.5" /> Diverged
                         </span>
                       )}
@@ -500,7 +500,7 @@ export default function OptimizerRaceVisualizer({
                     <div className="flex items-center gap-2">
                       <label
                         htmlFor={`opt-lr-${idx}`}
-                        className="text-[10px] font-black uppercase text-slate-500 w-7"
+                        className="text-xs font-black uppercase text-slate-500 w-7"
                       >
                         lr
                       </label>
@@ -518,7 +518,7 @@ export default function OptimizerRaceVisualizer({
                         aria-label={`Learning rate for ${tr.label}`}
                         className="flex-1 accent-[#7B287D]"
                       />
-                      <span className="font-mono text-[11px] font-bold text-brand-dark w-16 text-right">
+                      <span className="font-mono text-xs font-bold text-brand-dark w-16 text-right">
                         {(lrs[idx] ?? tr.lr).toPrecision(2)}
                       </span>
                     </div>

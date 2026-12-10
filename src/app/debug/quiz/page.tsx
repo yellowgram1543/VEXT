@@ -81,7 +81,7 @@ export default function QuizDebugPage() {
           </p>
         </header>
 
-        <div className="border-3 border-brand-dark rounded-neo bg-white shadow-[12px_12px_0px_0px_#330C2F] p-8 md:p-12">
+        <div className="border-3 border-brand-dark rounded-neo bg-white shadow-[4px_4px_0px_0px_] p-8 md:p-12">
           <QuizCell 
             topicId="debug-mastery"
             questions={DEMO_QUESTIONS}

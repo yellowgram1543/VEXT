@@ -52,7 +52,7 @@ export default function TopicStepper({ highestStage, activeStage, onStageChange 
                 ? "bg-[#7B287D] text-white shadow-[4px_4px_0px_0px_#330C2F] active:translate-x-1 active:translate-y-1 active:shadow-none" 
                 : isLocked
                   ? "bg-gray-200 opacity-60 cursor-not-allowed"
-                  : "bg-white text-[#330C2F] shadow-[4px_4px_0px_0px_#330C2F] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_0px_#330C2F] active:translate-x-1 active:translate-y-1 active:shadow-none"
+                  : "bg-white text-[#330C2F] shadow-[4px_4px_0px_0px_#330C2F] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_0px_] active:translate-x-1 active:translate-y-1 active:shadow-none"
             )}
           >
             {isCompleted ? (

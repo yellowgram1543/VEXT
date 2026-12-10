@@ -32,10 +32,10 @@ export default function MasteryBreadcrumbs({ currentStage }: MasteryBreadcrumbsP
   return (
     <div className="w-full mb-12 flex flex-col gap-4">
       <div className="flex items-center justify-between px-2">
-         <span className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-dark/30">
+         <span className="text-xs font-black uppercase tracking-[0.3em] text-brand-dark/30">
            Cognitive Mastery Journey
          </span>
-         <span className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-dark/30">
+         <span className="text-xs font-black uppercase tracking-[0.3em] text-brand-dark/30">
            {currentIndex + 1} / {STAGES.length} Complete
          </span>
       </div>
@@ -67,7 +67,7 @@ export default function MasteryBreadcrumbs({ currentStage }: MasteryBreadcrumbsP
                   <Icon className={cn("w-3.5 h-3.5", isActive && "animate-pulse")} />
                 </div>
                 <span className={cn(
-                  "text-[9px] font-black uppercase tracking-widest hidden md:block",
+                  "text-xs font-black uppercase tracking-widest hidden md:block",
                   isActive ? "text-brand-dark" : "text-brand-dark/40"
                 )}>
                   {stage.label}

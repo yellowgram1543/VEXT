@@ -132,7 +132,7 @@ export default function CognitiveRadar({
               y={y}
               textAnchor={textAnchor}
               dy={dy}
-              className="font-heading font-black text-[8px] uppercase tracking-tighter fill-brand-dark/60"
+              className="font-heading font-black text-xs uppercase tracking-tighter fill-brand-dark/60"
             >
               {axis.label}
             </text>

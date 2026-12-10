@@ -145,23 +145,24 @@ export default function UnderstandCell({ chapterId, content, blocks, onComplete,
   const gateId = useId();
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="bg-white flex flex-col gap-8">
+    <div className="flex flex-col gap-[var(--block-gap)]">
       <article aria-label="Understand Stage Content">
         {/* Block Registry Support */}
         {blocks && blocks.length > 0 ? (
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-[var(--block-gap)]">
             {blocks.map((block, idx) => (
               <TeachingBlock key={block.id || idx} block={block} chapterId={chapterId} />
             ))}
           </div>
         ) : (
           /* Legacy PortableText Support */
-          <PortableText value={content} components={components} />
+          <div className="reading-col">
+            <PortableText value={content} components={components} />
+          </div>
         )}
       </article>
       
-      <div className="pt-8 border-t-3 border-brand-dark/10">
+      <div className="reading-col pt-8 border-t-3 border-brand-dark/10">
         {!isCompleted && (
           <div className="mb-6 flex items-center gap-3 p-4 bg-secondary-container/30 border-2 border-brand-dark rounded-neo-sm">
             <input
@@ -204,7 +205,6 @@ export default function UnderstandCell({ chapterId, content, blocks, onComplete,
           )}
         </button>
       </div>
-     </div>
     </div>
   );
 }

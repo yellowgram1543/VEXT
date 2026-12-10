@@ -66,7 +66,7 @@ export default function SearchClient({ documents }: { documents: SearchDocument[
             type="button"
             onClick={() => setKindFilter(k)}
             className={cn(
-              'px-3 py-1 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo',
+              'px-3 py-1 text-xs font-black uppercase border-2 border-brand-dark rounded-neo',
               kindFilter === k ? 'bg-brand-dark text-white' : 'bg-white text-brand-dark'
             )}
           >
@@ -76,7 +76,7 @@ export default function SearchClient({ documents }: { documents: SearchDocument[
       </div>
 
       {results.length === 0 ? (
-        <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[6px_6px_0px_0px_#330C2F]">
+        <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[4px_4px_0px_0px_]">
           <p className="font-black text-brand-dark">No results found for &quot;{query}&quot;</p>
         </div>
       ) : (
@@ -94,13 +94,13 @@ export default function SearchClient({ documents }: { documents: SearchDocument[
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={cn(
-                          'px-2 py-0.5 text-[9px] font-black uppercase rounded border border-brand-dark',
+                          'px-2 py-0.5 text-xs font-black uppercase rounded border border-brand-dark',
                           st.cls
                         )}
                       >
                         {st.label}
                       </span>
-                      <span className="text-[10px] font-bold uppercase text-slate-500 truncate">
+                      <span className="text-xs font-bold uppercase text-slate-500 truncate">
                         {r.moduleTitle} · {r.chapterTitle}
                       </span>
                     </div>

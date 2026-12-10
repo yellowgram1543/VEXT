@@ -40,7 +40,7 @@ export default async function SkillMasteryMap() {
       </div>
 
       <div className="mt-8 pt-6 border-t-3 border-brand-dark border-dashed">
-        <p className="text-[10px] font-bold text-brand-dark/50 uppercase leading-tight">
+        <p className="text-xs font-bold text-brand-dark/50 uppercase leading-tight">
           Mastery increases by 5% for each passed quiz or completed practice cell.
         </p>
       </div>

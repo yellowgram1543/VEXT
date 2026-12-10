@@ -79,7 +79,7 @@ export default function ReorderableList({
 
   return (
     <div className="space-y-2.5">
-      <p className="text-[10px] font-black uppercase tracking-widest text-brand-dark/50">
+      <p className="text-xs font-black uppercase tracking-widest text-brand-dark/50">
         Drag to reorder, tap two items to move, or use Space + Arrow keys
       </p>
       <ol className="space-y-2.5" aria-label="Reorderable items">

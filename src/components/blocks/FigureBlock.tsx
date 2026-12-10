@@ -32,7 +32,7 @@ export default function FigureBlock({ data }: { data?: FigureData }) {
 
   return (
     <>
-      <figure className="my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col items-center gap-4">
+      <figure className="my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[4px_4px_0px_0px_] flex flex-col items-center gap-4">
         <button
           type="button"
           onClick={() => setZoomed(true)}
@@ -46,7 +46,7 @@ export default function FigureBlock({ data }: { data?: FigureData }) {
             alt={data.alt || ''}
             className="w-full h-auto rounded-neo-sm border-2 border-brand-dark/15 bg-slate-50 object-contain"
           />
-          <span className="absolute bottom-2 right-2 px-2 py-1 bg-brand-dark/85 text-white rounded text-[10px] font-black uppercase tracking-widest flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+          <span className="absolute bottom-2 right-2 px-2 py-1 bg-brand-dark/85 text-white rounded text-xs font-black uppercase tracking-widest flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
             <ZoomIn className="w-3 h-3" aria-hidden="true" /> Zoom
           </span>
         </button>
@@ -59,7 +59,7 @@ export default function FigureBlock({ data }: { data?: FigureData }) {
               </div>
             )}
             {data.credit && (
-              <div className="text-[10px] font-bold uppercase tracking-widest text-brand-dark/45">
+              <div className="text-xs font-bold uppercase tracking-widest text-brand-dark/45">
                 <RichText text={data.credit} />
               </div>
             )}
@@ -77,7 +77,7 @@ export default function FigureBlock({ data }: { data?: FigureData }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-5xl w-full max-h-[90vh] bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[10px_10px_0px_0px_#330C2F] flex flex-col gap-3"
+            className="relative max-w-5xl w-full max-h-[90vh] bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-3"
           >
             <button
               type="button"
