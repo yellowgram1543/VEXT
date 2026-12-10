@@ -9,6 +9,7 @@ import TopicFlow from '@/components/TopicFlow'
 import { getSolvedPracticeIds, getTopicProgress } from '@/lib/learning-engine'
 import { getCurrentUserId } from '@/lib/auth'
 import { StageType } from '@prisma/client'
+import { DevContentErrorsBanner } from '@/components/StatusBanners'
 import { getAllModules, getLocalChapterBySlug } from '@/lib/content-loader'
 import { toPublicChapter } from '@/lib/public-chapter'
 import { getPrerequisiteChapter, isChapterLocked } from '@/lib/progress-utils'
@@ -111,30 +112,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
 
   return (
     <main className="min-h-screen bg-background animate-fade-in">
-      {dbUnreachable && (
-        <div role="status" className="mx-auto max-w-5xl mt-6 px-4">
-          <div className="bg-amber-50 border-3 border-amber-600 rounded-neo px-4 py-3 text-xs font-black uppercase tracking-widest text-amber-950 shadow-[4px_4px_0px_0px_#92400e]">
-            Progress can&apos;t be saved right now — database is unreachable.
-          </div>
-        </div>
-      )}
-      {devContentErrors.length > 0 && (
-        <div
-          role="alert"
-          className="mx-auto max-w-5xl mt-6 px-4"
-        >
-          <div className="bg-red-50 border-3 border-red-600 rounded-neo p-5 shadow-[6px_6px_0px_0px_#991b1b] text-red-950">
-            <p className="text-xs font-black uppercase tracking-widest text-red-700 mb-2">
-              Content error ({devContentErrors.length}) — dev only
-            </p>
-            <ul className="list-disc pl-5 space-y-1 text-xs font-mono">
-              {devContentErrors.map((err, i) => (
-                <li key={i}>{err}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
+      <DevContentErrorsBanner errors={devContentErrors} />
       <TopicFlow
         topic={publicTopic}
         initialHighestStage={initialHighestStage}
