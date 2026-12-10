@@ -1,13 +1,29 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronRight, Book, CheckCircle2, Lock, PanelLeftClose, PanelLeftOpen, FileText, Map, CalendarClock, BookMarked, Sigma, StickyNote, AlertOctagon, Search } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Book,
+  CheckCircle2,
+  Lock,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Circle,
+  Map,
+  CalendarClock,
+  BookMarked,
+  Sigma,
+  StickyNote,
+  AlertOctagon,
+  Search,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StageType } from "@prisma/client";
 import { useProgress } from "../ProgressContext";
-
 import { Module } from "@/types";
 
 interface ProgressRecord {
@@ -21,218 +37,448 @@ interface SidebarProps {
   progress: ProgressRecord[];
 }
 
-const Sidebar = ({ modules, progress }: SidebarProps) => {
-  const { isChapterLocked } = useProgress();
-  const pathname = usePathname();
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [width, setWidth] = useState(256);
-  const [isResizing, setIsResizing] = useState(false);
-  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(
-    modules.reduce((acc, m) => ({ ...acc, [m._id]: true }), {})
-  );
+const STORAGE_KEY = "vext-sidebar-collapsed";
+const IS_DEV = process.env.NODE_ENV !== "production";
 
+function getModuleCode(mod: Module): string {
+  if (mod.order === 0) return "D0";
+  return `A${mod.order}`;
+}
+
+function formatChapterLabel(modOrder: number, idx: number, title: string): string {
+  if (/^\d+\.\d+/.test(title.trim())) return title;
+  return `${modOrder}.${idx + 1} ${title}`;
+}
+
+const STUDY_TOOLS = [
+  { href: "/map", label: "Skill Map", icon: Map },
+  { href: "/review", label: "Review", icon: CalendarClock },
+  { href: "/glossary", label: "Glossary", icon: BookMarked },
+  { href: "/formulas", label: "Formulas", icon: Sigma },
+  { href: "/notes", label: "Notes", icon: StickyNote },
+  { href: "/mistakes", label: "Mistakes", icon: AlertOctagon },
+  { href: "/search", label: "Search", icon: Search },
+];
+
+const Sidebar = ({ modules, progress }: SidebarProps) => {
+  const { isChapterLocked, mobileNavOpen, setMobileNavOpen } = useProgress();
+  const pathname = usePathname();
+
+  // Desktop (>=1280px) expanded by default; Tablet (768-1279px) collapsed by default
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
+  const [width, setWidth] = useState(280);
+  const [isResizing, setIsResizing] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+
+  // Expand only the module containing the active route (or first module by default)
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    let foundActive = false;
+    for (const m of modules) {
+      const hasActive = (m.chapters || []).some(
+        (c) => pathname === `/chapters/${c.slug.current}`
+      );
+      if (hasActive) {
+        initial[m._id] = true;
+        foundActive = true;
+      } else {
+        initial[m._id] = false;
+      }
+    }
+    if (!foundActive && modules[0]) {
+      initial[modules[0]._id] = true;
+    }
+    return initial;
+  });
+
+  // Sync responsive breakpoints & persisted desktop collapse preference
   useEffect(() => {
-    const currentWidth = isCollapsed ? '80px' : `${width}px`;
-    document.documentElement.style.setProperty('--sidebar-width', currentWidth);
+    const applyViewport = () => {
+      const vw = window.innerWidth;
+      if (vw < 768) {
+        setIsTablet(false);
+        document.documentElement.style.setProperty("--sidebar-width", "0px");
+      } else if (vw < 1280) {
+        setIsTablet(true);
+        setIsCollapsed(true);
+        document.documentElement.style.setProperty("--sidebar-width", "72px");
+      } else {
+        setIsTablet(false);
+        let saved = false;
+        try {
+          saved = localStorage.getItem(STORAGE_KEY) === "true";
+        } catch {
+          saved = false;
+        }
+        setIsCollapsed(saved);
+        document.documentElement.style.setProperty(
+          "--sidebar-width",
+          saved ? "72px" : `${width}px`
+        );
+      }
+    };
+
+    const timer = window.setTimeout(applyViewport, 0);
+    window.addEventListener("resize", applyViewport);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", applyViewport);
+    };
+  }, [width]);
+
+  // Update CSS variable whenever isCollapsed or width changes on desktop/tablet
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const vw = window.innerWidth;
+    if (vw < 768) {
+      document.documentElement.style.setProperty("--sidebar-width", "0px");
+    } else if (vw < 1280) {
+      document.documentElement.style.setProperty("--sidebar-width", "72px");
+    } else {
+      document.documentElement.style.setProperty(
+        "--sidebar-width",
+        isCollapsed ? "72px" : `${width}px`
+      );
+    }
   }, [isCollapsed, width]);
 
-  // Resizing Logic
+  // Close mobile drawer on Esc
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen, setMobileNavOpen]);
+
+  const handleToggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      if (!isTablet) {
+        try {
+          localStorage.setItem(STORAGE_KEY, String(next));
+        } catch {
+          // ignore storage errors
+        }
+      }
+      return next;
+    });
+  }, [isTablet]);
+
+  // Resizing Logic (desktop only, 240-360px)
   const startResizing = (e: React.MouseEvent) => {
     e.preventDefault();
     setIsResizing(true);
   };
 
-  const stopResizing = () => {
-    setIsResizing(false);
-  };
-
-  const resize = (e: MouseEvent) => {
-    if (isResizing && !isCollapsed) {
-      const newWidth = e.clientX;
-      if (newWidth > 200 && newWidth < 600) {
-        setWidth(newWidth);
-      }
-    }
-  };
-
   useEffect(() => {
-    if (isResizing) {
-      window.addEventListener('mousemove', resize);
-      window.addEventListener('mouseup', stopResizing);
-    }
+    if (!isResizing) return;
+    const resize = (e: MouseEvent) => {
+      const newWidth = Math.min(360, Math.max(240, e.clientX));
+      setWidth(newWidth);
+    };
+    const stopResizing = () => setIsResizing(false);
+
+    window.addEventListener("mousemove", resize);
+    window.addEventListener("mouseup", stopResizing);
     return () => {
-      window.removeEventListener('mousemove', resize);
-      window.removeEventListener('mouseup', stopResizing);
+      window.removeEventListener("mousemove", resize);
+      window.removeEventListener("mouseup", stopResizing);
     };
   }, [isResizing]);
 
   const toggleModule = (id: string) => {
-    if (isCollapsed) return;
+    if (isCollapsed) {
+      setIsCollapsed(false);
+      if (!isTablet) {
+        try {
+          localStorage.setItem(STORAGE_KEY, "false");
+        } catch {
+          // ignore
+        }
+      }
+      setExpandedModules((prev) => ({ ...prev, [id]: true }));
+      return;
+    }
     setExpandedModules((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const getChapterStatus = (chapterId: string) => {
-    if (isChapterLocked(chapterId)) return 'LOCKED';
-    
-    const record = progress.find(p => p.chapterId === chapterId);
-    if (record?.completedAt) return 'COMPLETED';
-    return 'ACTIVE';
+    if (isChapterLocked(chapterId)) return "LOCKED";
+    const record = progress.find((p) => p.chapterId === chapterId);
+    if (record?.completedAt) return "COMPLETED";
+    return "ACTIVE";
   };
 
+  const regularModules = modules.filter((m) => !(m as { devOnly?: boolean }).devOnly);
+  const devModules = IS_DEV
+    ? modules.filter((m) => (m as { devOnly?: boolean }).devOnly)
+    : [];
+
+  const renderModuleBlock = (module: Module) => {
+    const chapters = module.chapters || [];
+    const completedCount = chapters.filter(
+      (c) => getChapterStatus(c._id) === "COMPLETED"
+    ).length;
+    const code = getModuleCode(module);
+    const isExpanded = Boolean(expandedModules[module._id]);
+
+    if (isCollapsed && !mobileNavOpen) {
+      return (
+        <button
+          key={module._id}
+          type="button"
+          onClick={() => toggleModule(module._id)}
+          title={`${code} · ${module.title} (${completedCount}/${chapters.length})`}
+          className="w-11 h-11 mx-auto rounded-neo border-2 border-brand-dark bg-white/70 hover:bg-white text-brand-dark font-heading font-black text-xs flex items-center justify-center shadow-[2px_2px_0px_0px_#330C2F] transition-colors shrink-0"
+        >
+          {code}
+        </button>
+      );
+    }
+
+    return (
+      <div key={module._id} className="flex flex-col gap-1">
+        <button
+          type="button"
+          onClick={() => toggleModule(module._id)}
+          className="flex items-center justify-between w-full min-h-[44px] text-left font-heading font-black text-brand-dark py-2 px-2 hover:bg-white/25 rounded-lg transition-colors gap-2"
+        >
+          <span className="flex items-center gap-1.5 min-w-0">
+            {isExpanded ? (
+              <ChevronDown className="w-4 h-4 shrink-0" />
+            ) : (
+              <ChevronRight className="w-4 h-4 shrink-0" />
+            )}
+            <span className="text-xs leading-snug line-clamp-2">
+              {code} · {module.title}
+            </span>
+          </span>
+          <span className="text-xs font-mono font-bold text-brand-dark/70 shrink-0 bg-white/40 px-1.5 py-0.5 rounded">
+            {completedCount}/{chapters.length}
+          </span>
+        </button>
+
+        {isExpanded && (
+          <div className="flex flex-col gap-1 pl-4">
+            {chapters.map((chapter, idx) => {
+              const href = `/chapters/${chapter.slug.current}`;
+              const isActive = pathname === href;
+              const status = getChapterStatus(chapter._id);
+              const label = formatChapterLabel(module.order, idx, chapter.title);
+
+              return (
+                <Link
+                  key={chapter._id}
+                  href={status === "LOCKED" ? "#" : href}
+                  onClick={(e) => {
+                    if (status === "LOCKED") {
+                      e.preventDefault();
+                      return;
+                    }
+                    setMobileNavOpen(false);
+                  }}
+                  title={chapter.title}
+                  className={cn(
+                    "font-body text-[13px] min-h-[44px] rounded-lg border-2 border-transparent transition-all flex items-center justify-between gap-2 px-3 py-2 w-full",
+                    isActive
+                      ? "bg-[#7B287D] text-white border-brand-dark shadow-[2px_2px_0px_0px_#330C2F]"
+                      : status === "LOCKED"
+                        ? "text-brand-dark/35 cursor-not-allowed"
+                        : "text-brand-dark/85 hover:bg-white/40 hover:text-brand-dark"
+                  )}
+                >
+                  <span className="line-clamp-2 leading-snug">{label}</span>
+                  {status === "COMPLETED" ? (
+                    <CheckCircle2
+                      className={cn(
+                        "w-4 h-4 shrink-0",
+                        isActive ? "text-white" : "text-accent-purple"
+                      )}
+                      aria-label="Completed"
+                    />
+                  ) : status === "ACTIVE" ? (
+                    <Circle
+                      className={cn(
+                        "w-3.5 h-3.5 shrink-0 fill-current",
+                        isActive ? "text-white" : "text-green-600"
+                      )}
+                      aria-label="In progress"
+                    />
+                  ) : (
+                    <Lock
+                      className="w-4 h-4 shrink-0 text-brand-dark/35"
+                      aria-label="Locked"
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Effective expanded state: mobile drawer is always full-width when open;
+  // tablet/desktop respects isCollapsed
+  const effectiveCollapsed = mobileNavOpen ? false : isCollapsed;
+  const sidebarWidthPx = effectiveCollapsed ? "72px" : `${width}px`;
+
   return (
-    <aside 
-      className={cn(
-        "bg-[#A7C7E7] border-r-3 border-brand-dark h-screen fixed left-0 top-0 flex flex-col z-50 overflow-hidden",
-        isCollapsed ? "w-20" : (!isResizing && "transition-[width] duration-300")
-      )}
-      style={{ width: isCollapsed ? '80px' : `${width}px` }}
-    >
-      {/* Resizer Handle */}
-      {!isCollapsed && (
-        <div 
-          onMouseDown={startResizing}
-          className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-brand-dark/20 transition-colors z-[60]"
+    <>
+      {/* Mobile backdrop overlay */}
+      {mobileNavOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMobileNavOpen(false)}
+          className="fixed inset-0 bg-brand-dark/40 z-40 md:hidden"
         />
       )}
 
-      {/* Top Section */}
-      <header className="border-b-3 border-brand-dark p-6 flex items-center justify-between bg-white/10 shrink-0">
-        <div className={cn("flex flex-col gap-1 transition-opacity duration-300", isCollapsed ? "opacity-0 w-0" : "opacity-100")}>
-          <div className="flex items-center gap-2">
-            <Book className="w-5 h-5 text-brand-dark" />
-            <h2 className="font-heading text-xs font-black uppercase tracking-widest text-brand-dark/60">
-              Learning Lab
-            </h2>
-          </div>
-          <Link href="/">
-            <h1 className="font-heading text-xl leading-tight text-brand-dark font-black tracking-tighter uppercase whitespace-nowrap">
-              AI/ML Tutor
-            </h1>
-          </Link>
-        </div>
-        <button 
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-2 hover:bg-white/20 rounded-lg transition-colors text-brand-dark self-start mt-[-4px]"
-        >
-          {isCollapsed ? <PanelLeftOpen className="w-6 h-6" /> : <PanelLeftClose className="w-6 h-6" />}
-        </button>
-      </header>
-
-      {/* Navigation Section */}
-      <nav className="flex-grow p-4 flex flex-col gap-4 overflow-y-auto overflow-x-hidden">
-        {modules.map((module) => (
-          <div key={module._id} className="flex flex-col gap-1">
-            {/* Module Header */}
-            <button
-              onClick={() => toggleModule(module._id)}
-              className={cn(
-                "flex items-center justify-between w-full text-left font-heading font-black text-brand-dark uppercase tracking-tight py-2 px-2 hover:bg-white/20 rounded-lg transition-colors group",
-                isCollapsed && "justify-center"
-              )}
-            >
-              <div className="flex items-center gap-2">
-                {!isCollapsed && (expandedModules[module._id] ? (
-                  <ChevronDown className="w-4 h-4" />
-                ) : (
-                  <ChevronRight className="w-4 h-4" />
-                ))}
-                {isCollapsed ? (
-                   <div className="w-8 h-8 rounded-full bg-brand-dark/10 flex items-center justify-center text-[10px]">
-                      M{module.order}
-                   </div>
-                ) : (
-                  <span className="text-xs whitespace-nowrap">Module {module.order}: {module.title}</span>
-                )}
-              </div>
-            </button>
-
-            {/* Chapter Links */}
-            {(expandedModules[module._id] || isCollapsed) && (
-              <div className={cn("flex flex-col gap-1", isCollapsed ? "items-center" : "pl-6")}>
-                {(module.chapters || []).map((chapter) => {
-                  const href = `/chapters/${chapter.slug.current}`;
-                  const isActive = pathname === href;
-                  const status = getChapterStatus(chapter._id);
-                  
-                  return (
-                    <Link
-                      key={chapter._id}
-                      href={status === 'LOCKED' ? '#' : href}
-                      onClick={(e) => {
-                        if (status === 'LOCKED') {
-                          e.preventDefault();
-                        }
-                      }}
-                      title={chapter.title}
-                      className={cn(
-                        "font-body text-[13px] rounded-lg border-2 border-transparent transition-all flex items-center group shrink-0",
-                        isActive
-                          ? "bg-[#7B287D] text-white border-brand-dark shadow-[2px_2px_0px_0px_#330C2F] translate-x-[1px] translate-y-[1px]"
-                          : status === 'LOCKED'
-                            ? "text-brand-dark/30 cursor-not-allowed"
-                            : "text-brand-dark/80 hover:bg-white/40 hover:text-brand-dark",
-                        isCollapsed ? "p-3" : "px-3 py-2 w-full justify-between"
-                      )}
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        {status === 'COMPLETED' ? (
-                          <CheckCircle2 className={cn("w-4 h-4 shrink-0", isActive ? "text-white" : "text-accent-purple")} />
-                        ) : status === 'ACTIVE' ? (
-                          <FileText className={cn("w-4 h-4 shrink-0", isActive ? "text-white" : "text-green-600")} />
-                        ) : (
-                          <Lock className="w-4 h-4 shrink-0 text-brand-dark/30" />
-                        )}
-                        {!isCollapsed && <span className="truncate">{chapter.title}</span>}
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ))}
-      </nav>
-
-      {/* Bottom Section */}
-      <footer className={cn("p-4 border-t-3 border-brand-dark mt-auto bg-white/20 shrink-0 space-y-2", isCollapsed && "p-2 flex flex-col items-center")}>
-        {!isCollapsed && (
-          <div className="text-[9px] font-black uppercase tracking-widest text-brand-dark/50 px-1">
-            Study Tools
-          </div>
+      <aside
+        aria-label="Course navigation"
+        className={cn(
+          "bg-[#A7C7E7] border-r-3 border-brand-dark h-screen fixed left-0 top-0 flex flex-col z-50 overflow-hidden",
+          !isResizing && "transition-[width,transform] duration-300",
+          mobileNavOpen
+            ? "translate-x-0"
+            : "-translate-x-full md:translate-x-0"
         )}
-        <div className={cn("grid gap-1.5", isCollapsed ? "grid-cols-1" : "grid-cols-2")}>
-          {[
-            { href: "/map", label: "Skill Map", icon: Map },
-            { href: "/review", label: "Review", icon: CalendarClock },
-            { href: "/glossary", label: "Glossary", icon: BookMarked },
-            { href: "/formulas", label: "Formulas", icon: Sigma },
-            { href: "/notes", label: "Notes", icon: StickyNote },
-            { href: "/mistakes", label: "Mistakes", icon: AlertOctagon },
-            { href: "/search", label: "Search", icon: Search },
-          ].map((tool) => {
-            const Icon = tool.icon;
-            const active = pathname === tool.href;
-            return (
-              <Link
-                key={tool.href}
-                href={tool.href}
-                title={tool.label}
-                className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1.5 rounded-neo border-2 border-brand-dark text-[11px] font-black uppercase transition-all",
-                  active
-                    ? "bg-[#7B287D] text-white"
-                    : "bg-white text-brand-dark hover:bg-[#F1D6FF]",
-                  isCollapsed && "justify-center p-2"
-                )}
+        style={{ width: mobileNavOpen ? "280px" : sidebarWidthPx }}
+      >
+        {/* Resizer Handle (desktop expanded only) */}
+        {!effectiveCollapsed && !isTablet && (
+          <div
+            onMouseDown={startResizing}
+            className="hidden md:block absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-brand-dark/20 transition-colors z-[60]"
+          />
+        )}
+
+        {/* Top Section */}
+        <header
+          className={cn(
+            "border-b-3 border-brand-dark flex items-center justify-between bg-white/10 shrink-0 h-[var(--topnav-h)]",
+            effectiveCollapsed ? "px-3 justify-center" : "px-5"
+          )}
+        >
+          {!effectiveCollapsed && (
+            <Link
+              href="/"
+              onClick={() => setMobileNavOpen(false)}
+              className="flex items-center gap-2 min-w-0"
+            >
+              <Book className="w-5 h-5 text-brand-dark shrink-0" />
+              <span className="font-heading text-lg leading-tight text-brand-dark font-black tracking-tighter uppercase whitespace-nowrap">
+                AI/ML Tutor
+              </span>
+            </Link>
+          )}
+
+          {/* Mobile close button */}
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            aria-label="Close navigation menu"
+            className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-white/25 rounded-lg text-brand-dark"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          {/* Desktop/Tablet collapse button */}
+          <button
+            type="button"
+            onClick={handleToggleCollapse}
+            aria-label={effectiveCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden md:flex min-w-[44px] min-h-[44px] items-center justify-center hover:bg-white/25 rounded-lg transition-colors text-brand-dark"
+          >
+            {effectiveCollapsed ? (
+              <PanelLeftOpen className="w-5 h-5" />
+            ) : (
+              <PanelLeftClose className="w-5 h-5" />
+            )}
+          </button>
+        </header>
+
+        {/* Navigation Section */}
+        <nav className="flex-grow p-3 flex flex-col gap-3 overflow-y-auto overflow-x-hidden">
+          {regularModules.map(renderModuleBlock)}
+
+          {devModules.length > 0 && (
+            <div className="pt-2 mt-2 border-t-2 border-brand-dark/15 flex flex-col gap-2">
+              {!effectiveCollapsed && (
+                <span className="px-2 text-xs font-black uppercase tracking-[0.12em] text-brand-dark/50">
+                  Dev
+                </span>
+              )}
+              {devModules.map(renderModuleBlock)}
+            </div>
+          )}
+        </nav>
+
+        {/* Bottom Section: Collapsible Study Tools (<= 56px when collapsed) */}
+        <footer
+          className={cn(
+            "border-t-3 border-brand-dark mt-auto bg-white/25 shrink-0",
+            effectiveCollapsed ? "p-2 flex flex-col items-center gap-1" : "px-3 py-1.5"
+          )}
+        >
+          {effectiveCollapsed ? (
+            <Link
+              href="/search"
+              title="Study tools & Search"
+              className="w-11 h-11 rounded-neo border-2 border-brand-dark bg-white text-brand-dark hover:bg-[#F1D6FF] flex items-center justify-center"
+            >
+              <Search className="w-4 h-4" />
+            </Link>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setToolsOpen((v) => !v)}
+                aria-expanded={toolsOpen}
+                className="w-full min-h-[40px] flex items-center justify-between px-1 text-xs font-black uppercase tracking-[0.12em] text-brand-dark/70 hover:text-brand-dark"
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                {!isCollapsed && <span className="truncate">{tool.label}</span>}
-              </Link>
-            );
-          })}
-        </div>
-      </footer>
-    </aside>
+                <span>Study tools</span>
+                <ChevronDown
+                  className={cn(
+                    "w-4 h-4 transition-transform",
+                    toolsOpen && "rotate-180"
+                  )}
+                />
+              </button>
+              {toolsOpen && (
+                <div className="flex items-center justify-between gap-1 pt-1 pb-2">
+                  {STUDY_TOOLS.map((tool) => {
+                    const Icon = tool.icon;
+                    const active = pathname === tool.href;
+                    return (
+                      <Link
+                        key={tool.href}
+                        href={tool.href}
+                        onClick={() => setMobileNavOpen(false)}
+                        title={tool.label}
+                        aria-label={tool.label}
+                        className={cn(
+                          "w-9 h-9 rounded-neo border-2 border-brand-dark flex items-center justify-center transition-colors shrink-0",
+                          active
+                            ? "bg-[#7B287D] text-white"
+                            : "bg-white text-brand-dark hover:bg-[#F1D6FF]"
+                        )}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+        </footer>
+      </aside>
+    </>
   );
 };
 

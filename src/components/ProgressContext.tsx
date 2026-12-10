@@ -15,6 +15,8 @@ interface ProgressContextType {
   contextualInfo: ContextualInfo;
   setContextualInfo: (info: ContextualInfo) => void;
   isChapterLocked: (chapterId: string) => boolean;
+  mobileNavOpen: boolean;
+  setMobileNavOpen: (open: boolean) => void;
 }
 
 const ProgressContext = createContext<ProgressContextType | undefined>(undefined);
@@ -41,6 +43,7 @@ export default function ProgressProvider({
   streak = 0,
 }: ProgressProviderProps) {
   const [contextualInfo, setContextualInfo] = useState<ContextualInfo>({});
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const isChapterLocked = (chapterId: string) => {
     return checkIsLocked(chapterId, modules, progressData);
@@ -64,7 +67,9 @@ export default function ProgressProvider({
       streak, 
       contextualInfo, 
       setContextualInfo,
-      isChapterLocked
+      isChapterLocked,
+      mobileNavOpen,
+      setMobileNavOpen,
     }}>
       {children}
     </ProgressContext.Provider>
