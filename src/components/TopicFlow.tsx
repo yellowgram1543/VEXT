@@ -169,6 +169,7 @@ export default function TopicFlow({
     const targetIndex = STAGE_ORDER.indexOf(stage);
     setDirection(targetIndex > activeIndex ? 'next' : 'prev');
     setActiveStage(stage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const renderStageIndicator = () => {
@@ -272,7 +273,7 @@ export default function TopicFlow({
       <div key={`${activeStage}-${resetNonce}`} className="animate-in fade-in duration-200">
         <section className="relative">
           {/* Header (plain page header, no outer card border/shadow) */}
-          <div className="reading-col pb-6 mb-10 border-b-3 border-brand-dark/15 flex flex-wrap justify-between items-start gap-4">
+          <div className="reading-col pb-6 border-b-3 border-brand-dark/15 flex flex-wrap justify-between items-start gap-4">
             <div className="flex flex-col gap-1">
               <span className="text-xs font-black uppercase tracking-[0.12em] text-brand-dark/55">
                 Stage {activeIndex + 1} of 5
