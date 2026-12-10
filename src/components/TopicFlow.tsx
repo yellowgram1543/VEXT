@@ -269,7 +269,7 @@ export default function TopicFlow({
     const status = getStatus(activeStage);
     
     return (
-      <div key={`${activeStage}-${resetNonce}`} className="animate-in fade-in slide-in-from-bottom-8 duration-500">
+      <div key={`${activeStage}-${resetNonce}`} className="animate-in fade-in duration-200">
         <section className="relative">
           {/* Header (plain page header, no outer card border/shadow) */}
           <div className="reading-col pb-6 mb-10 border-b-3 border-brand-dark/15 flex flex-wrap justify-between items-start gap-4">
@@ -463,7 +463,7 @@ export default function TopicFlow({
 
   return (
     <GlossaryProvider terms={topic.glossary}>
-      <div className="w-full py-6 md:py-8 flex flex-col min-h-screen">
+      <div className="w-full pb-8 flex flex-col min-h-screen">
         {renderStageIndicator()}
         {unlockError && (
           <div
