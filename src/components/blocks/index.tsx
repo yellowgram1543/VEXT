@@ -33,6 +33,7 @@ import DragOrderBlock, { type DragOrderData } from './DragOrderBlock';
 import MatchingBlock, { type MatchingData } from './MatchingBlock';
 import CodeTraceBlock, { type CodeTraceData } from './CodeTraceBlock';
 import ExplainBackBlock, { type ExplainBackData } from './ExplainBackBlock';
+import { getBlockWidthClass } from './layout';
 
 /**
  * THE BLOCK REGISTRY
@@ -893,7 +894,7 @@ export default function TeachingBlock({
     );
   }
   return (
-    <div id={block.id || undefined}>
+    <div id={block.id || undefined} className={getBlockWidthClass(block)}>
       <Component {...block} chapterId={chapterId ?? block.chapterId} />
     </div>
   );

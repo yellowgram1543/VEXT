@@ -84,9 +84,9 @@ export default async function RootLayout({
             <div className="flex min-h-screen">
               <Sidebar modules={modules || []} progress={progressData || []} />
               <TopNav />
-              <div className="flex-1 flex flex-col min-w-0 ml-[var(--sidebar-width)] transition-[margin] duration-300">
-                <main className="flex-1 pt-20 pb-12 overflow-y-auto">
-                  <div className="max-w-[1000px] mx-auto px-6 md:px-12">
+              <div className="flex-1 flex flex-col min-w-0 md:ml-[var(--sidebar-width)] transition-[margin] duration-300">
+                <main className="flex-1 pt-[var(--topnav-h)] pb-12 overflow-y-auto">
+                  <div className="px-[var(--page-pad)]">
                     {dbUnreachable && (
                       <div
                         role="status"

@@ -238,23 +238,26 @@ export default function TopicFlow({
           </div>
 
           {/* Content */}
-          <div className="p-8 md:p-12">
+          <div className="pt-8 md:pt-10 pb-8">
             {activeStage === StageType.UNDERSTAND && (() => {
               const outline = buildChapterOutline(topic.understand?.blocks);
+              const hasOutline = outline.items.length > 0;
               return (
-                <div className={outline.items.length > 0 ? 'grid grid-cols-1 lg:grid-cols-12 gap-8 items-start' : 'space-y-12'}>
-                  {outline.items.length > 0 && (
-                    <div className="lg:col-span-3 lg:sticky lg:top-44 order-first lg:order-last">
-                      <ChapterOutline items={outline.items} totalMinutes={outline.totalMinutes} />
-                    </div>
-                  )}
-                  <div className={outline.items.length > 0 ? 'lg:col-span-9 space-y-12 min-w-0' : 'space-y-12'}>
+                <div className={hasOutline ? 'min-[1440px]:grid min-[1440px]:grid-cols-[minmax(0,1fr)_var(--rail-w)] min-[1440px]:gap-8 min-[1440px]:items-start' : ''}>
+                  <div className="space-y-8 min-w-0">
+                    {hasOutline && (
+                      <div className="min-[1440px]:hidden reading-col">
+                        <ChapterOutline items={outline.items} totalMinutes={outline.totalMinutes} mode="dropdown" />
+                      </div>
+                    )}
                     {topic.understand?.visualizer && (
-                      <Visualizer 
-                        name={topic.understand?.visualizer}
-                        data={topic.understand?.visualizerData}
-                        title={topic.title}
-                      />
+                      <div className="wide-col">
+                        <Visualizer 
+                          name={topic.understand?.visualizer}
+                          data={topic.understand?.visualizerData}
+                          title={topic.title}
+                        />
+                      </div>
                     )}
                     <UnderstandCell 
                       chapterId={topic._id}
@@ -265,6 +268,11 @@ export default function TopicFlow({
                       loading={isUnlocking}
                     />
                   </div>
+                  {hasOutline && (
+                    <div className="hidden min-[1440px]:block sticky top-[calc(var(--topnav-h)+64px)]">
+                      <ChapterOutline items={outline.items} totalMinutes={outline.totalMinutes} mode="rail" />
+                    </div>
+                  )}
                 </div>
               );
             })()}
@@ -281,33 +289,39 @@ export default function TopicFlow({
             )}
 
             {activeStage === StageType.PRACTICE && (
-              <PracticeCell 
-                topicId={topic._id} 
-                exercises={topic.practice?.exercises || []}
-                initialSolvedIds={initialSolvedPracticeIds}
-                onComplete={() => handleUnlock(StageType.PRACTICE)}
-                status={status}
-                loading={isUnlocking}
-              />
+              <div className="wide-col">
+                <PracticeCell 
+                  topicId={topic._id} 
+                  exercises={topic.practice?.exercises || []}
+                  initialSolvedIds={initialSolvedPracticeIds}
+                  onComplete={() => handleUnlock(StageType.PRACTICE)}
+                  status={status}
+                  loading={isUnlocking}
+                />
+              </div>
             )}
 
             {activeStage === StageType.TEST && (
-              <QuizCell
-                questions={(topic.quiz?.questions || []) as unknown as PublicQuizQuestion[]}
-                topicId={topic._id}
-                onSubmitQuiz={handleQuizSubmit}
-                onProceedToApply={() => handleStageClick(StageType.APPLY)}
-              />
+              <div className="wide-col">
+                <QuizCell
+                  questions={(topic.quiz?.questions || []) as unknown as PublicQuizQuestion[]}
+                  topicId={topic._id}
+                  onSubmitQuiz={handleQuizSubmit}
+                  onProceedToApply={() => handleStageClick(StageType.APPLY)}
+                />
+              </div>
             )}
 
             {activeStage === StageType.APPLY && (
-              <ApplyCell 
-                topicId={topic._id} 
-                instruction={topic.apply?.instruction} 
-                initialCode={topic.apply?.initialCode}
-                milestones={topic.apply?.milestones}
-                onComplete={() => handleUnlock(StageType.APPLY)}
-              />
+              <div className="wide-col">
+                <ApplyCell 
+                  topicId={topic._id} 
+                  instruction={topic.apply?.instruction} 
+                  initialCode={topic.apply?.initialCode}
+                  milestones={topic.apply?.milestones}
+                  onComplete={() => handleUnlock(StageType.APPLY)}
+                />
+              </div>
             )}
           </div>
 
@@ -396,7 +410,7 @@ export default function TopicFlow({
 
   return (
     <GlossaryProvider terms={topic.glossary}>
-      <div className="max-w-[1000px] mx-auto py-12 px-6 flex flex-col min-h-screen">
+      <div className="w-full py-6 md:py-8 flex flex-col min-h-screen">
         {renderStageIndicator()}
         {unlockError && (
           <div
