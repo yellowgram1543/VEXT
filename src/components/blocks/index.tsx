@@ -687,13 +687,15 @@ export const BlockRegistry: Record<BlockType, React.FC<BlockProps>> = {
       insight={meta?.insight}
     />
   ),
-  visualizer: ({ data, meta, title }) => {
+  visualizer: ({ id, chapterId, data, meta, title }) => {
     const d = asRecord(data);
     return (
       <Visualizer
         name={asString(d.lens)}
         data={d.visualizerData ?? d}
         title={title || meta?.anchor}
+        blockId={id}
+        chapterId={chapterId}
       />
     );
   },

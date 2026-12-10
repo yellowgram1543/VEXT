@@ -77,6 +77,12 @@ export const VISUALIZER_LENSES = [
   'boundary-painter',
   'tree-viewer',
   'cluster-animator',
+  // Tier 5 visualizers (V18-V22)
+  'nn-playground',
+  'conv-stepper',
+  'unroll-viewer',
+  'attention-viewer',
+  'tensor-shape',
 ] as const;
 
 export type VisualizerLens = (typeof VISUALIZER_LENSES)[number];

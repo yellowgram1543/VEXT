@@ -31,6 +31,11 @@ import ThresholdSliderVisualizer from './ThresholdSliderVisualizer';
 import BoundaryPainterVisualizer from './BoundaryPainterVisualizer';
 import TreeViewerVisualizer from './TreeViewerVisualizer';
 import ClusterAnimatorVisualizer from './ClusterAnimatorVisualizer';
+import NnPlaygroundVisualizer from './NnPlaygroundVisualizer';
+import ConvStepperVisualizer from './ConvStepperVisualizer';
+import UnrollViewerVisualizer from './UnrollViewerVisualizer';
+import AttentionViewerVisualizer from './AttentionViewerVisualizer';
+import TensorShapeVisualizer from './TensorShapeVisualizer';
 
 // Components from parent directory
 import MLVisualizer from '../MLVisualizer';
@@ -67,6 +72,11 @@ VisualizerRegistry['threshold-slider'] = (props: any) => <ThresholdSliderVisuali
 VisualizerRegistry['boundary-painter'] = (props: any) => <BoundaryPainterVisualizer {...props} />;
 VisualizerRegistry['tree-viewer'] = (props: any) => <TreeViewerVisualizer {...props} />;
 VisualizerRegistry['cluster-animator'] = (props: any) => <ClusterAnimatorVisualizer {...props} />;
+VisualizerRegistry['nn-playground'] = (props: any) => <NnPlaygroundVisualizer {...props} />;
+VisualizerRegistry['conv-stepper'] = (props: any) => <ConvStepperVisualizer {...props} />;
+VisualizerRegistry['unroll-viewer'] = (props: any) => <UnrollViewerVisualizer {...props} />;
+VisualizerRegistry['attention-viewer'] = (props: any) => <AttentionViewerVisualizer {...props} />;
+VisualizerRegistry['tensor-shape'] = (props: any) => <TensorShapeVisualizer {...props} />;
 
 export { VisualizerRegistry };
 
@@ -75,9 +85,18 @@ export interface VisualizerProps {
   data: any;
   title?: string;
   className?: string;
+  blockId?: string;
+  chapterId?: string;
 }
 
-export default function Visualizer({ name, data, title, className }: VisualizerProps) {
+export default function Visualizer({
+  name,
+  data,
+  title,
+  className,
+  blockId,
+  chapterId,
+}: VisualizerProps) {
   const VisualizerComponent = VisualizerRegistry[name];
 
   if (!VisualizerComponent) {
@@ -90,5 +109,13 @@ export default function Visualizer({ name, data, title, className }: VisualizerP
     );
   }
 
-  return <VisualizerComponent data={data} title={title} className={className} />;
+  return (
+    <VisualizerComponent
+      data={data}
+      title={title}
+      className={className}
+      blockId={blockId}
+      chapterId={chapterId}
+    />
+  );
 }

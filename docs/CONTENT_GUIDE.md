@@ -509,6 +509,67 @@ Step-by-step `kmeans` (`random` / `kmeans++`) and `gmm-em` (covariance ellipses 
 }
 ```
 
+### `nn-playground` (Tier 5)
+Small in-browser TypeScript neural network playground (`circles`, `moons`, `blobs`, `xor`) with editable hidden layers, activation (`tanh`, `relu`, `sigmoid`), learning rate, weight-colored edges, hidden-neuron mini heat-maps, output decision region, and train/test loss curves.
+```json
+{
+  "dataset": "circles",
+  "hiddenLayers": [4, 2],
+  "activation": "tanh",
+  "learningRate": 0.03,
+  "editable": ["hiddenLayers", "activation", "learningRate"],
+  "seed": 0
+}
+```
+
+### `conv-stepper` (Tier 5)
+Interactive 2D convolution stepper over a numeric `input` grid (or grayscale `image`), showing the sliding kernel, element-wise products and sum, live output-size formula $\lfloor (n + 2p - k)/s \rfloor + 1$, stride/padding toggles, and filter presets (`edge-vertical`, `edge-horizontal`, `blur`, `sharpen`).
+```json
+{
+  "input": [[0,0,0,0,0],[0,1,1,1,0],[0,1,0,1,0],[0,1,1,1,0],[0,0,0,0,0]],
+  "kernel": [[1,0,-1],[1,0,-1],[1,0,-1]],
+  "stride": 1,
+  "padding": 0,
+  "editable": ["kernel", "stride", "padding"],
+  "presets": ["edge-vertical", "edge-horizontal", "blur", "sharpen"]
+}
+```
+
+### `unroll-viewer` (Tier 5)
+Folded and unrolled `rnn` / `lstm` / `gru` sequence visualizer showing internal gates, LSTM cell-state highway, and optional `showGradients` BPTT backward pass with gradient-clipping toggle.
+```json
+{
+  "cell": "rnn",
+  "sequence": ["the", "cat", "sat"],
+  "showGradients": true
+}
+```
+
+### `attention-viewer` (Tier 5)
+Self-attention matrix heat-map and BertViz-style token-to-token lines view, with optional multi-head `heads` tabs and `causalMask` toggle. Every row must sum to `1.0` (±0.02, enforced by validator).
+```json
+{
+  "tokens": ["The", "cat", "sat"],
+  "weights": [[0.6, 0.3, 0.1], [0.2, 0.6, 0.2], [0.1, 0.3, 0.6]],
+  "heads": null,
+  "causalMask": false
+}
+```
+
+### `tensor-shape` (Tier 5)
+Scaled stacked tensor-shape pipeline visualizer with optional server-graded `quiz` steps (`answer` is stripped by `toPublicChapter()` and checked via `POST /api/check-answer`).
+```json
+{
+  "steps": [
+    { "label": "Input batch", "shape": [32, 3, 28, 28] },
+    { "label": "Conv 3→16, k=3, p=1", "shape": [32, 16, 28, 28] },
+    { "label": "MaxPool 2", "shape": [32, 16, 14, 14] },
+    { "label": "Flatten", "shape": [32, 3136] }
+  ],
+  "quiz": [{ "atStep": 2, "answer": [32, 16, 14, 14] }]
+}
+```
+
 ---
 
 ## 5. Quiz Question Types (`stages.quiz.questions`)

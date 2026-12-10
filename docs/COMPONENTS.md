@@ -110,11 +110,11 @@ Status: ✅ ready to use in lessons · 🔧 exists but needs the fix in this fil
 | V15 | `boundary-painter` | visualizer | 4 | ✅ (`BoundaryPainterVisualizer` — 5 datasets, point drawing, live TS Logistic/kNN/RBF-SVM/CART classifiers) |
 | V16 | `tree-viewer` | visualizer | 4 | ✅ (`TreeViewerVisualizer` — top-down collapsible decision tree + animated `predict` path) |
 | V17 | `cluster-animator` | visualizer | 4 | ✅ (`ClusterAnimatorVisualizer` — K-Means & GMM-EM step/play animator, ellipses, Re-seed, Inertia/LL chart) |
-| V18 | `nn-playground` | visualizer | 5 | ⬜ |
-| V19 | `conv-stepper` | visualizer | 5 | ⬜ |
-| V20 | `unroll-viewer` | visualizer | 5 | ⬜ |
-| V21 | `attention-viewer` | visualizer | 5 | ⬜ |
-| V22 | `tensor-shape` | visualizer | 5 | ⬜ |
+| V18 | `nn-playground` | visualizer | 5 | ✅ (`NnPlaygroundVisualizer` — plain-TS MLP, weight-colored edges, neuron mini heat-maps, train/test loss) |
+| V19 | `conv-stepper` | visualizer | 5 | ✅ (`ConvStepperVisualizer` — sliding kernel, element-wise products/sum, formula readout, presets, image mode) |
+| V20 | `unroll-viewer` | visualizer | 5 | ✅ (`UnrollViewerVisualizer` — folded/unrolled RNN/LSTM/GRU with gates & vanishing/clipped BPTT gradients) |
+| V21 | `attention-viewer` | visualizer | 5 | ✅ (`AttentionViewerVisualizer` — heat-map + lines view, multi-head tabs, causalMask, row-sum validator) |
+| V22 | `tensor-shape` | visualizer | 5 | ✅ (`TensorShapeVisualizer` — scaled stacked tensor boxes + server-graded `quiz` via `/api/check-answer`) |
 | F1–F8 | app features | app | App | ⬜ |
 
 ---
