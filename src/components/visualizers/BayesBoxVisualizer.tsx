@@ -92,7 +92,7 @@ export default function BayesBoxVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -109,7 +109,7 @@ export default function BayesBoxVisualizer({
             type="button"
             onClick={() => setBoostRarePrior((v) => !v)}
             className={cn(
-              'px-2.5 py-1 text-[10px] font-black uppercase tracking-wider border-2 border-brand-dark rounded-neo transition-colors',
+              'px-2.5 py-1 text-xs font-black uppercase tracking-wider border-2 border-brand-dark rounded-neo transition-colors',
               boostRarePrior ? 'bg-[#7B287D] text-white' : 'bg-white text-brand-dark hover:bg-slate-50'
             )}
             aria-pressed={boostRarePrior}
@@ -149,7 +149,7 @@ export default function BayesBoxVisualizer({
               x={padLeft + colLeftW / 2}
               y={16}
               textAnchor="middle"
-              className="fill-[#7B287D] text-[10px] font-black"
+              className="fill-[#7B287D] text-xs font-black"
             >
               H ({fmtPct(prior)})
             </text>
@@ -157,7 +157,7 @@ export default function BayesBoxVisualizer({
               x={padLeft + colLeftW + colRightW / 2}
               y={16}
               textAnchor="middle"
-              className="fill-slate-600 text-[10px] font-black"
+              className="fill-slate-600 text-xs font-black"
             >
               ¬H ({fmtPct(1 - prior)})
             </text>
@@ -180,7 +180,7 @@ export default function BayesBoxVisualizer({
                   x={padLeft + colLeftW / 2}
                   y={padTop + tpH / 2 - 4}
                   textAnchor="middle"
-                  className="fill-white text-[10px] font-black"
+                  className="fill-white text-xs font-black"
                 >
                   H ∩ E
                 </text>
@@ -188,7 +188,7 @@ export default function BayesBoxVisualizer({
                   x={padLeft + colLeftW / 2}
                   y={padTop + tpH / 2 + 10}
                   textAnchor="middle"
-                  className="fill-white/95 text-[10px] font-bold"
+                  className="fill-white/95 text-xs font-bold"
                 >
                   {fmtCount(stats.tpCount)}
                 </text>
@@ -211,7 +211,7 @@ export default function BayesBoxVisualizer({
                 x={padLeft + colLeftW / 2}
                 y={padTop + tpH + fnH / 2 + 4}
                 textAnchor="middle"
-                className="fill-brand-dark text-[9px] font-bold"
+                className="fill-brand-dark text-xs font-bold"
               >
                 {fmtCount(stats.fnCount)}
               </text>
@@ -234,7 +234,7 @@ export default function BayesBoxVisualizer({
                 x={padLeft + colLeftW + colRightW / 2}
                 y={padTop + fpH / 2 + 4}
                 textAnchor="middle"
-                className="fill-brand-dark text-[10px] font-black"
+                className="fill-brand-dark text-xs font-black"
               >
                 ¬H ∩ E ({fmtCount(stats.fpCount)})
               </text>
@@ -257,7 +257,7 @@ export default function BayesBoxVisualizer({
                   x={padLeft + colLeftW + colRightW / 2}
                   y={padTop + fpH + tnH / 2 - 3}
                   textAnchor="middle"
-                  className="fill-slate-600 text-[10px] font-bold"
+                  className="fill-slate-600 text-xs font-bold"
                 >
                   ¬H ∩ ¬E
                 </text>
@@ -265,7 +265,7 @@ export default function BayesBoxVisualizer({
                   x={padLeft + colLeftW + colRightW / 2}
                   y={padTop + fpH + tnH / 2 + 11}
                   textAnchor="middle"
-                  className="fill-slate-700 text-[10px] font-black"
+                  className="fill-slate-700 text-xs font-black"
                 >
                   {fmtCount(stats.tnCount)}
                 </text>
@@ -289,7 +289,7 @@ export default function BayesBoxVisualizer({
               y={padTop + sqSize / 2}
               textAnchor="middle"
               transform={`rotate(-90 14 ${padTop + sqSize / 2})`}
-              className="fill-slate-500 text-[9px] font-black uppercase"
+              className="fill-slate-500 text-xs font-black uppercase"
             >
               P(E | H) &amp; P(E | ¬H)
             </text>
@@ -299,7 +299,7 @@ export default function BayesBoxVisualizer({
               x={padLeft + sqSize / 2}
               y={svgH - 12}
               textAnchor="middle"
-              className="fill-slate-600 text-[10px] font-bold"
+              className="fill-slate-600 text-xs font-bold"
             >
               Population N = {population.toLocaleString()} · Highlighted = Evidence (E)
             </text>
@@ -309,31 +309,31 @@ export default function BayesBoxVisualizer({
           <div className="w-full grid grid-cols-2 gap-2 mt-2 text-xs">
             <div className="p-2.5 rounded-neo border-2 border-brand-dark bg-[#7B287D]/10">
               <div className="flex items-center justify-between gap-1">
-                <span className="font-black text-[#7B287D] text-[11px] uppercase">True Pos (H ∩ E)</span>
+                <span className="font-black text-[#7B287D] text-xs uppercase">True Pos (H ∩ E)</span>
                 <span className="font-mono font-black text-brand-dark">{fmtCount(stats.tpCount)}</span>
               </div>
-              <p className="text-[10px] text-slate-600 mt-0.5">{fmtPct(stats.tpProb)} of N</p>
+              <p className="text-xs text-slate-600 mt-0.5">{fmtPct(stats.tpProb)} of N</p>
             </div>
             <div className="p-2.5 rounded-neo border-2 border-brand-dark bg-amber-100/70">
               <div className="flex items-center justify-between gap-1">
-                <span className="font-black text-amber-900 text-[11px] uppercase">False Pos (¬H ∩ E)</span>
+                <span className="font-black text-amber-900 text-xs uppercase">False Pos (¬H ∩ E)</span>
                 <span className="font-mono font-black text-brand-dark">{fmtCount(stats.fpCount)}</span>
               </div>
-              <p className="text-[10px] text-slate-600 mt-0.5">{fmtPct(stats.fpProb)} of N</p>
+              <p className="text-xs text-slate-600 mt-0.5">{fmtPct(stats.fpProb)} of N</p>
             </div>
             <div className="p-2.5 rounded-neo border-2 border-brand-dark/30 bg-[#F1D6FF]/35">
               <div className="flex items-center justify-between gap-1">
-                <span className="font-bold text-brand-dark text-[11px] uppercase">False Neg (H ∩ ¬E)</span>
+                <span className="font-bold text-brand-dark text-xs uppercase">False Neg (H ∩ ¬E)</span>
                 <span className="font-mono font-bold text-slate-700">{fmtCount(stats.fnCount)}</span>
               </div>
-              <p className="text-[10px] text-slate-500 mt-0.5">{fmtPct(stats.fnProb)} of N</p>
+              <p className="text-xs text-slate-500 mt-0.5">{fmtPct(stats.fnProb)} of N</p>
             </div>
             <div className="p-2.5 rounded-neo border-2 border-brand-dark/30 bg-slate-100">
               <div className="flex items-center justify-between gap-1">
-                <span className="font-bold text-slate-700 text-[11px] uppercase">True Neg (¬H ∩ ¬E)</span>
+                <span className="font-bold text-slate-700 text-xs uppercase">True Neg (¬H ∩ ¬E)</span>
                 <span className="font-mono font-bold text-slate-700">{fmtCount(stats.tnCount)}</span>
               </div>
-              <p className="text-[10px] text-slate-500 mt-0.5">{fmtPct(stats.tnProb)} of N</p>
+              <p className="text-xs text-slate-500 mt-0.5">{fmtPct(stats.tnProb)} of N</p>
             </div>
           </div>
         </div>
@@ -355,7 +355,7 @@ export default function BayesBoxVisualizer({
           {/* Posterior highlight card */}
           <div className="p-4 bg-[#F1D6FF]/60 border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-black uppercase tracking-wider text-brand-dark flex items-center gap-1.5">
+              <span className="text-xs font-black uppercase tracking-wider text-brand-dark flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#7B287D]" />
                 Posterior P(H | E)
               </span>
@@ -378,7 +378,7 @@ export default function BayesBoxVisualizer({
               />
             </div>
 
-            <div className="mt-2.5 text-[11px] font-mono bg-white/90 border border-brand-dark/20 rounded p-2.5 space-y-1 text-brand-dark">
+            <div className="mt-2.5 text-xs font-mono bg-white/90 border border-brand-dark/20 rounded p-2.5 space-y-1 text-brand-dark">
               <div className="font-bold">
                 P(H | E) = P(H ∩ E) / [P(H ∩ E) + P(¬H ∩ E)]
               </div>

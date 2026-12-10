@@ -71,7 +71,7 @@ export default function DragOrderBlock({
       : undefined;
 
   return (
-    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]">
       <div className="bg-[#F1D6FF] px-5 py-3 border-b-3 border-brand-dark flex items-center gap-2">
         <ListOrdered className="w-4 h-4 text-[#7B287D] shrink-0" aria-hidden="true" />
         <span className="text-xs font-black uppercase tracking-widest text-[#330C2F]">
@@ -131,7 +131,7 @@ export default function DragOrderBlock({
               <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
             )}
             <div className="space-y-1">
-              <p className="text-[11px] font-black uppercase tracking-widest">
+              <p className="text-xs font-black uppercase tracking-widest">
                 {result.correct ? '✓ Correct order!' : `✗ Not in the right order yet (try ${wrongTries})`}
               </p>
               {(result.correct || showCorrect) && result.explanation && (

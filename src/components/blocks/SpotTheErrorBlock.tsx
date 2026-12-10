@@ -70,7 +70,7 @@ export default function SpotTheErrorBlock({
   };
 
   return (
-    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]">
       <div className="bg-amber-200 px-5 py-3 border-b-3 border-brand-dark flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Bug className="w-4 h-4 text-brand-dark shrink-0" aria-hidden="true" />
@@ -78,7 +78,7 @@ export default function SpotTheErrorBlock({
             <RichText text={title || 'Spot the Error'} />
           </span>
         </div>
-        <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/60">
+        <span className="text-xs font-black uppercase tracking-widest text-brand-dark/60">
           Click the wrong line
         </span>
       </div>
@@ -139,7 +139,7 @@ export default function SpotTheErrorBlock({
         >
           <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-green-700" aria-hidden="true" />
           <div className="space-y-1">
-            <p className="text-[11px] font-black uppercase tracking-widest">
+            <p className="text-xs font-black uppercase tracking-widest">
               {solved ? `✓ Spotted! Line ${revealedLine + 1} has the error.` : `Line ${revealedLine + 1} has the error.`}
             </p>
             {(explanation || data?.explanation) && (

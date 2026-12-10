@@ -46,11 +46,11 @@ export default function GraphVisualizer({ data, title, className }: GraphVisuali
 
   return (
     <div className={cn(
-      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-4",
+      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-4",
       className
     )}>
       {title && (
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
+        <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#7B287D]" />
           <RichText text={title} />
         </h4>

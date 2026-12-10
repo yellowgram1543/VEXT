@@ -35,7 +35,7 @@ export default function GlossaryExplorer({ items }: { items: CompletedGlossaryIt
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[6px_6px_0px_0px_#330C2F] space-y-2">
+        <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[4px_4px_0px_0px_] space-y-2">
           <p className="text-lg font-black text-brand-dark">
             {items.length === 0 ? 'No glossary terms unlocked yet' : 'No matching terms'}
           </p>
@@ -68,7 +68,7 @@ export default function GlossaryExplorer({ items }: { items: CompletedGlossaryIt
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-brand-dark/10 flex items-center justify-between text-[10px] font-black uppercase text-slate-500">
+              <div className="pt-2 border-t border-brand-dark/10 flex items-center justify-between text-xs font-black uppercase text-slate-500">
                 <span>{item.moduleTitle}</span>
                 <Link
                   href={`/chapters/${item.chapterSlug}`}

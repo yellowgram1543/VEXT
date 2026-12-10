@@ -49,17 +49,17 @@ export default function Comparator({ data, className }: ComparatorProps) {
 
   return (
     <div className={cn(
-      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[10px_10px_0px_0px_#330C2F] flex flex-col gap-6",
+      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-6",
       className
     )}>
       {/* Header */}
       <div className="flex items-center justify-between border-b-2 border-brand-dark/5 pb-4">
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
+        <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <Columns className="w-3 h-3 text-[#7B287D]" />
           Comparative Analysis
         </h4>
         <div className="flex items-center gap-2">
-           <div className="px-2 py-1 bg-[#F1D6FF] text-[#7B287D] rounded text-[8px] font-black uppercase tracking-widest border border-[#7B287D]/20">
+           <div className="px-2 py-1 bg-[#F1D6FF] text-[#7B287D] rounded text-xs font-black uppercase tracking-widest border border-[#7B287D]/20">
              Contrast Mode
            </div>
         </div>
@@ -73,7 +73,7 @@ export default function Comparator({ data, className }: ComparatorProps) {
         {/* Left Side */}
         <div className="space-y-3">
           {itemA.title && (
-            <div className="text-[10px] font-black uppercase tracking-widest text-center py-1 bg-slate-50 border-2 border-brand-dark/5 rounded-full">
+            <div className="text-xs font-black uppercase tracking-widest text-center py-1 bg-slate-50 border-2 border-brand-dark/5 rounded-full">
               {itemA.title}
             </div>
           )}
@@ -83,7 +83,7 @@ export default function Comparator({ data, className }: ComparatorProps) {
               className: "border-2 border-brand-dark/10 shadow-sm"
             })
           ) : (
-            <div className="p-4 border-2 border-dashed border-brand-dark/10 text-brand-dark/20 text-[8px] font-black uppercase text-center rounded-neo-sm">
+            <div className="p-4 border-2 border-dashed border-brand-dark/10 text-brand-dark/20 text-xs font-black uppercase text-center rounded-neo-sm">
               Lens Not Found: {lensA}
             </div>
           )}
@@ -92,7 +92,7 @@ export default function Comparator({ data, className }: ComparatorProps) {
         {/* Right Side */}
         <div className="space-y-3">
           {itemB.title && (
-            <div className="text-[10px] font-black uppercase tracking-widest text-center py-1 bg-slate-50 border-2 border-brand-dark/5 rounded-full">
+            <div className="text-xs font-black uppercase tracking-widest text-center py-1 bg-slate-50 border-2 border-brand-dark/5 rounded-full">
               {itemB.title}
             </div>
           )}
@@ -102,7 +102,7 @@ export default function Comparator({ data, className }: ComparatorProps) {
               className: "border-2 border-brand-dark/10 shadow-sm"
             })
           ) : (
-            <div className="p-4 border-2 border-dashed border-brand-dark/10 text-brand-dark/20 text-[8px] font-black uppercase text-center rounded-neo-sm">
+            <div className="p-4 border-2 border-dashed border-brand-dark/10 text-brand-dark/20 text-xs font-black uppercase text-center rounded-neo-sm">
               Lens Not Found: {lensB}
             </div>
           )}
@@ -114,7 +114,7 @@ export default function Comparator({ data, className }: ComparatorProps) {
         <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
           <span className="font-black text-xs">VS</span>
         </div>
-        <p className="text-[10px] font-bold leading-relaxed opacity-80 italic">
+        <p className="text-xs font-bold leading-relaxed opacity-80 italic">
           {insight}
         </p>
       </div>

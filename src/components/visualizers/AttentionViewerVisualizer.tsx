@@ -78,7 +78,7 @@ export default function AttentionViewerVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -96,7 +96,7 @@ export default function AttentionViewerVisualizer({
               type="button"
               onClick={() => setViewMode('heatmap')}
               className={cn(
-                'px-2.5 py-1 text-[10px] font-black uppercase flex items-center gap-1',
+                'px-2.5 py-1 text-xs font-black uppercase flex items-center gap-1',
                 viewMode === 'heatmap' ? 'bg-[#7B287D] text-white' : 'text-brand-dark'
               )}
             >
@@ -106,7 +106,7 @@ export default function AttentionViewerVisualizer({
               type="button"
               onClick={() => setViewMode('lines')}
               className={cn(
-                'px-2.5 py-1 text-[10px] font-black uppercase flex items-center gap-1',
+                'px-2.5 py-1 text-xs font-black uppercase flex items-center gap-1',
                 viewMode === 'lines' ? 'bg-[#7B287D] text-white' : 'text-brand-dark'
               )}
             >
@@ -140,7 +140,7 @@ export default function AttentionViewerVisualizer({
                 type="button"
                 onClick={() => setHeadIdx(idx)}
                 className={cn(
-                  'px-2.5 py-1 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo',
+                  'px-2.5 py-1 text-xs font-black uppercase border-2 border-brand-dark rounded-neo',
                   safeHeadIdx === idx ? 'bg-[#7B287D] text-white' : 'bg-white text-brand-dark'
                 )}
               >
@@ -148,7 +148,7 @@ export default function AttentionViewerVisualizer({
               </button>
             ))
           ) : (
-            <span className="text-[10px] font-black uppercase text-slate-500">
+            <span className="text-xs font-black uppercase text-slate-500">
               Click or hover a query token to inspect weights
             </span>
           )}
@@ -158,7 +158,7 @@ export default function AttentionViewerVisualizer({
           type="button"
           onClick={() => setCausalMask((m) => !m)}
           className={cn(
-            'px-3 py-1 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo',
+            'px-3 py-1 text-xs font-black uppercase border-2 border-brand-dark rounded-neo',
             causalMask ? 'bg-brand-dark text-white' : 'bg-white text-brand-dark'
           )}
           aria-pressed={causalMask}
@@ -174,13 +174,13 @@ export default function AttentionViewerVisualizer({
             <table className="mx-auto border-collapse text-xs">
               <thead>
                 <tr>
-                  <th className="p-1.5 text-[9px] font-black uppercase text-slate-500 text-right">
+                  <th className="p-1.5 text-xs font-black uppercase text-slate-500 text-right">
                     Query ↓ / Key →
                   </th>
                   {tokens.map((tok, j) => (
                     <th
                       key={`col-${j}`}
-                      className="p-1.5 font-mono font-black text-brand-dark text-[11px] text-center"
+                      className="p-1.5 font-mono font-black text-brand-dark text-xs text-center"
                     >
                       {tok}
                     </th>
@@ -199,7 +199,7 @@ export default function AttentionViewerVisualizer({
                     >
                       <td
                         className={cn(
-                          'p-1.5 pr-3 font-mono font-black text-right text-[11px]',
+                          'p-1.5 pr-3 font-mono font-black text-right text-xs',
                           isSelected ? 'text-[#7B287D]' : 'text-brand-dark'
                         )}
                       >
@@ -212,7 +212,7 @@ export default function AttentionViewerVisualizer({
                           <td key={`cell-${i}-${j}`} className="p-0.5">
                             <div
                               className={cn(
-                                'w-11 h-9 rounded flex items-center justify-center font-mono text-[10px] font-black border transition-transform',
+                                'w-11 h-9 rounded flex items-center justify-center font-mono text-xs font-black border transition-transform',
                                 isMasked
                                   ? 'bg-slate-200 text-slate-400 border-slate-300'
                                   : isSelected
@@ -247,10 +247,10 @@ export default function AttentionViewerVisualizer({
             role="img"
             aria-label="Attention lines from query token to key tokens"
           >
-            <text x={leftX - 10} y={16} textAnchor="end" className="fill-slate-500 text-[9px] font-black uppercase">
+            <text x={leftX - 10} y={16} textAnchor="end" className="fill-slate-500 text-xs font-black uppercase">
               Query (hover/tap)
             </text>
-            <text x={rightX + 10} y={16} textAnchor="start" className="fill-slate-500 text-[9px] font-black uppercase">
+            <text x={rightX + 10} y={16} textAnchor="start" className="fill-slate-500 text-xs font-black uppercase">
               Key (attended)
             </text>
 
@@ -302,7 +302,7 @@ export default function AttentionViewerVisualizer({
                       y={y + 4}
                       textAnchor="end"
                       className={cn(
-                        'text-[11px] font-mono font-black',
+                        'text-xs font-mono font-black',
                         isQ ? 'fill-white' : 'fill-brand-dark'
                       )}
                     >
@@ -329,7 +329,7 @@ export default function AttentionViewerVisualizer({
                     x={rightX + 12}
                     y={y + 4}
                     className={cn(
-                      'text-[11px] font-mono font-black',
+                      'text-xs font-mono font-black',
                       !isMaskedKey && wToKey > 0.4 ? 'fill-white' : 'fill-brand-dark'
                     )}
                   >

@@ -91,7 +91,7 @@ export default async function Home() {
               <div className="text-lg font-heading font-black text-brand-dark leading-none">
                 {reviewsDue} review{reviewsDue === 1 ? '' : 's'} due
               </div>
-              <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 mt-1">
+              <div className="text-xs font-black uppercase tracking-wider text-slate-500 mt-1">
                 Spaced Repetition
               </div>
             </div>
@@ -101,7 +101,7 @@ export default async function Home() {
 
         {activeProgress && (
           <section className="mb-12">
-            <div className="bg-[#F1D6FF] border-3 border-brand-dark rounded-neo p-8 flex flex-col md:flex-row justify-between items-center gap-6 shadow-[6px_6px_0px_0px_#330C2F]">
+            <div className="bg-[#F1D6FF] border-3 border-brand-dark rounded-neo p-8 flex flex-col md:flex-row justify-between items-center gap-6 shadow-[4px_4px_0px_0px_]">
               <div className="flex items-center gap-6">
                 <div className="bg-white border-3 border-brand-dark p-4 rounded-full shadow-[3px_3px_0px_0px_#330C2F]">
                   <Play className="w-8 h-8 text-[#7B287D] fill-current" />
@@ -184,7 +184,7 @@ export default async function Home() {
                     ]}
                   />
                   <div className="mt-10 pt-6 border-t-2 border-brand-dark/5 w-full">
-                    <p className="text-[10px] font-bold text-brand-dark/60 uppercase leading-tight text-center">
+                    <p className="text-xs font-bold text-brand-dark/60 uppercase leading-tight text-center">
                       Mastery increases by 5% for each passed quiz or completed practice cell.
                     </p>
                   </div>

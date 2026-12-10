@@ -102,7 +102,7 @@ export default function ThresholdSliderVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -155,7 +155,7 @@ export default function ThresholdSliderVisualizer({
         <div className="lg:col-span-7 space-y-4">
           {showSet.has('histogram') && (
             <div>
-              <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
+              <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-600 mb-1">
                 <span>Score Distribution (Negative vs Positive)</span>
                 <span className="font-mono">
                   Pos={positive.length} · Neg={negative.length}
@@ -221,13 +221,13 @@ export default function ThresholdSliderVisualizer({
                 <text
                   x={Math.min(hW - 44, Math.max(hPadL + 4, hToX(threshold) + 4))}
                   y={hPadT + 8}
-                  className="fill-brand-dark text-[9px] font-black font-mono"
+                  className="fill-brand-dark text-xs font-black font-mono"
                 >
                   τ={threshold.toFixed(2)}
                 </text>
 
                 {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-                  <text key={t} x={hToX(t)} y={hH - 8} textAnchor="middle" className="fill-slate-500 text-[9px] font-mono">
+                  <text key={t} x={hToX(t)} y={hH - 8} textAnchor="middle" className="fill-slate-500 text-xs font-mono">
                     {t.toFixed(2)}
                   </text>
                 ))}
@@ -238,37 +238,37 @@ export default function ThresholdSliderVisualizer({
           {/* Confusion Matrix */}
           {showSet.has('confusion') && (
             <div>
-              <div className="text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1.5">
+              <div className="text-xs font-black uppercase tracking-wider text-slate-600 mb-1.5">
                 Confusion Matrix
               </div>
               <div className="grid grid-cols-2 gap-2.5 text-center">
                 <div className="p-3 rounded-neo border-2 border-brand-dark bg-emerald-100/80">
-                  <div className="text-[10px] font-black uppercase text-emerald-900">
+                  <div className="text-xs font-black uppercase text-emerald-900">
                     True Positive (TP)
                   </div>
                   <div className="text-2xl font-heading font-black text-emerald-950">{metrics.tp}</div>
-                  <div className="text-[10px] text-emerald-800">Actual + · Pred +</div>
+                  <div className="text-xs text-emerald-800">Actual + · Pred +</div>
                 </div>
                 <div className="p-3 rounded-neo border-2 border-brand-dark bg-amber-100/80">
-                  <div className="text-[10px] font-black uppercase text-amber-900">
+                  <div className="text-xs font-black uppercase text-amber-900">
                     False Positive (FP)
                   </div>
                   <div className="text-2xl font-heading font-black text-amber-950">{metrics.fp}</div>
-                  <div className="text-[10px] text-amber-800">Actual − · Pred +</div>
+                  <div className="text-xs text-amber-800">Actual − · Pred +</div>
                 </div>
                 <div className="p-3 rounded-neo border-2 border-brand-dark bg-rose-100/80">
-                  <div className="text-[10px] font-black uppercase text-rose-900">
+                  <div className="text-xs font-black uppercase text-rose-900">
                     False Negative (FN)
                   </div>
                   <div className="text-2xl font-heading font-black text-rose-950">{metrics.fn}</div>
-                  <div className="text-[10px] text-rose-800">Actual + · Pred −</div>
+                  <div className="text-xs text-rose-800">Actual + · Pred −</div>
                 </div>
                 <div className="p-3 rounded-neo border-2 border-brand-dark bg-slate-100">
-                  <div className="text-[10px] font-black uppercase text-slate-700">
+                  <div className="text-xs font-black uppercase text-slate-700">
                     True Negative (TN)
                   </div>
                   <div className="text-2xl font-heading font-black text-brand-dark">{metrics.tn}</div>
-                  <div className="text-[10px] text-slate-600">Actual − · Pred −</div>
+                  <div className="text-xs text-slate-600">Actual − · Pred −</div>
                 </div>
               </div>
             </div>
@@ -280,25 +280,25 @@ export default function ThresholdSliderVisualizer({
           {showSet.has('metrics') && (
             <div className="grid grid-cols-2 gap-2">
               <div className="p-2.5 bg-[#F1D6FF]/50 border-2 border-brand-dark rounded-neo">
-                <div className="text-[10px] font-black uppercase text-[#7B287D]">Precision</div>
+                <div className="text-xs font-black uppercase text-[#7B287D]">Precision</div>
                 <div className="font-mono font-black text-lg text-brand-dark">
                   {(metrics.precision * 100).toFixed(1)}%
                 </div>
               </div>
               <div className="p-2.5 bg-[#A7C7E7]/45 border-2 border-brand-dark rounded-neo">
-                <div className="text-[10px] font-black uppercase text-sky-900">Recall (TPR)</div>
+                <div className="text-xs font-black uppercase text-sky-900">Recall (TPR)</div>
                 <div className="font-mono font-black text-lg text-brand-dark">
                   {(metrics.recall * 100).toFixed(1)}%
                 </div>
               </div>
               <div className="p-2.5 bg-white border-2 border-brand-dark rounded-neo">
-                <div className="text-[10px] font-black uppercase text-slate-600">F1 Score</div>
+                <div className="text-xs font-black uppercase text-slate-600">F1 Score</div>
                 <div className="font-mono font-black text-lg text-[#7B287D]">
                   {metrics.f1.toFixed(3)}
                 </div>
               </div>
               <div className="p-2.5 bg-white border-2 border-brand-dark rounded-neo">
-                <div className="text-[10px] font-black uppercase text-slate-600">Accuracy</div>
+                <div className="text-xs font-black uppercase text-slate-600">Accuracy</div>
                 <div className="font-mono font-black text-lg text-brand-dark">
                   {(metrics.accuracy * 100).toFixed(1)}%
                 </div>
@@ -308,7 +308,7 @@ export default function ThresholdSliderVisualizer({
 
           {showSet.has('roc') && (
             <div>
-              <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
+              <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-600 mb-1">
                 <span>ROC Curve</span>
                 <span className="px-2 py-0.5 bg-[#7B287D] text-white rounded font-mono">
                   AUC = {roc.auc.toFixed(3)}
@@ -336,7 +336,7 @@ export default function ThresholdSliderVisualizer({
                   stroke="#330C2F"
                   strokeWidth={2}
                 />
-                <text x={rSize / 2} y={rSize - 8} textAnchor="middle" className="fill-slate-600 text-[9px] font-bold">
+                <text x={rSize / 2} y={rSize - 8} textAnchor="middle" className="fill-slate-600 text-xs font-bold">
                   FPR ({metrics.fpr.toFixed(2)})
                 </text>
                 <text
@@ -344,7 +344,7 @@ export default function ThresholdSliderVisualizer({
                   y={rSize / 2}
                   textAnchor="middle"
                   transform={`rotate(-90 12 ${rSize / 2})`}
-                  className="fill-slate-600 text-[9px] font-bold"
+                  className="fill-slate-600 text-xs font-bold"
                 >
                   TPR ({metrics.tpr.toFixed(2)})
                 </text>

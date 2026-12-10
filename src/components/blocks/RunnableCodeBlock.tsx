@@ -60,7 +60,7 @@ export default function RunnableCodeBlock({
     (output?.stdout ?? '').trim() !== (expectedOutput ?? '').trim();
 
   return (
-    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]">
       <div className="bg-[#330C2F] text-white px-5 py-3 border-b-3 border-brand-dark flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Code2 className="w-4 h-4 text-[#F1D6FF] shrink-0" aria-hidden="true" />
@@ -74,7 +74,7 @@ export default function RunnableCodeBlock({
               type="button"
               onClick={handleReset}
               aria-label="Reset code"
-              className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-[10px] font-black uppercase tracking-widest flex items-center gap-1 transition-colors"
+              className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-xs font-black uppercase tracking-widest flex items-center gap-1 transition-colors"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" /> Reset
             </button>
@@ -83,7 +83,7 @@ export default function RunnableCodeBlock({
             type="button"
             onClick={() => void handleRun()}
             disabled={running}
-            className="px-3.5 py-1 bg-[#7B287D] hover:bg-[#933595] text-white border-2 border-white/25 rounded text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+            className="px-3.5 py-1 bg-[#7B287D] hover:bg-[#933595] text-white border-2 border-white/25 rounded text-xs font-black uppercase tracking-widest flex items-center gap-1.5 disabled:opacity-50 transition-colors"
           >
             {running ? (
               <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
@@ -114,7 +114,7 @@ export default function RunnableCodeBlock({
 
       {(isLoading || error || output) && (
         <div className="p-4 sm:p-5 bg-[#0f0f17] text-slate-100 border-t-3 border-brand-dark space-y-3">
-          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/45">
+          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-white/45">
             <Terminal className="w-3.5 h-3.5" aria-hidden="true" /> Output
           </div>
 

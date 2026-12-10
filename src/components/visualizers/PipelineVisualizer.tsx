@@ -50,18 +50,18 @@ export default function PipelineVisualizer({ data, title, className }: PipelineV
     return (
       <div className={cn("bg-slate-50 border-2 border-dashed border-slate-200 p-8 rounded-neo flex flex-col items-center justify-center text-slate-400 gap-2", className)}>
         <Database className="w-8 h-8 opacity-10" />
-        <p className="text-[10px] font-black uppercase tracking-widest">Empty Pipeline</p>
+        <p className="text-xs font-black uppercase tracking-widest">Empty Pipeline</p>
       </div>
     );
   }
 
   return (
     <div className={cn(
-      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[8px_8px_0px_0px_#330C2F] flex flex-col gap-8",
+      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-8",
       className
     )}>
       {title && (
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
+        <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <FlaskConical className="w-3 h-3 text-[#7B287D]" />
           {title}
         </h4>
@@ -95,13 +95,13 @@ export default function PipelineVisualizer({ data, title, className }: PipelineV
                 </div>
                 <div className="text-center">
                   <p className={cn(
-                    "text-[10px] font-black uppercase tracking-widest",
+                    "text-xs font-black uppercase tracking-widest",
                     isActive ? "text-brand-dark" : "text-brand-dark/40"
                   )}>
                     {step.label}
                   </p>
                   {step.description && (
-                    <p className="text-[8px] font-bold text-brand-dark/20 mt-1 max-w-[120px] leading-tight">
+                    <p className="text-xs font-bold text-brand-dark/20 mt-1 max-w-[120px] leading-tight">
                       {step.description}
                     </p>
                   )}
@@ -116,7 +116,7 @@ export default function PipelineVisualizer({ data, title, className }: PipelineV
                     isCompleted ? "text-green-500" : "text-brand-dark/10"
                   )} />
                   {dataShapes?.[step.id] && (
-                    <div className="bg-slate-50 border-2 border-brand-dark/5 px-2 py-1 rounded text-[8px] font-black font-code text-brand-dark/40 shadow-sm">
+                    <div className="bg-slate-50 border-2 border-brand-dark/5 px-2 py-1 rounded text-xs font-black font-code text-brand-dark/40 shadow-sm">
                       {dataShapes[step.id].label}
                     </div>
                   )}
@@ -132,11 +132,11 @@ export default function PipelineVisualizer({ data, title, className }: PipelineV
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-[#7B287D]" />
-            <span className="text-[8px] font-black uppercase text-brand-dark/40">Active Step</span>
+            <span className="text-xs font-black uppercase text-brand-dark/40">Active Step</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-green-500" />
-            <span className="text-[8px] font-black uppercase text-brand-dark/40">Verified Output</span>
+            <span className="text-xs font-black uppercase text-brand-dark/40">Verified Output</span>
           </div>
         </div>
       </div>

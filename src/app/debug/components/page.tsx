@@ -27,9 +27,9 @@ export default function ComponentsGalleryDebugPage() {
   return (
     <main className="min-h-screen bg-slate-50 py-10 px-4 sm:px-8">
       <div className="max-w-4xl mx-auto space-y-10">
-        <header className="bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[8px_8px_0px_0px_#330C2F] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <header className="bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#7B287D]">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#7B287D]">
               Dev Component Gallery
             </p>
             <h1 className="text-2xl sm:text-3xl font-heading font-black text-brand-dark tracking-tight">
@@ -75,10 +75,10 @@ export default function ComponentsGalleryDebugPage() {
                       lens: {lens}
                     </span>
                   )}
-                  <span className="px-2 py-0.5 bg-[#F1D6FF] text-brand-dark font-code text-[11px] font-bold rounded border border-brand-dark/20">
+                  <span className="px-2 py-0.5 bg-[#F1D6FF] text-brand-dark font-code text-xs font-bold rounded border border-brand-dark/20">
                     id: {block.id}
                   </span>
-                  <span className="ml-auto text-[10px] font-black uppercase tracking-widest text-brand-dark/40">
+                  <span className="ml-auto text-xs font-black uppercase tracking-widest text-brand-dark/40">
                     {stage}
                   </span>
                 </div>

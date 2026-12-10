@@ -17,13 +17,13 @@ export default function ApplyDebugPage() {
             </p>
           </div>
           <div className="flex gap-3">
-            <div className="px-4 py-2 bg-brand-dark text-white rounded-neo-sm border-2 border-brand-dark text-[10px] font-black uppercase tracking-widest shadow-[3px_3px_0px_0px_#7B287D]">
+            <div className="px-4 py-2 bg-brand-dark text-white rounded-neo-sm border-2 border-brand-dark text-xs font-black uppercase tracking-widest shadow-[3px_3px_0px_0px_#7B287D]">
               Topic ID: Housing-Predictor-V1
             </div>
           </div>
         </header>
 
-        <div className="border-3 border-brand-dark rounded-neo bg-white shadow-[12px_12px_0px_0px_#330C2F] p-8 md:p-12">
+        <div className="border-3 border-brand-dark rounded-neo bg-white shadow-[4px_4px_0px_0px_] p-8 md:p-12">
           <ApplyCell 
             topicId="housing-prices"
             instruction="Build a robust Linear Regression pipeline to predict housing prices. Your model must handle significant outliers in 'Square Footage' and 'Year Built' while maintaining an R2 score > 0.85 on noisy data."
@@ -32,7 +32,7 @@ export default function ApplyDebugPage() {
         </div>
 
         <footer className="mt-12 text-center">
-           <div className="inline-flex items-center gap-6 text-[10px] font-black uppercase text-brand-dark/20 tracking-[0.3em]">
+           <div className="inline-flex items-center gap-6 text-xs font-black uppercase text-brand-dark/20 tracking-[0.3em]">
              <span>Environment: Production Lab</span>
              <div className="w-1.5 h-1.5 rounded-full bg-brand-dark/10" />
              <span>Hardware: Edge-Sim-04</span>

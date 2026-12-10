@@ -266,7 +266,7 @@ export default function NnPlaygroundVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -278,7 +278,7 @@ export default function NnPlaygroundVisualizer({
             {title ? <RichText text={title} /> : 'Neural Network Playground'}
           </span>
         </div>
-        <span className="text-[10px] font-mono font-black uppercase px-2 py-0.5 bg-white border-2 border-brand-dark rounded">
+        <span className="text-xs font-mono font-black uppercase px-2 py-0.5 bg-white border-2 border-brand-dark rounded">
           {datasetKind} · Epoch {epoch}
         </span>
       </div>
@@ -325,14 +325,14 @@ export default function NnPlaygroundVisualizer({
 
         {editableSet.has('activation') && (
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="font-black uppercase text-[10px] text-slate-500">Act:</span>
+            <span className="font-black uppercase text-xs text-slate-500">Act:</span>
             {(['tanh', 'relu', 'sigmoid'] as const).map((a) => (
               <button
                 key={a}
                 type="button"
                 onClick={() => rebuildNetwork(hiddenLayers, a)}
                 className={cn(
-                  'px-2 py-0.5 text-[10px] font-black uppercase border-2 border-brand-dark rounded',
+                  'px-2 py-0.5 text-xs font-black uppercase border-2 border-brand-dark rounded',
                   activation === a ? 'bg-brand-dark text-white' : 'bg-white text-brand-dark'
                 )}
               >
@@ -344,7 +344,7 @@ export default function NnPlaygroundVisualizer({
 
         {editableSet.has('learningRate') && (
           <label className="flex items-center gap-1.5 text-xs ml-auto">
-            <span className="font-black uppercase text-[10px] text-slate-500">LR:</span>
+            <span className="font-black uppercase text-xs text-slate-500">LR:</span>
             <select
               value={lr}
               onChange={(e) => setLr(parseFloat(e.target.value))}
@@ -366,14 +366,14 @@ export default function NnPlaygroundVisualizer({
         <div className="lg:col-span-7 space-y-3">
           {editableSet.has('hiddenLayers') && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-[10px] font-black uppercase text-slate-600">
+              <span className="text-xs font-black uppercase text-slate-600">
                 Hidden Layers ({hiddenLayers.length}):
               </span>
               <button
                 type="button"
                 disabled={hiddenLayers.length >= 3}
                 onClick={() => rebuildNetwork([...hiddenLayers, 3], activation)}
-                className="px-2 py-0.5 border-2 border-brand-dark rounded bg-white text-[10px] font-black disabled:opacity-40 flex items-center gap-0.5"
+                className="px-2 py-0.5 border-2 border-brand-dark rounded bg-white text-xs font-black disabled:opacity-40 flex items-center gap-0.5"
               >
                 <Plus className="w-3 h-3" /> Layer
               </button>
@@ -381,14 +381,14 @@ export default function NnPlaygroundVisualizer({
                 type="button"
                 disabled={hiddenLayers.length <= 1}
                 onClick={() => rebuildNetwork(hiddenLayers.slice(0, -1), activation)}
-                className="px-2 py-0.5 border-2 border-brand-dark rounded bg-white text-[10px] font-black disabled:opacity-40 flex items-center gap-0.5"
+                className="px-2 py-0.5 border-2 border-brand-dark rounded bg-white text-xs font-black disabled:opacity-40 flex items-center gap-0.5"
               >
                 <Minus className="w-3 h-3" /> Layer
               </button>
               {hiddenLayers.map((cnt, hIdx) => (
                 <div
                   key={hIdx}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-50 border border-brand-dark/30 rounded text-[10px] font-mono font-bold"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-50 border border-brand-dark/30 rounded text-xs font-mono font-bold"
                 >
                   <span>H{hIdx + 1}:</span>
                   <button
@@ -467,7 +467,7 @@ export default function NnPlaygroundVisualizer({
                     <text
                       y={3.5}
                       textAnchor="middle"
-                      className="fill-brand-dark text-[9px] font-black font-mono"
+                      className="fill-brand-dark text-xs font-black font-mono"
                     >
                       {lIdx === 0
                         ? nIdx === 0
@@ -484,13 +484,13 @@ export default function NnPlaygroundVisualizer({
 
             {/* Hidden neuron mini heat-maps */}
             <div className="mt-3 pt-3 border-t border-brand-dark/15 space-y-2">
-              <div className="text-[10px] font-black uppercase tracking-wider text-slate-600">
+              <div className="text-xs font-black uppercase tracking-wider text-slate-600">
                 Hidden Neuron Feature Heat-Maps
               </div>
               <div className="flex flex-wrap gap-3">
                 {hiddenLayers.map((cnt, hIdx) => (
                   <div key={hIdx} className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded border border-brand-dark/20">
-                    <span className="text-[9px] font-black text-slate-500 mr-1">L{hIdx + 1}</span>
+                    <span className="text-xs font-black text-slate-500 mr-1">L{hIdx + 1}</span>
                     {Array.from({ length: cnt }).map((_, nIdx) => (
                       <MiniNeuronHeatmap
                         key={`${hIdx}-${nIdx}`}
@@ -538,21 +538,21 @@ export default function NnPlaygroundVisualizer({
 
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             <div className="p-2 bg-[#F1D6FF]/50 border-2 border-brand-dark rounded-neo">
-              <div className="text-[9px] font-black uppercase text-[#7B287D]">Train Loss</div>
+              <div className="text-xs font-black uppercase text-[#7B287D]">Train Loss</div>
               <div className="font-mono font-black">{metrics.tr.loss.toFixed(3)}</div>
             </div>
             <div className="p-2 bg-sky-50 border-2 border-brand-dark rounded-neo">
-              <div className="text-[9px] font-black uppercase text-sky-800">Test Loss</div>
+              <div className="text-xs font-black uppercase text-sky-800">Test Loss</div>
               <div className="font-mono font-black">{metrics.te.loss.toFixed(3)}</div>
             </div>
             <div className="p-2 bg-emerald-50 border-2 border-brand-dark rounded-neo">
-              <div className="text-[9px] font-black uppercase text-emerald-800">Test Acc</div>
+              <div className="text-xs font-black uppercase text-emerald-800">Test Acc</div>
               <div className="font-mono font-black">{(metrics.te.accuracy * 100).toFixed(0)}%</div>
             </div>
           </div>
 
           <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
+            <div className="text-xs font-black uppercase tracking-wider text-slate-600 mb-1">
               Train (purple) vs Test (blue) Loss
             </div>
             <svg viewBox={`0 0 ${lW} ${lH}`} className="w-full h-auto bg-white border-2 border-brand-dark rounded-neo">

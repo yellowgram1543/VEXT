@@ -165,7 +165,7 @@ export default function BoundaryPainterVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -280,7 +280,7 @@ export default function BoundaryPainterVisualizer({
         <div className="lg:col-span-5 space-y-4">
           {allowDrawing && (
             <div className="p-4 bg-slate-50 border-2 border-brand-dark rounded-neo space-y-2.5">
-              <div className="text-[10px] font-black uppercase tracking-wider text-slate-600">
+              <div className="text-xs font-black uppercase tracking-wider text-slate-600">
                 Click Canvas to Add Points
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -305,7 +305,7 @@ export default function BoundaryPainterVisualizer({
                   ◆ Class B
                 </button>
               </div>
-              <p className="text-[10px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Tip: Shift+Click always drops a Class B point. ({points.length} total points)
               </p>
             </div>
@@ -313,7 +313,7 @@ export default function BoundaryPainterVisualizer({
 
           {/* Hyperparameter Sliders */}
           <div className="p-4 bg-white border-2 border-brand-dark rounded-neo space-y-3">
-            <div className="text-[10px] font-black uppercase tracking-wider text-slate-600">
+            <div className="text-xs font-black uppercase tracking-wider text-slate-600">
               {MODEL_LABELS[model]} Hyperparameters
             </div>
 

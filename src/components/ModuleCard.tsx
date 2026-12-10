@@ -38,7 +38,7 @@ const ModuleCard: React.FC<ModuleCardProps> = ({
       <div className="p-6 flex-1 flex flex-col justify-between border-b-3 sm:border-b-0 sm:border-r-3 border-brand-dark bg-primary-container/20 rounded-l-neo">
         <div>
           <div className="flex justify-between items-center mb-4">
-            <span className="font-heading font-bold text-[10px] uppercase tracking-widest text-brand-dark/60 bg-white px-2 py-1 border-2 border-brand-dark rounded-neo-sm">
+            <span className="font-heading font-bold text-xs uppercase tracking-widest text-brand-dark/60 bg-white px-2 py-1 border-2 border-brand-dark rounded-neo-sm">
               Module 0{module.order}
             </span>
           </div>
@@ -52,7 +52,7 @@ const ModuleCard: React.FC<ModuleCardProps> = ({
 
         <div className="mt-8">
           <div className="flex justify-between items-center mb-2">
-            <span className="font-heading font-bold text-brand-dark uppercase text-[10px] tracking-widest">
+            <span className="font-heading font-bold text-brand-dark uppercase text-xs tracking-widest">
               {completedCount} / {totalChapters} Chapters
             </span>
             <span className="font-heading font-black text-brand-dark text-xs">
@@ -65,7 +65,7 @@ const ModuleCard: React.FC<ModuleCardProps> = ({
 
       {/* Right Column: Cognitive Profile (Fixed Width) */}
       <div className="p-6 bg-white flex flex-col items-center justify-center w-full sm:w-[260px] overflow-visible rounded-r-neo">
-        <span className="font-heading font-black text-[9px] uppercase tracking-[0.2em] text-brand-dark/40 mb-4">
+        <span className="font-heading font-black text-xs uppercase tracking-[0.2em] text-brand-dark/40 mb-4">
           Cognitive Profile
         </span>
         <div className="relative overflow-visible w-full flex justify-center items-center">

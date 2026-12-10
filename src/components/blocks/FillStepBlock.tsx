@@ -135,7 +135,7 @@ export default function FillStepBlock({
   const allComplete = steps.every((s, idx) => !s.blank || blanks[idx]?.solved || blanks[idx]?.revealed);
 
   return (
-    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]">
       <div className="bg-[#A7C7E7] px-5 py-3 border-b-3 border-brand-dark flex items-center gap-2">
         <PenTool className="w-4 h-4 text-brand-dark shrink-0" aria-hidden="true" />
         <span className="text-xs font-black uppercase tracking-widest text-brand-dark">
@@ -148,7 +148,7 @@ export default function FillStepBlock({
           if (!step.blank) {
             return (
               <div key={idx} className="flex items-start gap-3">
-                <span className="w-6 h-6 rounded-full border-2 border-brand-dark bg-slate-100 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-6 h-6 rounded-full border-2 border-brand-dark bg-slate-100 text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
                   {idx + 1}
                 </span>
                 <div className="text-sm sm:text-base font-bold text-brand-dark/85">
@@ -182,7 +182,7 @@ export default function FillStepBlock({
               )}
             >
               <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-[#7B287D] text-white text-[10px] font-black flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-[#7B287D] text-white text-xs font-black flex items-center justify-center shrink-0">
                   {idx + 1}
                 </span>
                 <div className="text-sm font-black text-brand-dark">
@@ -242,7 +242,7 @@ export default function FillStepBlock({
                       type="button"
                       disabled={!canCheck}
                       onClick={() => void handleCheckBlank(idx, step)}
-                      className="px-4 py-2 bg-[#7B287D] text-white border-2 border-brand-dark rounded-neo-sm font-black uppercase text-[10px] tracking-widest shadow-[3px_3px_0px_0px_#330C2F] disabled:opacity-35 flex items-center gap-1.5"
+                      className="px-4 py-2 bg-[#7B287D] text-white border-2 border-brand-dark rounded-neo-sm font-black uppercase text-xs tracking-widest shadow-[3px_3px_0px_0px_#330C2F] disabled:opacity-35 flex items-center gap-1.5"
                     >
                       {st?.checking && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                       Check Step
@@ -252,7 +252,7 @@ export default function FillStepBlock({
                       <button
                         type="button"
                         onClick={() => updateBlank(idx, { revealed: true })}
-                        className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-widest text-[#7B287D] underline"
+                        className="inline-flex items-center gap-1 text-xs font-black uppercase tracking-widest text-[#7B287D] underline"
                       >
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Reveal step
                       </button>

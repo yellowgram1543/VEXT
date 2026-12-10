@@ -64,16 +64,16 @@ export default function Simulator({ data, className }: SimulatorProps) {
 
   return (
     <div className={cn(
-      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[8px_8px_0px_0px_#330C2F] flex flex-col gap-6",
+      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-6",
       className
     )}>
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
+        <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#7B287D] animate-pulse" />
           Simulation: {data.title || 'System Evolution'}
         </h4>
-        <div className="flex items-center gap-2 px-3 py-1 bg-slate-100 rounded-full border-2 border-brand-dark/5 text-[9px] font-black uppercase tracking-widest">
+        <div className="flex items-center gap-2 px-3 py-1 bg-slate-100 rounded-full border-2 border-brand-dark/5 text-xs font-black uppercase tracking-widest">
           Frame {currentFrame + 1} / {totalFrames}
         </div>
       </div>
@@ -86,7 +86,7 @@ export default function Simulator({ data, className }: SimulatorProps) {
             className: "border-none shadow-none bg-transparent"
           })
         ) : (
-          <div className="p-8 text-center text-brand-dark/20 uppercase font-black text-[10px]">
+          <div className="p-8 text-center text-brand-dark/20 uppercase font-black text-xs">
             Nested Lens Not Found: {lens}
           </div>
         )}
@@ -141,7 +141,7 @@ export default function Simulator({ data, className }: SimulatorProps) {
 
           <button 
             onClick={() => setSpeed(prev => prev === 2 ? 0.5 : prev === 1 ? 2 : 1)}
-            className="px-3 py-1 bg-slate-100 border-2 border-brand-dark/10 rounded-neo-sm text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 hover:bg-slate-200 transition-all"
+            className="px-3 py-1 bg-slate-100 border-2 border-brand-dark/10 rounded-neo-sm text-xs font-black uppercase tracking-widest flex items-center gap-1.5 hover:bg-slate-200 transition-all"
           >
             <FastForward className={cn("w-3 h-3", speed > 1 && "text-[#7B287D]")} />
             {speed}x

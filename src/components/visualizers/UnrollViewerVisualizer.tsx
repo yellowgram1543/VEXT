@@ -65,7 +65,7 @@ export default function UnrollViewerVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -81,7 +81,7 @@ export default function UnrollViewerVisualizer({
           <button
             type="button"
             onClick={() => setUnrolled((u) => !u)}
-            className="px-3 py-1 bg-[#7B287D] text-white border-2 border-brand-dark rounded-neo text-[10px] font-black uppercase flex items-center gap-1"
+            className="px-3 py-1 bg-[#7B287D] text-white border-2 border-brand-dark rounded-neo text-xs font-black uppercase flex items-center gap-1"
           >
             <ArrowLeftRight className="w-3 h-3" />
             {unrolled ? 'Folded View' : 'Unroll Over Time'}
@@ -115,7 +115,7 @@ export default function UnrollViewerVisualizer({
                 setCustomDecay(null);
               }}
               className={cn(
-                'px-3 py-1 text-[10px] font-black uppercase',
+                'px-3 py-1 text-xs font-black uppercase',
                 cell === c ? 'bg-brand-dark text-white' : 'text-brand-dark'
               )}
             >
@@ -128,7 +128,7 @@ export default function UnrollViewerVisualizer({
           type="button"
           onClick={() => setShowGradients((g) => !g)}
           className={cn(
-            'px-3 py-1 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo',
+            'px-3 py-1 text-xs font-black uppercase border-2 border-brand-dark rounded-neo',
             showGradients ? 'bg-rose-600 text-white' : 'bg-white text-brand-dark'
           )}
         >
@@ -141,7 +141,7 @@ export default function UnrollViewerVisualizer({
               type="button"
               onClick={() => setClipEnabled((c) => !c)}
               className={cn(
-                'px-2.5 py-1 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo flex items-center gap-1',
+                'px-2.5 py-1 text-xs font-black uppercase border-2 border-brand-dark rounded-neo flex items-center gap-1',
                 clipEnabled ? 'bg-emerald-600 text-white' : 'bg-white text-brand-dark'
               )}
             >
@@ -149,7 +149,7 @@ export default function UnrollViewerVisualizer({
             </button>
 
             <label className="flex items-center gap-2 text-xs ml-auto">
-              <span className="text-[10px] font-black uppercase text-slate-600">
+              <span className="text-xs font-black uppercase text-slate-600">
                 Step factor λ:
               </span>
               <input
@@ -190,7 +190,7 @@ export default function UnrollViewerVisualizer({
                 strokeWidth={3}
                 markerEnd={`url(#${markerId}-fwd)`}
               />
-              <text x={150} y={24} textAnchor="middle" className="fill-[#7B287D] text-[10px] font-black font-mono">
+              <text x={150} y={24} textAnchor="middle" className="fill-[#7B287D] text-xs font-black font-mono">
                 hₜ₋₁ → hₜ {cell === 'lstm' ? '(+ cₜ₋₁ → cₜ)' : ''}
               </text>
 
@@ -199,7 +199,7 @@ export default function UnrollViewerVisualizer({
               <text x={150} y={96} textAnchor="middle" className="fill-brand-dark text-sm font-black">
                 {cell.toUpperCase()}
               </text>
-              <text x={150} y={114} textAnchor="middle" className="fill-[#7B287D] text-[9px] font-bold">
+              <text x={150} y={114} textAnchor="middle" className="fill-[#7B287D] text-xs font-bold">
                 {cell === 'lstm' ? '4 Gates + Cell' : cell === 'gru' ? '2 Gates' : 'tanh Cell'}
               </text>
 
@@ -286,10 +286,10 @@ export default function UnrollViewerVisualizer({
                     stroke="#330C2F"
                     strokeWidth={2.5}
                   />
-                  <text x={cx} y={cy - 4} textAnchor="middle" className="fill-brand-dark text-[11px] font-black">
+                  <text x={cx} y={cy - 4} textAnchor="middle" className="fill-brand-dark text-xs font-black">
                     {cell.toUpperCase()}
                   </text>
-                  <text x={cx} y={cy + 14} textAnchor="middle" className="fill-slate-600 text-[9px] font-mono font-bold">
+                  <text x={cx} y={cy + 14} textAnchor="middle" className="fill-slate-600 text-xs font-mono font-bold">
                     h_{idx + 1}
                   </text>
 
@@ -299,7 +299,7 @@ export default function UnrollViewerVisualizer({
                       x={cx}
                       y={cy - 46}
                       textAnchor="middle"
-                      className="fill-rose-700 text-[9px] font-mono font-black"
+                      className="fill-rose-700 text-xs font-mono font-black"
                     >
                       ‖∇‖={gradVal < 10 ? gradVal.toFixed(2) : gradVal.toExponential(1)}
                     </text>
@@ -325,7 +325,7 @@ export default function UnrollViewerVisualizer({
                     stroke="#330C2F"
                     strokeWidth={2}
                   />
-                  <text x={cx} y={cy + 78} textAnchor="middle" className="fill-brand-dark text-[10px] font-mono font-black">
+                  <text x={cx} y={cy + 78} textAnchor="middle" className="fill-brand-dark text-xs font-mono font-black">
                     &quot;{st.token}&quot;
                   </text>
                 </g>
@@ -337,18 +337,18 @@ export default function UnrollViewerVisualizer({
         {/* Internal gates legend */}
         <div className="mt-3 pt-3 border-t border-brand-dark/15 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-black uppercase text-slate-500">Cell internals:</span>
+            <span className="text-xs font-black uppercase text-slate-500">Cell internals:</span>
             {steps[0]?.gates.map((g) => (
               <span
                 key={g}
-                className="px-2 py-0.5 bg-slate-100 border border-brand-dark/25 rounded font-mono text-[10px] font-bold text-brand-dark"
+                className="px-2 py-0.5 bg-slate-100 border border-brand-dark/25 rounded font-mono text-xs font-bold text-brand-dark"
               >
                 {g}
               </span>
             ))}
           </div>
           {showGradients && (
-            <span className="text-[11px] font-bold text-rose-800">
+            <span className="text-xs font-bold text-rose-800">
               {activeDecay < 0.8
                 ? 'Vanishing gradient: early tokens barely update.'
                 : activeDecay > 1.05

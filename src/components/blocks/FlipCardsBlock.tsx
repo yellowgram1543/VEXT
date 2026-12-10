@@ -88,12 +88,12 @@ export default function FlipCardsBlock({
   };
 
   return (
-    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]">
       <div className="bg-[#A7C7E7] px-5 py-3 border-b-3 border-brand-dark flex items-center justify-between gap-2">
         <span className="text-xs font-black uppercase tracking-widest text-brand-dark">
           <RichText text={title || 'Quick Recall Cards'} />
         </span>
-        <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/70">
+        <span className="text-xs font-black uppercase tracking-widest text-brand-dark/70">
           Card {index + 1} / {orderedCards.length}
         </span>
       </div>
@@ -125,7 +125,7 @@ export default function FlipCardsBlock({
               : 'bg-slate-50 shadow-[4px_4px_0px_0px_#330C2F]'
           )}
         >
-          <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/45 flex items-center gap-1.5">
+          <span className="text-xs font-black uppercase tracking-widest text-brand-dark/45 flex items-center gap-1.5">
             <RotateCw className="w-3 h-3" aria-hidden="true" />
             {flipped ? 'Answer (tap to flip back)' : 'Prompt (tap or press Space to reveal)'}
           </span>
@@ -161,7 +161,7 @@ export default function FlipCardsBlock({
               type="button"
               onClick={() => markCard('review')}
               className={cn(
-                'px-3 py-1.5 border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors',
+                'px-3 py-1.5 border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors',
                 status[index] === 'review'
                   ? 'bg-amber-300 text-brand-dark'
                   : 'bg-white text-brand-dark/70 hover:bg-amber-50'
@@ -173,7 +173,7 @@ export default function FlipCardsBlock({
               type="button"
               onClick={() => markCard('got-it')}
               className={cn(
-                'px-3 py-1.5 border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors',
+                'px-3 py-1.5 border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors',
                 status[index] === 'got-it'
                   ? 'bg-green-300 text-brand-dark'
                   : 'bg-white text-brand-dark/70 hover:bg-green-50'
@@ -185,7 +185,7 @@ export default function FlipCardsBlock({
         </div>
 
         {(gotItCount > 0 || reviewCount > 0) && (
-          <div className="text-[11px] font-bold text-brand-dark/65 flex items-center justify-between pt-2 border-t border-brand-dark/10">
+          <div className="text-xs font-bold text-brand-dark/65 flex items-center justify-between pt-2 border-t border-brand-dark/10">
             <span>✓ Got it: {gotItCount}</span>
             <span>↻ Review again: {reviewCount}</span>
           </div>

@@ -217,7 +217,7 @@ export default function FunctionPlotVisualizer({
   return (
     <div
       className={cn(
-        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-5',
+        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-5',
         className
       )}
     >
@@ -237,7 +237,7 @@ export default function FunctionPlotVisualizer({
           type="button"
           onClick={handleReset}
           aria-label="Reset function plot"
-          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5"
+          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest flex items-center gap-1.5"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
         </button>

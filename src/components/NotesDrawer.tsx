@@ -80,7 +80,7 @@ export default function NotesDrawer({
             {/* Header */}
             <div className="px-5 py-4 bg-[#F1D6FF] border-b-3 border-brand-dark flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-[10px] font-black uppercase tracking-widest text-[#7B287D]">
+                <div className="text-xs font-black uppercase tracking-widest text-[#7B287D]">
                   Chapter Notes
                 </div>
                 <div className="font-heading font-black text-sm text-brand-dark truncate">
@@ -88,7 +88,7 @@ export default function NotesDrawer({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold text-slate-600 flex items-center gap-1">
+                <span className="text-xs font-mono font-bold text-slate-600 flex items-center gap-1">
                   {saveState === 'saving' && <Loader2 className="w-3 h-3 animate-spin" />}
                   {saveState === 'saved' && <Check className="w-3 h-3 text-emerald-700" />}
                   {saveState === 'saving' ? 'Saving...' : saveState === 'saved' ? 'Saved' : ''}
@@ -113,7 +113,7 @@ export default function NotesDrawer({
                       type="button"
                       onClick={() => setTab('write')}
                       className={cn(
-                        'px-3 py-1 text-[10px] font-black uppercase',
+                        'px-3 py-1 text-xs font-black uppercase',
                         tab === 'write' ? 'bg-[#7B287D] text-white' : 'text-brand-dark'
                       )}
                     >
@@ -123,7 +123,7 @@ export default function NotesDrawer({
                       type="button"
                       onClick={() => setTab('preview')}
                       className={cn(
-                        'px-3 py-1 text-[10px] font-black uppercase',
+                        'px-3 py-1 text-xs font-black uppercase',
                         tab === 'preview' ? 'bg-[#7B287D] text-white' : 'text-brand-dark'
                       )}
                     >
@@ -132,7 +132,7 @@ export default function NotesDrawer({
                   </div>
                   <Link
                     href="/notes"
-                    className="text-[10px] font-black uppercase text-[#7B287D] hover:underline flex items-center gap-1"
+                    className="text-xs font-black uppercase text-[#7B287D] hover:underline flex items-center gap-1"
                   >
                     All Notes <ExternalLink className="w-3 h-3" />
                   </Link>
@@ -159,7 +159,7 @@ export default function NotesDrawer({
 
               {/* Read-only Explain-Back answers from B13 */}
               <div className="space-y-2.5 pt-3 border-t-2 border-brand-dark/15">
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                <div className="text-xs font-black uppercase tracking-widest text-slate-500">
                   Your Explain-Back Answers ({explainBacks.length})
                 </div>
                 {explainBacks.length === 0 ? (

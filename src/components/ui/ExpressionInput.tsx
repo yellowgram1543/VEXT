@@ -34,7 +34,7 @@ export default function ExpressionInput({
           className="w-full px-4 py-3 border-3 border-brand-dark rounded-neo font-mono font-bold text-sm shadow-[4px_4px_0px_0px_#330C2F] focus:outline-none bg-white"
         />
         {variables && variables.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-600">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-600">
             <span className="uppercase tracking-wider">Variables:</span>
             {variables.map((v) => (
               <code
@@ -51,7 +51,7 @@ export default function ExpressionInput({
       {/* Live KaTeX Preview */}
       {value.trim().length > 0 && (
         <div className="p-3 bg-slate-50 border-2 border-brand-dark/25 rounded-neo min-h-[46px] flex items-center justify-between gap-2">
-          <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 shrink-0">
+          <span className="text-xs font-black uppercase tracking-wider text-slate-500 shrink-0">
             Preview
           </span>
           {preview.ok ? (

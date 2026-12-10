@@ -162,12 +162,12 @@ export default function GeometryVisualizer({ data, title, className }: GeometryV
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-4',
+        'bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-4',
         className
       )}
     >
       {title && (
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/50 flex items-center gap-2">
+        <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/50 flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#7B287D] shrink-0" />
           <RichText text={title} />
         </h4>
@@ -421,10 +421,10 @@ export default function GeometryVisualizer({ data, title, className }: GeometryV
         </svg>
 
         {/* Axis Labels */}
-        <div className="absolute bottom-2 right-1/2 translate-x-1/2 text-[9px] font-black uppercase tracking-widest text-brand-dark/35">
+        <div className="absolute bottom-2 right-1/2 translate-x-1/2 text-xs font-black uppercase tracking-widest text-brand-dark/35">
           {safeData.xAxisLabel || 'x-axis'}
         </div>
-        <div className="absolute left-2 top-1/2 -rotate-90 origin-left -translate-y-1/2 text-[9px] font-black uppercase tracking-widest text-brand-dark/35">
+        <div className="absolute left-2 top-1/2 -rotate-90 origin-left -translate-y-1/2 text-xs font-black uppercase tracking-widest text-brand-dark/35">
           {safeData.yAxisLabel || 'y-axis'}
         </div>
       </div>

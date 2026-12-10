@@ -126,7 +126,7 @@ export default function RowReductionVisualizer({
   return (
     <div
       className={cn(
-        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-5',
+        'my-8 bg-white border-3 border-brand-dark rounded-neo p-4 sm:p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-5',
         className
       )}
     >
@@ -146,7 +146,7 @@ export default function RowReductionVisualizer({
           type="button"
           onClick={handleReset}
           aria-label="Reset row reduction"
-          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors"
+          className="px-3 py-1.5 bg-slate-100 hover:bg-[#F1D6FF] border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest flex items-center gap-1.5 transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
         </button>
@@ -187,7 +187,7 @@ export default function RowReductionVisualizer({
       {/* Echelon status badges */}
       {(echelon.isRREF || echelon.isREF) && (
         <div className="flex justify-center">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-green-100 border-2 border-green-700 text-green-900 rounded-full text-[11px] font-black uppercase tracking-widest">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-green-100 border-2 border-green-700 text-green-900 rounded-full text-xs font-black uppercase tracking-widest">
             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
             {echelon.isRREF ? 'Reduced row echelon form reached' : 'Row echelon form reached'}
           </span>
@@ -237,7 +237,7 @@ export default function RowReductionVisualizer({
         <div className="p-4 bg-slate-50 border-2 border-brand-dark/20 rounded-neo-sm space-y-3">
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-widest text-brand-dark/50 mb-1">
+              <label className="block text-xs font-black uppercase tracking-widest text-brand-dark/50 mb-1">
                 Operation
               </label>
               <select
@@ -252,7 +252,7 @@ export default function RowReductionVisualizer({
             </div>
 
             <div>
-              <label className="block text-[10px] font-black uppercase tracking-widest text-brand-dark/50 mb-1">
+              <label className="block text-xs font-black uppercase tracking-widest text-brand-dark/50 mb-1">
                 {opKind === 'add' ? 'Target row' : 'Row'}
               </label>
               <select
@@ -270,7 +270,7 @@ export default function RowReductionVisualizer({
 
             {opKind !== 'scale' && (
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-brand-dark/50 mb-1">
+                <label className="block text-xs font-black uppercase tracking-widest text-brand-dark/50 mb-1">
                   {opKind === 'add' ? 'Source row' : 'With row'}
                 </label>
                 <select
@@ -289,7 +289,7 @@ export default function RowReductionVisualizer({
 
             {opKind !== 'swap' && (
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-brand-dark/50 mb-1">
+                <label className="block text-xs font-black uppercase tracking-widest text-brand-dark/50 mb-1">
                   Factor k
                 </label>
                 <input

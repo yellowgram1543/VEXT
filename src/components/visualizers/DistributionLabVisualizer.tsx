@@ -254,7 +254,7 @@ export default function DistributionLabVisualizer({
           return (
             <g key={frac}>
               <line x1={padL} y1={py} x2={plotW - padR} y2={py} stroke="#E2E8F0" strokeWidth={1} />
-              <text x={padL - 6} y={py + 3} textAnchor="end" className="fill-slate-400 text-[9px] font-mono">
+              <text x={padL - 6} y={py + 3} textAnchor="end" className="fill-slate-400 text-xs font-mono">
                 {yVal.toFixed(2)}
               </text>
             </g>
@@ -318,7 +318,7 @@ export default function DistributionLabVisualizer({
             <text
               x={toX(trueMean) + 4}
               y={padT + 11}
-              className="fill-brand-dark text-[9px] font-black"
+              className="fill-brand-dark text-xs font-black"
             >
               μ={trueMean.toFixed(2)}
             </text>
@@ -345,7 +345,7 @@ export default function DistributionLabVisualizer({
             x={toX(t)}
             y={plotH - 12}
             textAnchor="middle"
-            className="fill-slate-600 text-[9px] font-mono font-bold"
+            className="fill-slate-600 text-xs font-mono font-bold"
           >
             {spec1D.isDiscrete && !isCltView ? Math.round(t) : t.toFixed(1)}
           </text>
@@ -375,7 +375,7 @@ export default function DistributionLabVisualizer({
 
     return (
       <div className="mt-3">
-        <div className="text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
+        <div className="text-xs font-black uppercase tracking-wider text-slate-600 mb-1">
           Cumulative Distribution Function F(x) = P(X ≤ x)
         </div>
         <svg
@@ -387,7 +387,7 @@ export default function DistributionLabVisualizer({
           {[0, 0.5, 1].map((v) => (
             <g key={v}>
               <line x1={padL} y1={toY(v)} x2={plotW - padR} y2={toY(v)} stroke="#E2E8F0" strokeWidth={1} />
-              <text x={padL - 6} y={toY(v) + 3} textAnchor="end" className="fill-slate-400 text-[9px] font-mono">
+              <text x={padL - 6} y={toY(v) + 3} textAnchor="end" className="fill-slate-400 text-xs font-mono">
                 {v.toFixed(1)}
               </text>
             </g>
@@ -471,7 +471,7 @@ export default function DistributionLabVisualizer({
           strokeWidth={2}
         />
 
-        <text x={size / 2} y={size - 8} textAnchor="middle" className="fill-slate-600 text-[10px] font-mono font-bold">
+        <text x={size / 2} y={size - 8} textAnchor="middle" className="fill-slate-600 text-xs font-mono font-bold">
           1σ / 2σ / 3σ contours · ρ = {normal2DData.sanitized.rho.toFixed(2)}
         </text>
       </svg>
@@ -481,7 +481,7 @@ export default function DistributionLabVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -500,7 +500,7 @@ export default function DistributionLabVisualizer({
                 type="button"
                 onClick={() => setViewMode('distribution')}
                 className={cn(
-                  'px-2.5 py-1 text-[10px] font-black uppercase',
+                  'px-2.5 py-1 text-xs font-black uppercase',
                   viewMode === 'distribution' ? 'bg-[#7B287D] text-white' : 'text-brand-dark'
                 )}
               >
@@ -510,7 +510,7 @@ export default function DistributionLabVisualizer({
                 type="button"
                 onClick={() => setViewMode('clt')}
                 className={cn(
-                  'px-2.5 py-1 text-[10px] font-black uppercase flex items-center gap-1',
+                  'px-2.5 py-1 text-xs font-black uppercase flex items-center gap-1',
                   viewMode === 'clt' ? 'bg-[#7B287D] text-white' : 'text-brand-dark'
                 )}
               >
@@ -546,25 +546,25 @@ export default function DistributionLabVisualizer({
             {is2D ? (
               <>
                 <div className="p-2 bg-slate-50 border-2 border-brand-dark/20 rounded-neo">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">Mean μ</div>
+                  <div className="text-xs uppercase font-bold text-slate-500">Mean μ</div>
                   <div className="font-mono font-black text-brand-dark">
                     ({params2D.mux.toFixed(1)}, {params2D.muy.toFixed(1)})
                   </div>
                 </div>
                 <div className="p-2 bg-slate-50 border-2 border-brand-dark/20 rounded-neo">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">Std (σx, σy)</div>
+                  <div className="text-xs uppercase font-bold text-slate-500">Std (σx, σy)</div>
                   <div className="font-mono font-black text-brand-dark">
                     ({params2D.sx.toFixed(2)}, {params2D.sy.toFixed(2)})
                   </div>
                 </div>
                 <div className="p-2 bg-slate-50 border-2 border-brand-dark/20 rounded-neo">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">Correlation ρ</div>
+                  <div className="text-xs uppercase font-bold text-slate-500">Correlation ρ</div>
                   <div className="font-mono font-black text-[#7B287D]">
                     {params2D.rho.toFixed(2)}
                   </div>
                 </div>
                 <div className="p-2 bg-slate-50 border-2 border-brand-dark/20 rounded-neo">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">Samples</div>
+                  <div className="text-xs uppercase font-bold text-slate-500">Samples</div>
                   <div className="font-mono font-black text-brand-dark">
                     {normal2DData?.pts.length ?? 0}
                   </div>
@@ -573,11 +573,11 @@ export default function DistributionLabVisualizer({
             ) : (
               <>
                 <div className="p-2 bg-slate-50 border-2 border-brand-dark/20 rounded-neo">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">True Mean μ</div>
+                  <div className="text-xs uppercase font-bold text-slate-500">True Mean μ</div>
                   <div className="font-mono font-black text-brand-dark">{trueMean.toFixed(3)}</div>
                 </div>
                 <div className="p-2 bg-slate-50 border-2 border-brand-dark/20 rounded-neo">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">
+                  <div className="text-xs uppercase font-bold text-slate-500">
                     {viewMode === 'clt' ? 'SE (σ/√n)' : 'Std Dev σ'}
                   </div>
                   <div className="font-mono font-black text-[#7B287D]">
@@ -585,11 +585,11 @@ export default function DistributionLabVisualizer({
                   </div>
                 </div>
                 <div className="p-2 bg-slate-50 border-2 border-brand-dark/20 rounded-neo">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">Variance σ²</div>
+                  <div className="text-xs uppercase font-bold text-slate-500">Variance σ²</div>
                   <div className="font-mono font-black text-brand-dark">{trueVar.toFixed(3)}</div>
                 </div>
                 <div className="p-2 bg-slate-50 border-2 border-brand-dark/20 rounded-neo">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">Sample Mean x̄</div>
+                  <div className="text-xs uppercase font-bold text-slate-500">Sample Mean x̄</div>
                   <div className="font-mono font-black text-sky-700">
                     {sampleMean1D !== null ? sampleMean1D.toFixed(3) : '—'}
                   </div>
@@ -603,7 +603,7 @@ export default function DistributionLabVisualizer({
         <div className="lg:col-span-4 space-y-4">
           {/* Distribution parameter sliders */}
           <div className="p-4 bg-slate-50 border-2 border-brand-dark rounded-neo space-y-3">
-            <div className="text-[10px] font-black uppercase tracking-wider text-slate-600">
+            <div className="text-xs font-black uppercase tracking-wider text-slate-600">
               Parameters
             </div>
 
@@ -746,7 +746,7 @@ export default function DistributionLabVisualizer({
                 aria-label="CLT sample size n"
                 className="w-full accent-[#7B287D]"
               />
-              <p className="text-[11px] text-slate-700 leading-snug">
+              <p className="text-xs text-slate-700 leading-snug">
                 600 sample means of size <strong>{cltN}</strong> compared to{' '}
                 <span className="font-mono">N(μ, σ²/n)</span>.
               </p>
@@ -757,7 +757,7 @@ export default function DistributionLabVisualizer({
           {sampleEnabled && viewMode === 'distribution' && (
             <div className="p-4 bg-white border-2 border-brand-dark rounded-neo space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <span className="text-xs font-black uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                   <Dices className="w-3.5 h-3.5 text-[#7B287D]" />
                   Sample n
                 </span>
@@ -786,7 +786,7 @@ export default function DistributionLabVisualizer({
                       type="button"
                       onClick={() => setSampleCount(preset)}
                       className={cn(
-                        'px-2 py-1 text-[10px] font-black border-2 border-brand-dark rounded-neo transition-colors',
+                        'px-2 py-1 text-xs font-black border-2 border-brand-dark rounded-neo transition-colors',
                         sampleCount === preset
                           ? 'bg-[#7B287D] text-white'
                           : 'bg-slate-50 text-brand-dark hover:bg-[#F1D6FF]'
@@ -798,7 +798,7 @@ export default function DistributionLabVisualizer({
                 <button
                   type="button"
                   onClick={() => setSeedOffset((s) => s + 1)}
-                  className="px-2 py-1 text-[10px] font-black border-2 border-brand-dark rounded-neo bg-[#A7C7E7]/60 text-brand-dark hover:bg-[#A7C7E7]"
+                  className="px-2 py-1 text-xs font-black border-2 border-brand-dark rounded-neo bg-[#A7C7E7]/60 text-brand-dark hover:bg-[#A7C7E7]"
                 >
                   Resample
                 </button>

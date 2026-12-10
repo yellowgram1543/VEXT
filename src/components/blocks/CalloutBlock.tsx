@@ -102,7 +102,7 @@ export default function CalloutBlock({ data }: { data?: CalloutData }) {
   return (
     <div
       className={cn(
-        'my-8 border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]',
+        'my-8 border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]',
         style.cardBg
       )}
     >
@@ -135,7 +135,7 @@ export default function CalloutBlock({ data }: { data?: CalloutData }) {
               type="button"
               onClick={() => setShowProof((v) => !v)}
               aria-expanded={showProof}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border-2 border-brand-dark rounded-neo-sm text-[10px] font-black uppercase tracking-widest text-brand-dark hover:bg-[#F1D6FF]/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border-2 border-brand-dark rounded-neo-sm text-xs font-black uppercase tracking-widest text-brand-dark hover:bg-[#F1D6FF]/40 transition-colors"
             >
               {showProof ? (
                 <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />

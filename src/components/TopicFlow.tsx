@@ -468,12 +468,12 @@ export default function TopicFlow({
         {unlockError && (
           <div
             role="alert"
-            className="mb-6 bg-red-50 border-3 border-red-600 rounded-neo p-4 shadow-[6px_6px_0px_0px_#991b1b] flex items-center justify-between gap-4 text-xs font-bold text-red-950"
+            className="mb-6 bg-red-50 border-3 border-red-600 rounded-neo p-4 shadow-[4px_4px_0px_0px_] flex items-center justify-between gap-4 text-xs font-bold text-red-950"
           >
             <span>{unlockError}</span>
             <button
               onClick={() => setUnlockError(null)}
-              className="px-2.5 py-1 bg-white border-2 border-red-600 rounded text-[10px] font-black uppercase tracking-widest text-red-800 hover:bg-red-100"
+              className="px-2.5 py-1 bg-white border-2 border-red-600 rounded text-xs font-black uppercase tracking-widest text-red-800 hover:bg-red-100"
             >
               Dismiss
             </button>

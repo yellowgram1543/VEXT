@@ -37,7 +37,7 @@ export default async function FormulasPage() {
         </div>
 
         {groups.length === 0 ? (
-          <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[6px_6px_0px_0px_#330C2F] space-y-2">
+          <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[4px_4px_0px_0px_] space-y-2">
             <p className="text-lg font-black text-brand-dark">No formulas unlocked yet</p>
             <p className="text-sm text-slate-600">
               Complete a chapter to collect its summary and intuition formulas here.
@@ -58,7 +58,7 @@ export default async function FormulasPage() {
                     >
                       <div className="space-y-2">
                         {item.label && (
-                          <div className="text-[10px] font-black uppercase tracking-wider text-[#7B287D]">
+                          <div className="text-xs font-black uppercase tracking-wider text-[#7B287D]">
                             <RichText text={item.label} />
                           </div>
                         )}
@@ -66,7 +66,7 @@ export default async function FormulasPage() {
                           <RichText text={item.latex} block />
                         </div>
                       </div>
-                      <div className="pt-2 border-t border-brand-dark/10 flex items-center justify-between text-[10px] font-black uppercase text-slate-500">
+                      <div className="pt-2 border-t border-brand-dark/10 flex items-center justify-between text-xs font-black uppercase text-slate-500">
                         <span>{item.source}</span>
                         <Link
                           href={`/chapters/${item.chapterSlug}`}

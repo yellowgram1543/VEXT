@@ -82,13 +82,13 @@ export default function Playground({ data, className }: PlaygroundProps) {
 
   return (
     <div className={cn(
-      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[12px_12px_0px_0px_#330C2F] flex flex-col gap-8",
+      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-8",
       className
     )}>
       {/* Header */}
       <div className="flex items-center justify-between border-b-3 border-brand-dark/5 pb-4">
         <div className="flex flex-col">
-          <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2 mb-1">
+          <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2 mb-1">
             <Settings2 className="w-3 h-3 text-[#7B287D]" />
             Interactive Playground
           </h4>
@@ -111,7 +111,7 @@ export default function Playground({ data, className }: PlaygroundProps) {
           {controls.map((control) => (
             <div key={control.id} className="space-y-3 p-4 bg-slate-50 border-2 border-brand-dark/5 rounded-neo-sm relative group">
               <div className="flex justify-between items-center">
-                <label className="text-[10px] font-black uppercase tracking-widest text-brand-dark/60 flex items-center gap-2">
+                <label className="text-xs font-black uppercase tracking-widest text-brand-dark/60 flex items-center gap-2">
                   {control.label}
                   {control.description && (
                     <button 
@@ -123,7 +123,7 @@ export default function Playground({ data, className }: PlaygroundProps) {
                     </button>
                   )}
                 </label>
-                <span className="px-2 py-1 bg-brand-dark text-white rounded text-[10px] font-black min-w-[32px] text-center">
+                <span className="px-2 py-1 bg-brand-dark text-white rounded text-xs font-black min-w-[32px] text-center">
                   {typeof values[control.id] === 'number' ? values[control.id].toFixed(control.step && control.step < 1 ? 2 : 0) : values[control.id]}
                 </span>
               </div>
@@ -144,7 +144,7 @@ export default function Playground({ data, className }: PlaygroundProps) {
                 <button 
                   onClick={() => setValues(prev => ({ ...prev, [control.id]: !prev[control.id] }))}
                   className={cn(
-                    "w-full py-2 rounded-neo-sm border-2 font-black text-[10px] uppercase tracking-widest transition-all",
+                    "w-full py-2 rounded-neo-sm border-2 font-black text-xs uppercase tracking-widest transition-all",
                     values[control.id] ? "bg-[#7B287D] border-brand-dark text-white" : "bg-white border-brand-dark/10 text-brand-dark/40"
                   )}
                 >
@@ -156,7 +156,7 @@ export default function Playground({ data, className }: PlaygroundProps) {
                 <select
                   value={values[control.id]}
                   onChange={(e) => setValues(prev => ({ ...prev, [control.id]: e.target.value }))}
-                  className="w-full p-2 bg-white border-2 border-brand-dark/10 rounded-neo-sm font-black text-[10px] uppercase outline-none focus:border-[#7B287D]"
+                  className="w-full p-2 bg-white border-2 border-brand-dark/10 rounded-neo-sm font-black text-xs uppercase outline-none focus:border-[#7B287D]"
                 >
                   {control.options?.map(opt => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -166,7 +166,7 @@ export default function Playground({ data, className }: PlaygroundProps) {
 
               {/* Hover Tooltip for description */}
               {showDocs === control.id && control.description && (
-                <div className="absolute left-0 bottom-full mb-2 w-full p-3 bg-[#330C2F] text-white text-[10px] font-bold rounded-neo-sm shadow-xl z-50 animate-in fade-in slide-in-from-bottom-1">
+                <div className="absolute left-0 bottom-full mb-2 w-full p-3 bg-[#330C2F] text-white text-xs font-bold rounded-neo-sm shadow-xl z-50 animate-in fade-in slide-in-from-bottom-1">
                   {control.description}
                 </div>
               )}
@@ -174,7 +174,7 @@ export default function Playground({ data, className }: PlaygroundProps) {
           ))}
           
           <div className="mt-auto p-4 bg-[#F1D6FF] border-2 border-[#7B287D]/20 rounded-neo-sm">
-            <p className="text-[10px] font-bold text-[#7B287D] italic leading-relaxed">
+            <p className="text-xs font-bold text-[#7B287D] italic leading-relaxed">
               &quot;The magic of learning happens in the gap between what you think will happen and what actually happens.&quot;
             </p>
           </div>

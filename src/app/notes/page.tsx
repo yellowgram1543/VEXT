@@ -49,7 +49,7 @@ export default async function NotesPage() {
         </div>
 
         {notes.length === 0 ? (
-          <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[6px_6px_0px_0px_#330C2F] space-y-3">
+          <div className="bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[4px_4px_0px_0px_] space-y-3">
             <p className="text-lg font-black text-brand-dark">No saved notes yet</p>
             <p className="text-sm text-slate-600">
               Open the <strong>Notes</strong> drawer on any chapter page to jot down formulas,
@@ -61,7 +61,7 @@ export default async function NotesPage() {
             {notes.map((n) => (
               <div
                 key={n.id}
-                className="bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[6px_6px_0px_0px_#330C2F] space-y-3"
+                className="bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-brand-dark/15">
                   <h2 className="font-heading font-black text-lg text-brand-dark">{n.title}</h2>

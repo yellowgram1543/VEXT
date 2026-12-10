@@ -4,12 +4,12 @@ import { FileQuestion, ArrowLeft } from 'lucide-react';
 export default function ChapterNotFound() {
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="max-w-lg w-full bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[12px_12px_0px_0px_#330C2F] space-y-6">
+      <div className="max-w-lg w-full bg-white border-3 border-brand-dark rounded-neo p-10 text-center shadow-[4px_4px_0px_0px_] space-y-6">
         <div className="w-16 h-16 mx-auto rounded-full bg-[#FFC8DD] border-3 border-brand-dark flex items-center justify-center">
           <FileQuestion className="w-8 h-8 text-brand-dark" />
         </div>
         <div className="space-y-2">
-          <p className="text-[10px] font-black uppercase tracking-[0.25em] text-brand-dark/40">
+          <p className="text-xs font-black uppercase tracking-[0.25em] text-brand-dark/40">
             404 — Not Found
           </p>
           <h1 className="text-3xl font-heading font-black uppercase tracking-tight text-brand-dark">

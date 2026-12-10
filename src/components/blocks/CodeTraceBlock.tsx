@@ -127,7 +127,7 @@ export default function CodeTraceBlock({
   const varEntries = Object.entries(current.vars || {});
 
   return (
-    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_]">
       <div className="bg-[#330C2F] text-white px-5 py-3 border-b-3 border-brand-dark flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Terminal className="w-4 h-4 text-[#F1D6FF] shrink-0" aria-hidden="true" />
@@ -136,7 +136,7 @@ export default function CodeTraceBlock({
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-black uppercase tracking-widest text-white/70">
+          <span className="text-xs font-black uppercase tracking-widest text-white/70">
             Step {stepIdx + 1} / {trace.length}
           </span>
           <button
@@ -178,14 +178,14 @@ export default function CodeTraceBlock({
 
         {/* Variable table */}
         <div className="lg:col-span-2 bg-slate-50 p-4 border-t-3 lg:border-t-0 lg:border-l-3 border-brand-dark flex flex-col gap-3">
-          <span className="text-[10px] font-black uppercase tracking-widest text-brand-dark/55">
+          <span className="text-xs font-black uppercase tracking-widest text-brand-dark/55">
             Variables (line {current.line})
           </span>
           <table className="w-full text-left border-collapse font-code text-xs bg-white border-2 border-brand-dark rounded-neo-sm overflow-hidden">
             <thead>
               <tr className="bg-slate-100 border-b-2 border-brand-dark">
-                <th className="px-3 py-1.5 font-black uppercase text-[10px]">Name</th>
-                <th className="px-3 py-1.5 font-black uppercase text-[10px]">Value</th>
+                <th className="px-3 py-1.5 font-black uppercase text-xs">Name</th>
+                <th className="px-3 py-1.5 font-black uppercase text-xs">Value</th>
               </tr>
             </thead>
             <tbody>
@@ -221,7 +221,7 @@ export default function CodeTraceBlock({
 
           {activePredict && (
             <div className="p-3 bg-[#F1D6FF]/35 border-2 border-[#7B287D] rounded-neo-sm space-y-2.5">
-              <p className="text-[11px] font-black text-brand-dark">
+              <p className="text-xs font-black text-brand-dark">
                 Predict <code className="font-code bg-white px-1 rounded">{activePredict.variable}</code> at step {stepIdx + 1}:
               </p>
               {needsPredict ? (
@@ -242,14 +242,14 @@ export default function CodeTraceBlock({
                       type="button"
                       disabled={predState.checking || !predState.input.trim() || !chapterId || !id}
                       onClick={() => void handleCheckPredict()}
-                      className="px-3 py-1.5 bg-[#7B287D] text-white border-2 border-brand-dark rounded text-[10px] font-black uppercase tracking-widest disabled:opacity-35 flex items-center gap-1"
+                      className="px-3 py-1.5 bg-[#7B287D] text-white border-2 border-brand-dark rounded text-xs font-black uppercase tracking-widest disabled:opacity-35 flex items-center gap-1"
                     >
                       {predState.checking && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
                       Check
                     </button>
                   </div>
                   {predState.wrongTries > 0 && (
-                    <div className="flex items-center justify-between text-[11px] font-bold text-red-700">
+                    <div className="flex items-center justify-between text-xs font-bold text-red-700">
                       <span className="flex items-center gap-1">
                         <XCircle className="w-3.5 h-3.5" aria-hidden="true" /> Try again
                       </span>
@@ -257,7 +257,7 @@ export default function CodeTraceBlock({
                         <button
                           type="button"
                           onClick={() => updatePred({ revealed: true })}
-                          className="inline-flex items-center gap-1 text-[#7B287D] underline font-black uppercase text-[10px]"
+                          className="inline-flex items-center gap-1 text-[#7B287D] underline font-black uppercase text-xs"
                         >
                           <Eye className="w-3 h-3" aria-hidden="true" /> Reveal
                         </button>

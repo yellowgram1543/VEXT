@@ -26,7 +26,7 @@ export default function GoDeeperBlock({
   const nestedBlocks = Array.isArray(data?.blocks) ? data.blocks : [];
 
   return (
-    <div className="my-8 border-3 border-brand-dark rounded-neo bg-white overflow-hidden shadow-[6px_6px_0px_0px_#330C2F]">
+    <div className="my-8 border-3 border-brand-dark rounded-neo bg-white overflow-hidden shadow-[4px_4px_0px_0px_]">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
@@ -40,7 +40,7 @@ export default function GoDeeperBlock({
           </span>
           <span
             className={cn(
-              'px-2 py-0.5 rounded-full border-2 border-brand-dark text-[9px] font-black uppercase tracking-widest shrink-0',
+              'px-2 py-0.5 rounded-full border-2 border-brand-dark text-xs font-black uppercase tracking-widest shrink-0',
               level === 'advanced'
                 ? 'bg-[#330C2F] text-white'
                 : 'bg-[#A7C7E7] text-brand-dark'

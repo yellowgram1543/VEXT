@@ -176,7 +176,7 @@ export default function FitLabVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -192,7 +192,7 @@ export default function FitLabVisualizer({
           <button
             type="button"
             onClick={() => setSeedOffset((s) => s + 1)}
-            className="px-2.5 py-1 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo bg-white hover:bg-[#F1D6FF]"
+            className="px-2.5 py-1 text-xs font-black uppercase border-2 border-brand-dark rounded-neo bg-white hover:bg-[#F1D6FF]"
           >
             New Sample
           </button>
@@ -266,7 +266,7 @@ export default function FitLabVisualizer({
             </g>
 
             {/* Legend */}
-            <g transform={`translate(${padL + 8}, ${padT + 14})`} className="text-[9px] font-bold">
+            <g transform={`translate(${padL + 8}, ${padT + 14})`} className="text-xs font-bold">
               <circle cx={4} cy={-3} r={3.5} fill="#7B287D" />
               <text x={11} y={0} className="fill-brand-dark">Train ({dataset.train.length})</text>
               <circle cx={72} cy={-3} r={3.2} fill="#0EA5E9" />
@@ -322,13 +322,13 @@ export default function FitLabVisualizer({
         <div className="lg:col-span-5 space-y-3.5">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="p-3 bg-[#F1D6FF]/50 border-2 border-brand-dark rounded-neo">
-              <div className="text-[10px] font-black uppercase text-[#7B287D]">Train MSE</div>
+              <div className="text-xs font-black uppercase text-[#7B287D]">Train MSE</div>
               <div className="font-mono font-black text-lg text-brand-dark">
                 {currentErrors.trainMse.toFixed(4)}
               </div>
             </div>
             <div className="p-3 bg-sky-50 border-2 border-brand-dark rounded-neo">
-              <div className="text-[10px] font-black uppercase text-sky-800">Val MSE</div>
+              <div className="text-xs font-black uppercase text-sky-800">Val MSE</div>
               <div className="font-mono font-black text-lg text-sky-900">
                 {currentErrors.valMse < 100
                   ? currentErrors.valMse.toFixed(4)
@@ -339,7 +339,7 @@ export default function FitLabVisualizer({
 
           {showErrorCurve && (
             <div>
-              <div className="text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1.5">
+              <div className="text-xs font-black uppercase tracking-wider text-slate-600 mb-1.5">
                 Train vs Validation MSE (log₁₀ scale)
               </div>
               <svg
@@ -355,7 +355,7 @@ export default function FitLabVisualizer({
                   return (
                     <g key={t}>
                       <line x1={ePadL} y1={py} x2={errW - ePadR} y2={py} stroke="#E2E8F0" strokeWidth={1} />
-                      <text x={ePadL - 5} y={py + 3} textAnchor="end" className="fill-slate-400 text-[8px] font-mono">
+                      <text x={ePadL - 5} y={py + 3} textAnchor="end" className="fill-slate-400 text-xs font-mono">
                         1e{lv.toFixed(0)}
                       </text>
                     </g>
@@ -385,10 +385,10 @@ export default function FitLabVisualizer({
                 <circle cx={toErrX(degree)} cy={toErrY(currentErrors.valMse)} r={4.5} fill="#0EA5E9" stroke="#330C2F" strokeWidth={1.5} />
 
                 {/* X degree labels */}
-                <text x={toErrX(degMin)} y={errH - 8} textAnchor="middle" className="fill-slate-500 text-[9px] font-mono">
+                <text x={toErrX(degMin)} y={errH - 8} textAnchor="middle" className="fill-slate-500 text-xs font-mono">
                   d={degMin}
                 </text>
-                <text x={toErrX(degMax)} y={errH - 8} textAnchor="end" className="fill-slate-500 text-[9px] font-mono">
+                <text x={toErrX(degMax)} y={errH - 8} textAnchor="end" className="fill-slate-500 text-xs font-mono">
                   d={degMax}
                 </text>
               </svg>

@@ -141,7 +141,7 @@ export default function ConvStepperVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -160,7 +160,7 @@ export default function ConvStepperVisualizer({
               if (safeIdx >= totalSteps - 1) setStepIdx(0);
               setPlaying((p) => !p);
             }}
-            className="px-3 py-1 bg-[#7B287D] text-white border-2 border-brand-dark rounded-neo text-[10px] font-black uppercase flex items-center gap-1"
+            className="px-3 py-1 bg-[#7B287D] text-white border-2 border-brand-dark rounded-neo text-xs font-black uppercase flex items-center gap-1"
           >
             {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
             {playing ? 'Pause' : 'Slide'}
@@ -172,7 +172,7 @@ export default function ConvStepperVisualizer({
               setStepIdx((i) => (totalSteps > 0 ? (i + 1) % totalSteps : 0));
             }}
             aria-label="Next convolution position"
-            className="px-2 py-1 bg-white text-brand-dark border-2 border-brand-dark rounded-neo text-[10px] font-black flex items-center gap-1"
+            className="px-2 py-1 bg-white text-brand-dark border-2 border-brand-dark rounded-neo text-xs font-black flex items-center gap-1"
           >
             <StepForward className="w-3 h-3" /> Step
           </button>
@@ -203,7 +203,7 @@ export default function ConvStepperVisualizer({
         <div className="flex flex-wrap items-center gap-3">
           {editableSet.has('stride') && (
             <div className="flex items-center gap-1">
-              <span className="font-black text-[10px] uppercase text-slate-500">Stride:</span>
+              <span className="font-black text-xs uppercase text-slate-500">Stride:</span>
               {[1, 2].map((s) => (
                 <button
                   key={s}
@@ -225,7 +225,7 @@ export default function ConvStepperVisualizer({
 
           {editableSet.has('padding') && (
             <div className="flex items-center gap-1">
-              <span className="font-black text-[10px] uppercase text-slate-500">Pad:</span>
+              <span className="font-black text-xs uppercase text-slate-500">Pad:</span>
               {[0, 1].map((p) => (
                 <button
                   key={p}
@@ -250,7 +250,7 @@ export default function ConvStepperVisualizer({
       {/* Presets bar */}
       {editableSet.has('kernel') && (
         <div className="px-5 py-2 bg-white border-b border-brand-dark/15 flex flex-wrap items-center gap-2">
-          <span className="text-[10px] font-black uppercase text-slate-500">Kernel Presets:</span>
+          <span className="text-xs font-black uppercase text-slate-500">Kernel Presets:</span>
           {presets.map((pKey) => {
             const preset = CONV_PRESETS[pKey];
             if (!preset) return null;
@@ -262,7 +262,7 @@ export default function ConvStepperVisualizer({
                   setKernel(preset.kernel.map((r) => [...r]));
                   setStepIdx(0);
                 }}
-                className="px-2.5 py-0.5 text-[10px] font-black border-2 border-brand-dark rounded-neo bg-slate-50 hover:bg-[#F1D6FF] text-brand-dark"
+                className="px-2.5 py-0.5 text-xs font-black border-2 border-brand-dark rounded-neo bg-slate-50 hover:bg-[#F1D6FF] text-brand-dark"
               >
                 {preset.label}
               </button>
@@ -275,7 +275,7 @@ export default function ConvStepperVisualizer({
       <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
         {/* Input Grid (with padding) */}
         <div className="flex flex-col items-center gap-2">
-          <span className="text-[10px] font-black uppercase tracking-wider text-slate-600">
+          <span className="text-xs font-black uppercase tracking-wider text-slate-600">
             Input ({conv.padded.length}×{conv.padded[0]?.length ?? 0}
             {padding > 0 ? `, pad=${padding}` : ''})
           </span>
@@ -320,7 +320,7 @@ export default function ConvStepperVisualizer({
 
         {/* Kernel Grid + Element-wise Products */}
         <div className="flex flex-col items-center gap-3">
-          <span className="text-[10px] font-black uppercase tracking-wider text-slate-600">
+          <span className="text-xs font-black uppercase tracking-wider text-slate-600">
             Kernel ({kernel.length}×{kernel[0]?.length ?? 0})
           </span>
           <div
@@ -362,10 +362,10 @@ export default function ConvStepperVisualizer({
           {/* Element-wise dot product */}
           {currentStep && (
             <div className="w-full p-3 bg-slate-50 border-2 border-brand-dark rounded-neo text-center space-y-1.5">
-              <div className="text-[10px] font-black uppercase text-slate-600">
+              <div className="text-xs font-black uppercase text-slate-600">
                 Patch × Kernel at ({currentStep.outR}, {currentStep.outC})
               </div>
-              <div className="font-mono text-[11px] text-slate-700 leading-relaxed">
+              <div className="font-mono text-xs text-slate-700 leading-relaxed">
                 {currentStep.products.flatMap((r, ri) =>
                   r.map((p, ci) => (
                     <span key={`${ri}-${ci}`} className="inline-block mx-1">
@@ -387,7 +387,7 @@ export default function ConvStepperVisualizer({
 
         {/* Output Feature Map */}
         <div className="flex flex-col items-center gap-2">
-          <span className="text-[10px] font-black uppercase tracking-wider text-slate-600">
+          <span className="text-xs font-black uppercase tracking-wider text-slate-600">
             Output ({conv.outRows}×{conv.outCols}) — click cell
           </span>
           {conv.outRows > 0 && conv.outCols > 0 ? (

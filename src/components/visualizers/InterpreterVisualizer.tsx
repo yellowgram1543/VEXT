@@ -47,7 +47,7 @@ export default function InterpreterVisualizer({ data, title, className }: Interp
     <div className="space-y-4">
       {[...items].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).map((item, i) => (
         <div key={i} className="space-y-1">
-          <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
+          <div className="flex justify-between items-center text-xs font-black uppercase tracking-widest">
             <span className="text-brand-dark/60">{item.feature}</span>
             <span className={cn(
               item.impact === 'positive' ? "text-green-600" : "text-red-600"
@@ -105,7 +105,7 @@ export default function InterpreterVisualizer({ data, title, className }: Interp
           </div>
         </div>
         
-        <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-brand-dark/40 px-2">
+        <div className="flex justify-between items-center text-xs font-black uppercase tracking-widest text-brand-dark/40 px-2">
            <div className="flex flex-col items-center gap-1">
              <div className="w-2 h-2 rounded-full bg-red-300" />
              Base ({baseValue})
@@ -121,18 +121,18 @@ export default function InterpreterVisualizer({ data, title, className }: Interp
 
   return (
     <div className={cn(
-      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[8px_8px_0px_0px_#330C2F] flex flex-col gap-6",
+      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-6",
       className
     )}>
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
+        <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <Eye className="w-3 h-3 text-[#7B287D]" />
           Explanation Lens: {type}
         </h4>
         <div className="group relative">
            <HelpCircle className="w-4 h-4 text-brand-dark/20 cursor-help" />
-           <div className="absolute right-0 bottom-full mb-2 w-48 p-2 bg-brand-dark text-white text-[8px] font-bold rounded opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none">
+           <div className="absolute right-0 bottom-full mb-2 w-48 p-2 bg-brand-dark text-white text-xs font-bold rounded opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none">
              This view explains the &quot;Reasoning&quot; behind the model&apos;s output by showing feature contributions.
            </div>
         </div>
@@ -144,7 +144,7 @@ export default function InterpreterVisualizer({ data, title, className }: Interp
         {type === 'saliency' && (
            <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
              <AlertCircle className="w-8 h-8 text-brand-dark/10" />
-             <p className="text-[10px] font-black uppercase tracking-widest text-brand-dark/20">Saliency View Placeholder</p>
+             <p className="text-xs font-black uppercase tracking-widest text-brand-dark/20">Saliency View Placeholder</p>
            </div>
         )}
       </div>
@@ -152,7 +152,7 @@ export default function InterpreterVisualizer({ data, title, className }: Interp
       {/* Insight Box */}
       <div className="flex items-start gap-3 p-4 bg-[#E0FAFF] border-2 border-[#A7C7E7] rounded-neo-sm">
          <Info className="w-4 h-4 text-[#0077B6] shrink-0 mt-0.5" />
-         <p className="text-[10px] font-bold text-[#0077B6] leading-relaxed">
+         <p className="text-xs font-bold text-[#0077B6] leading-relaxed">
            Interpretation reveals that the model is heavily weighted on specific features. Does this align with your domain intuition?
          </p>
       </div>

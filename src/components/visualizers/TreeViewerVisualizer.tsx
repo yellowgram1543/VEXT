@@ -104,7 +104,7 @@ export default function TreeViewerVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -122,7 +122,7 @@ export default function TreeViewerVisualizer({
               <button
                 type="button"
                 onClick={startAnimate}
-                className="px-3 py-1 bg-[#7B287D] text-white border-2 border-brand-dark rounded-neo text-[10px] font-black uppercase flex items-center gap-1"
+                className="px-3 py-1 bg-[#7B287D] text-white border-2 border-brand-dark rounded-neo text-xs font-black uppercase flex items-center gap-1"
               >
                 <Play className="w-3 h-3" /> Trace
               </button>
@@ -133,7 +133,7 @@ export default function TreeViewerVisualizer({
                   setVisibleSteps((v) => Math.min(totalPathLen, (v >= totalPathLen ? 0 : v) + 1));
                 }}
                 aria-label="Step through prediction path"
-                className="px-2 py-1 bg-white text-brand-dark border-2 border-brand-dark rounded-neo text-[10px] font-black flex items-center gap-1"
+                className="px-2 py-1 bg-white text-brand-dark border-2 border-brand-dark rounded-neo text-xs font-black flex items-center gap-1"
               >
                 <StepForward className="w-3 h-3" /> Step
               </button>
@@ -160,7 +160,7 @@ export default function TreeViewerVisualizer({
       {sample && trace && (
         <div className="px-5 py-3 bg-slate-50 border-b-2 border-brand-dark/20 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-600">
+            <span className="text-xs font-black uppercase tracking-wider text-slate-600">
               Query Input:
             </span>
             {Object.entries(sample).map(([feat, val]) => (
@@ -234,7 +234,7 @@ export default function TreeViewerVisualizer({
                   y={midY + 2.5}
                   textAnchor="middle"
                   className={cn(
-                    'text-[9px] font-black font-mono',
+                    'text-xs font-black font-mono',
                     isHot ? 'fill-white' : 'fill-brand-dark'
                   )}
                 >
@@ -282,7 +282,7 @@ export default function TreeViewerVisualizer({
                       x={boxW / 2}
                       y={24}
                       textAnchor="middle"
-                      className="fill-brand-dark text-[11px] font-black"
+                      className="fill-brand-dark text-xs font-black"
                     >
                       {String(node.class ?? 'Leaf')}
                     </text>
@@ -290,7 +290,7 @@ export default function TreeViewerVisualizer({
                       x={boxW / 2}
                       y={42}
                       textAnchor="middle"
-                      className="fill-slate-600 text-[9px] font-mono font-bold"
+                      className="fill-slate-600 text-xs font-mono font-bold"
                     >
                       {node.samples !== undefined ? `n=${node.samples}` : ''}
                       {node.gini !== undefined ? ` · gini=${node.gini.toFixed(2)}` : ''}
@@ -302,7 +302,7 @@ export default function TreeViewerVisualizer({
                       x={boxW / 2}
                       y={23}
                       textAnchor="middle"
-                      className="fill-brand-dark text-[10px] font-black font-mono"
+                      className="fill-brand-dark text-xs font-black font-mono"
                     >
                       {node.feature} ≤ {node.threshold}
                     </text>
@@ -310,7 +310,7 @@ export default function TreeViewerVisualizer({
                       x={boxW / 2}
                       y={40}
                       textAnchor="middle"
-                      className="fill-slate-600 text-[9px] font-mono"
+                      className="fill-slate-600 text-xs font-mono"
                     >
                       {node.samples !== undefined ? `n=${node.samples}` : ''}
                       {node.gini !== undefined ? ` · gini=${node.gini.toFixed(2)}` : ''}
@@ -319,7 +319,7 @@ export default function TreeViewerVisualizer({
                       x={boxW / 2}
                       y={56}
                       textAnchor="middle"
-                      className="fill-[#7B287D] text-[8px] font-black uppercase"
+                      className="fill-[#7B287D] text-xs font-black uppercase"
                     >
                       {isCollapsed ? '+ expand' : '− collapse'}
                     </text>

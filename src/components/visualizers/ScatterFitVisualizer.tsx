@@ -134,7 +134,7 @@ export default function ScatterFitVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -151,7 +151,7 @@ export default function ScatterFitVisualizer({
             type="button"
             onClick={() => setShowResiduals((s) => !s)}
             className={cn(
-              'px-2.5 py-1 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo',
+              'px-2.5 py-1 text-xs font-black uppercase border-2 border-brand-dark rounded-neo',
               showResiduals ? 'bg-[#7B287D] text-white' : 'bg-white text-brand-dark'
             )}
           >
@@ -161,7 +161,7 @@ export default function ScatterFitVisualizer({
             <button
               type="button"
               onClick={addOutlier}
-              className="px-2.5 py-1 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo bg-white text-brand-dark hover:bg-[#A7C7E7] flex items-center gap-1"
+              className="px-2.5 py-1 text-xs font-black uppercase border-2 border-brand-dark rounded-neo bg-white text-brand-dark hover:bg-[#A7C7E7] flex items-center gap-1"
             >
               <Plus className="w-3 h-3" /> Point
             </button>
@@ -210,10 +210,10 @@ export default function ScatterFitVisualizer({
                 <g key={t}>
                   <line x1={toX(xv)} y1={padT} x2={toX(xv)} y2={padT + innerH} stroke="#E2E8F0" strokeWidth={1} />
                   <line x1={padL} y1={toY(yv)} x2={padL + innerW} y2={toY(yv)} stroke="#E2E8F0" strokeWidth={1} />
-                  <text x={toX(xv)} y={height - 10} textAnchor="middle" className="fill-slate-500 text-[9px] font-mono">
+                  <text x={toX(xv)} y={height - 10} textAnchor="middle" className="fill-slate-500 text-xs font-mono">
                     {xv.toFixed(1)}
                   </text>
-                  <text x={padL - 6} y={toY(yv) + 3} textAnchor="end" className="fill-slate-500 text-[9px] font-mono">
+                  <text x={padL - 6} y={toY(yv) + 3} textAnchor="end" className="fill-slate-500 text-xs font-mono">
                     {yv.toFixed(1)}
                   </text>
                 </g>
@@ -344,10 +344,10 @@ export default function ScatterFitVisualizer({
           {/* OLS Optimal Box */}
           <div className="p-4 bg-[#F1D6FF]/55 border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F] space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-black uppercase tracking-wider text-[#7B287D]">
+              <span className="text-xs font-black uppercase tracking-wider text-[#7B287D]">
                 Optimal Least Squares (OLS)
               </span>
-              <span className="text-[10px] font-mono font-black text-brand-dark">
+              <span className="text-xs font-mono font-black text-brand-dark">
                 R² = {ols.r2.toFixed(3)}
               </span>
             </div>
@@ -366,7 +366,7 @@ export default function ScatterFitVisualizer({
           {manualEnabled && manualMse !== null && (
             <div className="p-4 bg-white border-2 border-brand-dark rounded-neo space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-black uppercase tracking-wider text-sky-700">
+                <span className="text-xs font-black uppercase tracking-wider text-sky-700">
                   Your Manual Line
                 </span>
                 <span className="font-mono text-xs font-black text-sky-800">
@@ -408,7 +408,7 @@ export default function ScatterFitVisualizer({
                 />
               </div>
 
-              <div className="text-[11px] font-bold text-slate-600 bg-slate-50 p-2 rounded border border-slate-200">
+              <div className="text-xs font-bold text-slate-600 bg-slate-50 p-2 rounded border border-slate-200">
                 Gap above OLS:{' '}
                 <span className="font-mono font-black text-brand-dark">
                   +{(manualMse - ols.mse).toFixed(4)}
@@ -421,7 +421,7 @@ export default function ScatterFitVisualizer({
           )}
 
           {draggable && (
-            <p className="text-[11px] text-slate-600 leading-snug">
+            <p className="text-xs text-slate-600 leading-snug">
               Drag any dot (or click <strong>+ Point</strong>) to test how a single outlier pulls the
               least-squares line.
             </p>

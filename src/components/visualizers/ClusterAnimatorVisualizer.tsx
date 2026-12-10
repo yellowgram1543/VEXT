@@ -159,7 +159,7 @@ export default function ClusterAnimatorVisualizer({
   return (
     <div
       className={cn(
-        'bg-white border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] overflow-hidden',
+        'bg-white border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] overflow-hidden',
         className
       )}
     >
@@ -183,7 +183,7 @@ export default function ClusterAnimatorVisualizer({
               setInitSeedOffset((s) => s + 1);
               setFrameIdx(0);
             }}
-            className="px-2.5 py-1 text-[10px] font-black uppercase border-2 border-brand-dark rounded-neo bg-white hover:bg-[#F1D6FF] flex items-center gap-1"
+            className="px-2.5 py-1 text-xs font-black uppercase border-2 border-brand-dark rounded-neo bg-white hover:bg-[#F1D6FF] flex items-center gap-1"
           >
             <Shuffle className="w-3 h-3" /> Re-seed
           </button>
@@ -230,7 +230,7 @@ export default function ClusterAnimatorVisualizer({
           <StepForward className="w-3.5 h-3.5" /> Step
         </button>
 
-        <span className="px-2.5 py-1 bg-[#F1D6FF] border-2 border-brand-dark rounded-neo text-[10px] font-black uppercase text-brand-dark">
+        <span className="px-2.5 py-1 bg-[#F1D6FF] border-2 border-brand-dark rounded-neo text-xs font-black uppercase text-brand-dark">
           Iter {current?.iteration ?? 0} · {phaseLabel}
         </span>
 
@@ -336,13 +336,13 @@ export default function ClusterAnimatorVisualizer({
         {/* Right: Metric Curve + Info */}
         <div className="lg:col-span-5 space-y-4">
           <div className="p-4 bg-[#F1D6FF]/50 border-2 border-brand-dark rounded-neo">
-            <div className="text-[10px] font-black uppercase tracking-wider text-[#7B287D]">
+            <div className="text-xs font-black uppercase tracking-wider text-[#7B287D]">
               {algorithm === 'gmm-em' ? 'Log-Likelihood (higher is better)' : 'Inertia / SSE (lower is better)'}
             </div>
             <div className="font-mono font-black text-2xl text-brand-dark mt-0.5">
               {current ? current.metric.toFixed(2) : '—'}
             </div>
-            <div className="text-[11px] text-slate-600 mt-1">
+            <div className="text-xs text-slate-600 mt-1">
               Init: <span className="font-mono font-bold">{initMethod}</span> · Seed{' '}
               <span className="font-mono font-bold">{baseSeed + initSeedOffset * 13}</span>
             </div>
@@ -350,7 +350,7 @@ export default function ClusterAnimatorVisualizer({
 
           {showInertia && (
             <div>
-              <div className="text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
+              <div className="text-xs font-black uppercase tracking-wider text-slate-600 mb-1">
                 {algorithm === 'gmm-em' ? 'Log-Likelihood per Step' : 'Inertia per Step'}
               </div>
               <svg
@@ -372,17 +372,17 @@ export default function ClusterAnimatorVisualizer({
                     strokeWidth={2}
                   />
                 )}
-                <text x={mPadL - 5} y={mPadT + 4} textAnchor="end" className="fill-slate-400 text-[8px] font-mono">
+                <text x={mPadL - 5} y={mPadT + 4} textAnchor="end" className="fill-slate-400 text-xs font-mono">
                   {mMax.toFixed(0)}
                 </text>
-                <text x={mPadL - 5} y={mPadT + mInnerH} textAnchor="end" className="fill-slate-400 text-[8px] font-mono">
+                <text x={mPadL - 5} y={mPadT + mInnerH} textAnchor="end" className="fill-slate-400 text-xs font-mono">
                   {mMin.toFixed(0)}
                 </text>
               </svg>
             </div>
           )}
 
-          <p className="text-[11px] text-slate-600 leading-snug">
+          <p className="text-xs text-slate-600 leading-snug">
             Click <strong>Re-seed</strong> to see how different random starting centers can converge
             to different local optima.
           </p>

@@ -46,11 +46,11 @@ export default function GridVisualizer({ data, title, className }: GridVisualize
 
   return (
     <div className={cn(
-      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[6px_6px_0px_0px_#330C2F] flex flex-col gap-4",
+      "bg-white border-3 border-brand-dark rounded-neo p-6 shadow-[4px_4px_0px_0px_] flex flex-col gap-4",
       className
     )}>
       {title && (
-        <h4 className="text-[10px] font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
+        <h4 className="text-xs font-black uppercase tracking-widest text-brand-dark/40 flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#A7C7E7]" />
           {title}
         </h4>
@@ -69,7 +69,7 @@ export default function GridVisualizer({ data, title, className }: GridVisualize
               <div
                 key={`${rIdx}-${cIdx}`}
                 className={cn(
-                  "aspect-square flex items-center justify-center border-2 border-brand-dark/10 rounded-neo-sm transition-all text-[10px] font-black",
+                  "aspect-square flex items-center justify-center border-2 border-brand-dark/10 rounded-neo-sm transition-all text-xs font-black",
                   cell?.highlight && "border-brand-dark border-3 scale-105 z-10 shadow-md bg-yellow-100"
                 )}
                 style={{ 

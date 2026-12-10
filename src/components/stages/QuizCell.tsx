@@ -314,7 +314,7 @@ export default function QuizCell({
 
     return (
       <div className="flex flex-col gap-8">
-        <div className="bg-white flex flex-col items-center gap-8 p-12 text-center border-3 border-brand-dark rounded-neo shadow-[12px_12px_0px_0px_#330C2F] animate-in zoom-in-95 duration-500">
+        <div className="bg-white flex flex-col items-center gap-8 p-12 text-center border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] animate-in zoom-in-95 duration-500">
           <div
             className={cn(
               'w-24 h-24 rounded-full border-4 border-brand-dark flex items-center justify-center shadow-[4px_4px_0px_0px_#330C2F]',
@@ -344,7 +344,7 @@ export default function QuizCell({
             </div>
           </div>
 
-          <div className="w-full max-w-lg space-y-6 bg-slate-50 p-8 rounded-neo border-3 border-brand-dark shadow-[6px_6px_0px_0px_#330C2F]">
+          <div className="w-full max-w-lg space-y-6 bg-slate-50 p-8 rounded-neo border-3 border-brand-dark shadow-[4px_4px_0px_0px_]">
             <h3 className="text-xs font-black uppercase tracking-widest text-brand-dark/60 flex items-center gap-2 justify-center">
               <BarChart className="w-4 h-4" /> Dimension Breakdown
             </h3>
@@ -357,7 +357,7 @@ export default function QuizCell({
                     className="space-y-2 animate-in slide-in-from-left duration-500"
                     style={{ animationDelay: `${idx * 150}ms` } as React.CSSProperties}
                   >
-                    <div className="flex justify-between text-[10px] font-black uppercase tracking-wider text-brand-dark/70">
+                    <div className="flex justify-between text-xs font-black uppercase tracking-wider text-brand-dark/70">
                       <span>{dim}</span>
                       <span>
                         {stats.correct} / {stats.total}
@@ -382,7 +382,7 @@ export default function QuizCell({
             {!passed && (
               <button
                 onClick={resetQuiz}
-                className="bg-white text-brand-dark border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+                className="bg-white text-brand-dark border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
               >
                 Try Again
               </button>
@@ -397,7 +397,7 @@ export default function QuizCell({
                   }
                 }}
                 title="Proceed to Apply Stage"
-                className="bg-[#7B287D] text-white border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[6px_6px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
+                className="bg-[#7B287D] text-white border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
               >
                 Proceed to Apply <ArrowRight className="w-5 h-5" />
               </button>
@@ -452,7 +452,7 @@ export default function QuizCell({
               {currentQuestionIndex + 1}
             </div>
             <div className="flex flex-col gap-3 mt-1">
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-brand-dark/5 border-2 border-brand-dark/10 rounded-full w-fit text-[10px] font-black uppercase tracking-widest text-brand-dark/60">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-brand-dark/5 border-2 border-brand-dark/10 rounded-full w-fit text-xs font-black uppercase tracking-widest text-brand-dark/60">
                 {currentQuestion.type.charAt(0).toUpperCase() +
                   currentQuestion.type.slice(1).replace('-', ' ')}
               </div>
@@ -464,21 +464,21 @@ export default function QuizCell({
 
           <div className="grid grid-cols-1 gap-4 pl-16">
             {currentQuestion.image && (
-              <div className="mb-6 border-3 border-brand-dark rounded-neo overflow-hidden bg-slate-50 shadow-[6px_6px_0px_0px_#330C2F]">
+              <div className="mb-6 border-3 border-brand-dark rounded-neo overflow-hidden bg-slate-50 shadow-[4px_4px_0px_0px_]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={currentQuestion.image}
                   alt={currentQuestion.question}
                   className="w-full h-auto object-contain max-h-[300px]"
                 />
-                <div className="p-2 bg-brand-dark text-white text-[8px] font-black uppercase tracking-widest text-center">
+                <div className="p-2 bg-brand-dark text-white text-xs font-black uppercase tracking-widest text-center">
                   Visual Evidence Reference
                 </div>
               </div>
             )}
 
             {currentQuestion.code && (
-              <div className="mb-6 border-3 border-brand-dark rounded-neo overflow-hidden bg-[#1E1E2F] shadow-[6px_6px_0px_0px_#330C2F] h-[200px]">
+              <div className="mb-6 border-3 border-brand-dark rounded-neo overflow-hidden bg-[#1E1E2F] shadow-[4px_4px_0px_0px_] h-[200px]">
                 <Editor
                   height="100%"
                   language="python"
@@ -516,7 +516,7 @@ export default function QuizCell({
 
             {currentQuestion.type === 'multi-select' && (
               <div className="space-y-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-brand-dark/50">
+                <p className="text-xs font-black uppercase tracking-widest text-brand-dark/50">
                   Select all that apply
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" role="group" aria-label="Select all that apply">
@@ -546,7 +546,7 @@ export default function QuizCell({
                           })
                         }
                         className={cn(
-                          'p-5 text-left border-3 border-brand-dark rounded-neo font-black transition-all shadow-[6px_6px_0px_0px_#330C2F] flex items-center gap-3',
+                          'p-5 text-left border-3 border-brand-dark rounded-neo font-black transition-all shadow-[4px_4px_0px_0px_] flex items-center gap-3',
                           isSubmitted
                             ? isChecked && isExpectedCorrect
                               ? 'bg-green-300 text-brand-dark'
@@ -582,7 +582,7 @@ export default function QuizCell({
 
             {currentQuestion.type === 'matrix' && (
               <div className="space-y-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-brand-dark/50">
+                <p className="text-xs font-black uppercase tracking-widest text-brand-dark/50">
                   Enter each matrix entry (decimals or fractions like 1/2)
                 </p>
                 <MatrixInput
@@ -625,7 +625,7 @@ export default function QuizCell({
                         onClick={() => setSelectedOption(index)}
                         title={`Option ${index + 1}: ${option}`}
                         className={cn(
-                          'p-6 text-left border-3 border-brand-dark rounded-neo font-black transition-all shadow-[6px_6px_0px_0px_#330C2F] active:translate-x-1 active:translate-y-1 active:shadow-none group',
+                          'p-6 text-left border-3 border-brand-dark rounded-neo font-black transition-all shadow-[4px_4px_0px_0px_] active:translate-x-1 active:translate-y-1 active:shadow-none group',
                           isSelected
                             ? isSubmitted
                               ? currentFeedback?.correct
@@ -645,7 +645,7 @@ export default function QuizCell({
 
                 {selectedOption !== null && !isSubmitted && (
                   <div className="animate-in slide-in-from-top-4 duration-300 space-y-4">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-brand-dark/40 text-center">
+                    <p className="text-xs font-black uppercase tracking-[0.2em] text-brand-dark/40 text-center">
                       Confidence Level (optional)
                     </p>
                     <div className="flex justify-center gap-3">
@@ -684,7 +684,7 @@ export default function QuizCell({
                   disabled={isSubmitted || loading}
                   placeholder="Type your calculated value..."
                   title="Numerical Answer Input"
-                  className="w-full p-6 text-2xl font-black border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] focus:outline-none focus:translate-x-1 focus:translate-y-1 focus:shadow-none transition-all placeholder:text-brand-dark/20"
+                  className="w-full p-6 text-2xl font-black border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] focus:outline-none focus:translate-x-1 focus:translate-y-1 focus:shadow-none transition-all placeholder:text-brand-dark/20"
                 />
                 {currentQuestion.hint && !isSubmitted && (
                   <div className="flex items-center gap-3 p-4 bg-yellow-50 border-2 border-yellow-200 rounded-neo-sm">
@@ -692,7 +692,7 @@ export default function QuizCell({
                       <Lightbulb className="w-4 h-4 text-yellow-700" />
                     </div>
                     <div className="text-sm font-bold text-yellow-800">
-                      <span className="uppercase text-[9px] font-black opacity-50 block tracking-widest">
+                      <span className="uppercase text-xs font-black opacity-50 block tracking-widest">
                         Pro-tip
                       </span>
                       <RichText text={currentQuestion.hint} />
@@ -717,7 +717,7 @@ export default function QuizCell({
                     onChange={(e) => setEssayAnswer(e.target.value)}
                     disabled={isSubmitted || showChecklist}
                     placeholder="Explain your reasoning (at least 20 characters)..."
-                    className="w-full p-6 h-40 text-lg font-bold border-3 border-brand-dark rounded-neo shadow-[6px_6px_0px_0px_#330C2F] focus:outline-none focus:translate-x-1 focus:translate-y-1 focus:shadow-none transition-all bg-slate-50"
+                    className="w-full p-6 h-40 text-lg font-bold border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_] focus:outline-none focus:translate-x-1 focus:translate-y-1 focus:shadow-none transition-all bg-slate-50"
                   />
                 </div>
 
@@ -735,11 +735,11 @@ export default function QuizCell({
                 {showChecklist && (
                   <div className="animate-in slide-in-from-top-4 duration-300">
                     <div className="bg-[#7B287D] text-white p-4 rounded-t-neo border-x-3 border-t-3 border-brand-dark">
-                      <h5 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                      <h5 className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
                         <UserCheck className="w-4 h-4" /> Self-Evaluation Checklist
                       </h5>
                     </div>
-                    <div className="border-3 border-brand-dark p-6 space-y-4 rounded-b-neo bg-white shadow-[6px_6px_0px_0px_#330C2F]">
+                    <div className="border-3 border-brand-dark p-6 space-y-4 rounded-b-neo bg-white shadow-[4px_4px_0px_0px_]">
                       {rubricPoints.map((point, idx) => (
                         <label key={idx} className="flex items-center gap-4 cursor-pointer group">
                           <input
@@ -776,7 +776,7 @@ export default function QuizCell({
         {isSubmitted && currentFeedback && (
           <div
             className={cn(
-              'ml-16 p-8 border-3 rounded-neo animate-in fade-in slide-in-from-top-4 shadow-[6px_6px_0px_0px_#330C2F]',
+              'ml-16 p-8 border-3 rounded-neo animate-in fade-in slide-in-from-top-4 shadow-[4px_4px_0px_0px_]',
               currentFeedback.correct
                 ? 'bg-green-50 border-green-800'
                 : 'bg-red-50 border-red-800'
@@ -803,7 +803,7 @@ export default function QuizCell({
             <button
               disabled={!canSubmit()}
               onClick={handleSubmit}
-              className="bg-[#7B287D] text-white border-3 border-brand-dark px-12 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[8px_8px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2"
+              className="bg-[#7B287D] text-white border-3 border-brand-dark px-12 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               Submit Verdict
@@ -812,7 +812,7 @@ export default function QuizCell({
             <button
               onClick={handleNext}
               disabled={loading}
-              className="bg-white text-brand-dark border-3 border-brand-dark px-12 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[8px_8px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
+              className="bg-white text-brand-dark border-3 border-brand-dark px-12 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {currentQuestionIndex < activeQuestions.length - 1
