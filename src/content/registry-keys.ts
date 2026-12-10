@@ -65,6 +65,11 @@ export const VISUALIZER_LENSES = [
   'function-plot',
   'gradient-field',
   'computation-graph',
+  // Tier 3 visualizers (V8-V11)
+  'bayes-box',
+  'distribution-lab',
+  'constraint-plot',
+  'optimizer-race',
 ] as const;
 
 export type VisualizerLens = (typeof VISUALIZER_LENSES)[number];
