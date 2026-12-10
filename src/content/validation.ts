@@ -639,6 +639,86 @@ export const ComputationGraphVisualizerDataSchema = z.object({
   instructions: z.string().optional(),
 });
 
+export const BayesBoxVisualizerDataSchema = z.object({
+  hypothesis: z.string().min(1),
+  evidence: z.string().min(1),
+  prior: z.number().min(0).max(1),
+  likelihood: z.number().min(0).max(1),
+  falsePositive: z.number().min(0).max(1),
+  editable: z.boolean().optional(),
+  population: z.number().positive().optional(),
+  instructions: z.string().optional(),
+});
+
+export const DistributionLabVisualizerDataSchema = z.object({
+  distribution: z.enum([
+    'bernoulli',
+    'binomial',
+    'uniform',
+    'normal',
+    'exponential',
+    'poisson',
+    'beta',
+    'normal2d',
+  ]),
+  params: z.record(z.string(), z.unknown()).optional(),
+  editable: z.array(z.string().min(1)).optional(),
+  sample: z
+    .object({
+      enabled: z.boolean().optional(),
+      maxN: z.number().int().positive().optional(),
+      seed: z.number().int().optional(),
+    })
+    .optional(),
+  show: z.array(z.enum(['pdf', 'cdf', 'histogram', 'mean'])).optional(),
+  clt: z.boolean().optional(),
+  instructions: z.string().optional(),
+});
+
+export const ConstraintPlotVisualizerDataSchema = z.object({
+  objective: z.string().min(1),
+  constraint: z.string().min(1),
+  range: z
+    .object({
+      x: Point2DSchema,
+      y: Point2DSchema,
+    })
+    .optional(),
+  showGradients: z.boolean().optional(),
+  instructions: z.string().optional(),
+});
+
+export const OptimizerRaceVisualizerDataSchema = z.object({
+  surface: z.string().min(1).optional(),
+  expr: z.string().min(1).optional(),
+  range: z
+    .object({
+      x: Point2DSchema,
+      y: Point2DSchema,
+    })
+    .optional(),
+  start: Point2DSchema,
+  optimizers: z
+    .array(
+      z.object({
+        type: z.enum(['gd', 'momentum', 'adam']),
+        lr: z.number().positive(),
+        beta: z.number().min(0).max(0.9999).optional(),
+        beta1: z.number().min(0).max(0.9999).optional(),
+        beta2: z.number().min(0).max(0.99999).optional(),
+        eps: z.number().positive().optional(),
+        label: z.string().optional(),
+        color: z.string().optional(),
+      })
+    )
+    .min(1),
+  steps: z.number().int().positive().optional(),
+  editable: z.array(z.enum(['lr', 'beta', 'sgdNoise'])).optional(),
+  sgdNoise: z.number().nonnegative().optional(),
+  seed: z.number().int().optional(),
+  instructions: z.string().optional(),
+});
+
 export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number], z.ZodTypeAny> = {
   geometry: GeometryVisualizerDataSchema,
   grid: GridVisualizerDataSchema,
@@ -660,6 +740,10 @@ export const VISUALIZER_DATA_SCHEMAS: Record<(typeof VISUALIZER_LENSES)[number],
   'function-plot': FunctionPlotVisualizerDataSchema,
   'gradient-field': GradientFieldVisualizerDataSchema,
   'computation-graph': ComputationGraphVisualizerDataSchema,
+  'bayes-box': BayesBoxVisualizerDataSchema,
+  'distribution-lab': DistributionLabVisualizerDataSchema,
+  'constraint-plot': ConstraintPlotVisualizerDataSchema,
+  'optimizer-race': OptimizerRaceVisualizerDataSchema,
 };
 
 function validateVisualizerPayload(

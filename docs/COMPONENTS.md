@@ -100,10 +100,10 @@ Status: ✅ ready to use in lessons · 🔧 exists but needs the fix in this fil
 | V5 | `function-plot` | visualizer | 2 | ✅ (`FunctionPlotVisualizer` — safe mathjs plotter, sliders, Taylor polynomials, discontinuity breaks) |
 | V6 | `gradient-field` | visualizer | 2 | ✅ (`GradientFieldVisualizer` — marching-squares contours, gradient arrows, draggable probe) |
 | V7 | `computation-graph` | visualizer | 2 | ✅ (`ComputationGraphVisualizer` — 14 ops, auto depth layout, forward/backward autodiff) |
-| V8 | `bayes-box` | visualizer | 3 | ⬜ |
-| V9 | `distribution-lab` | visualizer | 3 | ⬜ |
-| V10 | `constraint-plot` | visualizer | 3 | ⬜ |
-| V11 | `optimizer-race` | visualizer | 3 | ⬜ |
+| V8 | `bayes-box` | visualizer | 3 | ✅ (`BayesBoxVisualizer` — unit-square prior/likelihood split, natural frequencies, live posterior) |
+| V9 | `distribution-lab` | visualizer | 3 | ✅ (`DistributionLabVisualizer` — 8 distributions incl. `normal2d`, seeded sampling, CDF, CLT mode) |
+| V10 | `constraint-plot` | visualizer | 3 | ✅ (`ConstraintPlotVisualizer` — objective contours, `g=0` constraint drag/slider, `∇f ∥ ∇g` Lagrange indicator) |
+| V11 | `optimizer-race` | visualizer | 3 | ✅ (`OptimizerRaceVisualizer` — 5 built-in surfaces + custom `expr`, GD/Momentum/Adam, loss chart, `sgdNoise`) |
 | V12 | `scatter-fit` | visualizer | 4 | ⬜ |
 | V13 | `fit-lab` | visualizer | 4 | ⬜ |
 | V14 | `threshold-slider` | visualizer | 4 | ⬜ |

@@ -382,6 +382,59 @@ Auto-laid-out DAG with forward and reverse-mode autodiff (`input`, `add`, `sub`,
 }
 ```
 
+### `bayes-box` (Tier 3)
+Unit square split by `prior` and conditional likelihoods (`likelihood`, `falsePositive`), showing natural frequencies out of `population`, sliders for each probability, and the live posterior formula $P(H \mid E)$.
+```json
+{
+  "hypothesis": "Has disease",
+  "evidence": "Test positive",
+  "prior": 0.01,
+  "likelihood": 0.95,
+  "falsePositive": 0.05,
+  "editable": true,
+  "population": 1000
+}
+```
+
+### `distribution-lab` (Tier 3)
+Interactive probability distribution lab (`bernoulli`, `binomial`, `uniform`, `normal`, `exponential`, `poisson`, `beta`, `normal2d`) with parameter sliders, deterministic seeded sampling & histogram converging to the PDF/PMF, optional CDF chart, and optional `"clt": true` mode.
+```json
+{
+  "distribution": "normal",
+  "params": { "mu": 0, "sigma": 1 },
+  "editable": ["mu", "sigma"],
+  "sample": { "enabled": true, "maxN": 2000, "seed": 42 },
+  "show": ["pdf", "cdf", "histogram", "mean"]
+}
+```
+
+### `constraint-plot` (Tier 3)
+Constrained optimization visualizer showing contours of `objective` $f(x, y)$, the curve `constraint` $g(x, y) = 0$, a draggable (and slider-operable) point locked onto $g = 0$, and live $\nabla f$ / $\nabla g$ arrows highlighting the Lagrange condition $\nabla f \parallel \nabla g$.
+```json
+{
+  "objective": "x*y",
+  "constraint": "2*x + 2*y - 20",
+  "range": { "x": [0, 10], "y": [0, 10] },
+  "showGradients": true
+}
+```
+
+### `optimizer-race` (Tier 3)
+Animated 2D optimization comparison on `bowl`, `elongated`, `rosenbrock`, `saddle`, `himmelblau`, or a custom mathjs `expr`, supporting `gd`, `momentum`, and `adam`, optional `sgdNoise`, play/pause/step controls, editable learning rates, and a live loss-vs-step chart.
+```json
+{
+  "surface": "rosenbrock",
+  "start": [-1.5, 2],
+  "optimizers": [
+    { "type": "gd", "lr": 0.001, "label": "GD" },
+    { "type": "momentum", "lr": 0.001, "beta": 0.9, "label": "Momentum" },
+    { "type": "adam", "lr": 0.05, "label": "Adam" }
+  ],
+  "steps": 500,
+  "editable": ["lr"]
+}
+```
+
 ---
 
 ## 5. Quiz Question Types (`stages.quiz.questions`)

@@ -21,6 +21,10 @@ import EigenExplorerVisualizer from './EigenExplorerVisualizer';
 import FunctionPlotVisualizer from './FunctionPlotVisualizer';
 import GradientFieldVisualizer from './GradientFieldVisualizer';
 import ComputationGraphVisualizer from './ComputationGraphVisualizer';
+import BayesBoxVisualizer from './BayesBoxVisualizer';
+import DistributionLabVisualizer from './DistributionLabVisualizer';
+import ConstraintPlotVisualizer from './ConstraintPlotVisualizer';
+import OptimizerRaceVisualizer from './OptimizerRaceVisualizer';
 
 // Components from parent directory
 import MLVisualizer from '../MLVisualizer';
@@ -47,6 +51,10 @@ VisualizerRegistry['eigen-explorer'] = (props: any) => <EigenExplorerVisualizer 
 VisualizerRegistry['function-plot'] = (props: any) => <FunctionPlotVisualizer {...props} />;
 VisualizerRegistry['gradient-field'] = (props: any) => <GradientFieldVisualizer {...props} />;
 VisualizerRegistry['computation-graph'] = (props: any) => <ComputationGraphVisualizer {...props} />;
+VisualizerRegistry['bayes-box'] = (props: any) => <BayesBoxVisualizer {...props} />;
+VisualizerRegistry['distribution-lab'] = (props: any) => <DistributionLabVisualizer {...props} />;
+VisualizerRegistry['constraint-plot'] = (props: any) => <ConstraintPlotVisualizer {...props} />;
+VisualizerRegistry['optimizer-race'] = (props: any) => <OptimizerRaceVisualizer {...props} />;
 
 export { VisualizerRegistry };
 
