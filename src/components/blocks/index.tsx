@@ -832,8 +832,8 @@ export const BlockRegistry: Record<BlockType, React.FC<BlockProps>> = {
       data={asRecord(data) as SpotTheErrorData}
     />
   ),
-  'flip-cards': ({ id, title, data }) => (
-    <FlipCardsBlock id={id} title={title} data={asRecord(data) as FlipCardsData} />
+  'flip-cards': ({ id, chapterId, title, data }) => (
+    <FlipCardsBlock id={id} chapterId={chapterId} title={title} data={asRecord(data) as FlipCardsData} />
   ),
   'drag-order': ({ id, chapterId, title, data }) => (
     <DragOrderBlock

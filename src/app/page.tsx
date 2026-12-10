@@ -3,9 +3,10 @@ import { modulesQuery } from '@/lib/sanity.queries'
 import { Module } from '@/types'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserId, GUEST_USER_ID } from '@/lib/auth'
+import { getDueReviewCount } from '@/lib/review-queue'
 import ModuleCard from '@/components/ModuleCard'
 import CognitiveRadar from '@/components/CognitiveRadar'
-import { ChevronRight, Play } from 'lucide-react'
+import { CalendarClock, ChevronRight, Play } from 'lucide-react'
 import Link from 'next/link'
 
 import { getAllModules } from '@/lib/content-loader'
@@ -18,6 +19,7 @@ export default async function Home() {
   let mastery: any = null
   let error = false
   let userId: string | null = null
+  let reviewsDue = 0
 
   try {
     const localModules = getAllModules();
@@ -30,7 +32,7 @@ export default async function Home() {
 
   try {
     userId = await getCurrentUserId();
-    const [progressData, latestProgress] = await Promise.all([
+    const [progressData, latestProgress, dueCount] = await Promise.all([
       prisma.progress.findMany({
         where: { userId, NOT: { completedAt: null } },
         select: { chapterId: true }
@@ -38,10 +40,12 @@ export default async function Home() {
       prisma.progress.findFirst({
         where: { userId },
         orderBy: { lastVisitedAt: 'desc' }
-      })
+      }),
+      getDueReviewCount(userId),
     ]);
     completedChapterIds = new Set(progressData.map(p => p.chapterId));
     activeProgress = latestProgress;
+    reviewsDue = dueCount;
   } catch (e) {
     console.warn('Database unreachable, progress data unavailable:', e);
     // Fallback to empty progress
@@ -75,6 +79,24 @@ export default async function Home() {
               ML Cognitive Coach
             </h1>
           </div>
+
+          <Link
+            href="/review"
+            className="bg-white border-3 border-brand-dark rounded-neo px-5 py-3.5 shadow-[5px_5px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all flex items-center gap-3"
+          >
+            <div className="p-2 bg-[#F1D6FF] border-2 border-brand-dark rounded-neo">
+              <CalendarClock className="w-5 h-5 text-[#7B287D]" />
+            </div>
+            <div>
+              <div className="text-lg font-heading font-black text-brand-dark leading-none">
+                {reviewsDue} review{reviewsDue === 1 ? '' : 's'} due
+              </div>
+              <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 mt-1">
+                Spaced Repetition
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-brand-dark ml-1" />
+          </Link>
         </header>
 
         {activeProgress && (

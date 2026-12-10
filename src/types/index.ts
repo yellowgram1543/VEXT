@@ -15,6 +15,7 @@ export interface Topic {
   title: string;
   slug: { current: string };
   order: number;
+  glossary?: Array<{ term: string; definition: string; latex?: string }>;
   content?: any[]; // Legacy
   module?: {
     _id: string;

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import 'katex/dist/katex.min.css';
 import { InlineMath, BlockMath } from 'react-katex';
 import { cn } from '@/lib/utils';
@@ -9,6 +9,7 @@ import {
   type RichBlock,
   type RichInline,
 } from '@/lib/rich-text-parser';
+import { useGlossaryLookup } from '@/components/GlossaryContext';
 
 export interface RichTextProps {
   text: string;
@@ -43,6 +44,56 @@ function SafeBlockMath({ math, raw }: { math: string; raw: string }) {
 
 function SafeInlineMath({ math, raw }: { math: string; raw: string }) {
   return <InlineMath math={math} renderError={() => renderLatexError(raw, false)} />;
+}
+
+function GlossaryTermPopover({ term }: { term: string }) {
+  const entry = useGlossaryLookup(term);
+  const [open, setOpen] = useState(false);
+
+  if (!entry) {
+    return (
+      <span className="underline decoration-dotted decoration-2 underline-offset-2 text-[#7B287D]">
+        {term}
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className="relative inline-block"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        aria-expanded={open}
+        className="underline decoration-dotted decoration-2 underline-offset-4 decoration-[#7B287D] font-bold text-[#7B287D] hover:text-brand-dark focus:outline-none"
+      >
+        {term}
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute left-0 top-full mt-1.5 z-50 w-64 p-3 bg-white border-2 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F] text-left block"
+        >
+          <span className="block text-[10px] font-black uppercase tracking-wider text-[#7B287D]">
+            {entry.term}
+          </span>
+          {entry.latex && (
+            <span className="block my-1 text-xs text-brand-dark">
+              <SafeInlineMath math={entry.latex} raw={entry.latex} />
+            </span>
+          )}
+          <span className="block text-xs font-medium text-brand-dark/90 leading-snug">
+            {entry.definition}
+          </span>
+        </span>
+      )}
+    </span>
+  );
 }
 
 function renderInlines(nodes: RichInline[], keyPrefix: string): React.ReactNode {
@@ -90,6 +141,8 @@ function renderInlines(nodes: RichInline[], keyPrefix: string): React.ReactNode 
             {renderInlines(node.label, key)}
           </a>
         );
+      case 'glossary-term':
+        return <GlossaryTermPopover key={key} term={node.term} />;
     }
   });
 }

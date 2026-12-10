@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronRight, Book, CheckCircle2, Lock, PanelLeftClose, PanelLeftOpen, FileText } from "lucide-react";
+import { ChevronDown, ChevronRight, Book, CheckCircle2, Lock, PanelLeftClose, PanelLeftOpen, FileText, Map, CalendarClock, BookMarked, Sigma, StickyNote, AlertOctagon, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StageType } from "@prisma/client";
 import { useProgress } from "../ProgressContext";
@@ -194,13 +194,43 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
       </nav>
 
       {/* Bottom Section */}
-      <footer className={cn("p-6 border-t-3 border-brand-dark mt-auto bg-white/10 shrink-0", isCollapsed && "p-4 flex justify-center")}>
-        <button className={cn(
-          "bg-white border-3 border-brand-dark text-brand-dark font-heading text-sm font-black neo-brutal-shadow neo-brutal-interactive uppercase tracking-wider transition-all",
-          isCollapsed ? "w-10 h-10 flex items-center justify-center p-0 rounded-full" : "w-full py-3 px-4"
-        )}>
-          {isCollapsed ? "S" : "Cloud Save"}
-        </button>
+      <footer className={cn("p-4 border-t-3 border-brand-dark mt-auto bg-white/20 shrink-0 space-y-2", isCollapsed && "p-2 flex flex-col items-center")}>
+        {!isCollapsed && (
+          <div className="text-[9px] font-black uppercase tracking-widest text-brand-dark/50 px-1">
+            Study Tools
+          </div>
+        )}
+        <div className={cn("grid gap-1.5", isCollapsed ? "grid-cols-1" : "grid-cols-2")}>
+          {[
+            { href: "/map", label: "Skill Map", icon: Map },
+            { href: "/review", label: "Review", icon: CalendarClock },
+            { href: "/glossary", label: "Glossary", icon: BookMarked },
+            { href: "/formulas", label: "Formulas", icon: Sigma },
+            { href: "/notes", label: "Notes", icon: StickyNote },
+            { href: "/mistakes", label: "Mistakes", icon: AlertOctagon },
+            { href: "/search", label: "Search", icon: Search },
+          ].map((tool) => {
+            const Icon = tool.icon;
+            const active = pathname === tool.href;
+            return (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                title={tool.label}
+                className={cn(
+                  "flex items-center gap-1.5 px-2.5 py-1.5 rounded-neo border-2 border-brand-dark text-[11px] font-black uppercase transition-all",
+                  active
+                    ? "bg-[#7B287D] text-white"
+                    : "bg-white text-brand-dark hover:bg-[#F1D6FF]",
+                  isCollapsed && "justify-center p-2"
+                )}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                {!isCollapsed && <span className="truncate">{tool.label}</span>}
+              </Link>
+            );
+          })}
+        </div>
       </footer>
     </aside>
   );

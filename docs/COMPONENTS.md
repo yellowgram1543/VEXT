@@ -115,7 +115,8 @@ Status: ✅ ready to use in lessons · 🔧 exists but needs the fix in this fil
 | V20 | `unroll-viewer` | visualizer | 5 | ✅ (`UnrollViewerVisualizer` — folded/unrolled RNN/LSTM/GRU with gates & vanishing/clipped BPTT gradients) |
 | V21 | `attention-viewer` | visualizer | 5 | ✅ (`AttentionViewerVisualizer` — heat-map + lines view, multi-head tabs, causalMask, row-sum validator) |
 | V22 | `tensor-shape` | visualizer | 5 | ✅ (`TensorShapeVisualizer` — scaled stacked tensor boxes + server-graded `quiz` via `/api/check-answer`) |
-| F1–F8 | app features | app | App | ⬜ |
+| F1–F7 | app features | app | App | ✅ (`F1` `/review` SM-2-lite, `F2` `/glossary` + `/formulas` + `[[term]]` popover, `F3` `NotesDrawer` + `/notes`, `F4` `/map`, `F5` `/mistakes`, `F6` `ChapterOutline`, `F7` `/search` `minisearch`) |
+| F8 | ask-a-tutor | app | App | ⬜ (optional, deferred until LLM budget/key decision) |
 
 ---
 
