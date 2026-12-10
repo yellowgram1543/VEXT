@@ -40,6 +40,7 @@ export interface LoadedExercise {
   expected?: string | Array<Array<number | string>>;
   rows?: number;
   cols?: number;
+  variables?: string[];
   tolerance?: number;
   initialCode?: string;
   tests?: string;
@@ -58,6 +59,7 @@ interface RawPracticeQuestion {
   answer?: string | Array<Array<number | string>>;
   rows?: number;
   cols?: number;
+  variables?: string[];
   tolerance?: number;
   solution?: string;
   initialCode?: string;
@@ -147,7 +149,12 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
       ...q,
       id: String(q.id ?? ''),
       tab: 'math' as const,
-      type: q.type === 'math-matrix' ? 'math-matrix' : 'Calculation',
+      type:
+        q.type === 'math-matrix'
+          ? 'math-matrix'
+          : q.type === 'math-expression'
+            ? 'math-expression'
+            : 'Calculation',
       label: 'Math Lab',
       iconName: 'calculator',
       instruction: q.question || '',
@@ -161,6 +168,7 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
       expected: q.answer,
       rows: q.rows,
       cols: q.cols,
+      variables: q.variables,
       tolerance: q.tolerance,
     })),
     ...(stages.practice?.tabs?.coding?.questions || []).map((q) => ({

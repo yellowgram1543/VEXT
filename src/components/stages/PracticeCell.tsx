@@ -28,6 +28,7 @@ const Editor = dynamic(() => import('@monaco-editor/react'), {
 });
 import RichText from '@/components/RichText';
 import MatrixInput, { createEmptyMatrix, isMatrixFilled } from '@/components/ui/MatrixInput';
+import ExpressionInput from '@/components/ui/ExpressionInput';
 import { usePyodide } from '@/hooks/usePyodide';
 import { cn } from '@/lib/utils';
 
@@ -45,6 +46,7 @@ export interface PracticeExercise {
   options?: string[];
   rows?: number;
   cols?: number;
+  variables?: string[];
 }
 
 interface PracticeCellProps {
@@ -58,6 +60,7 @@ interface PracticeCellProps {
 
 interface CheckFeedback {
   correct: boolean;
+  parseError?: boolean;
   explanation?: string;
   correctAnswer?: string | number;
 }
@@ -200,11 +203,13 @@ export default function PracticeCell({
         return;
       }
       const isCorrect = Boolean(data.correct);
+      const isParseError = Boolean(data.parseError);
       if (isCorrect) markSolved(ex.id);
       setFeedbackById((prev) => ({
         ...prev,
         [ex.id]: {
           correct: isCorrect,
+          parseError: isParseError,
           explanation: data.explanation,
           correctAnswer: data.correctAnswer,
         },
@@ -527,6 +532,23 @@ export default function PracticeCell({
                         </button>
                       </div>
                     </div>
+                  ) : ex.type === 'math-expression' ? (
+                    <div className="flex flex-col sm:flex-row items-start gap-3">
+                      <ExpressionInput
+                        value={answers[ex.id] || ''}
+                        onChange={(val) => handleInputChange(ex.id, val)}
+                        variables={ex.variables}
+                        ariaLabel={`Symbolic math expression for ${ex.id}`}
+                      />
+                      <button
+                        onClick={() => handleCheckAnswer(ex, 'practice-math', answers[ex.id] || '')}
+                        disabled={isChecking || !(answers[ex.id] || '').trim()}
+                        className="px-6 py-3 bg-[#7B287D] text-white border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-40 flex items-center justify-center gap-2 shrink-0"
+                      >
+                        {isChecking && <Loader2 className="w-4 h-4 animate-spin" />}
+                        Check Answer
+                      </button>
+                    </div>
                   ) : (
                     <div className="flex flex-col sm:flex-row gap-3">
                       <input
@@ -553,17 +575,25 @@ export default function PracticeCell({
                         'p-4 rounded-neo border-3 flex items-start gap-3 text-xs font-bold',
                         feedback.correct
                           ? 'bg-green-50 border-green-700 text-green-900'
-                          : 'bg-red-50 border-red-700 text-red-900'
+                          : feedback.parseError
+                            ? 'bg-amber-50 border-amber-600 text-amber-900'
+                            : 'bg-red-50 border-red-700 text-red-900'
                       )}
                     >
                       {feedback.correct ? (
                         <CheckCircle className="w-4 h-4 shrink-0 mt-0.5 text-green-700" />
+                      ) : feedback.parseError ? (
+                        <HelpCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
                       ) : (
                         <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
                       )}
                       <div>
                         <p className="uppercase tracking-widest text-[10px] font-black mb-1">
-                          {feedback.correct ? 'Correct' : 'Incorrect'}
+                          {feedback.correct
+                            ? 'Correct'
+                            : feedback.parseError
+                              ? 'Check syntax'
+                              : 'Incorrect'}
                         </p>
                         {feedback.explanation && <RichText text={feedback.explanation} />}
                       </div>

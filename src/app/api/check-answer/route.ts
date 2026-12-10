@@ -12,7 +12,7 @@ import {
   type AnswerValue,
 } from '@/lib/quiz-grading';
 import { checkBlockAnswer, type BlockLike } from '@/lib/block-grading';
-import { compareMath } from '@/lib/evaluators/math';
+import { compareExpression, compareMath, DEFAULT_EXPRESSION_TOLERANCE } from '@/lib/evaluators/math';
 import { errorResponse } from '@/lib/api-errors';
 
 type CheckKind = 'quiz' | 'practice-math' | 'practice-concept' | 'block';
@@ -196,6 +196,7 @@ export async function POST(req: Request) {
       }
 
       const isMatrix = ex.type === 'math-matrix' || Array.isArray(ex.expected);
+      const isExpression = ex.type === 'math-expression';
       let correct: boolean;
       let storedValue: unknown;
 
@@ -206,6 +207,23 @@ export async function POST(req: Request) {
           ex.tolerance ?? DEFAULT_NUMERICAL_TOLERANCE
         );
         storedValue = value;
+      } else if (isExpression) {
+        const input = value === null || value === undefined ? '' : String(value);
+        const exprRes = compareExpression(
+          input,
+          String(ex.expected),
+          ex.variables,
+          ex.tolerance ?? DEFAULT_EXPRESSION_TOLERANCE
+        );
+        if (exprRes.status === 'parse-error') {
+          return NextResponse.json({
+            correct: false,
+            parseError: true,
+            explanation: exprRes.message || "Couldn't read that expression",
+          });
+        }
+        correct = exprRes.status === 'correct';
+        storedValue = input;
       } else {
         const input = value === null || value === undefined ? '' : String(value);
         correct = compareMath(input, String(ex.expected), ex.tolerance);
