@@ -250,12 +250,12 @@ export default function ApplyCell({
                 )}
               >
                 <s.icon className="w-4 h-4" />
-                <span className="text-[10px] font-black uppercase tracking-widest">{s.label}</span>
+                <span className="text-xs font-black uppercase tracking-[0.12em]">{s.label}</span>
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-2 px-3 py-1 bg-white/50 rounded-full border-2 border-brand-dark/10 text-[9px] font-black uppercase tracking-widest">
-            Phase 0{step + 1}
+          <div className="flex items-center gap-2 px-3 py-1 bg-white/60 rounded-full border-2 border-brand-dark/15 text-xs font-black uppercase tracking-[0.12em]">
+            Step {step + 1} of 4: {['Design', 'Code', 'Gauntlet', 'Postmortem'][step]}
           </div>
         </div>
 

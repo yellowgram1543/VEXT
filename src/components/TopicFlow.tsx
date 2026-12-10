@@ -9,7 +9,7 @@ import ReinforceCell from './stages/ReinforceCell';
 import PracticeCell from './stages/PracticeCell';
 import QuizCell from './stages/QuizCell';
 import ApplyCell from './stages/ApplyCell';
-import { STAGE_ORDER, STAGE_LABELS } from '@/lib/constants';
+import { STAGE_ORDER, STAGE_LABELS, STAGE_DESCRIPTIONS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { CheckCircle2, Lock, Play, ArrowRight, ArrowLeft, Sparkles, RotateCcw } from 'lucide-react';
 import { useProgress } from './ProgressContext';
@@ -173,34 +173,94 @@ export default function TopicFlow({
 
   const renderStageIndicator = () => {
     return (
-      <div className="flex items-center justify-center gap-2 md:gap-4 mb-12 flex-wrap bg-white/50 backdrop-blur-md p-4 rounded-neo border-3 border-brand-dark sticky top-24 z-30 shadow-[6px_6px_0px_0px_#330C2F]">
-        {STAGE_ORDER.map((stage, index) => {
-          const status = getStatus(stage);
-          const isActive = activeStage === stage;
-          return (
-            <div key={stage} className="flex items-center gap-2">
-              <button 
-                onClick={() => handleStageClick(stage)}
-                disabled={status === 'LOCKED'}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 border-3 border-brand-dark rounded-neo font-heading font-black uppercase text-[10px] md:text-xs tracking-widest transition-all",
-                  isActive ? "bg-[#7B287D] text-white shadow-[4px_4px_0px_0px_#330C2F] translate-x-[-2px] translate-y-[-2px]" :
-                  status === 'COMPLETED' ? "bg-green-100 text-green-700 hover:bg-green-200" :
-                  status === 'ACTIVE' ? "bg-white text-brand-dark hover:bg-slate-50" :
-                  "bg-gray-100 text-brand-dark/20 border-dashed cursor-not-allowed"
-                )}
-              >
-                {status === 'COMPLETED' ? <CheckCircle2 className="w-4 h-4" /> :
-                 status === 'LOCKED' ? <Lock className="w-4 h-4" /> :
-                 <Play className={cn("w-3 h-3", isActive ? "fill-white" : "fill-brand-dark")} />}
-                <span className="hidden sm:inline">{STAGE_LABELS[stage]}</span>
-              </button>
-              {index < STAGE_ORDER.length - 1 && (
-                <div className="h-[2px] w-2 md:w-4 bg-brand-dark/10 rounded-full" />
-              )}
+      <div
+        data-testid="stage-stepper"
+        className="sticky top-[var(--topnav-h)] z-30 -mx-[var(--page-pad)] px-[var(--page-pad)] bg-white border-b-3 border-brand-dark mb-8"
+      >
+        <div className="wide-col">
+          {/* >= 900px: single row of pills with shrinking connectors (48px height) */}
+          <div className="hidden min-[900px]:flex items-center justify-center flex-nowrap h-12 gap-1">
+            {STAGE_ORDER.map((stage, index) => {
+              const status = getStatus(stage);
+              const isActive = activeStage === stage;
+              return (
+                <React.Fragment key={stage}>
+                  <button
+                    type="button"
+                    onClick={() => handleStageClick(stage)}
+                    disabled={status === 'LOCKED'}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3.5 py-1.5 border-2 border-brand-dark rounded-neo font-heading font-black uppercase text-xs tracking-[0.12em] whitespace-nowrap shrink-0 transition-all",
+                      isActive
+                        ? "bg-[#7B287D] text-white shadow-[2px_2px_0px_0px_#330C2F]"
+                        : status === 'COMPLETED'
+                          ? "bg-green-100 text-green-800 hover:bg-green-200"
+                          : status === 'ACTIVE'
+                            ? "bg-white text-brand-dark hover:bg-slate-50"
+                            : "bg-gray-100 text-brand-dark/30 border-dashed cursor-not-allowed"
+                    )}
+                  >
+                    {status === 'COMPLETED' ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    ) : status === 'LOCKED' ? (
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <Play className={cn("w-3 h-3 shrink-0", isActive ? "fill-white" : "fill-brand-dark")} />
+                    )}
+                    <span>{STAGE_LABELS[stage]}</span>
+                  </button>
+                  {index < STAGE_ORDER.length - 1 && (
+                    <div className="h-[2px] flex-1 min-w-[6px] max-w-[28px] bg-brand-dark/15 rounded-full shrink" />
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+
+          {/* < 900px: compact 5 numbered circles + current stage name underneath */}
+          <div className="flex min-[900px]:hidden flex-col items-center justify-center py-1.5 gap-1">
+            <div className="flex items-center justify-center w-full max-w-[320px]">
+              {STAGE_ORDER.map((stage, index) => {
+                const status = getStatus(stage);
+                const isActive = activeStage === stage;
+                return (
+                  <React.Fragment key={stage}>
+                    <button
+                      type="button"
+                      onClick={() => handleStageClick(stage)}
+                      disabled={status === 'LOCKED'}
+                      aria-label={`${STAGE_LABELS[stage]} (${status.toLowerCase()})`}
+                      className={cn(
+                        "w-8 h-8 rounded-full border-2 border-brand-dark flex items-center justify-center text-xs font-black shrink-0 transition-all",
+                        isActive
+                          ? "bg-[#7B287D] text-white shadow-[2px_2px_0px_0px_#330C2F]"
+                          : status === 'COMPLETED'
+                            ? "bg-green-100 text-green-800"
+                            : status === 'ACTIVE'
+                              ? "bg-white text-brand-dark"
+                              : "bg-gray-100 text-brand-dark/30 border-dashed cursor-not-allowed"
+                      )}
+                    >
+                      {status === 'COMPLETED' ? (
+                        <CheckCircle2 className="w-4 h-4" />
+                      ) : status === 'LOCKED' ? (
+                        <Lock className="w-3.5 h-3.5" />
+                      ) : (
+                        index + 1
+                      )}
+                    </button>
+                    {index < STAGE_ORDER.length - 1 && (
+                      <div className="h-[2px] flex-1 bg-brand-dark/20 mx-1" />
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </div>
-          );
-        })}
+            <span className="text-xs font-heading font-black uppercase tracking-[0.12em] text-brand-dark">
+              {STAGE_LABELS[activeStage]}
+            </span>
+          </div>
+        </div>
       </div>
     );
   };
@@ -210,27 +270,24 @@ export default function TopicFlow({
     
     return (
       <div key={`${activeStage}-${resetNonce}`} className="animate-in fade-in slide-in-from-bottom-8 duration-500">
-        <section className="relative border-3 border-brand-dark rounded-neo shadow-[12px_12px_0px_0px_#330C2F] overflow-hidden bg-white">
-          {/* Header */}
-          <div className={cn(
-            "px-8 py-6 border-b-3 border-brand-dark flex justify-between items-center",
-            activeStage === StageType.UNDERSTAND ? "bg-[#A7C7E7]" :
-            activeStage === StageType.REINFORCE ? "bg-[#F1D6FF]" :
-            activeStage === StageType.PRACTICE ? "bg-[#CDB4DB]" :
-            activeStage === StageType.TEST ? "bg-[#FFC8DD]" : "bg-[#FFADAD]"
-          )}>
-            <div className="flex flex-col">
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-dark/40 mb-1">
-                Module 0{activeIndex + 1}
+        <section className="relative">
+          {/* Header (plain page header, no outer card border/shadow) */}
+          <div className="reading-col pb-6 mb-10 border-b-3 border-brand-dark/15 flex flex-wrap justify-between items-start gap-4">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-black uppercase tracking-[0.12em] text-brand-dark/55">
+                Stage {activeIndex + 1} of 5
               </span>
-              <h2 className="font-heading font-black text-2xl uppercase tracking-tighter">
+              <h2 className="font-heading font-black text-[32px] leading-tight text-brand-dark">
                 {STAGE_LABELS[activeStage]}
               </h2>
+              <p className="text-sm text-brand-dark/75">
+                {STAGE_DESCRIPTIONS[activeStage]}
+              </p>
             </div>
             <div className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-neo border-3 border-brand-dark font-black text-xs uppercase tracking-widest",
-              status === 'COMPLETED' ? "bg-green-500 text-white shadow-[4px_4px_0px_0px_#14532d]" :
-              "bg-white text-brand-dark shadow-[4px_4px_0px_0px_#330C2F]"
+              "flex items-center gap-2 px-3.5 py-1.5 rounded-neo border-2 border-brand-dark font-black text-xs uppercase tracking-[0.12em] shrink-0",
+              status === 'COMPLETED' ? "bg-green-500 text-white shadow-[3px_3px_0px_0px_#14532d]" :
+              "bg-white text-brand-dark shadow-[3px_3px_0px_0px_#330C2F]"
             )}>
               {status === 'COMPLETED' ? <CheckCircle2 className="w-4 h-4" /> : <Sparkles className="w-4 h-4 text-[#7B287D]" />}
               {status === 'COMPLETED' ? "Mastered" : "In Progress"}
@@ -326,31 +383,29 @@ export default function TopicFlow({
           </div>
 
           {/* Footer Navigation */}
-          <div className="bg-slate-50 border-t-3 border-brand-dark p-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="reading-col border-t-3 border-brand-dark/15 mt-12 pt-6 pb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
             {activeIndex === 0 ? (
-              /* First Block: Content */
               topic.prevChapter ? (
                 <button
                   onClick={() => router.push(`/chapters/${topic.prevChapter?.slug.current}`)}
-                  className="flex items-center gap-2 font-black uppercase text-xs tracking-widest text-brand-dark/40 hover:text-brand-dark transition-all"
+                  className="min-h-[44px] flex items-center gap-2 font-black text-xs uppercase tracking-[0.12em] text-brand-dark/60 hover:text-brand-dark transition-all"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Prev Chapter
+                  <ArrowLeft className="w-4 h-4" /> Previous chapter
                 </button>
               ) : (
                 <button
-                  onClick={() => router.push('/dashboard')}
-                  className="flex items-center gap-2 font-black uppercase text-xs tracking-widest text-brand-dark/40 hover:text-brand-dark transition-all"
+                  onClick={() => router.push('/')}
+                  className="min-h-[44px] flex items-center gap-2 font-black text-xs uppercase tracking-[0.12em] text-brand-dark/60 hover:text-brand-dark transition-all"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Prev Module
+                  <ArrowLeft className="w-4 h-4" /> Dashboard
                 </button>
               )
             ) : (
-              /* Intermediate Blocks */
               <button
                 onClick={() => handleStageClick(STAGE_ORDER[activeIndex - 1])}
-                className="flex items-center gap-2 font-black uppercase text-xs tracking-widest text-brand-dark/40 hover:text-brand-dark transition-all"
+                className="min-h-[44px] flex items-center gap-2 font-black text-xs uppercase tracking-[0.12em] text-brand-dark/60 hover:text-brand-dark transition-all"
               >
-                <ArrowLeft className="w-4 h-4" /> Prev Block
+                <ArrowLeft className="w-4 h-4" /> Previous stage
               </button>
             )}
             
@@ -367,39 +422,37 @@ export default function TopicFlow({
                 <button
                   onClick={handleResetChapter}
                   disabled={isResetting}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border-2 border-brand-dark/30 hover:border-red-600 hover:text-red-700 rounded-neo text-[10px] font-black uppercase tracking-widest text-brand-dark/50 transition-all disabled:opacity-40"
+                  className="min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 bg-white border-2 border-brand-dark/30 hover:border-red-600 hover:text-red-700 rounded-neo text-xs font-black uppercase tracking-[0.12em] text-brand-dark/60 transition-all disabled:opacity-40"
                 >
-                  <RotateCcw className="w-3 h-3" />
-                  {isResetting ? 'Resetting...' : 'Reset chapter (dev)'}
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {isResetting ? 'Resetting...' : 'Reset chapter'}
                 </button>
               )}
             </div>
 
             {activeIndex === STAGE_ORDER.length - 1 ? (
-              /* Last Block: Apply */
               topic.nextChapter ? (
                 <button
                   onClick={() => router.push(`/chapters/${topic.nextChapter?.slug.current}`)}
-                  className="flex items-center gap-2 font-black uppercase text-xs tracking-widest text-[#7B287D] hover:translate-x-1 transition-all"
+                  className="min-h-[44px] flex items-center gap-2 font-black text-xs uppercase tracking-[0.12em] text-[#7B287D] hover:translate-x-1 transition-all"
                 >
-                  Next Chapter <ArrowRight className="w-4 h-4" />
+                  Next chapter <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
                 <button
-                  onClick={() => router.push('/dashboard')}
-                  className="flex items-center gap-2 font-black uppercase text-xs tracking-widest text-green-600 hover:translate-x-1 transition-all"
+                  onClick={() => router.push('/')}
+                  className="min-h-[44px] flex items-center gap-2 font-black text-xs uppercase tracking-[0.12em] text-green-700 hover:translate-x-1 transition-all"
                 >
-                  Next Module <ArrowRight className="w-4 h-4" />
+                  Finish <ArrowRight className="w-4 h-4" />
                 </button>
               )
             ) : (
-              /* Intermediate Blocks */
               <button
                 onClick={() => handleStageClick(STAGE_ORDER[activeIndex + 1])}
                 disabled={getStatus(STAGE_ORDER[activeIndex + 1]) === 'LOCKED'}
-                className="flex items-center gap-2 font-black uppercase text-xs tracking-widest text-[#7B287D] hover:translate-x-1 disabled:opacity-0 transition-all"
+                className="min-h-[44px] flex items-center gap-2 font-black text-xs uppercase tracking-[0.12em] text-[#7B287D] hover:translate-x-1 disabled:opacity-0 transition-all"
               >
-                Next Block <ArrowRight className="w-4 h-4" />
+                Next stage <ArrowRight className="w-4 h-4" />
               </button>
             )}
           </div>
