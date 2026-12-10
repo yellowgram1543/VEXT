@@ -92,7 +92,7 @@ Status: ✅ ready to use in lessons · 🔧 exists but needs the fix in this fil
 | Q1 | `ordering` drag UI | quiz type | 1 | ✅ (`ReorderableList` in `QuizCell`, seeded shuffle display) |
 | Q2 | `multi-select` | quiz type | 1 | ✅ (checkbox UI, exact set equality grading, Zod schema) |
 | Q3 | `matrix` answers (quiz + practice) | answer type | 1 | ✅ (`MatrixInput` grid + fraction/tolerance grading in Quiz, Practice, B5/B7) |
-| Q4 | `expression` answers | answer type | 4 | ⬜ |
+| Q4 | `expression` answers | answer type | 4 | ✅ (`compareExpression` 5-point sampling + `ExpressionInput` live KaTeX preview + non-penalizing syntax error) |
 | V1 | `matrix-transform` | visualizer | 1 | ✅ (`MatrixTransformVisualizer` — editable 2×2, $t$-animation, det warnings, presets) |
 | V2 | `row-reduction` | visualizer | 1 | ✅ (`RowReductionVisualizer` — exact `mathjs` fractions, guided + free modes, REF/RREF) |
 | V3 | `unit-ball` | visualizer | 1 | ✅ (`UnitBallVisualizer` — $p$-slider 0.5..$\infty$, draggable vector, contours; upgraded `01-norms`) |
@@ -104,12 +104,12 @@ Status: ✅ ready to use in lessons · 🔧 exists but needs the fix in this fil
 | V9 | `distribution-lab` | visualizer | 3 | ✅ (`DistributionLabVisualizer` — 8 distributions incl. `normal2d`, seeded sampling, CDF, CLT mode) |
 | V10 | `constraint-plot` | visualizer | 3 | ✅ (`ConstraintPlotVisualizer` — objective contours, `g=0` constraint drag/slider, `∇f ∥ ∇g` Lagrange indicator) |
 | V11 | `optimizer-race` | visualizer | 3 | ✅ (`OptimizerRaceVisualizer` — 5 built-in surfaces + custom `expr`, GD/Momentum/Adam, loss chart, `sgdNoise`) |
-| V12 | `scatter-fit` | visualizer | 4 | ⬜ |
-| V13 | `fit-lab` | visualizer | 4 | ⬜ |
-| V14 | `threshold-slider` | visualizer | 4 | ⬜ |
-| V15 | `boundary-painter` | visualizer | 4 | ⬜ |
-| V16 | `tree-viewer` | visualizer | 4 | ⬜ |
-| V17 | `cluster-animator` | visualizer | 4 | ⬜ |
+| V12 | `scatter-fit` | visualizer | 4 | ✅ (`ScatterFitVisualizer` — OLS fit, draggable points, residuals, manual $w,b$ race vs optimal MSE) |
+| V13 | `fit-lab` | visualizer | 4 | ✅ (`FitLabVisualizer` — seeded train/val polynomial fit, degree slider, Ridge $\lambda$ log slider, U-curve) |
+| V14 | `threshold-slider` | visualizer | 4 | ✅ (`ThresholdSliderVisualizer` — score histogram, live confusion matrix, Precision/Recall/F1, ROC + AUC) |
+| V15 | `boundary-painter` | visualizer | 4 | ✅ (`BoundaryPainterVisualizer` — 5 datasets, point drawing, live TS Logistic/kNN/RBF-SVM/CART classifiers) |
+| V16 | `tree-viewer` | visualizer | 4 | ✅ (`TreeViewerVisualizer` — top-down collapsible decision tree + animated `predict` path) |
+| V17 | `cluster-animator` | visualizer | 4 | ✅ (`ClusterAnimatorVisualizer` — K-Means & GMM-EM step/play animator, ellipses, Re-seed, Inertia/LL chart) |
 | V18 | `nn-playground` | visualizer | 5 | ⬜ |
 | V19 | `conv-stepper` | visualizer | 5 | ⬜ |
 | V20 | `unroll-viewer` | visualizer | 5 | ⬜ |

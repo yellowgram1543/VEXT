@@ -435,6 +435,80 @@ Animated 2D optimization comparison on `bowl`, `elongated`, `rosenbrock`, `saddl
 }
 ```
 
+### `scatter-fit` (Tier 4)
+Least-squares linear regression scatter plot with draggable points, vertical residuals, live MSE & $R^2$, and optional `manualLine` sliders ($w, b$) to race against OLS.
+```json
+{
+  "points": [[1, 2.1], [2, 3.9], [3, 6.2]],
+  "fit": "linear",
+  "showResiduals": true,
+  "draggablePoints": true,
+  "manualLine": { "enabled": true, "w": 1, "b": 0 }
+}
+```
+
+### `fit-lab` (Tier 4)
+Seeded polynomial regression + optional Ridge ($\lambda$ log slider) lab with degree slider and side train-vs-validation MSE U-curve.
+```json
+{
+  "trueFunction": "sin(2*x)",
+  "noise": 0.2,
+  "n": 20,
+  "seed": 7,
+  "degree": { "min": 1, "max": 15, "value": 3 },
+  "regularization": { "enabled": true, "type": "ridge", "lambda": 0 },
+  "showErrorCurve": true
+}
+```
+
+### `threshold-slider` (Tier 4)
+Binary score histogram (raw arrays or `{ "generate": { "nPos", "nNeg", "separation", "seed" } }`) with threshold slider, live confusion matrix, Precision/Recall/F1/Accuracy, and ROC curve with AUC.
+```json
+{
+  "scores": { "positive": [0.9, 0.8, 0.75, 0.4], "negative": [0.6, 0.3, 0.2, 0.1, 0.05] },
+  "threshold": 0.5,
+  "show": ["histogram", "confusion", "metrics", "roc"]
+}
+```
+
+### `boundary-painter` (Tier 4)
+2D classification canvas (`blobs`, `moons`, `circles`, `xor`, or `custom` `points`) with click-to-add points and live in-browser TS classifiers (`logistic`, `knn`, `svm-rbf`, `tree`), parameter sliders, and train accuracy.
+```json
+{
+  "dataset": "moons",
+  "seed": 1,
+  "models": ["logistic", "knn", "svm-rbf", "tree"],
+  "params": { "knn": { "k": 5 }, "svm-rbf": { "C": 1, "gamma": 1 }, "tree": { "maxDepth": 3 } },
+  "allowDrawing": true
+}
+```
+
+### `tree-viewer` (Tier 4)
+Top-down collapsible decision tree diagram with optional `predict` input vector that highlights and animates the root-to-leaf decision path.
+```json
+{
+  "tree": {
+    "feature": "petal_length", "threshold": 2.45, "gini": 0.667, "samples": 150,
+    "left": { "leaf": true, "class": "setosa", "samples": 50, "gini": 0 },
+    "right": { "leaf": true, "class": "other", "samples": 100 }
+  },
+  "predict": { "petal_length": 5.1 }
+}
+```
+
+### `cluster-animator` (Tier 4)
+Step-by-step `kmeans` (`random` / `kmeans++`) and `gmm-em` (covariance ellipses + soft responsibility colors) clustering animator with Play/Step/Re-seed controls and Inertia / Log-Likelihood chart.
+```json
+{
+  "algorithm": "kmeans",
+  "k": 3,
+  "dataset": "blobs",
+  "seed": 4,
+  "init": "random",
+  "showInertia": true
+}
+```
+
 ---
 
 ## 5. Quiz Question Types (`stages.quiz.questions`)
@@ -460,7 +534,10 @@ Set `dimension` to one of: `"Theory"`, `"Numerical"`, `"Coding"`, `"Practical"`,
 
 ### Practice Tabs (`stages.practice.tabs`)
 
-- **Math** (`tabs.math.questions[]`): `{ id, type?, question, answer, hint?, tolerance? }`. Plain numbers/fractions use `tolerance` (default `1e-9`); symbolic expressions (e.g. `2x`) use `mathjs` simplification.
+- **Math** (`tabs.math.questions[]`):
+  - Numerical: `{ id, type: "math-numerical", question, answer, hint?, tolerance? }`.
+  - Matrix: `{ id, type: "math-matrix", question, rows, cols, answer, hint?, tolerance? }`.
+  - Symbolic expression (Q4): `{ id, type: "math-expression", question, answer, variables: ["x"], hint?, tolerance? }` — live KaTeX preview, compared at 5 seeded points (default tolerance `1e-6`), and syntax errors don't mark the learner wrong.
 - **Coding** (`tabs.coding.questions[]`): `{ id, type?, instruction, initialCode, solution, tests, expected?, hints? }`.
 - **Concept** (`tabs.concept.questions[]`): `{ id, question, options, correctAnswer, explanation?, hint? }`.
 
