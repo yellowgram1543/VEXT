@@ -8,9 +8,11 @@ scripts/content/
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json
+    a1_3_gaussian.py                 # generates chapters/03-gaussian-elimination.json
     solutions/
       01-systems-of-equations.apply.py   # Apply reference solutions (never shipped to learners)
       02-matrices.apply.py
+      03-gaussian-elimination.apply.py
 ```
 
 ## Changing a chapter
