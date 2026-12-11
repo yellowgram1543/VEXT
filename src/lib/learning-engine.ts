@@ -18,6 +18,9 @@ export class StageLockedError extends Error {
 
 const stageIndex = (s: StageType) => STAGE_ORDER.indexOf(s);
 
+/** Server-only temporary dev flag to bypass chapter and stage locks. */
+const isUnlockAllEnabled = () => process.env.UNLOCK_ALL === "true";
+
 /**
  * Stages the client may finish on its own by pressing "continue".
  * TEST is not here: it only advances through submitQuiz, which grades on the server.
@@ -59,6 +62,8 @@ export function getNextStage(current: StageType, quizScore?: number): StageType 
  * module has not been completed by this user.
  */
 export async function assertChapterUnlocked(userId: string, chapterId: string) {
+  if (isUnlockAllEnabled()) return;
+
   const modules = getAllModules();
   const progressData = await prisma.progress.findMany({
     where: { userId },
@@ -143,14 +148,15 @@ export async function advanceStage(userId: string, topicId: string, fromStage: S
   }
 
   const progress = await getTopicProgress(userId, topicId);
+  const unlockAll = isUnlockAllEnabled();
 
-  if (stageIndex(fromStage) > stageIndex(progress.highestStage)) {
+  if (!unlockAll && stageIndex(fromStage) > stageIndex(progress.highestStage)) {
     throw new StageLockedError(`${fromStage} is still locked (highest unlocked: ${progress.highestStage}).`);
   }
 
-  if (fromStage !== progress.highestStage) return progress;
+  if (!unlockAll && fromStage !== progress.highestStage) return progress;
 
-  if (fromStage === StageType.PRACTICE) {
+  if (!unlockAll && fromStage === StageType.PRACTICE) {
     const chapter = getChapterById(topicId);
     const requiredIds = (chapter?.practice.exercises ?? [])
       .map((ex) => ex.id)
@@ -167,7 +173,9 @@ export async function advanceStage(userId: string, topicId: string, fromStage: S
     }
   }
 
-  return raiseStageTo(userId, topicId, getNextStage(fromStage));
+  const targetStage = getNextStage(fromStage);
+  if (stageIndex(targetStage) <= stageIndex(progress.highestStage)) return progress;
+  return raiseStageTo(userId, topicId, targetStage);
 }
 
 const MASTERY_FIELDS: Record<string, string> = {
@@ -209,7 +217,7 @@ export async function submitQuiz(
   answers: Record<string, AnswerValue | undefined>
 ) {
   const progress = await getTopicProgress(userId, topicId);
-  if (stageIndex(progress.highestStage) < stageIndex(StageType.TEST)) {
+  if (!isUnlockAllEnabled() && stageIndex(progress.highestStage) < stageIndex(StageType.TEST)) {
     throw new StageLockedError(`The quiz is still locked (highest unlocked: ${progress.highestStage}).`);
   }
 
@@ -266,7 +274,7 @@ export async function evaluatePractice(
   expected: string
 ) {
   const progress = await getTopicProgress(userId, topicId);
-  if (!isStageUnlocked(progress.highestStage, StageType.PRACTICE)) {
+  if (!isUnlockAllEnabled() && !isStageUnlocked(progress.highestStage, StageType.PRACTICE)) {
     throw new StageLockedError("Practice is still locked.");
   }
 
@@ -289,7 +297,7 @@ export async function evaluatePractice(
  */
 export async function evaluateApply(userId: string, topicId: string, submission: string) {
   const progress = await getTopicProgress(userId, topicId);
-  if (progress.highestStage !== StageType.APPLY) {
+  if (!isUnlockAllEnabled() && progress.highestStage !== StageType.APPLY) {
     throw new StageLockedError("Apply is still locked. Pass the quiz first.");
   }
 
@@ -316,7 +324,7 @@ export async function evaluateApply(userId: string, topicId: string, submission:
  */
 export async function markChapterComplete(userId: string, topicId: string) {
   const progress = await getTopicProgress(userId, topicId);
-  if (progress.highestStage !== StageType.APPLY) {
+  if (!isUnlockAllEnabled() && progress.highestStage !== StageType.APPLY) {
     throw new StageLockedError("A chapter can only be completed after passing the quiz.");
   }
   if (progress.completedAt) return progress;

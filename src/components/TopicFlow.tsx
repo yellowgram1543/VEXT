@@ -155,11 +155,13 @@ export default function TopicFlow({
     }
   };
 
+  const unlockAll = process.env.NEXT_PUBLIC_UNLOCK_ALL === 'true';
+
   const getStatus = (stage: StageType): BlockStatus => {
     const stageIndex = STAGE_ORDER.indexOf(stage);
     if (stageIndex < highestIndex) return 'COMPLETED';
     if (stageIndex === highestIndex) return 'ACTIVE';
-    return 'LOCKED';
+    return unlockAll ? 'ACTIVE' : 'LOCKED';
   };
 
   const handleStageClick = (stage: StageType) => {
@@ -285,13 +287,20 @@ export default function TopicFlow({
                 {STAGE_DESCRIPTIONS[activeStage]}
               </p>
             </div>
-            <div className={cn(
-              "flex items-center gap-2 px-3.5 py-1.5 rounded-neo border-2 border-brand-dark font-black text-xs uppercase tracking-[0.12em] shrink-0",
-              status === 'COMPLETED' ? "bg-green-500 text-white shadow-[3px_3px_0px_0px_#14532d]" :
-              "bg-white text-brand-dark shadow-[3px_3px_0px_0px_#330C2F]"
-            )}>
-              {status === 'COMPLETED' ? <CheckCircle2 className="w-4 h-4" /> : <Sparkles className="w-4 h-4 text-[#7B287D]" />}
-              {status === 'COMPLETED' ? "Mastered" : "In Progress"}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {unlockAll && (
+                <span className="px-3 py-1.5 rounded-neo border-2 border-amber-600 bg-amber-100 text-amber-950 font-black text-xs uppercase tracking-[0.12em]">
+                  DEV: all stages unlocked
+                </span>
+              )}
+              <div className={cn(
+                "flex items-center gap-2 px-3.5 py-1.5 rounded-neo border-2 border-brand-dark font-black text-xs uppercase tracking-[0.12em]",
+                status === 'COMPLETED' ? "bg-green-500 text-white shadow-[3px_3px_0px_0px_#14532d]" :
+                "bg-white text-brand-dark shadow-[3px_3px_0px_0px_#330C2F]"
+              )}>
+                {status === 'COMPLETED' ? <CheckCircle2 className="w-4 h-4" /> : <Sparkles className="w-4 h-4 text-[#7B287D]" />}
+                {status === 'COMPLETED' ? "Mastered" : "In Progress"}
+              </div>
             </div>
           </div>
 

@@ -117,5 +117,23 @@ describe('Learning Engine Logic', () => {
     it('submitQuiz is refused before the quiz is unlocked', async () => {
       await expect(submitQuiz(alice.id, CHAPTER, QUESTIONS, ALL_RIGHT)).rejects.toBeInstanceOf(StageLockedError)
     })
+
+    it('UNLOCK_ALL=true bypasses stage-lock checks only when set', async () => {
+      const prev = process.env.UNLOCK_ALL
+      try {
+        process.env.UNLOCK_ALL = 'false'
+        await expect(submitQuiz(alice.id, CHAPTER, QUESTIONS, ALL_RIGHT)).rejects.toBeInstanceOf(StageLockedError)
+
+        process.env.UNLOCK_ALL = 'true'
+        const res = await submitQuiz(alice.id, CHAPTER, QUESTIONS, ALL_RIGHT)
+        expect(res.passed).toBe(true)
+
+        const advanced = await advanceStage(alice.id, CHAPTER, StageType.UNDERSTAND)
+        expect(advanced.highestStage).toBe(StageType.APPLY)
+      } finally {
+        if (prev === undefined) delete process.env.UNLOCK_ALL
+        else process.env.UNLOCK_ALL = prev
+      }
+    })
   })
 })
