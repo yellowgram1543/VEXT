@@ -28,6 +28,7 @@ const TopNav = ({
 
   const topicTitle = contextualInfo.topicTitle || propTopicTitle;
   const currentStage = contextualInfo.currentStage || propCurrentStage;
+  const totalStages = contextualInfo.totalStages ?? 5;
   const stepNumber = currentStage ? STAGE_STEPS[currentStage] || "1" : "";
   const displayTitle = topicTitle || "Dashboard";
 
@@ -57,7 +58,7 @@ const TopNav = ({
         {currentStage && (
           <div className="hidden sm:flex items-center shrink-0">
             <div className="bg-[#7B287D] text-white px-3 py-1 rounded-neo-sm border-2 border-brand-dark text-xs font-black shadow-[2px_2px_0px_0px_#330C2F] whitespace-nowrap">
-              Stage {stepNumber} of 5 · {currentStage}
+              Stage {stepNumber} of {totalStages} · {currentStage}
             </div>
           </div>
         )}

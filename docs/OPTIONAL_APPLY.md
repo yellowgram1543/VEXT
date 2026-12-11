@@ -14,7 +14,7 @@ Do this before chapter A1.4 is added; A1.1–A1.3 all have Apply.
 `src/content/validation.ts`:
 - In `ChapterSchema.stages`, make `apply: ApplyStageSchema.optional()`.
 - The rest of the Apply rules (milestones, tests) apply unchanged **when** `apply` is present.
-- Unique-id registration already skips missing stages; check it does for `apply`.
+- Unique-id registration does **not** skip a missing `apply`: the `superRefine` in `ChapterSchema` calls `chapter.stages.apply.milestones.forEach(...)` (around line 1562) and **crashes** with "Cannot read properties of undefined" for a chapter without Apply. Guard it: `(chapter.stages.apply?.milestones ?? []).forEach(...)`. Found while testing A1.4: with this guard, the schema change and the loader change (A2.1), all 8 current chapters validate.
 
 `docs/CONTENT_GUIDE.md` section 2: say that `apply` is optional, and that leaving it out makes the chapter complete when the Test is passed.
 
@@ -29,6 +29,12 @@ export function stagesFor(chapter: { apply?: unknown } | { stages?: { apply?: un
 It returns `STAGE_ORDER` without `APPLY` when the chapter has no apply section, and `STAGE_ORDER` otherwise. Accept both the raw chapter shape (`stages.apply`) and the loader's flattened `Topic` shape (`apply`), whichever the callers use.
 
 From now on, **every** place that loops over stages uses `stagesFor(chapter)` instead of `STAGE_ORDER`: TopicFlow (stepper, footer dots, previous/next buttons, "Stage n of N" text), TopicStepper, MasteryBreadcrumbs, and any progress percentage.
+
+### A2.1 The content loader must not invent an Apply stage
+
+`getLocalChapterBySlug()` in `src/lib/content-loader.ts` currently builds an `apply` object for **every** chapter, with a default instruction ("Implement the system.") when the JSON has none. Then `stagesFor()` would always see an Apply stage. Change the loader so `topic.apply` is `undefined` when `stages.apply` is missing, and update its type to `apply?: …`. Check `toPublicChapter()` (already guarded with `if (chapter.apply)`) and every `topic.apply.…` access for the undefined case.
+
+The first real chapter without Apply is `linear-algebra/04-vector-spaces` (A1.4). Use it in the A5 tests alongside the Test Lab fixture.
 
 ## A3. Server: completion on passing the Test
 

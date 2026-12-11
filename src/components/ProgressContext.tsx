@@ -7,6 +7,7 @@ interface ContextualInfo {
   topicTitle?: string;
   currentStage?: string;
   progress?: number;
+  totalStages?: number;
 }
 
 interface ProgressContextType {
