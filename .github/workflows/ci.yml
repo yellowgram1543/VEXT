@@ -35,6 +35,19 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify chapter correctness
+        run: |
+          pip install numpy
+          for f in src/content/modules/linear-algebra/chapters/*.json src/content/modules/analytic-geometry/chapters/*.json; do
+            case "$f" in *01-norms.json) continue ;; esac
+            python scripts/content/verify_chapter.py "$f" || exit 1
+          done
+
       - name: Validate content
         run: npm run validate:content
 

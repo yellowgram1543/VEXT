@@ -56,7 +56,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 | 3 | `la-gaussian` / `03-gaussian-elimination` | Elementary row operations · row-echelon & reduced form · pivots, free variables · solving $Ax=b$ · computing an inverse | grid, NEW: `row-reduction` stepper | Write `rref(A)` |
 | 4 | `la-vector-spaces` / `04-vector-spaces` | Groups (brief) · vector space axioms · subspaces · span | geometry | Test whether a set of vectors is closed under addition/scaling |
 | 5 | `la-independence` / `05-linear-independence` | Linear combinations · linear independence · testing with Gaussian elimination | geometry | `is_independent(vectors)` |
-| 6 | `la-basis-rank` / `06-basis-and-rank` | Generating sets & basis · dimension · rank · column space & null space | geometry | `rank(A)` and `null_space(A)` from `rref` |
+| 6 | `la-basis-rank` / `06-basis-and-rank` | Generating sets & basis · coordinates · dimension · rank · rank–nullity · column space & null space | geometry, row-reduction, matrix-transform | Compress a sensor log: `rank`, then the rank factorization $M = BC$ from `rref` |
 | 7 | `la-linear-mappings` / `07-linear-mappings` | Linear maps · matrix of a map · kernel & image · basis change · injective/surjective/bijective | geometry (transform animation) | Apply a 2D transform to a shape; find its kernel |
 | 8 | `la-affine-spaces` / `08-affine-spaces` | Affine subspaces (lines/planes not through 0) · affine maps · link to $y = Wx + b$ in ML | geometry | Solution set of $Ax=b$ as point + null space |
 
@@ -341,7 +341,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 
 | Module | Chapters | Status |
 |--------|----------|--------|
-| A1 Linear Algebra | 8 | 5 draft (`01-systems-of-equations`, `02-matrices`, `03-gaussian-elimination`, `04-vector-spaces`, `05-linear-independence`), 3 todo. Old drafts removed. |
+| A1 Linear Algebra | 8 | 6 draft (`01`–`06`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank), 2 todo. Old drafts removed. |
 | A2 Analytic Geometry | 6 | 1 draft (`01-norms`, the reference chapter), 5 todo |
 | A3 Matrix Decompositions | 6 | todo |
 | A4 Vector Calculus | 6 | todo |
