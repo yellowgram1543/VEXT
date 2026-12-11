@@ -10,10 +10,12 @@ scripts/content/
     a1_2_matrices.py                 # generates chapters/02-matrices.json
     a1_3_gaussian.py                 # generates chapters/03-gaussian-elimination.json
     a1_4_vector_spaces.py            # generates chapters/04-vector-spaces.json (no Apply stage)
+    a1_5_independence.py             # generates chapters/05-linear-independence.json
     solutions/
       01-systems-of-equations.apply.py   # Apply reference solutions (never shipped to learners)
       02-matrices.apply.py
       03-gaussian-elimination.apply.py
+      05-linear-independence.apply.py
 ```
 
 ## Changing a chapter
