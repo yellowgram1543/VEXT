@@ -88,7 +88,7 @@ function GlossaryTermPopover({ term }: { term: string }) {
             </span>
           )}
           <span className="block text-xs font-medium text-brand-dark/90 leading-snug">
-            {entry.definition}
+            <RichText text={entry.definition} />
           </span>
         </span>
       )}
