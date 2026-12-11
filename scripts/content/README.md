@@ -12,12 +12,14 @@ scripts/content/
     a1_4_vector_spaces.py            # generates chapters/04-vector-spaces.json (no Apply stage)
     a1_5_independence.py             # generates chapters/05-linear-independence.json
     a1_6_basis_rank.py               # generates chapters/06-basis-and-rank.json
+    a1_7_linear_mappings.py          # generates chapters/07-linear-mappings.json
     solutions/
       01-systems-of-equations.apply.py   # Apply reference solutions (never shipped to learners)
       02-matrices.apply.py
       03-gaussian-elimination.apply.py
       05-linear-independence.apply.py
       06-basis-and-rank.apply.py
+      07-linear-mappings.apply.py
 ```
 
 ## Changing a chapter
