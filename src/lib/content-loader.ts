@@ -220,12 +220,14 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
     quiz: {
       questions: stages.quiz?.questions || [],
     },
-    apply: {
-      instruction: stages.apply?.instruction || 'Implement the system.',
-      initialCode: stages.apply?.initialCode,
-      tests: stages.apply?.tests,
-      milestones: stages.apply?.milestones || [],
-    },
+    apply: stages.apply
+      ? {
+          instruction: stages.apply.instruction || 'Implement the system.',
+          initialCode: stages.apply.initialCode,
+          tests: stages.apply.tests,
+          milestones: stages.apply.milestones || [],
+        }
+      : undefined,
     validationErrors,
   };
 }

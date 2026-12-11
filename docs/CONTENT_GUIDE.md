@@ -38,7 +38,7 @@ src/content/modules/
 
 ## 2. The 5 Learning Stages
 
-Every chapter JSON has top-level `id`, `slug`, `title`, and `stages`:
+Every chapter JSON has top-level `id`, `slug`, `title`, and `stages` (`apply` is **optional** — leaving it out gives a 4-stage chapter that completes when the Test is passed):
 
 ```json
 {

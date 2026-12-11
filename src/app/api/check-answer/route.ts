@@ -12,6 +12,7 @@ import {
   type AnswerValue,
 } from '@/lib/quiz-grading';
 import { checkBlockAnswer, type BlockLike } from '@/lib/block-grading';
+import { mapOrderingCorrectToPublic, unshuffleOrderingAnswer } from '@/lib/quiz-ordering';
 import { compareExpression, compareMath, DEFAULT_EXPRESSION_TOLERANCE } from '@/lib/evaluators/math';
 import { scheduleReviewItem } from '@/lib/review-queue';
 import { errorResponse } from '@/lib/api-errors';
@@ -94,7 +95,12 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Question not found' }, { status: 404 });
       }
 
-      const correct = checkCorrect(question, value as AnswerValue | undefined);
+      const normalizedValue = unshuffleOrderingAnswer(
+        question,
+        value as AnswerValue | undefined,
+        chapterId
+      );
+      const correct = checkCorrect(question, normalizedValue);
       await prisma.submission.create({
         data: {
           userId,
@@ -118,7 +124,10 @@ export async function POST(req: Request) {
       return NextResponse.json({
         correct,
         explanation: question.explanation,
-        correctAnswer: question.correctAnswer,
+        correctAnswer:
+          question.type === 'ordering'
+            ? mapOrderingCorrectToPublic(question, chapterId)
+            : question.correctAnswer,
       });
     }
 

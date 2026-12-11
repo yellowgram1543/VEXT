@@ -1519,7 +1519,7 @@ export const ChapterSchema = z
       quiz: z.object({
         questions: z.array(QuizQuestionSchema).min(1, 'Quiz requires at least 1 question'),
       }),
-      apply: ApplyStageSchema,
+      apply: ApplyStageSchema.optional(),
     }),
   })
   .superRefine((chapter, ctx) => {
@@ -1559,7 +1559,7 @@ export const ChapterSchema = z
     chapter.stages.quiz.questions.forEach((q, i) =>
       register(q.id, ['stages', 'quiz', 'questions', i, 'id'])
     );
-    chapter.stages.apply.milestones.forEach((m, i) =>
+    (chapter.stages.apply?.milestones ?? []).forEach((m, i) =>
       register(m.id, ['stages', 'apply', 'milestones', i, 'id'])
     );
   });

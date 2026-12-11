@@ -29,6 +29,9 @@ export async function POST(req: Request) {
     if (!chapter) {
       return NextResponse.json({ error: 'Chapter not found' }, { status: 404 });
     }
+    if (!chapter.apply) {
+      return NextResponse.json({ error: 'This chapter has no Apply stage' }, { status: 400 });
+    }
 
     const milestones = (chapter.apply.milestones as RawApplyMilestone[]).map((m) => ({
       id: m.id,

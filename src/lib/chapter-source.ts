@@ -29,6 +29,12 @@ export async function getQuizQuestionsForChapter(chapterId: string): Promise<Qui
   }
 }
 
+/** Returns whether the chapter has an Apply stage (defaults to true for Sanity/unknown). */
+export function chapterHasApply(chapterId: string): boolean {
+  const localChapter = getChapterById(chapterId);
+  return localChapter ? Boolean(localChapter.apply) : true;
+}
+
 /**
  * Server-side expected answer for a math practice question (local content only for now).
  */

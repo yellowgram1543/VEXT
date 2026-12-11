@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import {
   Timer, Send, CheckCircle2, XCircle,
   Loader2, Lightbulb, UserCheck,
@@ -10,7 +11,6 @@ import { cn } from '@/lib/utils';
 import RichText from '@/components/RichText';
 import MatrixInput, { createEmptyMatrix, isMatrixFilled } from '@/components/ui/MatrixInput';
 import ReorderableList from '@/components/ui/ReorderableList';
-import { seededShufflePermutation } from '@/lib/block-grading';
 import dynamic from 'next/dynamic';
 const Editor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
@@ -53,6 +53,7 @@ interface QuizServerResult {
   score: number;
   passed: boolean;
   breakdown: QuizBreakdown;
+  chapterCompleted?: boolean;
 }
 
 interface QuizCellProps {
@@ -60,6 +61,9 @@ interface QuizCellProps {
   questions: PublicQuizQuestion[];
   title?: string;
   description?: string;
+  hasApply?: boolean;
+  nextChapter?: { title: string; slug: { current: string } };
+  onReviewChapter?: () => void;
   onSubmitQuiz?: (answers: Record<string, AnswerValue>) => Promise<QuizServerResult | null>;
   onProceedToApply?: () => void;
   onComplete?: (
@@ -69,13 +73,18 @@ interface QuizCellProps {
   ) => void;
 }
 
-const PUBLIC_DEMO_QUESTIONS: PublicQuizQuestion[] = DEMO_QUESTIONS.map(toPublicQuizQuestion);
+const PUBLIC_DEMO_QUESTIONS: PublicQuizQuestion[] = DEMO_QUESTIONS.map((q) =>
+  toPublicQuizQuestion(q)
+);
 
 export default function QuizCell({
   topicId,
   questions,
   title = 'Mastery Check',
   description = 'Demonstrate your understanding across all 7 cognitive dimensions.',
+  hasApply = true,
+  nextChapter,
+  onReviewChapter,
   onSubmitQuiz,
   onProceedToApply,
   onComplete,
@@ -151,7 +160,7 @@ export default function QuizCell({
   const currentOrderingItems = currentQuestion.items || currentQuestion.options || [];
   const currentOrder: number[] =
     orderById[currentQuestion.id] ??
-    seededShufflePermutation(currentOrderingItems.length, currentQuestion.id);
+    Array.from({ length: currentOrderingItems.length }, (_, i) => i);
   const currentMulti: number[] = multiById[currentQuestion.id] ?? [];
   const currentMatrix: string[][] =
     matrixById[currentQuestion.id] ??
@@ -329,8 +338,12 @@ export default function QuizCell({
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-5xl font-black text-brand-dark uppercase tracking-tighter">
-              {passed ? 'Mastery Achieved!' : 'Mastery Failed'}
+            <h2 className="text-4xl sm:text-5xl font-black text-brand-dark uppercase tracking-tighter">
+              {passed
+                ? hasApply
+                  ? 'Mastery Achieved!'
+                  : 'Chapter complete ✓'
+                : 'Mastery Failed'}
             </h2>
             <div className="text-brand-dark/40 font-black uppercase tracking-[0.3em] text-xs">
               Score: {Math.round(finalScore * 100)}% | Goal: 80%+
@@ -378,7 +391,7 @@ export default function QuizCell({
             </div>
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex flex-wrap justify-center gap-4">
             {!passed && (
               <button
                 onClick={resetQuiz}
@@ -387,7 +400,7 @@ export default function QuizCell({
                 Try Again
               </button>
             )}
-            {passed && (
+            {passed && hasApply && (
               <button
                 onClick={() => {
                   if (onProceedToApply) {
@@ -401,6 +414,34 @@ export default function QuizCell({
               >
                 Proceed to Apply <ArrowRight className="w-5 h-5" />
               </button>
+            )}
+            {passed && !hasApply && (
+              <>
+                {nextChapter ? (
+                  <Link
+                    href={`/chapters/${nextChapter.slug.current}`}
+                    className="bg-[#7B287D] text-white border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
+                  >
+                    Next chapter <ArrowRight className="w-5 h-5" />
+                  </Link>
+                ) : (
+                  <Link
+                    href="/"
+                    className="bg-[#7B287D] text-white border-3 border-brand-dark px-10 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center gap-2"
+                  >
+                    Back to dashboard <ArrowRight className="w-5 h-5" />
+                  </Link>
+                )}
+                {onReviewChapter && (
+                  <button
+                    type="button"
+                    onClick={onReviewChapter}
+                    className="bg-white text-brand-dark border-3 border-brand-dark px-8 py-4 rounded-neo font-heading font-black uppercase text-sm tracking-widest shadow-[4px_4px_0px_0px_#330C2F] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
+                  >
+                    Review this chapter
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>

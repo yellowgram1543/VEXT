@@ -9,7 +9,7 @@ import ReinforceCell from './stages/ReinforceCell';
 import PracticeCell from './stages/PracticeCell';
 import QuizCell from './stages/QuizCell';
 import ApplyCell from './stages/ApplyCell';
-import { STAGE_ORDER, STAGE_LABELS, STAGE_DESCRIPTIONS } from '@/lib/constants';
+import { STAGE_LABELS, STAGE_DESCRIPTIONS, stagesFor } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { CheckCircle2, Lock, Play, ArrowRight, ArrowLeft, Sparkles, RotateCcw } from 'lucide-react';
 import { useProgress } from './ProgressContext';
@@ -47,20 +47,29 @@ export default function TopicFlow({
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [, setDirection] = useState<'next' | 'prev'>('next');
 
-  const highestIndex = useMemo(() => STAGE_ORDER.indexOf(highestStage), [highestStage]);
-  const activeIndex = useMemo(() => STAGE_ORDER.indexOf(activeStage), [activeStage]);
+  const stages = useMemo(() => stagesFor(topic), [topic]);
+  const hasApply = stages.includes(StageType.APPLY);
+  const highestIndex = useMemo(() => {
+    const idx = stages.indexOf(highestStage);
+    return idx === -1 ? stages.length - 1 : idx;
+  }, [stages, highestStage]);
+  const activeIndex = useMemo(() => {
+    const idx = stages.indexOf(activeStage);
+    return idx === -1 ? 0 : idx;
+  }, [stages, activeStage]);
 
   useEffect(() => {
-    const stageProgress = Math.min(100, (highestIndex + 1) * 20);
-    
+    const stageProgress = Math.min(100, Math.round(((highestIndex + 1) / stages.length) * 100));
+
     setContextualInfo({
       topicTitle: topic.title,
       currentStage: STAGE_LABELS[activeStage],
-      progress: stageProgress
+      progress: stageProgress,
+      totalStages: stages.length,
     });
 
     return () => setContextualInfo({});
-  }, [topic.title, highestStage, activeStage, highestIndex, setContextualInfo]);
+  }, [topic.title, highestStage, activeStage, highestIndex, stages.length, setContextualInfo]);
 
   const handleUnlock = async (currentStage: StageType, answers?: Record<string, AnswerValue>) => {
     if (isUnlocking) return;
@@ -90,11 +99,11 @@ export default function TopicFlow({
 
       // Only move forward if the server actually unlocked the next stage
       // (e.g. a failed quiz keeps the learner on TEST).
-      const nextIndex = STAGE_ORDER.indexOf(currentStage) + 1;
-      if (nextIndex < STAGE_ORDER.length && STAGE_ORDER.indexOf(newHighest) >= nextIndex) {
+      const nextIndex = stages.indexOf(currentStage) + 1;
+      if (nextIndex < stages.length && stages.indexOf(newHighest) >= nextIndex) {
         setTimeout(() => {
           setDirection('next');
-          setActiveStage(STAGE_ORDER[nextIndex]);
+          setActiveStage(stages[nextIndex]);
         }, 1500); // Small delay to show completion state
       }
       router.refresh();
@@ -158,7 +167,7 @@ export default function TopicFlow({
   };
 
   const getStatus = (stage: StageType): BlockStatus => {
-    const stageIndex = STAGE_ORDER.indexOf(stage);
+    const stageIndex = stages.indexOf(stage);
     if (stageIndex < highestIndex) return 'COMPLETED';
     if (stageIndex === highestIndex) return 'ACTIVE';
     return unlockAll ? 'ACTIVE' : 'LOCKED';
@@ -168,7 +177,7 @@ export default function TopicFlow({
     const status = getStatus(stage);
     if (status === 'LOCKED') return;
     
-    const targetIndex = STAGE_ORDER.indexOf(stage);
+    const targetIndex = stages.indexOf(stage);
     setDirection(targetIndex > activeIndex ? 'next' : 'prev');
     setActiveStage(stage);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -183,7 +192,7 @@ export default function TopicFlow({
         <div className="wide-col">
           {/* >= 900px: single row of pills with shrinking connectors (48px height) */}
           <div className="hidden min-[900px]:flex items-center justify-center flex-nowrap h-12 gap-1">
-            {STAGE_ORDER.map((stage, index) => {
+            {stages.map((stage, index) => {
               const status = getStatus(stage);
               const isActive = activeStage === stage;
               return (
@@ -212,7 +221,7 @@ export default function TopicFlow({
                     )}
                     <span>{STAGE_LABELS[stage]}</span>
                   </button>
-                  {index < STAGE_ORDER.length - 1 && (
+                  {index < stages.length - 1 && (
                     <div className="h-[2px] flex-1 min-w-[6px] max-w-[28px] bg-brand-dark/15 rounded-full shrink" />
                   )}
                 </React.Fragment>
@@ -220,10 +229,10 @@ export default function TopicFlow({
             })}
           </div>
 
-          {/* < 900px: compact 5 numbered circles + current stage name underneath */}
+          {/* < 900px: compact numbered circles + current stage name underneath */}
           <div className="flex min-[900px]:hidden flex-col items-center justify-center py-1.5 gap-1">
             <div className="flex items-center justify-center w-full max-w-[320px]">
-              {STAGE_ORDER.map((stage, index) => {
+              {stages.map((stage, index) => {
                 const status = getStatus(stage);
                 const isActive = activeStage === stage;
                 return (
@@ -252,7 +261,7 @@ export default function TopicFlow({
                         index + 1
                       )}
                     </button>
-                    {index < STAGE_ORDER.length - 1 && (
+                    {index < stages.length - 1 && (
                       <div className="h-[2px] flex-1 bg-brand-dark/20 mx-1" />
                     )}
                   </React.Fragment>
@@ -278,7 +287,7 @@ export default function TopicFlow({
           <div className="reading-col pb-6 border-b-3 border-brand-dark/15 flex flex-wrap justify-between items-start gap-4">
             <div className="flex flex-col gap-1">
               <span className="text-xs font-black uppercase tracking-[0.12em] text-brand-dark/55">
-                Stage {activeIndex + 1} of 5
+                Stage {activeIndex + 1} of {stages.length}
               </span>
               <h2 className="font-heading font-black text-[32px] leading-tight text-brand-dark">
                 {STAGE_LABELS[activeStage]}
@@ -373,13 +382,16 @@ export default function TopicFlow({
                 <QuizCell
                   questions={(topic.quiz?.questions || []) as unknown as PublicQuizQuestion[]}
                   topicId={topic._id}
+                  hasApply={hasApply}
+                  nextChapter={topic.nextChapter}
+                  onReviewChapter={() => handleStageClick(StageType.UNDERSTAND)}
                   onSubmitQuiz={handleQuizSubmit}
                   onProceedToApply={() => handleStageClick(StageType.APPLY)}
                 />
               </div>
             )}
 
-            {activeStage === StageType.APPLY && (
+            {activeStage === StageType.APPLY && hasApply && (
               <div className="wide-col">
                 <ApplyCell 
                   topicId={topic._id} 
@@ -412,7 +424,7 @@ export default function TopicFlow({
               )
             ) : (
               <button
-                onClick={() => handleStageClick(STAGE_ORDER[activeIndex - 1])}
+                onClick={() => handleStageClick(stages[activeIndex - 1])}
                 className="min-h-[44px] flex items-center gap-2 font-black text-xs uppercase tracking-[0.12em] text-brand-dark/60 hover:text-brand-dark transition-all"
               >
                 <ArrowLeft className="w-4 h-4" /> Previous stage
@@ -421,7 +433,7 @@ export default function TopicFlow({
             
             <div className="flex items-center gap-4">
               <div className="flex gap-2">
-                {STAGE_ORDER.map((_, i) => (
+                {stages.map((_, i) => (
                   <div key={i} className={cn(
                     "w-2 h-2 rounded-full border-2 border-brand-dark transition-all",
                     i === activeIndex ? "w-6 bg-[#7B287D]" : i < highestIndex ? "bg-green-500" : "bg-white"
@@ -440,7 +452,7 @@ export default function TopicFlow({
               )}
             </div>
 
-            {activeIndex === STAGE_ORDER.length - 1 ? (
+            {activeIndex === stages.length - 1 ? (
               topic.nextChapter ? (
                 <button
                   onClick={() => router.push(`/chapters/${topic.nextChapter?.slug.current}`)}
@@ -458,8 +470,8 @@ export default function TopicFlow({
               )
             ) : (
               <button
-                onClick={() => handleStageClick(STAGE_ORDER[activeIndex + 1])}
-                disabled={getStatus(STAGE_ORDER[activeIndex + 1]) === 'LOCKED'}
+                onClick={() => handleStageClick(stages[activeIndex + 1])}
+                disabled={getStatus(stages[activeIndex + 1]) === 'LOCKED'}
                 className="min-h-[44px] flex items-center gap-2 font-black text-xs uppercase tracking-[0.12em] text-[#7B287D] hover:translate-x-1 disabled:opacity-0 transition-all"
               >
                 Next stage <ArrowRight className="w-4 h-4" />

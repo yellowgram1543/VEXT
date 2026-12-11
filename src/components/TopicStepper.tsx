@@ -10,6 +10,7 @@ interface TopicStepperProps {
   highestStage: StageType;
   activeStage: StageType;
   onStageChange: (stage: StageType) => void;
+  stages?: StageType[];
 }
 
 const STAGE_LABELS: Record<StageType, string> = {
@@ -28,13 +29,17 @@ const STAGE_ICONS: Record<StageType, React.ElementType> = {
   [StageType.APPLY]: PlayCircle,
 };
 
-export default function TopicStepper({ highestStage, activeStage, onStageChange }: TopicStepperProps) {
-  const highestIndex = STAGE_ORDER.indexOf(highestStage);
-  const activeIndex = STAGE_ORDER.indexOf(activeStage);
+export default function TopicStepper({
+  highestStage,
+  activeStage,
+  onStageChange,
+  stages = STAGE_ORDER,
+}: TopicStepperProps) {
+  const highestIndex = stages.indexOf(highestStage);
 
   return (
-    <nav className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
-      {STAGE_ORDER.map((stage, index) => {
+    <nav className={cn("grid grid-cols-2 gap-4 mb-10", stages.length === 4 ? "md:grid-cols-4" : "md:grid-cols-5")}>
+      {stages.map((stage, index) => {
         const isCompleted = index < highestIndex;
         const isActive = stage === activeStage;
         const isLocked = index > highestIndex;

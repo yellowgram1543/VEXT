@@ -1,6 +1,7 @@
 import type { Topic } from '@/types';
 import type { PublicQuizQuestion, QuizQuestion } from '@/lib/quiz-grading';
 import { applyPermutation, seededShufflePermutation } from '@/lib/block-grading';
+import { shufflePublicOrderingItems } from '@/lib/quiz-ordering';
 
 /**
  * Strips graded answers, explanations, reference solutions, and test suites from
@@ -46,15 +47,21 @@ interface RawMilestoneLike {
   [key: string]: unknown;
 }
 
-export function toPublicQuizQuestion(q: QuizQuestion): PublicQuizQuestion {
+export function toPublicQuizQuestion(q: QuizQuestion, chapterId?: string): PublicQuizQuestion {
   const pub: PublicQuizQuestion = {
     id: q.id,
     type: q.type,
     question: q.question,
   };
 
-  if (q.options !== undefined) pub.options = [...q.options];
-  if (q.items !== undefined) pub.items = [...q.items];
+  if (q.type === 'ordering') {
+    const shuffled = shufflePublicOrderingItems(q, chapterId);
+    if (shuffled.options !== undefined) pub.options = shuffled.options;
+    if (shuffled.items !== undefined) pub.items = shuffled.items;
+  } else {
+    if (q.options !== undefined) pub.options = [...q.options];
+    if (q.items !== undefined) pub.items = [...q.items];
+  }
   if (q.rows !== undefined) pub.rows = q.rows;
   if (q.cols !== undefined) pub.cols = q.cols;
   if (q.code !== undefined) pub.code = q.code;
@@ -195,7 +202,7 @@ export function toPublicChapter<T extends Topic>(chapter: T): T {
     result.quiz = {
       ...chapter.quiz,
       questions: chapter.quiz.questions.map((q) =>
-        toPublicQuizQuestion(q as unknown as QuizQuestion)
+        toPublicQuizQuestion(q as unknown as QuizQuestion, chapter._id)
       ),
     };
   }

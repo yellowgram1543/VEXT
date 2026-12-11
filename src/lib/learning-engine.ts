@@ -16,6 +16,14 @@ export class StageLockedError extends Error {
   }
 }
 
+/** Thrown when an Apply-only action is called on a chapter without an Apply stage. */
+export class NoApplyStageError extends Error {
+  constructor(message = "This chapter has no Apply stage") {
+    super(message);
+    this.name = "NoApplyStageError";
+  }
+}
+
 const stageIndex = (s: StageType) => STAGE_ORDER.indexOf(s);
 
 /** Server-only temporary dev flag to bypass chapter and stage locks. */
@@ -214,7 +222,8 @@ export async function submitQuiz(
   userId: string,
   topicId: string,
   questions: QuizQuestion[],
-  answers: Record<string, AnswerValue | undefined>
+  answers: Record<string, AnswerValue | undefined>,
+  hasApply = true
 ) {
   const progress = await getTopicProgress(userId, topicId);
   if (!isUnlockAllEnabled() && stageIndex(progress.highestStage) < stageIndex(StageType.TEST)) {
@@ -254,12 +263,28 @@ export async function submitQuiz(
   }
 
   let updated = progress;
+  let chapterCompleted = Boolean(progress.completedAt);
   if (passed) {
-    updated = await raiseStageTo(userId, topicId, StageType.APPLY);
+    if (hasApply) {
+      updated = await raiseStageTo(userId, topicId, StageType.APPLY);
+    } else {
+      const nextHighest =
+        stageIndex(progress.highestStage) < stageIndex(StageType.TEST)
+          ? StageType.TEST
+          : progress.highestStage;
+      updated = await prisma.progress.update({
+        where: { userId_chapterId: { userId, chapterId: topicId } },
+        data: {
+          highestStage: nextHighest,
+          completedAt: progress.completedAt ?? new Date(),
+        },
+      });
+      chapterCompleted = true;
+    }
     await updateMastery(userId, breakdown);
   }
 
-  return { attempt, score, passed, breakdown, progress: updated };
+  return { attempt, score, passed, breakdown, progress: updated, chapterCompleted };
 }
 
 /**
@@ -323,14 +348,18 @@ export async function evaluateApply(userId: string, topicId: string, submission:
  * postmortem reflection has been recorded via /api/apply/result.
  */
 export async function markChapterComplete(userId: string, topicId: string) {
+  const chapter = getChapterById(topicId);
+  if (chapter && !chapter.apply) {
+    throw new NoApplyStageError("This chapter has no Apply stage");
+  }
+
   const progress = await getTopicProgress(userId, topicId);
   if (!isUnlockAllEnabled() && progress.highestStage !== StageType.APPLY) {
     throw new StageLockedError("A chapter can only be completed after passing the quiz.");
   }
   if (progress.completedAt) return progress;
 
-  const chapter = getChapterById(topicId);
-  const requiredMilestones = (chapter?.apply.milestones as Array<{ id: string }> | undefined)
+  const requiredMilestones = (chapter?.apply?.milestones as Array<{ id: string }> | undefined)
     ?.map((m) => m.id)
     .filter((id) => id.length > 0) ?? [];
 
