@@ -1,0 +1,26 @@
+# Content scripts
+
+Every real chapter is **generated** by a Python script, so every number in the lesson is computed or asserted in code instead of typed by hand.
+
+```
+scripts/content/
+  verify_chapter.py                  # correctness checks for any chapter (run it on every chapter)
+  linear-algebra/
+    a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
+    solutions/
+      01-systems-of-equations.apply.py   # Apply reference solution (never shipped to learners)
+```
+
+## Changing a chapter
+
+1. Edit the generator script, not the JSON (the JSON is overwritten on every run).
+2. Regenerate: `python3 scripts/content/linear-algebra/a1_1_systems.py`
+3. Check correctness: `python3 scripts/content/verify_chapter.py src/content/modules/linear-algebra/chapters/01-systems-of-equations.json`
+   - every coding solution passes its tests and every starter fails them;
+   - the Apply reference solution passes every milestone;
+   - every `runnable-code` block prints its `expectedOutput`;
+   - answer indices, orders and code-trace predictions are consistent.
+4. Check the schema: `npm run validate:content`
+5. Run the chapter's tests: `npx vitest run tests/la-01-systems.test.ts`
+
+Requires Python 3 with `numpy` (`pip install numpy`).

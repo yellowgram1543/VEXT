@@ -28,7 +28,7 @@ describe('content-loader module discovery', () => {
   it('discovers modules automatically and sorts them by config.order', () => {
     const modules = getAllModules();
     const ids = modules.map((m) => m.id);
-    expect(ids).toContain('demo');
+    expect(ids).not.toContain('demo'); // removed with the legacy content
     expect(ids).toContain('linear-algebra');
     expect(ids).toContain('test-lab');
 

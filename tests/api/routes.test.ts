@@ -339,17 +339,18 @@ describe('Phase 1 API Route Handlers (T14)', () => {
   });
 
   it('refuses locked chapter actions (403) on /unlock and /check-answer', async () => {
+    // test-guide-check is chapter 2 of Test Lab: locked until test-pipeline is completed.
     const unlockLocked = await unlockPOST(
-      jsonNextReq('http://localhost/api/progress/la-matrices/unlock', {
+      jsonNextReq('http://localhost/api/progress/test-guide-check/unlock', {
         currentStage: StageType.UNDERSTAND,
       }),
-      { params: Promise.resolve({ chapterId: 'la-matrices' }) }
+      { params: Promise.resolve({ chapterId: 'test-guide-check' }) }
     );
     expect(unlockLocked.status).toBe(403);
 
     const checkLocked = await checkAnswerPOST(
       jsonReq('http://localhost/api/check-answer', {
-        chapterId: 'la-matrices',
+        chapterId: 'test-guide-check',
         kind: 'quiz',
         questionId: 'q1',
         value: 0,

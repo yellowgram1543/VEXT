@@ -17,19 +17,11 @@ export interface ContentValidationReport {
 }
 
 /**
- * Legacy demo and linear-algebra chapters have pre-existing schema mismatches
- * (see docs/PHASE_1_NOTES.md). Phase 1 rule 5 forbids editing those content files,
- * so they are allowlisted here until Phase 3 rewrites/upgrades them.
+ * Files allowed to fail validation. The legacy demo and linear-algebra drafts were
+ * removed when A1 was rewritten, so this is empty: every chapter must validate.
+ * Add an entry only with a comment explaining why, and remove it as soon as possible.
  */
-export const KNOWN_BAD_CONTENT: ReadonlySet<string> = new Set([
-  'demo/chapters/01-ultimate-showcase.json',
-  'linear-algebra/chapters/01-systems-of-equations.json',
-  'linear-algebra/chapters/02-matrices.json',
-  'linear-algebra/chapters/03-gaussian-elimination.json',
-  'linear-algebra/chapters/04-vector-spaces.json',
-  'linear-algebra/chapters/05-linear-mappings.json',
-  'linear-algebra/chapters/06-affine-spaces.json',
-]);
+export const KNOWN_BAD_CONTENT: ReadonlySet<string> = new Set<string>([]);
 
 export function formatValidationError(err: ContentValidationError): string {
   return `${err.file} → ${err.fieldPath}: ${err.message}`;
