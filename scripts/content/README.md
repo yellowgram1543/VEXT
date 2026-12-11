@@ -7,8 +7,10 @@ scripts/content/
   verify_chapter.py                  # correctness checks for any chapter (run it on every chapter)
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
+    a1_2_matrices.py                 # generates chapters/02-matrices.json
     solutions/
-      01-systems-of-equations.apply.py   # Apply reference solution (never shipped to learners)
+      01-systems-of-equations.apply.py   # Apply reference solutions (never shipped to learners)
+      02-matrices.apply.py
 ```
 
 ## Changing a chapter
