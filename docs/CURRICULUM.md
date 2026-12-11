@@ -341,7 +341,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 
 | Module | Chapters | Status |
 |--------|----------|--------|
-| A1 Linear Algebra | 8 | 6 draft (`01`–`06`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank), 2 todo. Old drafts removed. |
+| A1 Linear Algebra | 8 | 7 draft (`01`–`07`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank, linear mappings), 1 todo. Old drafts removed. |
 | A2 Analytic Geometry | 6 | 1 draft (`01-norms`, the reference chapter), 5 todo |
 | A3 Matrix Decompositions | 6 | todo |
 | A4 Vector Calculus | 6 | todo |
