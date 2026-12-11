@@ -56,7 +56,7 @@ describe('Phase 1 API Route Handlers (T14)', () => {
   let bob: { id: string };
 
   beforeEach(async () => {
-    delete process.env.NEXT_PUBLIC_UNLOCK_ALL;
+    delete process.env.UNLOCK_ALL;
     await prisma.submission.deleteMany();
     await prisma.quizAttempt.deleteMany();
     await prisma.progress.deleteMany();

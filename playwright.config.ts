@@ -30,7 +30,7 @@ export default defineConfig({
     env: {
       ...process.env,
       DATABASE_URL: 'file:./test.db',
-      NEXT_PUBLIC_UNLOCK_ALL: '',
+      UNLOCK_ALL: '',
       NEXT_PUBLIC_SANITY_PROJECT_ID: '',
     },
   },

@@ -11,7 +11,6 @@ export default defineConfig({
     env: {
       DATABASE_URL: process.env.DATABASE_URL || 'file:./test.db',
       UNLOCK_ALL: 'false',
-      NEXT_PUBLIC_UNLOCK_ALL: 'false',
     },
     alias: {
       '@': path.resolve(__dirname, './src'),

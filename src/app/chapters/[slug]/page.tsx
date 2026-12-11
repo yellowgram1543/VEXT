@@ -14,6 +14,8 @@ import { getAllModules, getLocalChapterBySlug } from '@/lib/content-loader'
 import { toPublicChapter } from '@/lib/public-chapter'
 import { getPrerequisiteChapter, isChapterLocked } from '@/lib/progress-utils'
 
+export const dynamic = 'force-dynamic'
+
 interface ChapterPageProps {
   params: Promise<{ slug: string }>
 }
@@ -118,6 +120,7 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
         initialHighestStage={initialHighestStage}
         initialSolvedPracticeIds={initialSolvedPracticeIds}
         canResetDev={process.env.NODE_ENV !== 'production'}
+        unlockAll={process.env.UNLOCK_ALL === 'true'}
       />
     </main>
   )

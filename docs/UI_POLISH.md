@@ -177,7 +177,7 @@ Rule: **only one level of bordered, shadowed card is visible at a time.**
 
 Add `scripts/ui-screens.ts` (Playwright, already a dependency):
 
-1. Start from a running dev server (`BASE_URL`, default `http://localhost:3000`) with `NEXT_PUBLIC_UNLOCK_ALL=true`.
+1. Start from a running dev server (`BASE_URL`, default `http://localhost:3000`) with `UNLOCK_ALL=true`.
 2. Capture: `/`, `/chapters/01-norms` (Understand, top and scrolled ~1500 px), its Practice and Test stages, `/debug/components`, `/review` and `/map`.
 3. Do this at **390 × 844, 768 × 1024, 1366 × 768 and 1920 × 1080**.
 4. Save to `docs/ui/after/<width>-<page>.png`.

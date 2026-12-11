@@ -332,7 +332,7 @@ Build each one only when its first chapter is being written, and add its data sh
 3. **Check components:** every block and visualizer the chapter needs must be ✅ in `docs/COMPONENTS.md`. If one isn't, use the closest ✅ one and mark the block with `"_upgrade"`.
 4. **Generate** the chapter JSON with the prompt in `docs/CONTENT_GUIDE.md`. Give it this chapter's **id, slug, subtopics, lens and Apply idea** from the table above.
 5. **Run `npm run validate:content`** and fix what it reports.
-6. **Review it yourself** with `NEXT_PUBLIC_UNLOCK_ALL=true`: read everything, then solve it as a learner. AI-written answers and tests are often slightly wrong, and the validator can't check the maths.
+6. **Review it yourself** with `UNLOCK_ALL=true`: read everything, then solve it as a learner. AI-written answers and tests are often slightly wrong, and the validator can't check the maths.
 7. **Commit** as `content(A1.5): linear independence`, and mark it done in the tracker below.
 
 ### Progress tracker

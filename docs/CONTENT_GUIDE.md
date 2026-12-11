@@ -633,7 +633,7 @@ Requires `instruction`, `tests` (full assert snippet), and `milestones[]` (min 1
    ```
 2. Preview all chapters without unlocking prerequisites sequentially:
    ```bash
-   NEXT_PUBLIC_UNLOCK_ALL=true npm run dev
+   UNLOCK_ALL=true npm run dev
    ```
 3. Open `http://localhost:3000/chapters/<your-slug>` and verify:
    - No red "Content error" dev banner appears.

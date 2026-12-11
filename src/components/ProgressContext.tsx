@@ -34,6 +34,7 @@ interface ProgressProviderProps {
   modules: any[];
   progressData: any[];
   streak?: number;
+  unlockAll?: boolean;
 }
 
 export default function ProgressProvider({
@@ -41,12 +42,13 @@ export default function ProgressProvider({
   modules,
   progressData,
   streak = 0,
+  unlockAll = false,
 }: ProgressProviderProps) {
   const [contextualInfo, setContextualInfo] = useState<ContextualInfo>({});
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const isChapterLocked = (chapterId: string) => {
-    return checkIsLocked(chapterId, modules, progressData);
+    return checkIsLocked(chapterId, modules, progressData, unlockAll);
   };
 
   // Calculate total mastery based on completedAt

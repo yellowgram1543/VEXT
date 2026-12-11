@@ -16,25 +16,25 @@ const MODULES = [
   },
 ];
 
-const ORIGINAL_UNLOCK_ALL = process.env.NEXT_PUBLIC_UNLOCK_ALL;
+const ORIGINAL_UNLOCK_ALL = process.env.UNLOCK_ALL;
 
 describe('isChapterLocked (T10)', () => {
   afterEach(() => {
     if (ORIGINAL_UNLOCK_ALL === undefined) {
-      delete process.env.NEXT_PUBLIC_UNLOCK_ALL;
+      delete process.env.UNLOCK_ALL;
     } else {
-      process.env.NEXT_PUBLIC_UNLOCK_ALL = ORIGINAL_UNLOCK_ALL;
+      process.env.UNLOCK_ALL = ORIGINAL_UNLOCK_ALL;
     }
   });
 
   it('keeps the first chapter of every module open (modules are not locked)', () => {
-    delete process.env.NEXT_PUBLIC_UNLOCK_ALL;
+    delete process.env.UNLOCK_ALL;
     expect(isChapterLocked('la-systems', MODULES, [])).toBe(false);
     expect(isChapterLocked('test-pipeline', MODULES, [])).toBe(false);
   });
 
   it('locks chapter 2 until chapter 1 has completedAt', () => {
-    delete process.env.NEXT_PUBLIC_UNLOCK_ALL;
+    delete process.env.UNLOCK_ALL;
 
     expect(isChapterLocked('la-matrices', MODULES, [])).toBe(true);
     expect(
@@ -55,8 +55,8 @@ describe('isChapterLocked (T10)', () => {
     ).toBe(true);
   });
 
-  it('unlocks all chapters when NEXT_PUBLIC_UNLOCK_ALL=true', () => {
-    process.env.NEXT_PUBLIC_UNLOCK_ALL = 'true';
+  it('unlocks all chapters when UNLOCK_ALL=true', () => {
+    process.env.UNLOCK_ALL = 'true';
     expect(isChapterLocked('la-matrices', MODULES, [])).toBe(false);
     expect(isChapterLocked('la-gaussian', MODULES, [])).toBe(false);
   });

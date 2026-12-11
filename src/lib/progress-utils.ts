@@ -58,14 +58,15 @@ export function getPrerequisiteChapter(
  * - Within a module, chapter n is locked until chapter n - 1 has `completedAt`.
  * - The first chapter of each module is always open.
  * - Modules themselves are not locked.
- * - Set NEXT_PUBLIC_UNLOCK_ALL=true in development to preview locked chapters.
+ * - Set UNLOCK_ALL=true on the server (or pass unlockAll=true) to preview locked chapters.
  */
 export function isChapterLocked(
   chapterId: string,
   modules: ModuleLike[],
-  progressData: ProgressRecord[]
+  progressData: ProgressRecord[],
+  unlockAll?: boolean
 ): boolean {
-  if (process.env.NEXT_PUBLIC_UNLOCK_ALL === 'true') {
+  if (unlockAll || process.env.UNLOCK_ALL === 'true') {
     return false;
   }
 

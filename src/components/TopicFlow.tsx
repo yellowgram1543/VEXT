@@ -25,6 +25,7 @@ interface TopicFlowProps {
   initialHighestStage: StageType;
   initialSolvedPracticeIds?: string[];
   canResetDev?: boolean;
+  unlockAll?: boolean;
 }
 
 type BlockStatus = 'COMPLETED' | 'ACTIVE' | 'LOCKED';
@@ -34,6 +35,7 @@ export default function TopicFlow({
   initialHighestStage,
   initialSolvedPracticeIds = [],
   canResetDev = false,
+  unlockAll = false,
 }: TopicFlowProps) {
   const router = useRouter();
   const { setContextualInfo } = useProgress();
@@ -154,8 +156,6 @@ export default function TopicFlow({
       setIsResetting(false);
     }
   };
-
-  const unlockAll = process.env.NEXT_PUBLIC_UNLOCK_ALL === 'true';
 
   const getStatus = (stage: StageType): BlockStatus => {
     const stageIndex = STAGE_ORDER.indexOf(stage);

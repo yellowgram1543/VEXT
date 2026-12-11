@@ -246,7 +246,7 @@ Each task has: **Why**, **Steps**, **Files**, **Done when** (acceptance checks).
 
 **Steps**
 1. Implement the rule: within a module, chapter *n* is locked until chapter *n − 1* has `completedAt`. The first chapter of each module is always open. Modules themselves are not locked (decision for now; record it).
-2. Add a dev override: `NEXT_PUBLIC_UNLOCK_ALL=true` disables locking, so content authors can preview everything.
+2. Add a dev override: `UNLOCK_ALL=true` disables locking, so content authors can preview everything.
 3. Enforce it on the server too:
    - the chapter page shows a "Locked: finish <previous chapter> first" screen instead of the content;
    - `/unlock` and `/check-answer` return 403 for a locked chapter.
@@ -305,7 +305,7 @@ Each task has: **Why**, **Steps**, **Files**, **Done when** (acceptance checks).
    - Apply: completion requires milestones and a reflection;
    - two users do not see each other's progress.
 2. **End-to-end tests.** Add Playwright (`@playwright/test`) with `tests/e2e/test-chapter.spec.ts`. It starts the dev server on the test DB and walks through **section 4 exactly**, including one failed quiz and a retake. Add `"test:e2e": "playwright test"`.
-3. E2E runs against `test.db` with `NEXT_PUBLIC_UNLOCK_ALL` unset.
+3. E2E runs against `test.db` with `UNLOCK_ALL` unset.
 
 **Done when** `npm test` and `npm run test:e2e` both pass from a fresh clone, after `npm install`, `cp .env.example .env` and `npx prisma migrate dev`.
 
@@ -346,7 +346,7 @@ Each task has: **Why**, **Steps**, **Files**, **Done when** (acceptance checks).
 5. **Every quiz question type:** fields, how it is graded, what `correctAnswer` means, `tolerance`, `dimension` values and how they feed mastery.
 6. **Practice and Apply `tests`:** how to write the assert snippets, and that they run after the learner's code in the same namespace.
 7. **Rules:** unique ids, LaTeX escaping in JSON (`\\frac`), image URLs, and keeping explanations short.
-8. **Checking a chapter:** run `npm run validate:content`, then open the chapter with `NEXT_PUBLIC_UNLOCK_ALL=true`.
+8. **Checking a chapter:** run `npm run validate:content`, then open the chapter with `UNLOCK_ALL=true`.
 9. **The AI prompt template:** a ready-to-use prompt that turns a book section into a chapter JSON in this format.
 
 **Done when** someone who has never seen the code could write a valid new chapter from the guide alone. Test it by writing a second fixture chapter `test-lab/01-guide-check.json` from the guide, and checking that it validates and renders.

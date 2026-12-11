@@ -35,7 +35,7 @@ async function capture() {
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(OUT_DIR, `${vp.name}-chapter-scrolled.png`), fullPage: false });
 
-      // 3. Practice & Test stages (requires NEXT_PUBLIC_UNLOCK_ALL=true)
+      // 3. Practice & Test stages (requires UNLOCK_ALL=true)
       const stepper = page.locator('[data-testid="stage-stepper"]');
       const practiceBtn = stepper.getByRole('button', { name: /Practice/i }).first();
       if (await practiceBtn.isEnabled()) {

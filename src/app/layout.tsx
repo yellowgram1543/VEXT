@@ -13,6 +13,8 @@ import { prisma } from "@/lib/prisma";
 import { StatusBanners } from "@/components/StatusBanners";
 import { getUserStreak } from "@/lib/streak";
 
+export const dynamic = 'force-dynamic';
+
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
   subsets: ["latin"],
@@ -81,7 +83,12 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <AuthContext>
-          <ProgressProvider modules={modules || []} progressData={progressData || []} streak={streak}>
+          <ProgressProvider
+            modules={modules || []}
+            progressData={progressData || []}
+            streak={streak}
+            unlockAll={process.env.UNLOCK_ALL === 'true'}
+          >
             <div className="flex min-h-screen">
               <Sidebar modules={modules || []} progress={progressData || []} />
               <TopNav />
