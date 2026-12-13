@@ -14,13 +14,13 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 
 | Part | Modules | Chapters | Main sources |
 |------|---------|----------|--------------|
-| **A. Math for ML** | A1–A6 | 37 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
+| **A. Math for ML** | A1–A6 | 44 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
 | **B. Classical ML** | B1–B6 | 33 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
 | **C. Deep Learning Foundations** | C1–C3 | 17 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
 | **D. Advanced Architectures** | D1–D3 | 16 | Later chapters of Géron and Goodfellow, key papers |
-| **Total** | **18 modules** | **103 chapters** | |
+| **Total** | **18 modules** | **110 chapters** | |
 
-**Suggested first release (MVP):** Part A, modules A1–A4 (26 chapters). Ship and test those with real learners before writing Part B.
+**Suggested first release (MVP):** Part A, modules A1–A4 (28 chapters). Ship and test those with real learners before writing Part B.
 
 ### How the parts depend on each other
 
@@ -30,6 +30,8 @@ A1 Linear Algebra ──► A2 Analytic Geometry ──► A3 Matrix Decompositi
 A4 Vector Calculus ──► A6 Optimization ──► B2 Linear Models ──► C1 Neural Nets ──► C2 Training ──► D1 CNNs
 A5 Probability ──────► B1 ML Foundations (MLE/MAP) ──► B3, B4, B5            └──► D2 Sequences ──► D3 Transformers
 ```
+
+A5 uses integrals from A4.3 (densities, expected values), so finish at least A4.1–A4.3 before A5.4.
 
 Inside a module, chapters unlock in order (build task T10). Across modules, the arrows show what a learner should finish first. The app doesn't enforce this between modules yet.
 
@@ -88,29 +90,40 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 
 ### A4. Vector Calculus (`vector-calculus`)
 
-**Src:** MML Ch. 5.
+**Src:** MML Ch. 5 for 04–08. MML assumes school calculus, so 01–03 build it first from any calculus text (e.g. the free *OpenStax Calculus, Vol. 1*).
+
+**Why 8 chapters, not 6:** the original plan put "what a derivative is, every rule, and Taylor series" into one chapter and had no integrals at all, although A5 needs them for densities and expected values.
 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
-| 1 | `vc-derivatives` / `01-derivatives-and-taylor` | Derivative as slope/rate · rules (product, chain) · Taylor series & approximation | NEW: `function-plot` (tangent line, Taylor terms) | Numerical derivative vs analytic |
-| 2 | `vc-partials-gradients` / `02-partial-derivatives-gradients` | Partial derivatives · the gradient vector · gradient = steepest ascent · contour plots | `loss` (contour), NEW: `gradient-field` | Gradient of $f(x,y)$ numerically and analytically |
-| 3 | `vc-jacobians` / `03-gradients-of-vector-functions` | Vector-valued functions · Jacobian · determinant of the Jacobian (change of variables) | geometry | Jacobian of a 2D transform |
-| 4 | `vc-matrix-gradients` / `04-gradients-of-matrices` | Gradients w.r.t. matrices · shapes & dimension checking · useful identities | grid | Gradient of $\|Ax - b\|^2$; check with finite differences |
-| 5 | `vc-backprop` / `05-backpropagation-autodiff` | Chain rule on graphs · forward vs reverse mode · automatic differentiation | pipeline, NEW: `computation-graph` | Tiny autodiff class for `+`, `*`, `sin` |
-| 6 | `vc-hessian` / `06-hessian-multivariate-taylor` | Second derivatives & Hessian · curvature · multivariate Taylor · minima/maxima/saddle points | `loss` (3D) | Classify critical points using the Hessian |
+| 1 | `vc-derivatives` / `01-functions-and-derivatives` | Functions & graphs · derivative as slope and rate of change · limits (intuition only) · derivatives of powers, $e^x$, $\ln x$ · the sigmoid and its derivative $\sigma(1 - \sigma)$ | NEW: `function-plot` (tangent line) | Numerical derivative (finite differences) vs analytic, including the sigmoid |
+| 2 | `vc-chain-taylor` / `02-chain-rule-and-taylor` | Sum, product, quotient rules · the chain rule · derivatives of compositions used in ML (softplus, $\log\sigma$, $e^{-x^2}$) · Taylor series & local approximation | `function-plot` (Taylor terms) | Taylor-approximate $e^x$ and $\sin x$; error vs number of terms |
+| 3 | `vc-integrals` / `03-integrals` | Integral as area and accumulation · fundamental theorem of calculus · integrals of common functions · numerical integration (Riemann sums, trapezoid) · preview: probability as area | `function-plot` (shaded area) | Trapezoid rule; area under a bell curve, checked against the exact value |
+| 4 | `vc-partials-gradients` / `04-partial-derivatives-gradients` | Partial derivatives · the gradient vector · gradient = steepest ascent · contour plots | `loss` (contour), NEW: `gradient-field` | Gradient of $f(x,y)$ numerically and analytically |
+| 5 | `vc-jacobians` / `05-gradients-of-vector-functions` | Vector-valued functions · Jacobian · determinant of the Jacobian (change of variables) | geometry | Jacobian of a 2D transform |
+| 6 | `vc-matrix-gradients` / `06-gradients-of-matrices` | Gradients w.r.t. matrices · shapes & dimension checking · useful identities | grid | Gradient of $\|Ax - b\|^2$; check with finite differences |
+| 7 | `vc-backprop` / `07-backpropagation-autodiff` | Chain rule on graphs · forward vs reverse mode · automatic differentiation | pipeline, NEW: `computation-graph` | Tiny autodiff class for `+`, `*`, `sin` |
+| 8 | `vc-hessian` / `08-hessian-multivariate-taylor` | Second derivatives & Hessian · curvature · multivariate Taylor · minima/maxima/saddle points | `loss` (3D) | Classify critical points using the Hessian |
 
 ### A5. Probability & Statistics (`probability`)
 
-**Src:** MML Ch. 6 (plus Ch. 8.3 for MLE/MAP in B1).
+**Src:** MML Ch. 6 for 01–07 · *Think Stats* (Downey) or *All of Statistics* (Wasserman) for 08–10 · *Deep Learning* (Goodfellow et al.) §3.13 for 11. MLE/MAP stay in B1.4 (MML Ch. 8.3).
+
+**Why 11 chapters, not 6:** MML Ch. 6 is a probability refresher with almost no statistics. The original plan had no expectation chapter, no law of large numbers, no estimation or hypothesis testing, and no entropy / cross-entropy / KL, although cross-entropy *is* the classification loss. Conjugacy became an optional section of 09; the exponential family is dropped (it can come back in B1 if a chapter needs it).
 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
-| 1 | `pr-foundations` / `01-probability-foundations` | Sample space, events, probability · interpretations (frequentist vs Bayesian) · random variables | probability | Simulate dice; compare frequencies to theory |
-| 2 | `pr-discrete-continuous` / `02-discrete-and-continuous` | PMF, PDF, CDF · common distributions (Bernoulli, binomial, uniform) · joint & marginal | distribution | Plot a PMF/PDF; compute probabilities |
-| 3 | `pr-rules-bayes` / `03-sum-product-bayes` | Sum rule · product rule · conditional probability · Bayes' theorem · medical test example | probability, NEW: `bayes-box` | Bayesian spam score for a word |
-| 4 | `pr-summary-stats` / `04-summary-statistics-independence` | Mean, variance, covariance · correlation · independence vs zero correlation · sample statistics | distribution, scatter | Covariance matrix from scratch |
-| 5 | `pr-gaussian` / `05-gaussian-distribution` | 1D & multivariate Gaussian · marginals & conditionals · sums of Gaussians · why it's everywhere (CLT) | distribution (2D contours) | Fit a Gaussian to data; sample from it |
-| 6 | `pr-advanced` / `06-conjugacy-and-transformations` | Conjugate priors (Beta–Bernoulli) · exponential family (brief) · change of variables | distribution | Beta–Bernoulli coin posterior update |
+| 1 | `pr-foundations` / `01-probability-foundations` | Sample space, events, probability axioms · interpretations (frequentist vs Bayesian) · counting (brief) · random variables | probability | Simulate dice; compare frequencies to theory |
+| 2 | `pr-rules-bayes` / `02-sum-product-bayes` | Sum rule · product rule · conditional probability · Bayes' theorem · base-rate fallacy (medical test) | probability, NEW: `bayes-box` | Bayesian spam score for a word |
+| 3 | `pr-discrete` / `03-discrete-distributions` | PMF & CDF · Bernoulli, binomial, categorical/multinomial, geometric, Poisson · joint & marginal tables | distribution | Model a stall's daily customer counts: binomial vs Poisson |
+| 4 | `pr-continuous` / `04-continuous-distributions` | Densities: probability as area (A4.3) · CDF & quantiles · uniform, exponential · change of variables | distribution | Inverse-CDF sampling of the exponential; check with a histogram |
+| 5 | `pr-expectation` / `05-expectation-and-variance` | Expected value · linearity of expectation · variance & standard deviation · rules for sums and scaling · sample mean & sample variance ($n - 1$) | distribution, simulator | Expected values by simulation vs by formula |
+| 6 | `pr-covariance` / `06-covariance-correlation-independence` | Covariance & correlation · covariance matrix · independence vs zero correlation · correlation is not causation | distribution, scatter | Covariance matrix from scratch |
+| 7 | `pr-gaussian` / `07-gaussian-distribution` | 1D & multivariate Gaussian · marginals & conditionals · linear transforms & sums of Gaussians · why it's everywhere | distribution (2D contours) | Fit a Gaussian to data; sample from it with Cholesky (A3.3) |
+| 8 | `pr-limit-theorems` / `08-law-of-large-numbers-and-clt` | Law of large numbers · central limit theorem · standard error $\sigma/\sqrt{n}$ · when the CLT fails (heavy tails) | simulator, distribution | Watch averages of a skewed distribution turn Gaussian; measure the standard error |
+| 9 | `pr-estimation` / `09-estimation-and-confidence-intervals` | Estimators · bias, variance and MSE of an estimator · confidence intervals · the bootstrap · optional: Bayesian credible intervals with Beta–Bernoulli conjugacy | simulator, distribution | Bootstrap a confidence interval for average chai sales |
+| 10 | `pr-hypothesis-testing` / `10-hypothesis-testing-and-ab-tests` | Null & alternative hypotheses · test statistics, p-values (and how they're misread) · permutation tests · A/B testing · multiple comparisons | simulator, comparator | A/B test two chai recipes with a permutation test |
+| 11 | `pr-information-theory` / `11-entropy-cross-entropy-kl` | Information & surprise · entropy · cross-entropy · KL divergence · why cross-entropy is the classification loss (used in B2.6, C1.4) | distribution, comparator | Entropy, cross-entropy and KL from scratch; check $H(p, q) = H(p) + D_{KL}(p \| q)$ |
 
 ### A6. Continuous Optimization (`optimization`)
 
@@ -122,7 +135,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 | 2 | `op-step-size-momentum` / `02-step-size-and-momentum` | Learning rate too small/large · divergence · momentum | `loss`, `comparator` | Compare learning rates; add momentum |
 | 3 | `op-sgd` / `03-stochastic-gradient-descent` | Mini-batches · noisy gradients · batch size trade-offs | `simulator` | SGD vs full-batch on linear regression |
 | 4 | `op-constrained` / `04-constrained-optimization-lagrange` | Constraints · Lagrange multipliers · geometric picture | geometry, NEW: `constraint-plot` | Maximize area with a fixed perimeter |
-| 5 | `op-convex` / `05-convex-optimization` | Convex sets & functions · why convex means "one minimum" · linear/quadratic programs (brief) | `loss`, `comparator` | Check convexity numerically on a grid |
+| 5 | `op-convex` / `05-convex-optimization` | Convex sets & functions · why convex means "one minimum" · Newton's method with the Hessian (A4.8, brief) · linear/quadratic programs (brief) | `loss`, `comparator` | Check convexity numerically on a grid |
 
 ---
 
@@ -309,9 +322,9 @@ Decide this before writing C3.
 | `unit-ball` | A2.1 | $\ell_1$ / $\ell_2$ / $\ell_\infty$ unit balls; reused in B2.4 |
 | `eigen-explorer` | A3.2 | Drag a vector; see when $Av$ stays on the same line |
 | `function-plot` | A4.1 | 1D function, tangent line, Taylor terms; reused in C1.3 |
-| `gradient-field` | A4.2 | Arrows of the gradient over a contour plot |
-| `computation-graph` | A4.5 | Nodes with forward values and backward gradients |
-| `bayes-box` | A5.3 | Area diagram for prior × likelihood |
+| `gradient-field` | A4.4 | Arrows of the gradient over a contour plot |
+| `computation-graph` | A4.7 | Nodes with forward values and backward gradients |
+| `bayes-box` | A5.2 | Area diagram for prior × likelihood |
 | `constraint-plot` | A6.4 | Contours plus a constraint curve and the tangent point |
 | `threshold-slider` | B1.6 | Move the threshold and watch the confusion matrix and ROC point |
 | `tree-viewer` | B3.5 | Decision tree with splits |
@@ -325,7 +338,7 @@ Build each one only when its first chapter is being written, and add its data sh
 
 ---
 
-## How to produce each chapter (repeat for all 103)
+## How to produce each chapter (repeat for all 110)
 
 1. **Pick the next chapter** from this file, in order.
 2. **Extract** the listed book section (the `plan.txt` workflow: send the table of contents, filter the topics, send the text).
@@ -344,8 +357,8 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A1 Linear Algebra | 8 | 8 draft (`01`–`08`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank, linear mappings, affine spaces). Module content complete; old drafts removed. |
 | A2 Analytic Geometry | 6 | 4 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`; `04-orthogonality`), 2 todo |
 | A3 Matrix Decompositions | 6 | todo |
-| A4 Vector Calculus | 6 | todo |
-| A5 Probability | 6 | todo |
+| A4 Vector Calculus | 8 | todo (expanded from 6: derivatives split, integrals added) |
+| A5 Probability & Statistics | 11 | todo (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
 | A6 Optimization | 5 | todo |
 | B1 ML Foundations | 7 | todo |
 | B2 Linear Models | 6 | todo |

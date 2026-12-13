@@ -637,7 +637,7 @@ One general plotter driven by formulas and sliders. **It will be used in dozens 
 - Optional `shadeBetween: { "f": 0, "from": -1, "to": 1 }` for areas/probabilities.
 - Discontinuities (`1/x`): break the line where $|f|$ jumps beyond the y-range.
 
-### V6 `gradient-field` (Tier 2; A4.2)
+### V6 `gradient-field` (Tier 2; A4.4)
 
 ```json
 {
@@ -654,7 +654,7 @@ One general plotter driven by formulas and sliders. **It will be used in dozens 
 - Contour lines of $f(x, y)$, plus gradient arrows on a grid (computed with mathjs `derivative`).
 - The draggable probe shows $\nabla f$ at that point, its length, and the steepest-descent direction.
 
-### V7 `computation-graph` (Tier 2; A4.5, C1.5, C3.1)
+### V7 `computation-graph` (Tier 2; A4.7, C1.5, C3.1)
 
 ```json
 {
@@ -677,7 +677,7 @@ One general plotter driven by formulas and sliders. **It will be used in dozens 
 - Values are computed by the component (deterministic). The learner can edit input values.
 - Layout: left to right by depth (no manual coordinates needed).
 
-### V8 `bayes-box` (Tier 3; A5.3)
+### V8 `bayes-box` (Tier 3; A5.2)
 
 ```json
 {
@@ -697,7 +697,7 @@ One general plotter driven by formulas and sliders. **It will be used in dozens 
 - A unit square split by the prior (columns), then by the likelihoods (rows). It shows the 4 areas as counts out of `population` (natural frequencies) and the posterior as "highlighted area / evidence area".
 - Sliders for each probability. The posterior formula updates with numbers.
 
-### V9 `distribution-lab` (Tier 3; A5.2, A5.5, B1.4)
+### V9 `distribution-lab` (Tier 3; A5.3, A5.4, A5.7, B1.4)
 
 ```json
 {
