@@ -27,11 +27,13 @@ scripts/content/
     a2_3_lengths_angles.py           # generates chapters/03-lengths-distances-angles.json
     a2_4_orthogonality.py            # generates chapters/04-orthogonality.json
     a2_5_projections.py              # generates chapters/05-orthogonal-projections.json
+    a2_6_rotations.py                # generates chapters/06-rotations.json
     solutions/
       02-inner-products.apply.py
       03-lengths-distances-angles.apply.py
       04-orthogonality.apply.py
       05-orthogonal-projections.apply.py
+      06-rotations.apply.py
 ```
 
 ## Changing a chapter
