@@ -34,6 +34,10 @@ scripts/content/
       04-orthogonality.apply.py
       05-orthogonal-projections.apply.py
       06-rotations.apply.py
+  matrix-decompositions/
+    a3_1_determinant_trace.py        # generates chapters/01-determinant-and-trace.json
+    solutions/
+      01-determinant-and-trace.apply.py
 ```
 
 ## Changing a chapter

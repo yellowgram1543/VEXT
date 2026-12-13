@@ -81,7 +81,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
-| 1 | `md-determinant-trace` / `01-determinant-and-trace` | Determinant as area/volume scale · computing it · invertibility test · trace | geometry (area scaling) | `det` by cofactor expansion; compare with `np.linalg.det` |
+| 1 | `md-determinant-trace` / `01-determinant-and-trace` | Determinant as area/volume scale · computing it · invertibility test · trace | geometry (area scaling) | `det` by cofactor expansion and by elimination; a pivot-based invertibility test; orientation and triangle areas |
 | 2 | `md-eigen` / `02-eigenvalues-eigenvectors` | Eigenvectors as "directions that only stretch" · characteristic polynomial · eigenspaces · examples | geometry, NEW: `eigen-explorer` | Power iteration to find the top eigenvector |
 | 3 | `md-cholesky` / `03-cholesky` | Positive-definite matrices · Cholesky factorization · uses (sampling Gaussians, solving systems) | grid | Sample from a 2D Gaussian with Cholesky |
 | 4 | `md-eigendecomposition` / `04-eigendecomposition-diagonalization` | Diagonalization $A = PDP^{-1}$ · symmetric matrices & spectral theorem · matrix powers | geometry | Compute $A^{100}$ through diagonalization |
@@ -356,7 +356,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 |--------|----------|--------|
 | A1 Linear Algebra | 8 | 8 draft (`01`–`08`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank, linear mappings, affine spaces). Module content complete; old drafts removed. |
 | A2 Analytic Geometry | 6 | 6 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`; `04-orthogonality`; `05-orthogonal-projections`; `06-rotations`). Module content complete. |
-| A3 Matrix Decompositions | 6 | todo |
+| A3 Matrix Decompositions | 6 | 1 draft (`01-determinant-and-trace`), 5 todo |
 | A4 Vector Calculus | 8 | todo (expanded from 6: derivatives split, integrals added) |
 | A5 Probability & Statistics | 11 | todo (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
 | A6 Optimization | 5 | todo |
