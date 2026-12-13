@@ -96,7 +96,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
-| 1 | `vc-derivatives` / `01-functions-and-derivatives` | Functions & graphs · derivative as slope and rate of change · limits (intuition only) · derivatives of powers, $e^x$, $\ln x$ · the sigmoid and its derivative $\sigma(1 - \sigma)$ | NEW: `function-plot` (tangent line) | Numerical derivative (finite differences) vs analytic, including the sigmoid |
+| 1 | `vc-derivatives` / `01-functions-and-derivatives` | Functions & graphs · derivative as slope and rate of change · limits (intuition only) · derivatives of powers, $e^x$, $\ln x$ · the sigmoid and its derivative $\sigma(1 - \sigma)$ | NEW: `function-plot` (tangent line) | Forward/central differences; sigmoid and ReLU with their slopes; climb to Meena's revenue-maximising price |
 | 2 | `vc-chain-taylor` / `02-chain-rule-and-taylor` | Sum, product, quotient rules · the chain rule · derivatives of compositions used in ML (softplus, $\log\sigma$, $e^{-x^2}$) · Taylor series & local approximation | `function-plot` (Taylor terms) | Taylor-approximate $e^x$ and $\sin x$; error vs number of terms |
 | 3 | `vc-integrals` / `03-integrals` | Integral as area and accumulation · fundamental theorem of calculus · integrals of common functions · numerical integration (Riemann sums, trapezoid) · preview: probability as area | `function-plot` (shaded area) | Trapezoid rule; area under a bell curve, checked against the exact value |
 | 4 | `vc-partials-gradients` / `04-partial-derivatives-gradients` | Partial derivatives · the gradient vector · gradient = steepest ascent · contour plots | `loss` (contour), NEW: `gradient-field` | Gradient of $f(x,y)$ numerically and analytically |
@@ -357,7 +357,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A1 Linear Algebra | 8 | 8 draft (`01`–`08`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank, linear mappings, affine spaces). Module content complete; old drafts removed. |
 | A2 Analytic Geometry | 6 | 6 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`; `04-orthogonality`; `05-orthogonal-projections`; `06-rotations`). Module content complete. |
 | A3 Matrix Decompositions | 6 | 6 draft (`01-determinant-and-trace`, `02-eigenvalues-eigenvectors`, `03-lu-cholesky-qr`, `04-eigendecomposition-diagonalization`, `05-singular-value-decomposition`, `06-matrix-approximation`). Module content complete. |
-| A4 Vector Calculus | 8 | todo (expanded from 6: derivatives split, integrals added) |
+| A4 Vector Calculus | 8 | 1 draft (`01-functions-and-derivatives`), 7 todo (expanded from 6: derivatives split, integrals added) |
 | A5 Probability & Statistics | 11 | todo (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
 | A6 Optimization | 5 | todo |
 | B1 ML Foundations | 7 | todo |

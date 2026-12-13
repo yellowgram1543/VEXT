@@ -48,6 +48,10 @@ scripts/content/
       04-eigendecomposition-diagonalization.apply.py
       05-singular-value-decomposition.apply.py
       06-matrix-approximation.apply.py
+  vector-calculus/
+    a4_1_functions_derivatives.py    # generates chapters/01-functions-and-derivatives.json
+    solutions/
+      01-functions-and-derivatives.apply.py
 ```
 
 ## Changing a chapter
