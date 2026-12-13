@@ -22,6 +22,10 @@ scripts/content/
       06-basis-and-rank.apply.py
       07-linear-mappings.apply.py
       08-affine-spaces.apply.py
+  analytic-geometry/
+    a2_2_inner_products.py           # generates chapters/02-inner-products.json
+    solutions/
+      02-inner-products.apply.py
 ```
 
 ## Changing a chapter
