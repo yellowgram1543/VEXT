@@ -131,7 +131,7 @@ print('lstsq:           ', np.round(c2, 6).tolist())
 print('QR:              ', np.round(c3, 6).tolist())
 r = cups - A @ c1
 print('residuals:', np.round(r, 6).tolist())
-print('A^T r =', np.round(A.T @ r, 10).tolist())"""
+print('A^T r =', (np.round(A.T @ r, 10) + 0).tolist())"""
 
 OUT_P, OUT_LS = run(CODE_P), run(CODE_LS)
 assert "P x = [2.0, 1.0]" in OUT_P and "rank: 1" in OUT_P

@@ -658,7 +658,7 @@
           "type": "runnable-code",
           "title": "Least squares three ways",
           "data": {
-            "code": "import numpy as np\n\ndays = np.array([1, 2, 3, 4.0])\ncups = np.array([2, 3, 5, 6.0])              # dozens of cups sold\nA = np.column_stack([np.ones(4), days])      # columns: intercept, slope\n\nc1 = np.linalg.solve(A.T @ A, A.T @ cups)            # normal equations\nc2 = np.linalg.lstsq(A, cups, rcond=None)[0]          # library solver\nQ, R = np.linalg.qr(A)\nc3 = np.linalg.solve(R, Q.T @ cups)                   # QR: R c = Q^T y\n\nprint('normal equations:', np.round(c1, 6).tolist())\nprint('lstsq:           ', np.round(c2, 6).tolist())\nprint('QR:              ', np.round(c3, 6).tolist())\nr = cups - A @ c1\nprint('residuals:', np.round(r, 6).tolist())\nprint('A^T r =', np.round(A.T @ r, 10).tolist())",
+            "code": "import numpy as np\n\ndays = np.array([1, 2, 3, 4.0])\ncups = np.array([2, 3, 5, 6.0])              # dozens of cups sold\nA = np.column_stack([np.ones(4), days])      # columns: intercept, slope\n\nc1 = np.linalg.solve(A.T @ A, A.T @ cups)            # normal equations\nc2 = np.linalg.lstsq(A, cups, rcond=None)[0]          # library solver\nQ, R = np.linalg.qr(A)\nc3 = np.linalg.solve(R, Q.T @ cups)                   # QR: R c = Q^T y\n\nprint('normal equations:', np.round(c1, 6).tolist())\nprint('lstsq:           ', np.round(c2, 6).tolist())\nprint('QR:              ', np.round(c3, 6).tolist())\nr = cups - A @ c1\nprint('residuals:', np.round(r, 6).tolist())\nprint('A^T r =', (np.round(A.T @ r, 10) + 0).tolist())",
             "editable": true,
             "packages": [
               "numpy"
