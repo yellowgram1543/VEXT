@@ -212,12 +212,13 @@ export function parseRichInlines(src: string): RichInline[] {
       }
     }
 
-    // Glossary hover term: [[term]]
+    // Glossary hover term: [[term]]. Only terms that start with a letter count, so a
+    // NumPy-style matrix such as [[2, 1], [1, 2]] in a title stays literal text.
     if (ch === '[' && src[i + 1] === '[') {
       const closeDouble = src.indexOf(']]', i + 2);
       if (closeDouble !== -1) {
         const term = src.slice(i + 2, closeDouble).trim();
-        if (term.length > 0 && !term.includes('\n')) {
+        if (term.length > 0 && !term.includes('\n') && /^[A-Za-z]/.test(term)) {
           flushText();
           nodes.push({ type: 'glossary-term', term });
           i = closeDouble + 2;
