@@ -83,7 +83,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 |---|---------|-----------|------|-------|
 | 1 | `md-determinant-trace` / `01-determinant-and-trace` | Determinant as area/volume scale · computing it · invertibility test · trace | geometry (area scaling) | `det` by cofactor expansion and by elimination; a pivot-based invertibility test; orientation and triangle areas |
 | 2 | `md-eigen` / `02-eigenvalues-eigenvectors` | Eigenvectors as "directions that only stretch" · characteristic polynomial · eigenspaces · examples | geometry, NEW: `eigen-explorer` | Power iteration, then a Markov chain's stationary distribution, then a tiny PageRank |
-| 3 | `md-cholesky` / `03-cholesky` | Positive-definite matrices · Cholesky factorization · uses (sampling Gaussians, solving systems) | grid | Sample from a 2D Gaussian with Cholesky |
+| 3 | `md-lu-cholesky-qr` / `03-lu-cholesky-qr` | LU (elimination as a factorisation, pivoting) · Cholesky for positive-definite matrices · QR recap · which to use when, with costs | grid | LU and triangular solves; Cholesky, Gaussian sampling and log-det; one system solved three ways |
 | 4 | `md-eigendecomposition` / `04-eigendecomposition-diagonalization` | Diagonalization $A = PDP^{-1}$ · symmetric matrices & spectral theorem · matrix powers | geometry | Compute $A^{100}$ through diagonalization |
 | 5 | `md-svd` / `05-singular-value-decomposition` | SVD geometry (rotate–stretch–rotate) · computing it · relation to eigendecomposition | geometry | SVD of an image matrix |
 | 6 | `md-approximation` / `06-matrix-approximation` | Low-rank approximation · Eckart–Young · image compression · family tree of decompositions | grid, comparator | Compress an image to rank *k*; plot error vs *k* |
@@ -356,7 +356,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 |--------|----------|--------|
 | A1 Linear Algebra | 8 | 8 draft (`01`–`08`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank, linear mappings, affine spaces). Module content complete; old drafts removed. |
 | A2 Analytic Geometry | 6 | 6 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`; `04-orthogonality`; `05-orthogonal-projections`; `06-rotations`). Module content complete. |
-| A3 Matrix Decompositions | 6 | 2 draft (`01-determinant-and-trace`, `02-eigenvalues-eigenvectors`), 4 todo |
+| A3 Matrix Decompositions | 6 | 3 draft (`01-determinant-and-trace`, `02-eigenvalues-eigenvectors`, `03-lu-cholesky-qr`), 3 todo |
 | A4 Vector Calculus | 8 | todo (expanded from 6: derivatives split, integrals added) |
 | A5 Probability & Statistics | 11 | todo (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
 | A6 Optimization | 5 | todo |

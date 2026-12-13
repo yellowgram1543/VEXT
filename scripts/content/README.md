@@ -37,9 +37,11 @@ scripts/content/
   matrix-decompositions/
     a3_1_determinant_trace.py        # generates chapters/01-determinant-and-trace.json
     a3_2_eigen.py                    # generates chapters/02-eigenvalues-eigenvectors.json
+    a3_3_lu_cholesky_qr.py           # generates chapters/03-lu-cholesky-qr.json
     solutions/
       01-determinant-and-trace.apply.py
       02-eigenvalues-eigenvectors.apply.py
+      03-lu-cholesky-qr.apply.py
 ```
 
 ## Changing a chapter
