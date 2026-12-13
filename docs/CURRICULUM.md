@@ -67,7 +67,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
 | 1 | `ag-norms` / `01-norms` | Norm axioms · $\ell_1$, $\ell_2$, $\ell_\infty$ · unit balls · why ML cares (regularization) | geometry, NEW: `unit-ball` | Implement 3 norms; plot the unit balls |
-| 2 | `ag-inner-products` / `02-inner-products` | Dot product · general inner products · symmetric positive-definite matrices | geometry | Check whether a matrix defines an inner product |
+| 2 | `ag-inner-products` / `02-inner-products` | Dot product · general inner products · symmetric positive-definite matrices | geometry | Inner-product toolkit: `inner`, Gram matrix, `is_inner_product`, and a witness vector proving a matrix isn't one |
 | 3 | `ag-lengths-angles` / `03-lengths-distances-angles` | Length & distance from inner products · angle between vectors · cosine similarity | geometry | `cosine_similarity`; rank documents by it |
 | 4 | `ag-orthogonality` / `04-orthogonality` | Orthogonal vectors & matrices · orthonormal basis · Gram–Schmidt · orthogonal complement | geometry | `gram_schmidt(vectors)` |
 | 5 | `ag-projections` / `05-orthogonal-projections` | Projection onto a line · projection onto a subspace · projection matrix · link to least squares | geometry | Project points onto a line; the residual is orthogonal |
@@ -342,7 +342,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | Module | Chapters | Status |
 |--------|----------|--------|
 | A1 Linear Algebra | 8 | 8 draft (`01`–`08`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank, linear mappings, affine spaces). Module content complete; old drafts removed. |
-| A2 Analytic Geometry | 6 | 1 draft (`01-norms`, the reference chapter), 5 todo |
+| A2 Analytic Geometry | 6 | 2 draft (`01-norms`, the reference chapter; `02-inner-products`), 4 todo |
 | A3 Matrix Decompositions | 6 | todo |
 | A4 Vector Calculus | 6 | todo |
 | A5 Probability | 6 | todo |
