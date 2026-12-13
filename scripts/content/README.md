@@ -53,11 +53,13 @@ scripts/content/
     a4_2_chain_rule_taylor.py        # generates chapters/02-chain-rule-and-taylor.json
     a4_3_integrals.py                # generates chapters/03-integrals.json
     a4_4_partials_gradients.py       # generates chapters/04-partial-derivatives-gradients.json
+    a4_5_jacobians.py                # generates chapters/05-gradients-of-vector-functions.json
     solutions/
       01-functions-and-derivatives.apply.py
       02-chain-rule-and-taylor.apply.py
       03-integrals.apply.py
       04-partial-derivatives-gradients.apply.py
+      05-gradients-of-vector-functions.apply.py
 ```
 
 ## Changing a chapter
