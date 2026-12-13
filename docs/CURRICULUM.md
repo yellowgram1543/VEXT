@@ -73,7 +73,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 | 3 | `ag-lengths-angles` / `03-lengths-distances-angles` | Length & distance from inner products · angle between vectors · cosine similarity | geometry | Mini search engine: `cosine_similarity`, bag of words, rank Meena's menu by it (and watch raw distance get it wrong) |
 | 4 | `ag-orthogonality` / `04-orthogonality` | Orthogonal vectors & matrices · orthonormal basis · Gram–Schmidt · orthogonal complement | geometry | `gram_schmidt(vectors)`, then `qr(A)` from it |
 | 5 | `ag-projections` / `05-orthogonal-projections` | Projection onto a line · projection onto a subspace · projection matrix · link to least squares | geometry | Projections, then a least-squares solver: normal equations (rejecting collinear columns), then QR with back substitution |
-| 6 | `ag-rotations` / `06-rotations` | Rotation matrices in 2D/3D · properties · inner products of functions (brief, optional) | geometry | Rotate a point cloud; distances stay the same |
+| 6 | `ag-rotations` / `06-rotations` | Rotation matrices in 2D/3D · properties · inner products of functions (brief, optional) | geometry | Straighten a tilted menu photo: rotate about a centre, check distances are kept, estimate the tilt angle and undo it |
 
 ### A3. Matrix Decompositions (`matrix-decompositions`)
 
@@ -355,7 +355,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | Module | Chapters | Status |
 |--------|----------|--------|
 | A1 Linear Algebra | 8 | 8 draft (`01`–`08`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank, linear mappings, affine spaces). Module content complete; old drafts removed. |
-| A2 Analytic Geometry | 6 | 5 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`; `04-orthogonality`; `05-orthogonal-projections`), 1 todo |
+| A2 Analytic Geometry | 6 | 6 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`; `04-orthogonality`; `05-orthogonal-projections`; `06-rotations`). Module content complete. |
 | A3 Matrix Decompositions | 6 | todo |
 | A4 Vector Calculus | 8 | todo (expanded from 6: derivatives split, integrals added) |
 | A5 Probability & Statistics | 11 | todo (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
