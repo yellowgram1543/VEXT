@@ -51,9 +51,11 @@ scripts/content/
   vector-calculus/
     a4_1_functions_derivatives.py    # generates chapters/01-functions-and-derivatives.json
     a4_2_chain_rule_taylor.py        # generates chapters/02-chain-rule-and-taylor.json
+    a4_3_integrals.py                # generates chapters/03-integrals.json
     solutions/
       01-functions-and-derivatives.apply.py
       02-chain-rule-and-taylor.apply.py
+      03-integrals.apply.py
 ```
 
 ## Changing a chapter
