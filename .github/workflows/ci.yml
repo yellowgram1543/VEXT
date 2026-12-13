@@ -43,8 +43,9 @@ jobs:
       - name: Verify chapter correctness
         run: |
           pip install numpy
-          for f in src/content/modules/linear-algebra/chapters/*.json src/content/modules/analytic-geometry/chapters/*.json; do
-            case "$f" in *01-norms.json) continue ;; esac
+          # every module's chapters; the A2.1 reference chapter and the dev test-lab are skipped
+          for f in src/content/modules/*/chapters/*.json; do
+            case "$f" in *01-norms.json|*/test-lab/*) continue ;; esac
             python scripts/content/verify_chapter.py "$f" || exit 1
           done
 
