@@ -50,8 +50,10 @@ scripts/content/
       06-matrix-approximation.apply.py
   vector-calculus/
     a4_1_functions_derivatives.py    # generates chapters/01-functions-and-derivatives.json
+    a4_2_chain_rule_taylor.py        # generates chapters/02-chain-rule-and-taylor.json
     solutions/
       01-functions-and-derivatives.apply.py
+      02-chain-rule-and-taylor.apply.py
 ```
 
 ## Changing a chapter
