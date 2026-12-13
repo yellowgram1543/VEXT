@@ -10,13 +10,17 @@ It checks that:
   - every `runnable-code` block prints its `expectedOutput`;
   - every code-trace `predict` answer matches the trace;
   - every choice-style answer index is inside its options;
-  - every id in the chapter is unique.
+  - every id in the chapter is unique;
+  - every [[glossary link]] names a term defined in some chapter's glossary. Only text
+    starting with a letter is a link; [[1, 2], [3, 4]] (a matrix) is shown literally.
 Exit code 1 if anything fails. Requires numpy (the same packages the lesson uses).
 """
 import contextlib
 import io
+import glob
 import json
 import os
+import re
 import sys
 
 
@@ -53,6 +57,33 @@ def main(path):
         ids += [m["id"] for m in st["apply"].get("milestones", [])]
     dupes = sorted({i for i in ids if ids.count(i) > 1})
     check(f"{len(ids)} ids unique", not dupes, f"duplicates: {dupes}")
+
+    # glossary links: [[term]] starting with a letter must be a defined term (outside inline code).
+    # Anything else, e.g. a matrix [[1, 2], [3, 4]], is literal text for the renderer.
+    modules_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(path))))
+    known = set()
+    for f in glob.glob(os.path.join(modules_dir, "*", "chapters", "*.json")):
+        for g in json.load(open(f, encoding="utf-8")).get("glossary", []):
+            known.add(g["term"].strip().lower())
+    not_rich = {"code", "initialCode", "solution", "tests", "trace", "expected", "expectedOutput", "visualizerData"}
+    bad_links = []
+
+    def scan(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k not in not_rich:
+                    scan(v)
+        elif isinstance(o, list):
+            for v in o:
+                scan(v)
+        elif isinstance(o, str):
+            for m in re.finditer(r"\[\[(.+?)\]\]", re.sub(r"`[^`]*`", "", o)):
+                term = m.group(1).strip()
+                if re.match(r"[A-Za-z]", term) and term.lower() not in known:
+                    bad_links.append(term)
+
+    scan(ch)
+    check("glossary links are defined terms", not bad_links, f"bad: {bad_links[:5]}")
 
     # blocks
     for stage in ("understand", "reinforce"):
