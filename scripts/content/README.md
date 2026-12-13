@@ -40,12 +40,14 @@ scripts/content/
     a3_3_lu_cholesky_qr.py           # generates chapters/03-lu-cholesky-qr.json
     a3_4_eigendecomposition.py       # generates chapters/04-eigendecomposition-diagonalization.json
     a3_5_svd.py                      # generates chapters/05-singular-value-decomposition.json
+    a3_6_matrix_approximation.py     # generates chapters/06-matrix-approximation.json
     solutions/
       01-determinant-and-trace.apply.py
       02-eigenvalues-eigenvectors.apply.py
       03-lu-cholesky-qr.apply.py
       04-eigendecomposition-diagonalization.apply.py
       05-singular-value-decomposition.apply.py
+      06-matrix-approximation.apply.py
 ```
 
 ## Changing a chapter
