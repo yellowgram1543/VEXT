@@ -54,12 +54,14 @@ scripts/content/
     a4_3_integrals.py                # generates chapters/03-integrals.json
     a4_4_partials_gradients.py       # generates chapters/04-partial-derivatives-gradients.json
     a4_5_jacobians.py                # generates chapters/05-gradients-of-vector-functions.json
+    a4_6_matrix_gradients.py         # generates chapters/06-gradients-of-matrices.json
     solutions/
       01-functions-and-derivatives.apply.py
       02-chain-rule-and-taylor.apply.py
       03-integrals.apply.py
       04-partial-derivatives-gradients.apply.py
       05-gradients-of-vector-functions.apply.py
+      06-gradients-of-matrices.apply.py
 ```
 
 ## Changing a chapter
