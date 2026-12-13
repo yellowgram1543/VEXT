@@ -25,9 +25,11 @@ scripts/content/
   analytic-geometry/
     a2_2_inner_products.py           # generates chapters/02-inner-products.json
     a2_3_lengths_angles.py           # generates chapters/03-lengths-distances-angles.json
+    a2_4_orthogonality.py            # generates chapters/04-orthogonality.json
     solutions/
       02-inner-products.apply.py
       03-lengths-distances-angles.apply.py
+      04-orthogonality.apply.py
 ```
 
 ## Changing a chapter

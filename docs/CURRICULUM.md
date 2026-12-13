@@ -69,7 +69,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 | 1 | `ag-norms` / `01-norms` | Norm axioms · $\ell_1$, $\ell_2$, $\ell_\infty$ · unit balls · why ML cares (regularization) | geometry, NEW: `unit-ball` | Implement 3 norms; plot the unit balls |
 | 2 | `ag-inner-products` / `02-inner-products` | Dot product · general inner products · symmetric positive-definite matrices | geometry | Inner-product toolkit: `inner`, Gram matrix, `is_inner_product`, and a witness vector proving a matrix isn't one |
 | 3 | `ag-lengths-angles` / `03-lengths-distances-angles` | Length & distance from inner products · angle between vectors · cosine similarity | geometry | Mini search engine: `cosine_similarity`, bag of words, rank Meena's menu by it (and watch raw distance get it wrong) |
-| 4 | `ag-orthogonality` / `04-orthogonality` | Orthogonal vectors & matrices · orthonormal basis · Gram–Schmidt · orthogonal complement | geometry | `gram_schmidt(vectors)` |
+| 4 | `ag-orthogonality` / `04-orthogonality` | Orthogonal vectors & matrices · orthonormal basis · Gram–Schmidt · orthogonal complement | geometry | `gram_schmidt(vectors)`, then `qr(A)` from it |
 | 5 | `ag-projections` / `05-orthogonal-projections` | Projection onto a line · projection onto a subspace · projection matrix · link to least squares | geometry | Project points onto a line; the residual is orthogonal |
 | 6 | `ag-rotations` / `06-rotations` | Rotation matrices in 2D/3D · properties · inner products of functions (brief, optional) | geometry | Rotate a point cloud; distances stay the same |
 
@@ -342,7 +342,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | Module | Chapters | Status |
 |--------|----------|--------|
 | A1 Linear Algebra | 8 | 8 draft (`01`–`08`: systems, matrices, Gaussian elimination, vector spaces, linear independence, basis and rank, linear mappings, affine spaces). Module content complete; old drafts removed. |
-| A2 Analytic Geometry | 6 | 3 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`), 3 todo |
+| A2 Analytic Geometry | 6 | 4 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`; `04-orthogonality`), 2 todo |
 | A3 Matrix Decompositions | 6 | todo |
 | A4 Vector Calculus | 6 | todo |
 | A5 Probability | 6 | todo |
