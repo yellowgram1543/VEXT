@@ -358,7 +358,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A2 Analytic Geometry | 6 | 6 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`; `04-orthogonality`; `05-orthogonal-projections`; `06-rotations`). Module content complete. |
 | A3 Matrix Decompositions | 6 | 6 draft (`01-determinant-and-trace`, `02-eigenvalues-eigenvectors`, `03-lu-cholesky-qr`, `04-eigendecomposition-diagonalization`, `05-singular-value-decomposition`, `06-matrix-approximation`). Module content complete. |
 | A4 Vector Calculus | 8 | 7 draft (`01-functions-and-derivatives`, `02-chain-rule-and-taylor`, `03-integrals`, `04-partial-derivatives-gradients`, `05-gradients-of-vector-functions`, `06-gradients-of-matrices`, `07-backpropagation-autodiff`), 1 todo (expanded from 6: derivatives split, integrals added) |
-| A5 Probability & Statistics | 11 | todo (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
+| A5 Probability & Statistics | 11 | 1 draft (`01-probability-foundations`), 10 todo (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
 | A6 Optimization | 5 | todo |
 | B1 ML Foundations | 7 | todo |
 | B2 Linear Models | 6 | todo |

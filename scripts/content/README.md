@@ -48,6 +48,10 @@ scripts/content/
       04-eigendecomposition-diagonalization.apply.py
       05-singular-value-decomposition.apply.py
       06-matrix-approximation.apply.py
+  probability/
+    a5_1_probability_foundations.py  # generates chapters/01-probability-foundations.json
+    solutions/
+      01-probability-foundations.apply.py
   vector-calculus/
     a4_1_functions_derivatives.py    # generates chapters/01-functions-and-derivatives.json
     a4_2_chain_rule_taylor.py        # generates chapters/02-chain-rule-and-taylor.json
