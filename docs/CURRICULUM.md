@@ -131,7 +131,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
-| 1 | `op-gradient-descent` / `01-gradient-descent` | Descent idea · update rule · stopping · convergence on a bowl | `loss`, `simulator` | Gradient descent on a 2D quadratic |
+| 1 | `op-gradient-descent` / `01-gradient-descent` | Descent idea · update rule · stopping · convergence on a bowl · condition number & feature scaling · saddle points | `function-plot`, `optimizer-race` | Gradient descent on a 2D quadratic; forecast the number of steps from the eigenvalues |
 | 2 | `op-step-size-momentum` / `02-step-size-and-momentum` | Learning rate too small/large · divergence · momentum | `loss`, `comparator` | Compare learning rates; add momentum |
 | 3 | `op-sgd` / `03-stochastic-gradient-descent` | Mini-batches · noisy gradients · batch size trade-offs | `simulator` | SGD vs full-batch on linear regression |
 | 4 | `op-constrained` / `04-constrained-optimization-lagrange` | Constraints · Lagrange multipliers · geometric picture | geometry, NEW: `constraint-plot` | Maximize area with a fixed perimeter |
@@ -359,7 +359,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A3 Matrix Decompositions | 6 | 6 draft (`01-determinant-and-trace`, `02-eigenvalues-eigenvectors`, `03-lu-cholesky-qr`, `04-eigendecomposition-diagonalization`, `05-singular-value-decomposition`, `06-matrix-approximation`). Module content complete. |
 | A4 Vector Calculus | 8 | 8 draft (`01-functions-and-derivatives`, `02-chain-rule-and-taylor`, `03-integrals`, `04-partial-derivatives-gradients`, `05-gradients-of-vector-functions`, `06-gradients-of-matrices`, `07-backpropagation-autodiff`, `08-hessian-multivariate-taylor`). Module content complete (expanded from 6: derivatives split, integrals added) |
 | A5 Probability & Statistics | 11 | 11 draft (`01-probability-foundations`, `02-sum-product-bayes`, `03-discrete-distributions`, `04-continuous-distributions`, `05-expectation-and-variance`, `06-covariance-correlation-independence`, `07-gaussian-distribution`, `08-law-of-large-numbers-and-clt`, `09-estimation-and-confidence-intervals`, `10-hypothesis-testing-and-ab-tests`, `11-entropy-cross-entropy-kl`). Module content complete (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
-| A6 Optimization | 5 | todo |
+| A6 Optimization | 5 | 1 draft (`01-gradient-descent`), 4 todo |
 | B1 ML Foundations | 7 | todo |
 | B2 Linear Models | 6 | todo |
 | B3 Classification | 5 | todo |
