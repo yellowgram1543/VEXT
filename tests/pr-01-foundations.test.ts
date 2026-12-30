@@ -52,8 +52,16 @@ describe('A5.1 Probability Foundations', () => {
 
   it('numeric answers', () => {
     const q6 = questions.find((q) => q.id === 'q6')!
-    expect(gradeQuiz([q6], { q6: '0.3333333333' }).score).toBe(1)
+    for (const ok of ['1/3', '0.33', '0.333']) expect(gradeQuiz([q6], { q6: ok }).score).toBe(1)
     expect(gradeQuiz([q6], { q6: '0.5' }).score).toBe(0) // counted three faces instead of two
+  })
+
+  it('has the fields the block components read, so nothing renders as "missing"', () => {
+    for (const b of blocks) {
+      if (b.type === 'worked-example') expect(Array.isArray(b.data), b.id).toBe(true)
+      if (b.type === 'pitfall') expect(b.meta?.misconception && b.meta?.correction, b.id).toBeTruthy()
+      if (b.type === 'prediction-prompt') expect(b.data?.answer, b.id).toBeTruthy()
+    }
   })
 
   it('graded blocks accept their own answers and reject wrong ones', () => {
