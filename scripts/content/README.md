@@ -56,6 +56,7 @@ scripts/content/
     a5_5_expectation_variance.py     # generates chapters/05-expectation-and-variance.json
     a5_6_covariance_correlation.py   # generates chapters/06-covariance-correlation-independence.json
     a5_7_gaussian.py                 # generates chapters/07-gaussian-distribution.json
+    a5_8_limit_theorems.py           # generates chapters/08-law-of-large-numbers-and-clt.json
     solutions/
       01-probability-foundations.apply.py
       02-sum-product-bayes.apply.py
@@ -64,6 +65,7 @@ scripts/content/
       05-expectation-and-variance.apply.py
       06-covariance-correlation-independence.apply.py
       07-gaussian-distribution.apply.py
+      08-law-of-large-numbers-and-clt.apply.py
   vector-calculus/
     a4_1_functions_derivatives.py    # generates chapters/01-functions-and-derivatives.json
     a4_2_chain_rule_taylor.py        # generates chapters/02-chain-rule-and-taylor.json
