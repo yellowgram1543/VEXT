@@ -8,9 +8,11 @@ scripts/content/
   classification/
     b3_1_knn.py                      # generates chapters/01-k-nearest-neighbors.json
     b3_2_naive_bayes.py              # generates chapters/02-naive-bayes.json
+    b3_3_svm_margin.py               # generates chapters/03-svm-maximum-margin.json
     solutions/
       01-k-nearest-neighbors.apply.py
       02-naive-bayes.apply.py
+      03-svm-maximum-margin.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json
