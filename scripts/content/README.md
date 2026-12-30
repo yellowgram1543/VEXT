@@ -58,6 +58,7 @@ scripts/content/
     a5_7_gaussian.py                 # generates chapters/07-gaussian-distribution.json
     a5_8_limit_theorems.py           # generates chapters/08-law-of-large-numbers-and-clt.json
     a5_9_estimation.py               # generates chapters/09-estimation-and-confidence-intervals.json
+    a5_10_hypothesis_testing.py      # generates chapters/10-hypothesis-testing-and-ab-tests.json
     solutions/
       01-probability-foundations.apply.py
       02-sum-product-bayes.apply.py
@@ -68,6 +69,7 @@ scripts/content/
       07-gaussian-distribution.apply.py
       08-law-of-large-numbers-and-clt.apply.py
       09-estimation-and-confidence-intervals.apply.py
+      10-hypothesis-testing-and-ab-tests.apply.py
   vector-calculus/
     a4_1_functions_derivatives.py    # generates chapters/01-functions-and-derivatives.json
     a4_2_chain_rule_taylor.py        # generates chapters/02-chain-rule-and-taylor.json
