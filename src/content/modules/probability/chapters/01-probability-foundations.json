@@ -46,7 +46,8 @@
         {
           "id": "u-story",
           "type": "story",
-          "content": "Meena runs a chai stall and wants to know whether a six-sided die is fair. She rolls it many times, records each face, and compares observed proportions with the model. Probability gives her a language for describing possible outcomes before and after data arrives."
+          "title": "Is the Die Fair?",
+          "content": "Meena runs a chai stall. Customers can roll a six-sided die for a free cup, so she wants to know whether the die is fair. She rolls it many times, records each face, and compares observed proportions with the model. Probability gives her a language for describing possible outcomes before and after data arrives."
         },
         {
           "id": "u-space",
@@ -54,8 +55,7 @@
           "data": {
             "variant": "definition",
             "label": "Sample space and events",
-            "body": "A **sample space** $\\Omega$ lists every possible outcome. An **event** $A$ is any subset of $\\Omega$. For one fair die, $\\Omega=\\{1,2,3,4,5,6\\}$ and “even” is $A=\\{2,4,6\\}$. An event occurs exactly when the observed outcome belongs to it.",
-            "proof": "For finite equally likely outcomes, count the outcomes in the event and divide by the total: $P(A)=|A|/|\\Omega|$. This shortcut depends on equal likelihood; it is not the general definition."
+            "body": "A **[[sample space]]** $\\Omega$ lists every possible outcome. An **[[event]]** $A$ is any subset of $\\Omega$. For one fair die, $\\Omega=\\{1,2,3,4,5,6\\}$ and “even” is $A=\\{2,4,6\\}$. An event occurs exactly when the observed outcome belongs to it.\n\nWhen the outcomes are finite and **equally likely**, count the outcomes in the event and divide by the total: $P(A)=|A|/|\\Omega|$. This shortcut depends on equal likelihood; it is not the general definition."
           }
         },
         {
@@ -65,28 +65,29 @@
             "variant": "theorem",
             "label": "Kolmogorov probability axioms (finite form)",
             "body": "A probability model assigns values satisfying: (1) $P(A)\\geq0$ for every event; (2) $P(\\Omega)=1$; (3) for disjoint events $A,B$, $P(A\\cup B)=P(A)+P(B)$. Consequences include $P(\\emptyset)=0$ and $P(A^c)=1-P(A)$.",
-            "proof": "The empty event is disjoint from itself and from every event. Additivity and total probability one imply its measure is zero. Since $A$ and its complement partition $\\Omega$, their probabilities sum to one."
+            "proof": "$\\Omega$ and $\\emptyset$ are disjoint and $\\Omega\\cup\\emptyset=\\Omega$, so axiom 3 gives $P(\\Omega)=P(\\Omega)+P(\\emptyset)$, hence $P(\\emptyset)=0$. Likewise $A$ and $A^c$ are disjoint and together make $\\Omega$, so $P(A)+P(A^c)=1$."
           }
         },
         {
           "id": "u-we",
           "type": "worked-example",
-          "data": {
-            "title": "Even number on a fair die",
-            "steps": [
-              {
-                "label": "List outcomes",
-                "content": "$\\Omega=\\{1,2,3,4,5,6\\}$; all six are equally likely."
-              },
-              {
-                "label": "Define event",
-                "content": "$A=\\{2,4,6\\}$ contains three outcomes."
-              },
-              {
-                "label": "Compute",
-                "content": "$P(A)=3/6=1/2$. The odd event also has probability $1/2$."
-              }
-            ]
+          "title": "Even number on a fair die",
+          "data": [
+            {
+              "label": "List outcomes",
+              "content": "$\\Omega=\\{1,2,3,4,5,6\\}$; all six are equally likely."
+            },
+            {
+              "label": "Define event",
+              "content": "$A=\\{2,4,6\\}$ contains three outcomes."
+            },
+            {
+              "label": "Compute",
+              "content": "$P(A)=3/6=1/2$. The odd event also has probability $1/2$."
+            }
+          ],
+          "meta": {
+            "insight": "List, select, count. This works only because the six outcomes are equally likely."
           }
         },
         {
@@ -116,22 +117,230 @@
         {
           "id": "u-count",
           "type": "worked-example",
+          "title": "Two dice: a short counting argument",
+          "data": [
+            {
+              "label": "Outcomes",
+              "content": "Represent a roll as an ordered pair $(i,j)$. There are $6\\times6=36$ equally likely pairs."
+            },
+            {
+              "label": "Event",
+              "content": "Sum seven occurs for $(1,6),(2,5),(3,4),(4,3),(5,2),(6,1)$: six pairs."
+            },
+            {
+              "label": "Probability",
+              "content": "$P(\\text{sum}=7)=6/36=1/6$. Counting works because these 36 ordered pairs are equally likely."
+            }
+          ],
+          "meta": {
+            "insight": "$(1,6)$ and $(6,1)$ are different outcomes. Treating them as one gives unequal outcomes and a wrong answer."
+          }
+        },
+        {
+          "id": "u-viz",
+          "type": "visualizer",
+          "title": "All 36 rolls of two dice, showing each sum. Row = first die, column = second die. Orange = sum of seven",
           "data": {
-            "title": "Two dice: a short counting argument",
-            "steps": [
-              {
-                "label": "Outcomes",
-                "content": "Represent a roll as an ordered pair $(i,j)$. There are $6\\times6=36$ equally likely pairs."
-              },
-              {
-                "label": "Event",
-                "content": "Sum seven occurs for $(1,6),(2,5),(3,4),(4,3),(5,2),(6,1)$: six pairs."
-              },
-              {
-                "label": "Probability",
-                "content": "$P(\\text{sum}=7)=6/36=1/6$. Counting works because these 36 ordered pairs are equally likely."
-              }
-            ]
+            "lens": "grid",
+            "visualizerData": {
+              "rows": 6,
+              "cols": 6,
+              "showLabels": true,
+              "cells": [
+                [
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 3,
+                    "label": "3",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 4,
+                    "label": "4",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 5,
+                    "label": "5",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 6,
+                    "label": "6",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 7,
+                    "label": "7",
+                    "color": "#E07A5F"
+                  }
+                ],
+                [
+                  {
+                    "value": 3,
+                    "label": "3",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 4,
+                    "label": "4",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 5,
+                    "label": "5",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 6,
+                    "label": "6",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 7,
+                    "label": "7",
+                    "color": "#E07A5F"
+                  },
+                  {
+                    "value": 8,
+                    "label": "8",
+                    "color": "#F7F7F7"
+                  }
+                ],
+                [
+                  {
+                    "value": 4,
+                    "label": "4",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 5,
+                    "label": "5",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 6,
+                    "label": "6",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 7,
+                    "label": "7",
+                    "color": "#E07A5F"
+                  },
+                  {
+                    "value": 8,
+                    "label": "8",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 9,
+                    "label": "9",
+                    "color": "#F7F7F7"
+                  }
+                ],
+                [
+                  {
+                    "value": 5,
+                    "label": "5",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 6,
+                    "label": "6",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 7,
+                    "label": "7",
+                    "color": "#E07A5F"
+                  },
+                  {
+                    "value": 8,
+                    "label": "8",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 9,
+                    "label": "9",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 10,
+                    "label": "10",
+                    "color": "#F7F7F7"
+                  }
+                ],
+                [
+                  {
+                    "value": 6,
+                    "label": "6",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 7,
+                    "label": "7",
+                    "color": "#E07A5F"
+                  },
+                  {
+                    "value": 8,
+                    "label": "8",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 9,
+                    "label": "9",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 10,
+                    "label": "10",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 11,
+                    "label": "11",
+                    "color": "#F7F7F7"
+                  }
+                ],
+                [
+                  {
+                    "value": 7,
+                    "label": "7",
+                    "color": "#E07A5F"
+                  },
+                  {
+                    "value": 8,
+                    "label": "8",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 9,
+                    "label": "9",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 10,
+                    "label": "10",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 11,
+                    "label": "11",
+                    "color": "#F7F7F7"
+                  },
+                  {
+                    "value": 12,
+                    "label": "12",
+                    "color": "#F7F7F7"
+                  }
+                ]
+              ]
+            }
           }
         },
         {
@@ -140,19 +349,7 @@
           "data": {
             "variant": "definition",
             "label": "Random variable",
-            "body": "A **random variable** $X$ maps each outcome to a number. For a die, define $X(\\omega)=\\omega$; alternatively, $Y=1$ if the face is even and $Y=0$ otherwise. The variable is a numerical summary of an outcome, not the outcome itself. Its possible values and their probabilities form its distribution."
-          }
-        },
-        {
-          "id": "u-viz",
-          "type": "visualizer",
-          "title": "Normal density: adjust centre and spread",
-          "data": {
-            "lens": "probability",
-            "visualizerData": {
-              "mean": 0,
-              "stdDev": 1
-            }
+            "body": "A **[[random variable]]** $X$ maps each outcome to a number. For a die, define $X(\\omega)=\\omega$; alternatively, $Y=1$ if the face is even and $Y=0$ otherwise. The variable is a numerical summary of an outcome, not the outcome itself. Its possible values and their probabilities form its distribution."
           }
         },
         {
@@ -171,9 +368,10 @@
               },
               {
                 "blank": true,
-                "prompt": "What is its probability?",
+                "prompt": "What is its probability? (a fraction, or 2 decimals)",
                 "format": "numeric",
-                "answer": "1/3"
+                "answer": "1/3",
+                "tolerance": 0.005
               }
             ],
             "explanation": "The event is {5,6}; two of six equally likely outcomes give 2/6=1/3."
@@ -182,23 +380,39 @@
         {
           "id": "u-pred",
           "type": "prediction-prompt",
-          "content": "If you roll a fair die 30 times, must each face appear exactly five times? Predict before revealing: explain why or why not.",
-          "reveal": "No. Equal probabilities describe the model, not a guaranteed balance in a short sample. Random variation is expected."
+          "content": "You roll a fair die 30 times. Will each face appear exactly five times?",
+          "data": {
+            "options": [
+              "Yes, because each face has probability 1/6",
+              "Probably not: the counts vary around five",
+              "No, because the die must be unfair"
+            ],
+            "answer": "Probably not: the counts vary around five.",
+            "explanation": "Probability 1/6 describes each roll. It does not guarantee a balanced short sample. Over many more rolls, the *proportions* tend to settle near 1/6."
+          }
         },
         {
           "id": "u-ml",
           "type": "case-study",
-          "content": "**ML connection — random labels and uncertainty.** A classifier may output a probability such as $P(Y=1\\mid x)=0.8$. This is a modelled uncertainty conditional on input features and assumptions; it is not a promise that this particular prediction will be correct. Calibration asks whether events assigned 0.8 occur about 80% of the time across comparable cases."
+          "title": "Uncertain labels in machine learning",
+          "content": "A classifier may output a probability such as $P(Y=1\\mid x)=0.8$. This is a modelled uncertainty conditional on input features and assumptions; it is not a promise that this particular prediction will be correct. Calibration asks whether events assigned 0.8 occur about 80% of the time across comparable cases."
         },
         {
           "id": "u-counter",
           "type": "counterexample",
-          "content": "**Counterexample to “probability 1/2 means alternate.”** A fair coin has chance 1/2 of heads each toss, but HH is possible. The model does not force a head and tail to alternate; independence means the previous toss does not change the next toss probability."
+          "title": "Coins do not take turns",
+          "meta": {
+            "misconception": "A coin with probability 1/2 of heads must alternate, so after heads, tails is due.",
+            "correction": "Two heads in a row happen in 1 of the 4 equally likely results HH, HT, TH, TT. The coin has no memory: the next toss still has probability 1/2."
+          }
         },
         {
           "id": "u-pitfall",
           "type": "pitfall",
-          "content": "Do not use $|A|/|\\Omega|$ unless outcomes are equally likely. A weighted spinner may have four labelled sectors but unequal sector areas. Counting labels alone then gives the wrong probability."
+          "meta": {
+            "misconception": "A spinner has four sectors, so each one has probability 1/4.",
+            "correction": "The formula $|A|/|\\Omega|$ needs **equally likely** outcomes. If the sectors have different sizes, counting labels gives the wrong probability; use each sector's share of the circle."
+          }
         },
         {
           "id": "u-summary",
@@ -210,6 +424,11 @@
               "For equally likely finite outcomes, $P(A)=|A|/|\\Omega|$.",
               "Frequentist and Bayesian interpretations differ in meaning, not in the basic probability axioms.",
               "A random variable maps outcomes to numbers."
+            ],
+            "formulas": [
+              "P(A)=\\frac{|A|}{|\\Omega|}",
+              "P(A^c)=1-P(A)",
+              "P(A\\cup B)=P(A)+P(B)"
             ]
           }
         }
@@ -303,7 +522,8 @@
               {
                 "atStep": 3,
                 "variable": "prob_one",
-                "answer": "0.16666666666666666"
+                "answer": "0.16666666666666666",
+                "tolerance": 0.005
               }
             ]
           }
@@ -311,6 +531,7 @@
         {
           "id": "r-run",
           "type": "runnable-code",
+          "title": "12,000 rolls against the theory",
           "data": {
             "code": "import random\nrandom.seed(17)\nrolls=[random.randint(1,6) for _ in range(12000)]\ncounts=[rolls.count(face) for face in range(1,7)]\nprint('total:',len(rolls))\nprint('counts:',counts)\nprint('frequencies:',[round(c/len(rolls),3) for c in counts])\nprint('theory:',round(1/6,3))",
             "expectedOutput": "total: 12000\ncounts: [1975, 2023, 1968, 2007, 2058, 1969]\nfrequencies: [0.165, 0.169, 0.164, 0.167, 0.172, 0.164]\ntheory: 0.167"
@@ -319,9 +540,10 @@
         {
           "id": "r-run2",
           "type": "runnable-code",
+          "title": "Counting every sum of two dice",
           "data": {
-            "code": "faces=6\nevent={2,4,6}\nprint(\"P(even):\",len(event)/faces)\nprint(\"P(ace-like face 1):\",1/faces)",
-            "expectedOutput": "P(even): 0.5\nP(ace-like face 1): 0.16666666666666666"
+            "code": "outcomes = [(a, b) for a in range(1, 7) for b in range(1, 7)]\nprint('ordered outcomes:', len(outcomes))\nfor total in range(2, 13):\n    count = sum(1 for a, b in outcomes if a + b == total)\n    print(f'sum {total:>2}: {count} of 36 = {count / 36:.3f} ' + '#' * count)",
+            "expectedOutput": "ordered outcomes: 36\nsum  2: 1 of 36 = 0.028 #\nsum  3: 2 of 36 = 0.056 ##\nsum  4: 3 of 36 = 0.083 ###\nsum  5: 4 of 36 = 0.111 ####\nsum  6: 5 of 36 = 0.139 #####\nsum  7: 6 of 36 = 0.167 ######\nsum  8: 5 of 36 = 0.139 #####\nsum  9: 4 of 36 = 0.111 ####\nsum 10: 3 of 36 = 0.083 ###\nsum 11: 2 of 36 = 0.056 ##\nsum 12: 1 of 36 = 0.028 #"
           }
         },
         {
@@ -428,16 +650,19 @@
       "practices": [
         {
           "id": "rp1",
+          "iconName": "help",
           "instruction": "Give a sample space for drawing one card from a standard deck, then define the event “heart”.",
           "solution": "52 individual cards; the heart event is the 13 heart cards."
         },
         {
           "id": "rp2",
+          "iconName": "help",
           "instruction": "A spinner has outcomes A,B,C with probabilities 0.2,0.3,0.5. Why is counting labels invalid?",
-          "solution": "They are not equally likely; use the supplied probabilities."
+          "solution": "They are not equally likely; use the supplied probabilities, for example $P(\\text{A or B})=0.2+0.3=0.5$, not $2/3$."
         },
         {
           "id": "rp3",
+          "iconName": "help",
           "instruction": "Define a binary random variable for whether two dice sum to seven.",
           "solution": "X=1 when the sum is seven and X=0 otherwise; P(X=1)=1/6."
         }
@@ -449,28 +674,40 @@
           "questions": [
             {
               "id": "pm1",
-              "question": "A fair die: probability of a face below 3?",
-              "answer": "1/3"
+              "type": "math-numerical",
+              "question": "A fair die: probability of a face below 3? (a fraction, or 2 decimals)",
+              "answer": "1/3",
+              "tolerance": 0.005,
+              "hint": "Faces 1 and 2."
             },
             {
               "id": "pm2",
+              "type": "math-numerical",
               "question": "Two fair dice have how many ordered outcomes?",
-              "answer": "36"
+              "answer": "36",
+              "hint": "6 choices for each die."
             },
             {
               "id": "pm3",
-              "question": "Two dice: P(sum 7)?",
-              "answer": "1/6"
+              "type": "math-numerical",
+              "question": "Two dice: P(sum 7)? (a fraction, or 2 decimals)",
+              "answer": "1/6",
+              "tolerance": 0.005,
+              "hint": "6 of the 36 ordered pairs."
             },
             {
               "id": "pm4",
+              "type": "math-numerical",
               "question": "If P(A)=0.27, find P(A complement).",
-              "answer": "0.73"
+              "answer": "0.73",
+              "hint": "The two probabilities add up to 1."
             },
             {
               "id": "pm5",
+              "type": "math-numerical",
               "question": "An event has 4 outcomes among 20 equally likely outcomes. Probability?",
-              "answer": "0.2"
+              "answer": "0.2",
+              "hint": "Favourable divided by total."
             }
           ]
         },
@@ -478,25 +715,28 @@
           "questions": [
             {
               "id": "pc1",
-              "instruction": "Implement a fair-die simulator returning counts and proportions.",
-              "initialCode": "import random\n\ndef simulate_die(n, seed=0):\n    # TODO: return counts and relative frequencies for faces 1..6\n    pass\n\ndef theoretical_die():\n    # TODO: return probability for each face\n    pass\n",
-              "solution": "import random\n\ndef simulate_die(n, seed=0):\n    if n <= 0: raise ValueError(\"n must be positive\")\n    rng=random.Random(seed)\n    counts={face:0 for face in range(1,7)}\n    for _ in range(n): counts[rng.randint(1,6)] += 1\n    return counts,{face:counts[face]/n for face in counts}\n\ndef theoretical_die():\n    return {face:1/6 for face in range(1,7)}\n",
-              "tests": "counts,freq=simulate_die(60000,seed=21)\nassert sum(counts.values())==60000\nassert set(counts)=={1,2,3,4,5,6}\nassert all(abs(freq[f]-1/6)<0.015 for f in freq), \"large sample frequencies should approach 1/6\"\nassert theoretical_die()=={f:1/6 for f in range(1,7)}\ntry: simulate_die(0)\nexcept ValueError: pass\nelse: raise AssertionError(\"reject nonpositive sample sizes\")",
+              "type": "code-completion",
+              "instruction": "Write `probability(event, sample_space)` for equally likely outcomes. Both arguments are Python sets. Ignore anything in the event that is not a possible outcome.",
+              "initialCode": "def probability(event, sample_space):\n    # TODO: keep only outcomes that are in the sample space, then count\n    pass\n\nprint(probability({2, 4, 6}, {1, 2, 3, 4, 5, 6}))",
+              "solution": "def probability(event, sample_space):\n    return len(event & sample_space) / len(sample_space)\n\nprint(probability({2, 4, 6}, {1, 2, 3, 4, 5, 6}))",
+              "expected": "0.5",
+              "tests": "_die={1,2,3,4,5,6}\nassert probability({2,4,6},_die)==0.5, 'favourable outcomes / all outcomes'\nassert probability(_die,_die)==1 and probability(set(),_die)==0\nassert abs(probability({5,6,7},_die)-1/3)<1e-12, '7 is not a possible outcome, so it must not be counted'",
               "hints": [
-                "Use random.Random(seed) for reproducibility.",
-                "Initialize six counts; increment the sampled face.",
-                "Divide each count by n."
+                "`event & sample_space` is the intersection of two sets.",
+                "Divide its size by the size of the sample space."
               ]
             },
             {
               "id": "pc2",
-              "instruction": "Return the uniform theoretical probability table.",
-              "initialCode": "def theoretical_die():\n    # TODO\n    pass",
-              "solution": "def theoretical_die():\n    return {face:1/6 for face in range(1,7)}",
-              "tests": "assert theoretical_die()=={f:1/6 for f in range(1,7)}",
+              "type": "code-completion",
+              "instruction": "Write `prob_sum(total)`: the probability that two fair dice add up to `total`. Count **ordered** pairs.",
+              "initialCode": "def prob_sum(total):\n    # TODO: list all 36 ordered pairs (a, b), count those with a + b == total\n    pass\n\nprint(round(prob_sum(7), 3))",
+              "solution": "def prob_sum(total):\n    pairs = [(a, b) for a in range(1, 7) for b in range(1, 7)]\n    return sum(a + b == total for a, b in pairs) / len(pairs)\n\nprint(round(prob_sum(7), 3))",
+              "expected": "0.167",
+              "tests": "assert abs(prob_sum(7)-6/36)<1e-12\nassert abs(prob_sum(3)-2/36)<1e-12, '(1, 2) and (2, 1) are different outcomes: use ordered pairs'\nassert prob_sum(13)==0\nassert abs(sum(prob_sum(t) for t in range(2,13))-1)<1e-12, 'all the sums together must have probability 1'",
               "hints": [
-                "All six faces are equally likely.",
-                "Map each face 1..6 to 1/6."
+                "Two nested loops over `range(1, 7)` give all 36 pairs.",
+                "Count the pairs with `a + b == total` and divide by 36."
               ]
             }
           ]
@@ -507,11 +747,11 @@
               "id": "pco1",
               "question": "Which statement is always true?",
               "options": [
-                "Every event has probability 1",
                 "P(Ω)=1",
+                "Every event has probability 1",
                 "Disjoint events have equal probability"
               ],
-              "correctAnswer": 1,
+              "correctAnswer": 0,
               "explanation": "The whole sample space has probability one."
             },
             {
@@ -530,10 +770,10 @@
               "question": "A random variable is:",
               "options": [
                 "A random number generator only",
-                "A mapping from outcomes to numbers",
-                "An event with probability 0.5"
+                "An event with probability 0.5",
+                "A mapping from outcomes to numbers"
               ],
-              "correctAnswer": 1,
+              "correctAnswer": 2,
               "explanation": "It assigns numeric values to outcomes."
             }
           ]
@@ -597,19 +837,20 @@
           "question": "Which is a random variable?",
           "options": [
             "The set {1,2,3,4,5,6}",
-            "A rule mapping each die outcome to 1 if even, else 0",
             "The probability axiom P(Ω)=1",
-            "A single event with no mapping"
+            "A single event with no mapping",
+            "A rule mapping each die outcome to 1 if even, else 0"
           ],
-          "correctAnswer": 1,
+          "correctAnswer": 3,
           "explanation": "A random variable is a numeric function defined on outcomes."
         },
         {
           "id": "q6",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "A fair die: P(face at least 5)?",
-          "correctAnswer": "0.3333333333",
+          "question": "A fair die: P(face at least 5)? (A fraction, or 2 decimals.)",
+          "correctAnswer": "1/3",
+          "tolerance": 0.005,
           "explanation": "Two faces out of six: 2/6=1/3."
         },
         {
@@ -632,12 +873,12 @@
           "dimension": "Intuition",
           "question": "A model gives an event probability 0.8. Which interpretation is safest?",
           "options": [
+            "If the model is calibrated, about 80% of comparable cases happen; a single outcome is uncertain",
             "It must happen exactly 8 of every 10 trials",
-            "Under repeated comparable trials, calibration would mean about 80%; a single outcome is uncertain",
             "The event is certain",
             "The model has no uncertainty"
           ],
-          "correctAnswer": 1,
+          "correctAnswer": 0,
           "explanation": "Probability is not a guarantee for a short batch or individual case."
         },
         {
@@ -680,26 +921,23 @@
         {
           "id": "m1",
           "title": "Count outcomes",
-          "description": "Implement seeded simulation and face counts; reject invalid n.",
-          "tests": "counts,freq=simulate_die(1200,seed=7)\nassert sum(counts.values())==1200 and len(counts)==6, \"count all six faces exactly\"",
-          "asserts": []
+          "description": "Roll the die n times and count each face.",
+          "tests": "_r=simulate_die(1200,seed=7)\nassert _r is not None, 'simulate_die returns nothing yet: return (counts, frequencies)'\ncounts,freq=_r\nassert set(counts)=={1,2,3,4,5,6}, 'count all six faces, using the faces 1..6 as keys'\nassert sum(counts.values())==1200, 'the counts must add up to n'"
         },
         {
           "id": "m2",
           "title": "Compare with theory",
           "description": "Return relative frequencies and the uniform theoretical distribution.",
-          "tests": "counts,freq=simulate_die(60000,seed=21)\nassert all(abs(freq[f]-1/6)<0.015 for f in freq), \"empirical proportions should be close for this seeded large run\"\nassert theoretical_die()=={f:1/6 for f in range(1,7)}, \"each fair face has probability 1/6\"",
-          "asserts": []
+          "tests": "counts,freq=simulate_die(60000,seed=21)\nassert all(abs(freq[f]-counts[f]/60000)<1e-12 for f in counts), 'frequency = count / n'\nassert all(abs(freq[f]-1/6)<0.015 for f in freq), 'in a large sample the frequencies should be close to 1/6'\n_t=theoretical_die()\nassert _t is not None, 'theoretical_die returns nothing yet'\nassert set(_t)=={1,2,3,4,5,6} and all(abs(p-1/6)<1e-12 for p in _t.values()), 'each fair face has probability 1/6'"
         },
         {
           "id": "m3",
-          "title": "Make comparison reusable",
-          "description": "Keep the API deterministic under a fixed seed and validate sample size.",
-          "tests": "assert simulate_die(100,seed=3)==simulate_die(100,seed=3), \"same seed reproduces sample counts\"\ntry: simulate_die(-1)\nexcept ValueError: pass\nelse: raise AssertionError(\"invalid n must raise ValueError\")",
-          "asserts": []
+          "title": "Make it reusable",
+          "description": "Same seed, same rolls; reject a sample size that is not positive.",
+          "tests": "assert simulate_die(100,seed=3)==simulate_die(100,seed=3), 'the same seed must give the same rolls'\nassert simulate_die(100,seed=3)!=simulate_die(100,seed=4), 'use the seed argument: different seeds give different rolls'\nfor _bad in (0,-1):\n    try: simulate_die(_bad)\n    except ValueError: pass\n    else: raise AssertionError('raise ValueError when n is not positive')"
         }
       ],
-      "tests": "counts,freq=simulate_die(60000,seed=21)\nassert sum(counts.values())==60000\nassert set(counts)=={1,2,3,4,5,6}\nassert all(abs(freq[f]-1/6)<0.015 for f in freq), \"large sample frequencies should approach 1/6\"\nassert theoretical_die()=={f:1/6 for f in range(1,7)}\ntry: simulate_die(0)\nexcept ValueError: pass\nelse: raise AssertionError(\"reject nonpositive sample sizes\")"
+      "tests": "_r=simulate_die(1200,seed=7)\nassert _r is not None, 'simulate_die returns nothing yet: return (counts, frequencies)'\ncounts,freq=_r\nassert set(counts)=={1,2,3,4,5,6}, 'count all six faces, using the faces 1..6 as keys'\nassert sum(counts.values())==1200, 'the counts must add up to n'\ncounts,freq=simulate_die(60000,seed=21)\nassert all(abs(freq[f]-counts[f]/60000)<1e-12 for f in counts), 'frequency = count / n'\nassert all(abs(freq[f]-1/6)<0.015 for f in freq), 'in a large sample the frequencies should be close to 1/6'\n_t=theoretical_die()\nassert _t is not None, 'theoretical_die returns nothing yet'\nassert set(_t)=={1,2,3,4,5,6} and all(abs(p-1/6)<1e-12 for p in _t.values()), 'each fair face has probability 1/6'\nassert simulate_die(100,seed=3)==simulate_die(100,seed=3), 'the same seed must give the same rolls'\nassert simulate_die(100,seed=3)!=simulate_die(100,seed=4), 'use the seed argument: different seeds give different rolls'\nfor _bad in (0,-1):\n    try: simulate_die(_bad)\n    except ValueError: pass\n    else: raise AssertionError('raise ValueError when n is not positive')"
     }
   }
 }
