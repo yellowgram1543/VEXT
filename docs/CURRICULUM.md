@@ -177,7 +177,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
-| 1 | `cl-knn` / `01-k-nearest-neighbors` | Distance-based prediction · choosing *k* · curse of dimensionality | `boundary` | kNN from scratch |
+| 1 | `cl-knn` / `01-k-nearest-neighbors` | Distance-based prediction · choosing *k* · curse of dimensionality · scaling · weighted votes | `boundary-painter`, `function-plot`, `unit-ball`, `loss` | kNN from scratch |
 | 2 | `cl-naive-bayes` / `02-naive-bayes` | Bayes for classification · independence assumption · text classification | probability | Naive Bayes spam filter |
 | 3 | `cl-svm-margin` / `03-svm-maximum-margin` | Margin · hard-margin SVM · support vectors | `boundary` | Find the support vectors with sklearn |
 | 4 | `cl-svm-soft-kernels` / `04-soft-margin-and-kernels` | Soft margin & C · kernel trick · RBF & polynomial kernels | `boundary`, `comparator` | Compare kernels on moons data |
@@ -362,7 +362,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A6 Optimization | 5 | 5 draft (`01-gradient-descent`, `02-step-size-and-momentum`, `03-stochastic-gradient-descent`, `04-constrained-optimization-lagrange`, `05-convex-optimization`). Module content complete |
 | B1 ML Foundations | 7 | 7 draft (`01-what-is-machine-learning`, `02-train-validation-test`, `03-bias-variance-tradeoff`, `04-mle-and-map`, `05-regression-metrics`, `06-classification-metrics`, `07-cross-validation`). Module content complete |
 | B2 Linear Models | 6 | 6 draft (`01-linear-regression`, `02-regression-with-gradient-descent`, `03-polynomial-features`, `04-ridge-lasso`, `05-logistic-regression`, `06-softmax-multiclass`). Module content complete |
-| B3 Classification | 5 | todo |
+| B3 Classification | 5 | 1 draft (`01-k-nearest-neighbors`), 4 todo |
 | B4 Ensembles | 4 | todo |
 | B5 Unsupervised | 5 | todo |
 | B6 Practical ML | 6 | todo |
