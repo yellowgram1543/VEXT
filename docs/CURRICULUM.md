@@ -115,7 +115,7 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 |---|---------|-----------|------|-------|
 | 1 | `pr-foundations` / `01-probability-foundations` | Sample space, events, probability axioms · interpretations (frequentist vs Bayesian) · counting (brief) · random variables | probability | Simulate dice; compare frequencies to theory |
 | 2 | `pr-rules-bayes` / `02-sum-product-bayes` | Joint, marginal & conditional probability · product rule · sum rule · Bayes' theorem · independence · base-rate fallacy (medical test) · odds form & repeated evidence | `bayes-box`, `function-plot` | Bayesian spam score for a word (with smoothing), then for several words |
-| 3 | `pr-discrete` / `03-discrete-distributions` | PMF & CDF · Bernoulli, binomial, categorical/multinomial, geometric, Poisson · joint & marginal tables | distribution | Model a stall's daily customer counts: binomial vs Poisson |
+| 3 | `pr-discrete` / `03-discrete-distributions` | PMF & CDF · Bernoulli, binomial, categorical/multinomial, geometric, Poisson · joint & marginal tables | `distribution-lab` | Model a stall's counts: binomial vs Poisson by log-likelihood; plan stock with the CDF |
 | 4 | `pr-continuous` / `04-continuous-distributions` | Densities: probability as area (A4.3) · CDF & quantiles · uniform, exponential · change of variables | distribution | Inverse-CDF sampling of the exponential; check with a histogram |
 | 5 | `pr-expectation` / `05-expectation-and-variance` | Expected value · linearity of expectation · variance & standard deviation · rules for sums and scaling · sample mean & sample variance ($n - 1$) | distribution, simulator | Expected values by simulation vs by formula |
 | 6 | `pr-covariance` / `06-covariance-correlation-independence` | Covariance & correlation · covariance matrix · independence vs zero correlation · correlation is not causation | distribution, scatter | Covariance matrix from scratch |
@@ -358,7 +358,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A2 Analytic Geometry | 6 | 6 draft (`01-norms`, the reference chapter; `02-inner-products`; `03-lengths-distances-angles`; `04-orthogonality`; `05-orthogonal-projections`; `06-rotations`). Module content complete. |
 | A3 Matrix Decompositions | 6 | 6 draft (`01-determinant-and-trace`, `02-eigenvalues-eigenvectors`, `03-lu-cholesky-qr`, `04-eigendecomposition-diagonalization`, `05-singular-value-decomposition`, `06-matrix-approximation`). Module content complete. |
 | A4 Vector Calculus | 8 | 8 draft (`01-functions-and-derivatives`, `02-chain-rule-and-taylor`, `03-integrals`, `04-partial-derivatives-gradients`, `05-gradients-of-vector-functions`, `06-gradients-of-matrices`, `07-backpropagation-autodiff`, `08-hessian-multivariate-taylor`). Module content complete (expanded from 6: derivatives split, integrals added) |
-| A5 Probability & Statistics | 11 | 2 draft (`01-probability-foundations`, `02-sum-product-bayes`), 9 todo (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
+| A5 Probability & Statistics | 11 | 3 draft (`01-probability-foundations`, `02-sum-product-bayes`, `03-discrete-distributions`), 8 todo (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
 | A6 Optimization | 5 | todo |
 | B1 ML Foundations | 7 | todo |
 | B2 Linear Models | 6 | todo |
