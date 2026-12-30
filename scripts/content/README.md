@@ -50,8 +50,10 @@ scripts/content/
       06-matrix-approximation.apply.py
   linear-models/
     b2_1_linear_regression.py        # generates chapters/01-linear-regression.json
+    b2_2_regression_gd.py            # generates chapters/02-regression-with-gradient-descent.json
     solutions/
       01-linear-regression.apply.py
+      02-regression-with-gradient-descent.apply.py
   ml-foundations/
     b1_1_what_is_ml.py               # generates chapters/01-what-is-machine-learning.json
     b1_2_data_splits.py              # generates chapters/02-train-validation-test.json
