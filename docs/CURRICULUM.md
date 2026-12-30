@@ -152,7 +152,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 |---|---------|-----------|------|-------|
 | 1 | `mf-what-is-ml` / `01-what-is-machine-learning` | Supervised vs unsupervised vs RL · regression vs classification · the model–loss–optimizer recipe · generalization & baselines | `pipeline`, `scatter-fit`, `boundary-painter`, `cluster-animator` | Frame 5 real problems as ML tasks; fit a line and a threshold; compare with a baseline |
 | 2 | `mf-data-splits` / `02-train-validation-test` | Why we split · train/val/test · data leakage · i.i.d. assumption · group & time splits · precision of a test score | `pipeline`, `loss`, `function-plot` | Find the leak in a broken pipeline |
-| 3 | `mf-bias-variance` / `03-bias-variance-tradeoff` | Under/overfitting · bias–variance decomposition · model complexity curve | `boundary`, `loss` (U-curve) | Fit polynomials of degree 1–15; plot train vs val error |
+| 3 | `mf-bias-variance` / `03-bias-variance-tradeoff` | Under/overfitting · bias–variance decomposition · model complexity curve · learning curves & diagnosis | `fit-lab`, `function-plot`, `boundary-painter`, `loss` | Fit polynomials of degree 1–15; plot train vs val error |
 | 4 | `mf-mle-map` / `04-mle-and-map` | Likelihood · maximum likelihood · MAP & priors · link to loss functions & regularization | distribution | MLE of a Gaussian's mean and variance |
 | 5 | `mf-regression-metrics` / `05-regression-metrics` | MSE, RMSE, MAE, $R^2$ · choosing a metric · outliers | comparator | Implement all 4 metrics |
 | 6 | `mf-classification-metrics` / `06-classification-metrics` | Confusion matrix · accuracy, precision, recall, F1 · ROC & AUC · thresholds | grid, NEW: `threshold-slider` | Plot ROC from scores; compute AUC |
@@ -360,7 +360,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A4 Vector Calculus | 8 | 8 draft (`01-functions-and-derivatives`, `02-chain-rule-and-taylor`, `03-integrals`, `04-partial-derivatives-gradients`, `05-gradients-of-vector-functions`, `06-gradients-of-matrices`, `07-backpropagation-autodiff`, `08-hessian-multivariate-taylor`). Module content complete (expanded from 6: derivatives split, integrals added) |
 | A5 Probability & Statistics | 11 | 11 draft (`01-probability-foundations`, `02-sum-product-bayes`, `03-discrete-distributions`, `04-continuous-distributions`, `05-expectation-and-variance`, `06-covariance-correlation-independence`, `07-gaussian-distribution`, `08-law-of-large-numbers-and-clt`, `09-estimation-and-confidence-intervals`, `10-hypothesis-testing-and-ab-tests`, `11-entropy-cross-entropy-kl`). Module content complete (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
 | A6 Optimization | 5 | 5 draft (`01-gradient-descent`, `02-step-size-and-momentum`, `03-stochastic-gradient-descent`, `04-constrained-optimization-lagrange`, `05-convex-optimization`). Module content complete |
-| B1 ML Foundations | 7 | 2 draft (`01-what-is-machine-learning`, `02-train-validation-test`), 5 todo |
+| B1 ML Foundations | 7 | 3 draft (`01-what-is-machine-learning`, `02-train-validation-test`, `03-bias-variance-tradeoff`), 4 todo |
 | B2 Linear Models | 6 | todo |
 | B3 Classification | 5 | todo |
 | B4 Ensembles | 4 | todo |
