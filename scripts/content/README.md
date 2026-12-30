@@ -48,6 +48,10 @@ scripts/content/
       04-eigendecomposition-diagonalization.apply.py
       05-singular-value-decomposition.apply.py
       06-matrix-approximation.apply.py
+  linear-models/
+    b2_1_linear_regression.py        # generates chapters/01-linear-regression.json
+    solutions/
+      01-linear-regression.apply.py
   ml-foundations/
     b1_1_what_is_ml.py               # generates chapters/01-what-is-machine-learning.json
     b1_2_data_splits.py              # generates chapters/02-train-validation-test.json
