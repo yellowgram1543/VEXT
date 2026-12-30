@@ -5,6 +5,10 @@ Every real chapter is **generated** by a Python script, so every number in the l
 ```
 scripts/content/
   verify_chapter.py                  # correctness checks for any chapter (run it on every chapter)
+  classification/
+    b3_1_knn.py                      # generates chapters/01-k-nearest-neighbors.json
+    solutions/
+      01-k-nearest-neighbors.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json
