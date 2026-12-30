@@ -48,6 +48,10 @@ scripts/content/
       04-eigendecomposition-diagonalization.apply.py
       05-singular-value-decomposition.apply.py
       06-matrix-approximation.apply.py
+  optimization/
+    a6_1_gradient_descent.py         # generates chapters/01-gradient-descent.json
+    solutions/
+      01-gradient-descent.apply.py
   probability/
     a5_1_probability_foundations.py  # generates chapters/01-probability-foundations.json
     a5_2_sum_product_bayes.py        # generates chapters/02-sum-product-bayes.json
