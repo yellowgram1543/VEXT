@@ -53,11 +53,13 @@ scripts/content/
     b2_2_regression_gd.py            # generates chapters/02-regression-with-gradient-descent.json
     b2_3_polynomial_features.py      # generates chapters/03-polynomial-features.json
     b2_4_ridge_lasso.py              # generates chapters/04-ridge-lasso.json
+    b2_5_logistic_regression.py      # generates chapters/05-logistic-regression.json
     solutions/
       01-linear-regression.apply.py
       02-regression-with-gradient-descent.apply.py
       03-polynomial-features.apply.py
       04-ridge-lasso.apply.py
+      05-logistic-regression.apply.py
   ml-foundations/
     b1_1_what_is_ml.py               # generates chapters/01-what-is-machine-learning.json
     b1_2_data_splits.py              # generates chapters/02-train-validation-test.json
