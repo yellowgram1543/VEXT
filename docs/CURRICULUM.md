@@ -167,7 +167,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 | 1 | `lm-linear-regression` / `01-linear-regression` | Model $y = w^\top x + b$ · least squares · normal equations · geometric view (projection) · interpreting weights & confounders · standard errors · one-hot | `scatter-fit`, `function-plot`, `geometry` | Normal-equation regression from scratch |
 | 2 | `lm-gd-regression` / `02-regression-with-gradient-descent` | MSE gradient · batch vs SGD · feature scaling · online learning · early stopping | `optimizer-race`, `loss` | GD regression; match the closed form |
 | 3 | `lm-polynomial` / `03-polynomial-features` | Basis functions · polynomial regression · overfitting again · interactions · hinges · cyclic features | `function-plot`, `fit-lab` | Polynomial features plus regression |
-| 4 | `lm-regularization` / `04-ridge-lasso` | Ridge ($\ell_2$) · Lasso ($\ell_1$) and sparsity · Elastic Net · choosing $\lambda$ | `comparator`, `unit-ball` | Ridge from scratch; Lasso path with sklearn |
+| 4 | `lm-regularization` / `04-ridge-lasso` | Ridge ($\ell_2$) · Lasso ($\ell_1$) and sparsity · Elastic Net · choosing $\lambda$ | `function-plot`, `unit-ball`, `fit-lab` | Ridge and lasso (coordinate descent) from scratch; lasso path |
 | 5 | `lm-logistic` / `05-logistic-regression` | Sigmoid · log-loss · decision boundary · gradient | `boundary` | Logistic regression with GD |
 | 6 | `lm-softmax` / `06-softmax-multiclass` | One-vs-rest · softmax · cross-entropy | `boundary` | Softmax classifier on iris |
 
@@ -361,7 +361,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A5 Probability & Statistics | 11 | 11 draft (`01-probability-foundations`, `02-sum-product-bayes`, `03-discrete-distributions`, `04-continuous-distributions`, `05-expectation-and-variance`, `06-covariance-correlation-independence`, `07-gaussian-distribution`, `08-law-of-large-numbers-and-clt`, `09-estimation-and-confidence-intervals`, `10-hypothesis-testing-and-ab-tests`, `11-entropy-cross-entropy-kl`). Module content complete (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
 | A6 Optimization | 5 | 5 draft (`01-gradient-descent`, `02-step-size-and-momentum`, `03-stochastic-gradient-descent`, `04-constrained-optimization-lagrange`, `05-convex-optimization`). Module content complete |
 | B1 ML Foundations | 7 | 7 draft (`01-what-is-machine-learning`, `02-train-validation-test`, `03-bias-variance-tradeoff`, `04-mle-and-map`, `05-regression-metrics`, `06-classification-metrics`, `07-cross-validation`). Module content complete |
-| B2 Linear Models | 6 | 3 draft (`01-linear-regression`, `02-regression-with-gradient-descent`, `03-polynomial-features`), 3 todo |
+| B2 Linear Models | 6 | 4 draft (`01-linear-regression`, `02-regression-with-gradient-descent`, `03-polynomial-features`, `04-ridge-lasso`), 2 todo |
 | B3 Classification | 5 | todo |
 | B4 Ensembles | 4 | todo |
 | B5 Unsupervised | 5 | todo |
