@@ -53,11 +53,13 @@ scripts/content/
     a5_2_sum_product_bayes.py        # generates chapters/02-sum-product-bayes.json
     a5_3_discrete_distributions.py   # generates chapters/03-discrete-distributions.json
     a5_4_continuous_distributions.py # generates chapters/04-continuous-distributions.json
+    a5_5_expectation_variance.py     # generates chapters/05-expectation-and-variance.json
     solutions/
       01-probability-foundations.apply.py
       02-sum-product-bayes.apply.py
       03-discrete-distributions.apply.py
       04-continuous-distributions.apply.py
+      05-expectation-and-variance.apply.py
   vector-calculus/
     a4_1_functions_derivatives.py    # generates chapters/01-functions-and-derivatives.json
     a4_2_chain_rule_taylor.py        # generates chapters/02-chain-rule-and-taylor.json
