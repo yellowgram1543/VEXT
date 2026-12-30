@@ -48,6 +48,10 @@ scripts/content/
       04-eigendecomposition-diagonalization.apply.py
       05-singular-value-decomposition.apply.py
       06-matrix-approximation.apply.py
+  ml-foundations/
+    b1_1_what_is_ml.py               # generates chapters/01-what-is-machine-learning.json
+    solutions/
+      01-what-is-machine-learning.apply.py
   optimization/
     a6_1_gradient_descent.py         # generates chapters/01-gradient-descent.json
     a6_2_step_size_momentum.py       # generates chapters/02-step-size-and-momentum.json
