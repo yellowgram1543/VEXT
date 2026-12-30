@@ -50,8 +50,10 @@ scripts/content/
       06-matrix-approximation.apply.py
   optimization/
     a6_1_gradient_descent.py         # generates chapters/01-gradient-descent.json
+    a6_2_step_size_momentum.py       # generates chapters/02-step-size-and-momentum.json
     solutions/
       01-gradient-descent.apply.py
+      02-step-size-and-momentum.apply.py
   probability/
     a5_1_probability_foundations.py  # generates chapters/01-probability-foundations.json
     a5_2_sum_product_bayes.py        # generates chapters/02-sum-product-bayes.json
