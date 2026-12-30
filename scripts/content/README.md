@@ -50,8 +50,10 @@ scripts/content/
       06-matrix-approximation.apply.py
   ml-foundations/
     b1_1_what_is_ml.py               # generates chapters/01-what-is-machine-learning.json
+    b1_2_data_splits.py              # generates chapters/02-train-validation-test.json
     solutions/
       01-what-is-machine-learning.apply.py
+      02-train-validation-test.apply.py
   optimization/
     a6_1_gradient_descent.py         # generates chapters/01-gradient-descent.json
     a6_2_step_size_momentum.py       # generates chapters/02-step-size-and-momentum.json
