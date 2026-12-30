@@ -55,6 +55,7 @@ scripts/content/
     b1_4_mle_map.py                  # generates chapters/04-mle-and-map.json
     b1_5_regression_metrics.py       # generates chapters/05-regression-metrics.json
     b1_6_classification_metrics.py   # generates chapters/06-classification-metrics.json
+    b1_7_cross_validation.py         # generates chapters/07-cross-validation.json
     solutions/
       01-what-is-machine-learning.apply.py
       02-train-validation-test.apply.py
@@ -62,6 +63,7 @@ scripts/content/
       04-mle-and-map.apply.py
       05-regression-metrics.apply.py
       06-classification-metrics.apply.py
+      07-cross-validation.apply.py
   optimization/
     a6_1_gradient_descent.py         # generates chapters/01-gradient-descent.json
     a6_2_step_size_momentum.py       # generates chapters/02-step-size-and-momentum.json
