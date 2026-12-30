@@ -55,6 +55,7 @@ scripts/content/
     a5_4_continuous_distributions.py # generates chapters/04-continuous-distributions.json
     a5_5_expectation_variance.py     # generates chapters/05-expectation-and-variance.json
     a5_6_covariance_correlation.py   # generates chapters/06-covariance-correlation-independence.json
+    a5_7_gaussian.py                 # generates chapters/07-gaussian-distribution.json
     solutions/
       01-probability-foundations.apply.py
       02-sum-product-bayes.apply.py
@@ -62,6 +63,7 @@ scripts/content/
       04-continuous-distributions.apply.py
       05-expectation-and-variance.apply.py
       06-covariance-correlation-independence.apply.py
+      07-gaussian-distribution.apply.py
   vector-calculus/
     a4_1_functions_derivatives.py    # generates chapters/01-functions-and-derivatives.json
     a4_2_chain_rule_taylor.py        # generates chapters/02-chain-rule-and-taylor.json
