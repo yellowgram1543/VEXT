@@ -53,11 +53,13 @@ scripts/content/
     a6_2_step_size_momentum.py       # generates chapters/02-step-size-and-momentum.json
     a6_3_stochastic_gradient_descent.py  # generates chapters/03-stochastic-gradient-descent.json
     a6_4_constrained_lagrange.py     # generates chapters/04-constrained-optimization-lagrange.json
+    a6_5_convex_optimization.py      # generates chapters/05-convex-optimization.json
     solutions/
       01-gradient-descent.apply.py
       02-step-size-and-momentum.apply.py
       03-stochastic-gradient-descent.apply.py
       04-constrained-optimization-lagrange.apply.py
+      05-convex-optimization.apply.py
   probability/
     a5_1_probability_foundations.py  # generates chapters/01-probability-foundations.json
     a5_2_sum_product_bayes.py        # generates chapters/02-sum-product-bayes.json
