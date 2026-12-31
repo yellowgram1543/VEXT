@@ -16,7 +16,7 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 |------|---------|----------|--------------|
 | **A. Math for ML** | A1–A6 | 44 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
 | **B. Classical ML** | B1–B6 | 33 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
-| **C. Deep Learning Foundations** | C1–C3 | 17 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
+| **C. Deep Learning Foundations** | C1–C3 | 20 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
 | **D. Advanced Architectures** | D1–D3 | 16 | Later chapters of Géron and Goodfellow, key papers |
 | **Total** | **18 modules** | **110 chapters** | |
 
@@ -237,11 +237,14 @@ Decide this before writing C3.
 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
-| 1 | `nn-perceptron` / `01-perceptron` | Biological inspiration · perceptron rule · linear separability · XOR problem | `boundary` | Perceptron from scratch; watch it fail on XOR |
-| 2 | `nn-mlp` / `02-multilayer-perceptron` | Hidden layers · forward pass · universal approximation (intuition) | `graph` (network topology), NEW: `nn-playground` | Forward pass of a 2-layer net in NumPy |
-| 3 | `nn-activations` / `03-activation-functions` | Sigmoid, tanh, ReLU, GELU · saturation · why nonlinearity is needed | NEW: `function-plot` | Implement activations and their derivatives |
-| 4 | `nn-losses` / `04-loss-functions` | MSE vs cross-entropy · softmax + CE · loss as negative log-likelihood | `loss` | Stable softmax-cross-entropy |
-| 5 | `nn-backprop` / `05-backpropagation` | Backprop step by step · computational graphs · gradient checking | `computation-graph` | Train a 2-layer net on XOR from scratch |
+| 1 | `nn-perceptron` / `01-perceptron` | One neuron, AND/OR · perceptron rule by hand · convergence theorem · XOR problem · two layers by hand · why the step must become smooth | `function-plot`, `boundary-painter`, `nn-playground` | Perceptron from scratch, averaged perceptron, XOR with two layers |
+| 2 | `nn-mlp` / `02-multilayer-perceptron` | Layers and shapes · forward pass by hand, then with matrices · batches · counting parameters | `graph` (network topology), `nn-playground` | Forward pass of a network in NumPy |
+| 3 | `nn-activations` / `03-activation-functions` | Sigmoid, tanh, ReLU, GELU · saturation · why nonlinearity is needed | `function-plot` | Implement activations and their derivatives |
+| 4 | `nn-universal` / `04-why-hidden-layers-work` | Bumps from two neurons · universal approximation (intuition) · width vs depth · folding space | `function-plot`, `nn-playground` | Approximate a curve with hand-built bumps |
+| 5 | `nn-losses` / `05-loss-functions` | MSE vs cross-entropy · softmax + CE · loss as negative log-likelihood | `loss` | Stable softmax-cross-entropy |
+| 6 | `nn-backprop` / `06-backpropagation-by-hand` | Chain rule on one neuron, then two layers · who is to blame? · every number by hand | `computation-graph` | Backprop for a 2-2-1 network, checked numerically |
+| 7 | `nn-backprop-matrices` / `07-backpropagation-with-matrices` | Delta rule per layer · shapes · batches · cost of forward and backward pass | `computation-graph` | Backprop for any number of layers |
+| 8 | `nn-train` / `08-training-a-network` | Training loop · mini-batches · gradient checking · XOR and real digits from scratch | `nn-playground`, `loss` | Train a network on XOR and on small images |
 
 ### C2. Training Deep Networks (`training-deep-nets`)
 
@@ -366,7 +369,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B4 Ensembles | 4 | 4 draft (`01-bagging-random-forests`, `02-adaboost-and-boosting`, `03-gradient-boosting`, `04-voting-and-stacking`). Module content complete |
 | B5 Unsupervised | 5 | 5 draft (`01-k-means`, `02-gaussian-mixtures-em`, `03-principal-component-analysis`, `04-t-sne-and-umap`, `05-anomaly-detection`). Module content complete |
 | B6 Practical ML | 6 | 6 draft (`01-feature-engineering-scaling`, `02-missing-data`, `03-sklearn-pipelines`, `04-imbalanced-data`, `05-hyperparameter-tuning`, `06-end-to-end-project`), 0 todo |
-| C1 Neural Networks | 5 | todo |
+| C1 Neural Networks | 8 | 1 draft (`01-perceptron`), 7 todo |
 | C2 Training Deep Nets | 6 | todo |
 | C3 PyTorch | 6 | todo |
 | D1 CNNs | 5 | todo |

@@ -39,6 +39,10 @@ scripts/content/
       03-principal-component-analysis.apply.py
       04-t-sne-and-umap.apply.py
       05-anomaly-detection.apply.py
+  neural-networks/
+    c1_1_perceptron.py               # generates chapters/01-perceptron.json
+    solutions/
+      01-perceptron.apply.py
   practical-ml/
     b6_1_features.py                 # generates chapters/01-feature-engineering-scaling.json
     b6_2_missing.py                  # generates chapters/02-missing-data.json
