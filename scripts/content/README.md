@@ -42,9 +42,11 @@ scripts/content/
   neural-networks/
     c1_1_perceptron.py               # generates chapters/01-perceptron.json
     c1_2_mlp.py                      # generates chapters/02-multilayer-perceptron.json
+    c1_3_activations.py              # generates chapters/03-activation-functions.json
     solutions/
       01-perceptron.apply.py
       02-multilayer-perceptron.apply.py
+      03-activation-functions.apply.py
   practical-ml/
     b6_1_features.py                 # generates chapters/01-feature-engineering-scaling.json
     b6_2_missing.py                  # generates chapters/02-missing-data.json
