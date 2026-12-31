@@ -47,6 +47,7 @@ scripts/content/
     c1_5_loss_functions.py           # generates chapters/05-loss-functions.json
     c1_6_backprop_by_hand.py         # generates chapters/06-backpropagation-by-hand.json
     c1_7_backprop_matrices.py        # generates chapters/07-backpropagation-with-matrices.json
+    c1_8_training.py                 # generates chapters/08-training-a-network.json
     solutions/
       01-perceptron.apply.py
       02-multilayer-perceptron.apply.py
@@ -55,6 +56,7 @@ scripts/content/
       05-loss-functions.apply.py
       06-backpropagation-by-hand.apply.py
       07-backpropagation-with-matrices.apply.py
+      08-training-a-network.apply.py
   practical-ml/
     b6_1_features.py                 # generates chapters/01-feature-engineering-scaling.json
     b6_2_missing.py                  # generates chapters/02-missing-data.json
