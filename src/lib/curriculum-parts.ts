@@ -41,6 +41,7 @@ const MODULE_PART_MAP: Record<string, ModulePartMapping> = {
   ensembles: { part: 'B', code: 'B4', partOrder: 4 },
   unsupervised: { part: 'B', code: 'B5', partOrder: 5 },
   'feature-engineering': { part: 'B', code: 'B6', partOrder: 6 },
+  'practical-ml': { part: 'B', code: 'B6', partOrder: 6 },
 
   // Part C: Deep Learning Foundations
   'neural-networks': { part: 'C', code: 'C1', partOrder: 1 },
