@@ -43,6 +43,46 @@ assert round(math.exp(-0.5 * 4), 2) == 0.14 and round(math.exp(-0.5 * 1), 2) == 
 assert dot((1, 2), (2, 1)) ** 2 == 16 and round(math.exp(-1), 3) == 0.368 and 0.5 * 2 + 2 * 1.5 == 4
 assert (dot((1, 2), (2, 0)) + 1) ** 2 == 9
 
+# four chai drinkers and one street (w = 0.5, b = -10)
+assert [(0.5 * a - 10, hinge(0.5 * a - 10)) for a in (26, 22, 21, 17)] == [(3, 0), (1, 0), (0.5, 0.5), (-1.5, 2.5)]
+# the best compromise for coffee at 30, chai at 32 and 50: w = 2C between 0.1 and 1
+_cost = lambda w, C: 0.5 * w * w + C * hinge(32 * w - 1 - 30 * w)
+assert close(_cost(0.5, 0.25), 0.375) and close(_cost(0.1, 0.25), 0.455) and _cost(1, 0.25) == 0.5
+assert all(min(range(100, 1001), key=lambda i: _cost(i / 1000, C)) == round(1000 * 2 * C) for C in (0.05, 0.1, 0.25, 0.4, 0.5))
+_full = lambda w, b, C: 0.5 * w * w + C * (sum(hinge(-(w * v + b)) for v in (18, 22, 25, 30)) + sum(hinge(w * v + b) for v in (32, 50, 53, 57, 60)))
+assert min(_full(w / 100, b / 50, 0.25) for w in range(1, 120) for b in range(-2000, 100)) > 0.375 - 1e-9      # no other border is cheaper
+# exercise: coffee at 10, chai at 14 and 30, C = 0.05
+_c2 = lambda w: 0.5 * w * w + 0.05 * hinge(4 * w - 1)
+assert min(range(100, 501), key=lambda i: _c2(i / 1000)) == 200 and close(_c2(0.2), 0.08) and close(_c2(0.5), 0.125) and close(_c2(0.1), 0.085)
+# one step of training with the hinge loss
+assert close(1 - (0.4 - 0.5), 1.1) and close(1 - 0.1 * 1.1, 0.89)
+# lifting: coffee -1, 0, 1 and chai -2, 2
+assert (1 + 4) / 2 == 2.5 and round(2.5 ** 0.5, 2) == 1.58 and close(2 / 3 * 4 - 5 / 3, 1) and close(2 / 3 - 5 / 3, -1)
+# four corners with the squared dot product
+_C, _Y = [(1, 1), (-1, -1), (1, -1), (-1, 1)], [1, 1, -1, -1]
+_K = lambda a, b: dot(a, b) ** 2
+_f = lambda x: sum(y * _K(p, x) for p, y in zip(_C, _Y)) / 8
+assert [[_K(a, b) for b in _C] for a in _C] == [[4, 4, 0, 0], [4, 4, 0, 0], [0, 0, 4, 4], [0, 0, 4, 4]]
+assert [_f(p) for p in _C] == [1, 1, -1, -1] and [_K(p, (2, 1)) for p in _C] == [9, 9, 1, 1] and _f((2, 1)) == 2 and _f((-1, 3)) == -3
+# RBF by hand: chai at 1, coffee at 3
+_r = lambda x, g_: (math.exp(-g_ * (x - 1) ** 2), math.exp(-g_ * (x - 3) ** 2))
+assert [round(v, 2) for v in _r(1.5, 0.5)] == [0.88, 0.32] and round(_r(1.5, 0.5)[0] - _r(1.5, 0.5)[1], 2) == 0.56 and [round(v, 2) for v in _r(1.5, 10)] == [0.08, 0]
+assert round(1 + 1 + 1 / 2 + 1 / 6 + 1 / 24, 2) == 2.71 and round(1 - math.exp(-2), 3) == 0.865
+
+# a real grid: moons with a lot of noise, 5-fold cross-validation
+import numpy as np
+from sklearn.datasets import make_moons
+from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.svm import SVC
+_XX, _yy = make_moons(200, noise=0.3, random_state=3)
+GRID = {}
+for _cc in (0.1, 1, 10, 100):
+    for _gg in (0.01, 0.1, 1, 10, 100):
+        _cv = cross_validate(SVC(C=_cc, gamma=_gg), _XX, _yy, cv=StratifiedKFold(5, shuffle=True, random_state=0), return_train_score=True)
+        GRID[_cc, _gg] = (round(100 * float(np.mean(_cv["train_score"]))), round(100 * float(np.mean(_cv["test_score"]))))
+assert GRID[100, 100] == (100, 81) and GRID[1, 1] == GRID[1, 10] == (95, 94) and GRID[0.1, 0.01] == (79, 81) and GRID[1, 100] == (99, 82) and GRID[10, 0.01] == (86, 85)
+assert max(v for _, v in GRID.values()) == 94 and GRID[100, 0.1] == (92, 88) and GRID[100, 10] == (98, 86)
+
 TRACE_CODE = """margins = [2.0, 1.0, 0.4, -0.5]
 slack = [round(max(0, 1 - m), 1) for m in margins]
 total = sum(slack)
@@ -109,6 +149,21 @@ OUT_C, OUT_TRICK = run(CODE_C), run(CODE_TRICK)
 print(OUT_C, OUT_TRICK, sep="\n")
 _c = [[float(v) for v in r.split()] for r in OUT_C.split("\n")[1:]]
 assert [r[2] for r in _c] == sorted((r[2] for r in _c), reverse=True) and _c[-1][1:] == [31, 2, 0]
+
+CODE_CORNERS = """corners = [(1, 1), (-1, -1), (1, -1), (-1, 1)]
+labels = [1, 1, -1, -1]                                   # chai, chai, coffee, coffee
+dot = lambda p, q: sum(a * b for a, b in zip(p, q))
+kernels = {'linear': dot, 'squared': lambda p, q: dot(p, q) ** 2}
+
+for name, K in kernels.items():
+    print(name)
+    for p in corners:
+        print('  ', p, [K(p, q) for q in corners])        # how similar is p to everybody?
+    score = lambda x: sum(y * K(p, x) for p, y in zip(corners, labels)) / 8
+    print('   scores of the corners:', [score(p) for p in corners])
+    print('   score of (2, 1):', score((2, 1)), '  of (-1, 3):', score((-1, 3)))"""
+OUT_CORNERS = run(CODE_CORNERS)
+print(OUT_CORNERS)
 
 # ---------------------------------------------------------------------------
 # Apply
@@ -271,9 +326,24 @@ chapter = {
             "blocks": [
                 {"id": "u-story", "type": "story", "title": "The Rope That Doesn't Fit",
                  "content": "The festival goes on, and Meena's rope has two problems.\n\nFirst problem: an old man drinks chai, but stands with his coffee friends. \"With him, there's no street at all!\" complains the helper.\n\n\"Then let him stand there,\" says Meena. \"One person on the wrong side is cheaper than no street.\"\n\nSecond problem: in the evening, all the coffee drinkers crowd around the fan in the middle of the square. The chai drinkers stand around them. No straight rope can separate a middle from its surroundings.\n\nHer niece thinks for a moment. Then she asks the coffee drinkers to climb onto the small stage in the middle. \"Now they're *higher*. And we can separate high from low with a flat cloth.\"\n\nThe first idea is the **soft margin**. The second is the **kernel trick**. Together, they turned the support vector machine from a nice theory into one of the most successful methods of its time."},
+                {"id": "u-map", "type": "callout",
+                 "data": {"variant": "key-idea", "label": "Two big ideas, five parts",
+                          "body": "This chapter contains two ideas that have nothing to do with each other at first: *allowing mistakes* and *bending the border*. We take them one after the other:\n\n1. **The soft margin:** what does a violation cost, and what's the best compromise?\n2. **The hinge loss:** the same thing seen as a loss, with one training step by hand.\n3. **Lifting:** why another dimension makes a curved border straight.\n4. **The kernel trick:** first with four points and a table, then with the RBF kernel.\n5. **Tuning:** reading a real grid of C and gamma.\n\nYou can make a complete break after part 2. Parts 3 and 4 build on the dot products from B3.3: if they've faded, read \"Predict without ever using w\" there once more."}},
                 {"id": "u-soft", "type": "callout",
-                 "data": {"variant": "definition", "label": "Violations are allowed, but they cost",
+                 "data": {"variant": "definition", "label": "Part 1: Violations are allowed, but they cost",
                           "body": "The hard margin (B3.3) demands $y_i f(\\mathbf{x}_i) \\ge 1$ from everybody. The **[[soft margin]]** allows exceptions. The **[[slack]]** $\\xi_i$ (\"xi\") says how much an example is missing:\n\n- $\\xi = 0$: outside the street, everything's fine.\n- $0 < \\xi \\le 1$: inside the street, but still on the correct side.\n- $\\xi > 1$: on the wrong side.\n\nThe new problem:\n\n$$\\min\\; \\tfrac12\\lVert\\mathbf{w}\\rVert^2 + C\\sum_i \\xi_i.$$\n\nThe first part wants a wide street, and the second few violations. The number **[[C]]** decides how expensive a violation is."}},
+                {"id": "u-we-slack", "type": "worked-example", "title": "Four chai drinkers and their slack",
+                 "data": [
+                     {"label": "The street", "content": "$w = 0.5$ and $b = -10$. The border is at 20, and the edges are at 18 and 22. Chai belongs to the right, from 22 on."},
+                     {"label": "Age 26", "content": "The score is $13 - 10 = 3$. That's more than 1, so nothing is missing: $\\xi = 0$."},
+                     {"label": "Age 22", "content": "The score is exactly $1$. He's standing on the edge: $\\xi = 0$."},
+                     {"label": "Age 21", "content": "The score is $0.5$. Correct side, but inside the street. He's missing $0.5$, so $\\xi = 0.5$."},
+                     {"label": "Age 17", "content": "The score is $-1.5$. Wrong side! He's missing $1 - (-1.5) = 2.5$, so $\\xi = 2.5$."},
+                     {"label": "With a ruler", "content": "Half a street is 2 years here. At 21, he's 1 year in front of his edge: half of that. At 17, he's 5 years in front of it: $\\frac52 = 2.5$ halves."}],
+                 "meta": {"insight": "Slack is a distance, measured from the *own* edge and counted in half streets. After one half you're on the border, and after two halves on the other edge."}},
+                {"id": "u-qc-slack", "type": "quick-check",
+                 "data": {"question": "The same street ($w = 0.5$, $b = -10$). A chai drinker is 18. What is his slack?",
+                          "format": "numeric", "answer": "2", "tolerance": 0.001, "explanation": "The score is $-1$, so $1 - (-1) = 2$. He stands exactly on the edge of the coffee side: two half streets away from his own edge."}},
                 {"id": "u-we", "type": "worked-example", "title": "Is one stubborn customer worth a narrow street?",
                  "data": [
                      {"label": "Data", "content": "Coffee drinkers are up to 30 years old, chai drinkers from 50. But one chai drinker is 32."},
@@ -282,8 +352,24 @@ chapter = {
                      {"label": "Expensive violations", "content": "For $C = 1$, the relaxed border costs $1.805$. The strict one wins."},
                      {"label": "Cheap violations", "content": "For $C = 0.1$, it costs only $0.185$. The wide street wins, and the 32-year-old counts as an exception."}],
                  "meta": {"insight": "C decides how much the model believes a single unusual example. We've only compared two borders here. The best one can also lie between them, as you'll see in the code."}},
+                {"id": "u-we-best", "type": "worked-example", "title": "And what's really the best border?",
+                 "data": [
+                     {"label": "All the borders in between", "content": "The street begins at the coffee drinker aged 30. We let $w$ be anything between $0.1$ (wide) and $1$ (narrow)."},
+                     {"label": "Coffee on the edge", "content": "$30w + b = -1$, so $b = -1 - 30w$."},
+                     {"label": "The 32-year-old", "content": "His score is $32w + b = 2w - 1$. So his slack is $1 - (2w - 1) = 2 - 2w$."},
+                     {"label": "The cost", "content": "$\\frac12 w^2 + C(2 - 2w)$. One unknown number, and a parabola."},
+                     {"label": "Find the lowest point", "content": "The derivative is $w - 2C$. It's 0 for $w = 2C$. That's the answer, for every C!"},
+                     {"label": "Try C = 0.25", "content": "$w = 0.5$: a street of width 4, with the border at 32. The cost is $0.125 + 0.25 \\cdot 1 = 0.375$. That's cheaper than strict ($0.5$) and relaxed ($0.455$)."}],
+                 "meta": {"insight": "C is like a volume knob, and not a switch. From $C = 0.5$ on, the model follows the stubborn customer completely. Below $0.05$, it treats him as an exception. In between, it gives in a little."}},
+                {"id": "u-viz-cost", "type": "visualizer", "title": "Turn up the price of a violation",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": 0.1, "max": 1, "label": "w (left: wide street, right: narrow street)"}, "y": {"min": 0, "max": 1.2, "label": "cost"},
+                     "params": [{"name": "c", "min": 0.05, "max": 0.5, "step": 0.01, "value": 0.25, "label": "price C"}, {"name": "w", "min": 0.1, "max": 1, "step": 0.01, "value": 0.2, "label": "your w"}],
+                     "functions": [{"expr": "0.5*x^2", "label": "price of a narrow street", "color": BLUE, "dashed": True}, {"expr": "c*(2 - 2*x)", "label": "price of the violation", "color": ORANGE, "dashed": True}, {"expr": "0.5*x^2 + c*(2 - 2*x)", "label": "total", "color": PURPLE}],
+                     "points": [{"x": "w", "y": "0.5*w^2 + c*(2 - 2*w)", "label": "you", "color": PURPLE}, {"x": "2*c", "y": "2*c - 2*c^2", "label": "best", "color": GREY}],
+                     "instructions": "Blue rises and orange falls: two forces against each other, as with bias and variance (B1.3). Bring your point to the lowest place. Then raise C: the best point moves to the right, and the street becomes narrower. At $C = 0.5$, it reaches the strict border."}}},
                 {"id": "u-hinge", "type": "callout",
-                 "data": {"variant": "theorem", "label": "An SVM is a linear model with another loss",
+                 "data": {"variant": "theorem", "label": "Part 2: An SVM is a linear model with another loss",
                           "body": "The slack can be written in one formula, the **[[hinge loss]]**:\n\n$$\\xi = \\max(0,\\; 1 - y f(\\mathbf{x})).$$\n\nSo the whole SVM is: *hinge loss plus an L2 penalty*. Logistic regression with ridge (B2.4, B2.5) is: *cross-entropy plus an L2 penalty*. The two are close relatives!\n\nThe difference: the hinge loss is exactly 0 as soon as an example is safely on its side. That's why only a few examples count. Note that $\\lambda$ and $C$ work in opposite directions: a large $C$ means *little* regularization."}},
                 {"id": "u-viz-hinge", "type": "visualizer", "title": "Three ways to punish a mistake",
                  "data": {"lens": "function-plot", "visualizerData": {
@@ -295,6 +381,19 @@ chapter = {
                                    {"expr": "(1 - x/abs(x))/2", "label": "only counting mistakes", "color": GREY, "dashed": True}],
                      "points": [{"x": "m", "y": "(1 - m + abs(1 - m))/2", "label": "hinge", "color": PURPLE}, {"x": "m", "y": "log(1 + exp(0-m))", "label": "logistic", "color": ORANGE}],
                      "instructions": "Move the example. Right of 1, the hinge loss is exactly 0: the example no longer has any influence. The logistic loss never becomes quite 0. Between 0 and 1, the example is correct, but it still costs something, because it's inside the street. To the left, both grow in nearly the same way."}}},
+                {"id": "u-we-step", "type": "worked-example", "title": "One training step with the hinge loss",
+                 "data": [
+                     {"label": "The start", "content": "One feature, $w = 1$, $b = 0$ (which we leave alone), $C = 1$ and the learning rate $0.1$. Three customers."},
+                     {"label": "Customer A", "content": "$x = 3$, $y = +1$. The score is $3$, safely outside the street. The loss is 0, and it stays 0 if $w$ changes a little. So he doesn't pull at all."},
+                     {"label": "Customer B", "content": "$x = 0.4$, $y = +1$. The score $0.4$ is below 1. Loss: $1 - 0.4w$. He'd like a larger $w$, and pulls with the force $y \\cdot x = 0.4$."},
+                     {"label": "Customer C", "content": "$x = 0.5$, $y = -1$. He's on the wrong side: $yf = -0.5$. He pulls with $y \\cdot x = -0.5$, so towards a smaller $w$."},
+                     {"label": "The penalty", "content": "$\\frac12 w^2$ has the derivative $w = 1$. It always pulls towards 0."},
+                     {"label": "Everything together", "content": "The gradient is $w - C(0.4 - 0.5) = 1 + 0.1 = 1.1$. The step: $1 - 0.1 \\cdot 1.1 = 0.89$."}],
+                 "meta": {"insight": "Compare this with logistic regression (B2.5): there, everybody pulls with $p - y$, a little even when they're right. Here, there are only two states: pull with full force, or don't pull at all. That's the reason why most examples don't matter in the end."}},
+                {"id": "u-prediction-far", "type": "prediction-prompt",
+                 "content": "Customer C moves even further to the wrong side, from the loss 1.5 to the loss 15. How much stronger does he pull through the hinge loss, if his $x$ grows accordingly?",
+                 "data": {"options": ["With the square: 100 times", "In proportion to $x$, no more than that", "Not at all, he's now an outlier", "Infinitely"], "answer": "In proportion to $x$, no more than that.",
+                          "explanation": "The slope of the hinge loss is always $-1$ on the left side, however large the loss is. With a squared error, the slope would grow, too. That's why the hinge loss is less impressed by outliers. But it doesn't ignore them."}},
                 {"id": "u-fill", "type": "fill-step", "title": "Your turn: what does this customer cost?",
                  "data": {"steps": [
                      {"content": "One feature, $w = 0.5$ and $b = -10$. A chai drinker ($y = +1$) is 21 years old."},
@@ -308,7 +407,7 @@ chapter = {
                           "answer": "Wider street, more support vectors.",
                           "explanation": "Violations become cheap, so the model prefers a wide street. More examples then lie inside it. And *every* example on the edge, inside the street or on the wrong side is a support vector. So more examples share the decision: less variance, more bias."}},
                 {"id": "u-lift", "type": "callout",
-                 "data": {"variant": "key-idea", "label": "If a line doesn't work, add a dimension",
+                 "data": {"variant": "key-idea", "label": "Part 3: If a line doesn't work, add a dimension",
                           "body": "Now the second problem. On one axis, coffee is in the middle, and chai on both sides. No single border can separate them.\n\nBut give every example a second feature: the square, $x \\to (x, x^2)$. The middle stays low, and the outside rises. Suddenly, a straight line is enough!\n\nYou know this from the polynomial features (B2.3): a straight border in the new space is a **curved** border in the old one. The trouble: with many features, there are far too many combinations. For 100 features and all products up to degree 3, it's 176,851 columns."}},
                 {"id": "u-viz-lift", "type": "visualizer", "title": "Lift them onto the stage",
                  "data": {"lens": "function-plot", "visualizerData": {
@@ -321,13 +420,67 @@ chapter = {
                      "points": [{"x": x, "y": f"s*({x})^2", "label": "coffee", "color": BLUE} for x in ("0-1", "0-0.3", "0.6", "1.2")]
                                + [{"x": x, "y": f"s*({x})^2", "label": "chai", "color": ORANGE} for x in ("0-3.2", "0-2.4", "2.5", "3.1")],
                      "instructions": "With the lift at 0, all the examples are on one line, and no cut separates the colours. Raise the lift to 1. Now the dashed line at the height 3 separates them perfectly. In the original feature, this means: coffee between $-\\sqrt3$ and $\\sqrt3$, and chai outside."}}},
+                {"id": "u-we-lift", "type": "worked-example", "title": "Calculate the border on the stage",
+                 "data": [
+                     {"label": "Data", "content": "Coffee at $-1, 0, 1$. Chai at $-2$ and $2$. No single cut separates them."},
+                     {"label": "Lift", "content": "The new feature is $x^2$. Coffee: $1, 0, 1$. Chai: $4$ and $4$."},
+                     {"label": "Now it's easy", "content": "The largest coffee value is 1, and the smallest chai value is 4. The widest street has the width 3, with the border at $2.5$ (B3.3)."},
+                     {"label": "The model", "content": "$w = \\frac23$ and $b = -\\frac53$. Check: $\\frac23 \\cdot 4 - \\frac53 = 1$ ✓ and $\\frac23 \\cdot 1 - \\frac53 = -1$ ✓."},
+                     {"label": "Back down again", "content": "$x^2 = 2.5$ means $x \\approx \\pm 1.58$. So *one* cut on the stage becomes *two* borders on the ground."}],
+                 "meta": {"insight": "The model itself is still a straight line. We haven't changed the method, only the view of the data."}},
+                {"id": "u-we-corners", "type": "worked-example", "title": "Four corners that no line can separate",
+                 "data": [
+                     {"label": "Data", "content": "Chai at $(1, 1)$ and $(-1, -1)$. Coffee at $(1, -1)$ and $(-1, 1)$. Draw them: equal colours stand diagonally."},
+                     {"label": "Try a line", "content": "Whatever you do, at least one customer is on the wrong side. This little problem is called XOR, and it will play a big role in Part C."},
+                     {"label": "Which new feature helps?", "content": "Try the product $x_1 \\cdot x_2$. Chai: $1 \\cdot 1 = 1$ and $(-1)(-1) = 1$. Coffee: $-1$ and $-1$."},
+                     {"label": "Done", "content": "One single new feature, and the border is at 0. The product says: \"Do both have the same sign?\""}],
+                 "meta": {"insight": "The difficulty is never the separating, but finding the right new feature. With two features, you can guess it. With a hundred, you can't. So we'd like to have *all* the products, without calculating them. That's what the next step is about."}},
                 {"id": "u-trick", "type": "callout",
-                 "data": {"variant": "theorem", "label": "The kernel trick",
+                 "data": {"variant": "theorem", "label": "Part 4: The kernel trick",
                           "body": "Remember the last chapter: an SVM needs only **dot products** between examples. So we don't need the lifted features themselves. We only need their dot product. And often there's a shortcut!\n\nA **[[kernel]]** $K(\\mathbf{x}, \\mathbf{z})$ is exactly this shortcut. Example with two features: $K(\\mathbf{x}, \\mathbf{z}) = (\\mathbf{x}^T\\mathbf{z})^2$.\n\nFor $\\mathbf{x} = (1, 2)$ and $\\mathbf{z} = (3, 1)$: the dot product is 5, squared 25. Done.\n\nThe long way: lift both to $(x_1^2,\\; \\sqrt2\\,x_1x_2,\\; x_2^2)$, and then multiply: $9 + 12 + 4 = 25$. The same!\n\nWith the shortcut, the model works in a space with thousands of dimensions, and you never have to go there.",
                           "proof": "$(x_1z_1 + x_2z_2)^2 = x_1^2z_1^2 + 2x_1x_2z_1z_2 + x_2^2z_2^2$. That's the dot product of $(x_1^2, \\sqrt2 x_1x_2, x_2^2)$ and $(z_1^2, \\sqrt2 z_1z_2, z_2^2)$."}},
+                {"id": "u-we-table", "type": "worked-example", "title": "The four corners again, but only with a table",
+                 "data": [
+                     {"label": "The kernel", "content": "$K = (\\mathbf{x}^T\\mathbf{z})^2$. We'll never write down a lifted feature."},
+                     {"label": "Chai with chai", "content": "$(1, 1)$ with itself: the dot product is 2, squared 4. $(1, 1)$ with $(-1, -1)$: $-2$, squared also 4."},
+                     {"label": "Chai with coffee", "content": "$(1, 1)$ with $(1, -1)$: $1 - 1 = 0$. The same for all mixed pairs: 0."},
+                     {"label": "Look at the table", "content": "Within a class, the similarity is 4. Between the classes, it's 0. For the kernel, the two groups are perfectly separate!"},
+                     {"label": "Find the forces", "content": "Everyone is in the same position, so all the $\\alpha$ are equal. $(1, 1)$ should get the score 1: $\\alpha \\cdot 4 + \\alpha \\cdot 4 - 0 - 0 = 1$. So $\\alpha = \\frac18$, and $b = 0$."},
+                     {"label": "A new customer at (2, 1)", "content": "Her similarities: $(2 + 1)^2 = 9$, $(-3)^2 = 9$, $(2 - 1)^2 = 1$ and $(-1)^2 = 1$."},
+                     {"label": "Her score", "content": "$\\frac18 (9 + 9 - 1 - 1) = 2$: chai."},
+                     {"label": "The surprise", "content": "$x_1 \\cdot x_2 = 2 \\cdot 1 = 2$. Exactly the feature that we had to guess before! The kernel has found it by itself."}],
+                 "meta": {"insight": "Read this example twice, because it's the heart of the chapter. We've only calculated similarities between customers, and got the same model as with the clever feature."}},
+                {"id": "u-prediction-linear", "type": "prediction-prompt",
+                 "content": "What would the *linear* kernel $\\mathbf{x}^T\\mathbf{z}$ give for these four corners, with the same force for everybody?",
+                 "data": {"options": ["The same border", "The score 0 everywhere", "A diagonal line", "Two parallel lines"], "answer": "The score 0 everywhere.",
+                          "explanation": "$\\mathbf{w} = (1,1) + (-1,-1) - (1,-1) - (-1,1) = (0, 0)$. All the forces cancel out. The linear model sees nothing at all in this data."}},
                 {"id": "u-kernels", "type": "callout",
                  "data": {"variant": "definition", "label": "The three kernels you'll meet",
                           "body": "- **Linear:** $\\mathbf{x}^T\\mathbf{z}$. A straight border.\n- **Polynomial:** $(\\mathbf{x}^T\\mathbf{z} + 1)^d$. All products of the features up to the degree $d$.\n- **RBF** (also called Gaussian): $\\exp(-\\gamma\\,\\lVert\\mathbf{x} - \\mathbf{z}\\rVert^2)$.\n\nThe **[[RBF kernel]]** is simply a measure of similarity: 1 for identical examples, and nearly 0 for distant ones. With $\\gamma = 0.5$, the distance 1 gives $0.61$ and the distance 2 only $0.14$.\n\nIt belongs to a space with *infinitely* many dimensions. No computer could store the lifted features. The shortcut is a single exponential function."}},
+                {"id": "u-we-rbf", "type": "worked-example", "title": "RBF by hand: two neighbours vote",
+                 "data": [
+                     {"label": "Supporters", "content": "Chai at $1$ and coffee at $3$, both with $\\alpha = 1$, and $b = 0$. We take $\\gamma = 0.5$."},
+                     {"label": "New customer at 1.5", "content": "Distance to chai: $0.5$, squared $0.25$. Similarity: $e^{-0.5 \\cdot 0.25} \\approx 0.88$."},
+                     {"label": "And to coffee", "content": "Distance $1.5$, squared $2.25$. Similarity: $e^{-0.5 \\cdot 2.25} \\approx 0.32$."},
+                     {"label": "The vote", "content": "$0.88 - 0.32 = 0.56$: chai. The closer one speaks louder, but the other one is heard, too."},
+                     {"label": "Exactly in the middle", "content": "At 2, both are equally far away. The votes cancel out: that's the border."},
+                     {"label": "Now gamma = 10", "content": "The same customer: $e^{-10 \\cdot 0.25} \\approx 0.08$, and for coffee practically $0$. Nobody really feels responsible any more, although chai is so close."}],
+                 "meta": {"insight": "The RBF kernel is a soft version of the nearest neighbours (B3.1). There, exactly $k$ of them have a full vote. Here, everybody has one, and it gets quieter with the distance. Gamma decides how fast."}},
+                {"id": "u-viz-gamma", "type": "visualizer", "title": "How far does a voice carry?",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": 0, "max": 5, "label": "distance between two examples"}, "y": {"min": 0, "max": 1.05, "label": "similarity"},
+                     "params": [{"name": "g", "min": 0.05, "max": 5, "step": 0.05, "value": 0.5, "label": "gamma"}, {"name": "d", "min": 0, "max": 5, "step": 0.1, "value": 1, "label": "your distance"}],
+                     "functions": [{"expr": "exp(0 - g*x^2)", "label": "RBF similarity", "color": PURPLE}],
+                     "points": [{"x": "d", "y": "exp(0 - g*d^2)", "label": "you", "color": ORANGE}],
+                     "instructions": "With $\\gamma = 0.5$: similarity $0.61$ at the distance 1, and $0.14$ at the distance 2. With $\\gamma = 5$, the voice is silent after about one step. With $\\gamma = 0.05$, it still carries a long way. This also shows why you have to standardize: in millimetres instead of metres, each distance would be 1,000 times larger, and everybody would be silent."}}},
+                {"id": "u-we-inf", "type": "worked-example", "title": "Where do infinitely many features come from?",
+                 "data": [
+                     {"label": "Take it apart", "content": "For one feature: $(x - z)^2 = x^2 - 2xz + z^2$. So $e^{-\\gamma(x - z)^2} = e^{-\\gamma x^2} \\cdot e^{-\\gamma z^2} \\cdot e^{2\\gamma xz}$."},
+                     {"label": "The first two parts", "content": "One depends only on $x$, and the other only on $z$. They're just factors. The interesting part is the last one."},
+                     {"label": "The Taylor series", "content": "$e^t = 1 + t + \\frac{t^2}{2} + \\frac{t^3}{6} + \\dots$ (A4.2), with $t = 2\\gamma xz$."},
+                     {"label": "What's in there?", "content": "$1$ is a constant. $t$ contains $xz$: the linear kernel. $t^2$ contains $x^2z^2$: the squares. $t^3$: the cubes. And so on, without end."},
+                     {"label": "Check with numbers", "content": "For $t = 1$, the first five parts give $1 + 1 + 0.5 + 0.17 + 0.04 \\approx 2.71$. The exact value is $e \\approx 2.72$."}],
+                 "meta": {"insight": "So the RBF kernel is *all* the polynomial kernels at once, and the high powers count less and less. Nobody could write down this list of features. But the sum of the infinite list is one short formula."}},
                 {"id": "u-viz-hills", "type": "visualizer", "title": "Every support vector builds a little hill",
                  "data": {"lens": "function-plot", "visualizerData": {
                      "x": {"min": -1, "max": 10, "label": "x"},
@@ -342,8 +495,20 @@ chapter = {
                      "dataset": "circles", "seed": 3, "models": ["logistic", "svm-rbf"], "params": {"svm-rbf": {"C": 1, "gamma": 1}}, "allowDrawing": True,
                      "instructions": "The logistic model can only draw a straight line: hopeless here. Switch to the RBF SVM: it finds the ring by itself, without any new features from you."}}},
                 {"id": "u-gamma", "type": "callout",
-                 "data": {"variant": "key-idea", "label": "Two knobs: C and gamma",
+                 "data": {"variant": "key-idea", "label": "Part 5: Two knobs, C and gamma",
                           "body": "- **[[gamma]]** decides how far the influence of an example reaches. Large: only very close by, a restless border. Small: far away, a nearly straight border.\n- **C** decides how strictly the training examples are obeyed. Large: strict, risk of overfitting. Small: relaxed.\n\nBoth work together, so tune them *together*, with cross-validation (B1.7). Use steps with a factor of 10, or of 3: $0.01, 0.1, 1, 10, 100$.\n\nA good starting point in scikit-learn is `gamma='scale'` and `C=1`, on standardized features. Without scaling, the distances mean nothing, and no value of gamma can save you."}},
+                {"id": "u-grid", "type": "comparison", "title": "A real grid: training / validation accuracy in percent (200 noisy points, two moons)",
+                 "data": {"headers": ["", "gamma 0.01", "gamma 0.1", "gamma 1", "gamma 10", "gamma 100"],
+                          "items": [[f"C = {c}"] + [f"{GRID[c, gg][0]} / {GRID[c, gg][1]}" for gg in (0.01, 0.1, 1, 10, 100)] for c in (0.1, 1, 10, 100)]}},
+                {"id": "u-we-grid", "type": "worked-example", "title": "How to read such a grid",
+                 "data": [
+                     {"label": "Top left: 79 / 81", "content": "Both numbers are low and close together. Underfitting: the border is nearly straight, and violations are cheap. Too much bias."},
+                     {"label": "Bottom right: 100 / 81", "content": "Perfect in training, and 19 points worse on new data. Each example has its own needle. Too much variance."},
+                     {"label": "The right column", "content": "With gamma 100, no C can save the model: 74 to 82 in validation. If gamma is wrong, turning C is no use."},
+                     {"label": "The middle", "content": "With gamma 1, the validation accuracy is 94 for $C = 1$, $10$ and $100$. A wide plateau. That's a good sign: the result doesn't depend on luck."},
+                     {"label": "Which one do you take?", "content": "Several settings reach 94. Take the calmest one: $C = 1$ and gamma 1. In a tie, the simpler model wins."},
+                     {"label": "And then?", "content": "Test it once on fresh data. The 94 was the best of 20 tries, so it may contain a little luck (B6.5)."}],
+                 "meta": {"insight": "Don't just look for the largest number. Look at the landscape: where's the plateau, and where are the cliffs? A setting on a cliff will disappoint you on new data."}},
                 {"id": "u-viz-moons", "type": "visualizer", "title": "Turn both knobs",
                  "data": {"lens": "boundary-painter", "visualizerData": {
                      "dataset": "moons", "seed": 5, "models": ["svm-rbf"], "params": {"svm-rbf": {"C": 1, "gamma": 1}}, "allowDrawing": True,
@@ -399,6 +564,8 @@ chapter = {
                  "data": {"code": CODE_C, "editable": True, "packages": [], "expectedOutput": OUT_C}},
                 {"id": "r-code-trick", "type": "runnable-code", "title": "250,000 dimensions for the price of 500",
                  "data": {"code": CODE_TRICK, "editable": True, "packages": [], "expectedOutput": OUT_TRICK}},
+                {"id": "r-code-corners", "type": "runnable-code", "title": "Four corners, two kernels",
+                 "data": {"code": CODE_CORNERS, "editable": True, "packages": [], "expectedOutput": OUT_CORNERS}},
                 {"id": "r-spot", "type": "spot-the-error", "title": "Find the flaw",
                  "data": {"mode": "math",
                           "lines": ["An example with $y = -1$ has the score $f = 0.5$.",
@@ -437,6 +604,12 @@ chapter = {
                 {"id": "r-p3", "iconName": "calculator",
                  "instruction": "Show that $K(x, z) = (xz + 1)^2$ for one feature is a real kernel: which features does it use? Check it with $x = 2$ and $z = 3$.",
                  "solution": "$(xz + 1)^2 = x^2z^2 + 2xz + 1$. That's the dot product of $(x^2, \\sqrt2\\,x, 1)$ and $(z^2, \\sqrt2\\,z, 1)$. So the features are the square, the value itself, and a constant. Check: $(6 + 1)^2 = 49$, and $4 \\cdot 9 + 2 \\cdot 2 \\cdot 3 + 1 = 36 + 12 + 1 = 49$. The $+1$ inside the bracket makes sure that the lower powers are included too."},
+                {"id": "r-p4", "iconName": "calculator",
+                 "instruction": "Find the best compromise by hand. Coffee is at 10, and chai at 30. One more chai drinker is at 14. The coffee drinker always stands on the edge of the street, and $w$ may be anything between $0.1$ and $0.5$. Which $w$ is the best for $C = 0.05$? What are the border, the slack of the 14-year-old, and the cost? Compare with the strict and with the fully relaxed street.",
+                 "solution": "**Coffee on the edge:** $10w + b = -1$, so $b = -1 - 10w$.\n\n**The one at 14:** the score is $4w - 1$, so the slack is $2 - 4w$.\n\n**Cost:** $\\frac12 w^2 + C(2 - 4w)$, with the derivative $w - 4C$. So the best is $w = 4C = 0.2$.\n\n**Border:** $b = -3$, so it's at $\\frac{3}{0.2} = 15$. The 14-year-old is just on the wrong side, with the slack $2 - 0.8 = 1.2$.\n\n**Costs:** $0.02 + 0.05 \\cdot 1.2 = 0.08$. Strict ($w = 0.5$): $0.125$. Fully relaxed ($w = 0.1$): $0.005 + 0.05 \\cdot 1.6 = 0.085$. The compromise is the cheapest one."},
+                {"id": "r-p5", "iconName": "calculator",
+                 "instruction": "Use the table from the lesson: chai at $(1, 1)$ and $(-1, -1)$, coffee at $(1, -1)$ and $(-1, 1)$, all with $\\alpha = \\frac18$, $b = 0$, and $K = (\\mathbf{x}^T\\mathbf{z})^2$. What does the model say about $(-1, 3)$? Then use the RBF kernel with $\\gamma = 1$ for the same point: which corner has the loudest voice?",
+                 "solution": "**Squared kernel:** the dot products with the four corners are $2, -2, -4, 4$. Squared: $4, 4, 16, 16$. The score is $\\frac18(4 + 4 - 16 - 16) = -3$: coffee. And $x_1x_2 = -3$ ✓.\n\n**RBF:** the squared distances are $(-1-1)^2 + (3-1)^2 = 8$ to $(1, 1)$, $0 + 16 = 16$ to $(-1, -1)$, $4 + 16 = 20$ to $(1, -1)$, and $0 + 4 = 4$ to $(-1, 1)$. So the coffee corner $(-1, 1)$ is the loudest, with $e^{-4} \\approx 0.018$. The next one only has $e^{-8} \\approx 0.0003$. Also coffee, but with a very weak voice: the point is far away from all the training data. The squared kernel is very sure there, and the RBF kernel says honestly that it knows little."},
             ],
         },
         # =====================================================================
@@ -458,6 +631,18 @@ chapter = {
                     {"id": "pm-5", "type": "math-numerical",
                      "question": "A trained RBF SVM has 100 support vectors. How many kernel values does it need for 1,000 predictions?",
                      "answer": "100000", "tolerance": 0.5, "hint": "Each new example is compared with each support vector."},
+                    {"id": "pm-6", "type": "math-numerical",
+                     "question": "The street has $w = 0.5$ and $b = -10$. A *coffee* drinker ($y = -1$) is 23 years old. What's his slack?",
+                     "answer": "2.5", "tolerance": 0.001, "hint": "His score is $1.5$, so $y f = -1.5$."},
+                    {"id": "pm-7", "type": "math-numerical",
+                     "question": "The cost of a street is $\\frac12 w^2 + C(2 - 2w)$, with $C = 0.2$. Which $w$ is the best?",
+                     "answer": "0.4", "tolerance": 0.001, "hint": "Set the derivative $w - 2C$ to 0."},
+                    {"id": "pm-8", "type": "math-numerical",
+                     "question": "RBF kernel with $\\gamma = 0.5$ and $b = 0$. A chai supporter ($\\alpha = 1$) stands exactly where the new customer is, and a coffee supporter ($\\alpha = 1$) is 2 away. What's the score? (3 decimals)",
+                     "answer": "0.865", "tolerance": 0.001, "hint": "$1 - e^{-0.5 \\cdot 4}$"},
+                    {"id": "pm-9", "type": "math-numerical",
+                     "question": "Coffee is at $-2, 1$ and chai at $-3, 4$. You lift everything with $x^2$. Where's the best border on the new axis?",
+                     "answer": "6.5", "tolerance": 0.001, "hint": "Coffee: 4 and 1. Chai: 9 and 16. The middle between 4 and 9."},
                 ]},
                 "coding": {"questions": [
                     {"id": "pc-1", "type": "code-completion",
@@ -474,6 +659,13 @@ chapter = {
                      "expected": "1.364",
                      "tests": "assert rbf_score((0, 0), [((0, 0), 1, 2), ((1, 1), -1, 2)], 0.5, 0.1) == 1.364\nassert rbf_score((3,), [((1,), 1, 1)], 0.25, 0) == 0.368, 'the squared distance is 4'\nassert rbf_score((100, 100), [((0, 0), 1, 9)], 1, -0.7) == -0.7, 'far away from everything, only b is left'",
                      "hints": ["$\\lVert\\mathbf{x} - \\mathbf{z}\\rVert^2$ is the sum of the squared differences. No root is needed."]},
+                    {"id": "pc-3", "type": "code-completion",
+                     "instruction": "Write `polynomial_table(points, degree)`: the table with all the kernel values $K = (\\mathbf{x}^T\\mathbf{z} + 1)^{\\text{degree}}$ between the points, as a list of rows.",
+                     "initialCode": "def polynomial_table(points, degree):\n    # TODO\n    pass\n\nprint(polynomial_table([(1, 1), (1, -1)], 2))",
+                     "solution": "def polynomial_table(points, degree):\n    return [[(sum(a * b for a, b in zip(p, q)) + 1) ** degree for q in points] for p in points]\n\nprint(polynomial_table([(1, 1), (1, -1)], 2))",
+                     "expected": "[[9, 1], [1, 9]]",
+                     "tests": "assert polynomial_table([(1, 1), (1, -1)], 2) == [[9, 1], [1, 9]]\nassert polynomial_table([(1,), (2,), (3,)], 1) == [[2, 3, 4], [3, 5, 7], [4, 7, 10]], 'any number of points'\nassert polynomial_table([(1, 2, 0), (0, 1, 1)], 3) == [[216, 27], [27, 27]], 'any number of features and any degree'",
+                     "hints": ["One row for each point `p`, and in it one value for each point `q`."]},
                 ]},
                 "concept": {"questions": [
                     {"id": "pcon-1", "question": "The two classes overlap strongly. What's true for a soft-margin SVM?",

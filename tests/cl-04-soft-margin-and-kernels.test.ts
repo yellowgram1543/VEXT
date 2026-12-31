@@ -60,6 +60,8 @@ describe("B3.4 Soft Margin and Kernels", () => {
   it('graded blocks accept their own answers and reject wrong ones', () => {
     expect(checkBlockAnswer(block('u-qc'), '0.7').correct).toBe(true)
     expect(checkBlockAnswer(block('u-qc'), '0.3').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-slack'), '2').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-slack'), '1').correct).toBe(false)
     expect(checkBlockAnswer(block('r-spot'), 2).correct).toBe(true)
     expect(checkBlockAnswer(block('r-spot'), 1).correct).toBe(false)
   })
