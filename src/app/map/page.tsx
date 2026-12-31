@@ -150,7 +150,7 @@ export default async function SkillTreePage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-black uppercase text-slate-500">
-                      Module {node.order}
+                      {node.code}
                     </span>
                     <span
                       className={cn(

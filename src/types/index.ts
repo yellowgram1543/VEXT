@@ -3,6 +3,8 @@ export interface Module {
   title: string;
   description: string;
   order: number;
+  part?: 'A' | 'B' | 'C' | 'D';
+  code?: string;
   slug?: { current: string };
   chapters?: Topic[];
   chapterCount?: number;

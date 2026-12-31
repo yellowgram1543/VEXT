@@ -4,7 +4,7 @@ import { Module } from '@/types'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUserId, GUEST_USER_ID } from '@/lib/auth'
 import { getDueReviewCount } from '@/lib/review-queue'
-import ModuleCard from '@/components/ModuleCard'
+import ModulePartsGrid from '@/components/ModulePartsGrid'
 import CognitiveRadar from '@/components/CognitiveRadar'
 import { CalendarClock, ChevronRight, Play } from 'lucide-react'
 import Link from 'next/link'
@@ -94,28 +94,12 @@ export default async function Home() {
                   <p className="text-on-error-container font-bold">Failed to load modules. Please try again later.</p>
                 </div>
               ) : modules && modules.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {modules
-                    .filter((m) => process.env.NODE_ENV !== 'production' || !(m as { devOnly?: boolean }).devOnly)
-                    .map((module) => {
-                      const totalChapters = module.chapterCount || module.chapters?.length || 0;
-                      const completedCount = module.chapterIds 
-                        ? module.chapterIds.filter(id => completedChapterIds.has(id)).length 
-                        : (module.chapters || []).filter(ch => completedChapterIds.has(ch._id)).length;
-                      
-                      const progressPercentage = totalChapters > 0 ? (completedCount / totalChapters) * 100 : 0;
-
-                      return (
-                        <ModuleCard 
-                          key={module._id}
-                          module={module}
-                          progressPercentage={progressPercentage}
-                          completedCount={completedCount}
-                          totalChapters={totalChapters}
-                        />
-                      );
-                    })}
-                </div>
+                <ModulePartsGrid
+                  modules={modules.filter(
+                    (m) => process.env.NODE_ENV !== 'production' || !(m as { devOnly?: boolean }).devOnly
+                  )}
+                  completedChapterIds={Array.from(completedChapterIds)}
+                />
               ) : (
                 <p className="text-on-surface-variant italic">No modules found. Please check back later!</p>
               )}

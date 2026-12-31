@@ -1,10 +1,12 @@
 import type { LoadedModule } from '@/lib/content-loader';
+import { getModuleCode } from '@/lib/curriculum-parts';
 
 export type SkillNodeStatus = 'locked' | 'available' | 'in-progress' | 'done';
 
 export interface SkillNode {
   id: string;
   order: number;
+  code: string;
   title: string;
   description?: string;
   prerequisites: string[];
@@ -105,6 +107,7 @@ export function buildSkillTree(
       nodes.push({
         id: m.id,
         order: m.order,
+        code: getModuleCode(m),
         title: m.title,
         description: m.description,
         prerequisites: prereqs,
