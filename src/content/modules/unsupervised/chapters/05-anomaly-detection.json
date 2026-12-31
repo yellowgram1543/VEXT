@@ -30,6 +30,14 @@
     {
       "term": "novelty detection",
       "definition": "Learning from clean, normal data, and then checking whether new examples fit in."
+    },
+    {
+      "term": "local outlier factor",
+      "definition": "How much more crowded it is around your neighbours than around you. About 1 is normal, and 2 or more is strange."
+    },
+    {
+      "term": "one-class SVM",
+      "definition": "Draws a boundary around the normal data. The parameter ν says which share may lie outside."
     }
   ],
   "stages": {
@@ -40,6 +48,15 @@
           "type": "story",
           "title": "The Fridge That Cried Wolf",
           "content": "Meena has bought a fridge with an alarm for the milk. On the first day, it beeps eleven times: whenever the door is open for a moment, or somebody puts in warm milk.\n\nOn the third day, nobody listens any more. On the fifth day, the motor really breaks down. The alarm beeps. \"There it goes again,\" says the helper, and carries on serving. In the evening, thirty litres of milk are sour.\n\n\"The alarm was right,\" says Meena.\n\n\"The alarm was *useless*,\" says her niece. \"An alarm that's nearly always wrong is like none at all.\" She looks through the readings. \"And here's something else. The temperature was only a little high. That happens. But the motor was hardly working at the same time! *That* has never happened before.\"\n\nTwo lessons in one evening: what counts isn't only finding strange things, but also **not** crying wolf all the time. And sometimes, two harmless numbers *together* are very strange."
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "How do you find something if you don't know what it looks like? By knowing very well what's *normal*. Five parts:\n\n1. **One number:** how far away is too far?\n2. **Several numbers:** when the combination is what's strange.\n3. **Density:** village and city, LOF.\n4. **Three clever ideas:** cut, enclose, rebuild.\n5. **From the score to the alarm:** which method, which context, which threshold?\n\nYou need the normal distribution (A5.7) and the covariance (A5.6). A good place for a break is after part 3."
+          }
         },
         {
           "id": "u-what",
@@ -55,7 +72,7 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "One number: how many spreads away?",
+            "label": "Part 1: One number. How many spreads away?",
             "body": "The simplest score is the distance from the mean in standard deviations (A5):\n\n$$z = \\frac{\\lvert x - \\bar x\\rvert}{s}.$$\n\nThe fridge usually has 4 degrees with a standard deviation of $0.5$. A reading of 6 gives $z = 4$. If the values follow a bell curve, that happens by chance only once in many thousands of readings.\n\nA common rule is: alarm from $z = 3$ on. But careful: in a bell curve, about 3 of 1,000 perfectly normal values are beyond that. With one reading per second, you'd have a false alarm every six minutes."
           }
         },
@@ -276,9 +293,39 @@
           "type": "callout",
           "data": {
             "variant": "theorem",
-            "label": "Several numbers: the relationship counts",
+            "label": "Part 2: Several numbers, the relationship counts",
             "body": "The motor of the fridge works harder when it gets warmer inside. Both features are strongly related ($\\rho = 0.9$). Two readings, in standard deviations from the mean:\n\n- A: $(2,\\; 2)$. Rather warm, and the motor is working hard. That fits together.\n- B: $(1.2,\\; -1.2)$. A little warm, but the motor is hardly working.\n\nEach feature of B is harmless on its own. Together, they're alarming! The **[[Mahalanobis distance]]** sees that:\n\n$$d = \\sqrt{(\\mathbf{x} - \\boldsymbol\\mu)^T\\,\\Sigma^{-1}(\\mathbf{x} - \\boldsymbol\\mu)}.$$\n\nIt gives $2.1$ for A, and $5.4$ for B.",
             "proof": "Turn to the principal components (B5.3). There, the features are independent, with the variances $1 + \\rho = 1.9$ and $1 - \\rho = 0.1$. A lies on the first axis: $\\frac{8}{1.9} \\approx 4.2$, root $2.05$. B lies on the second one: $\\frac{2.88}{0.1} = 28.8$, root $5.37$. So a small step in a direction in which nothing ever happens counts a lot."
+          }
+        },
+        {
+          "id": "u-we-maha",
+          "type": "worked-example",
+          "title": "The two fridges, calculated",
+          "data": [
+            {
+              "label": "The formula for two standardized features",
+              "content": "$d^2 = \\frac{x^2 - 2\\rho x y + y^2}{1 - \\rho^2}$, here with $\\rho = 0.9$."
+            },
+            {
+              "label": "Fridge A: (2, 2)",
+              "content": "$\\frac{4 - 7.2 + 4}{0.19} = 4.2$, so $d = 2.05$. Harmless."
+            },
+            {
+              "label": "Fridge B: (1.2, −1.2)",
+              "content": "$\\frac{1.44 + 2.59 + 1.44}{0.19} = 28.8$, so $d = 5.4$. Alarm!"
+            },
+            {
+              "label": "What the formula does",
+              "content": "The middle term $-2\\rho xy$ is a *discount* if both go in the usual direction together, and a *surcharge* if they go against each other."
+            },
+            {
+              "label": "How large is too large?",
+              "content": "For normal data with $k$ features, $d^2$ follows the chi-square distribution (A7.4). With 2 features, only 1% are above $9.2$, so $d > 3.0$."
+            }
+          ],
+          "meta": {
+            "insight": "Calculate the mean and the covariance robustly, too (minimum covariance determinant). Otherwise, the outliers hide themselves, just like the 50 degrees above."
           }
         },
         {
@@ -351,8 +398,51 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Where hardly anyone lives",
+            "label": "Part 3: Where hardly anyone lives",
             "body": "The Mahalanobis distance assumes *one* cloud in the shape of a bell. For several clouds or strange shapes, estimate the **density**: how crowded is it around this example?\n\n- **Gaussian mixture** (B5.2): report examples with a tiny density.\n- **Neighbours** (B3.1): how far is the $k$-th nearest neighbour? Far means lonely.\n- **LOF** (*local outlier factor*): compares the crowd around you with the crowd around your neighbours. A distance that's normal in a village would be strange in the city centre.\n- **Reconstruction** (B5.3): what PCA or an autoencoder can only rebuild badly doesn't follow the usual pattern."
+          }
+        },
+        {
+          "id": "u-lof",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "LOF: strange compared with your own neighbourhood",
+            "body": "In a mountain village, the next house is 300 metres away. That's normal *there*. In the middle of a city, a house with 300 metres of nothing around it would be a sensation. A single limit for everybody can't be right for both.\n\nThe **[[local outlier factor]]** (LOF) therefore compares *you with your neighbours*:\n\n1. How crowded is it around you? Your **density**: 1 divided by the mean distance to your $k$ neighbours.\n2. How crowded is it around each of your neighbours?\n3. $\\text{LOF} = \\dfrac{\\text{mean density of your neighbours}}{\\text{your density}}$\n\nAbout 1: just like the others here. 2 or more: you're standing much more alone than your neighbours.\n\n(A detail for stability: as the distance to a neighbour, you take *at least* the distance that he himself has to his $k$-th neighbour.)"
+          }
+        },
+        {
+          "id": "u-we-lof",
+          "type": "worked-example",
+          "title": "One street, nine houses",
+          "data": [
+            {
+              "label": "The houses",
+              "content": "A village: $0, 10, 20, 30$. A town: $100, 101, 102, 103$. And one more: $108$. We take $k = 2$ neighbours."
+            },
+            {
+              "label": "Simply the distance?",
+              "content": "The house at 108 has its second neighbour at a distance of 6. The village house at 0: at 20! According to the distance, the *whole village* would be stranger than 108."
+            },
+            {
+              "label": "The density at 108",
+              "content": "Neighbours 103 and 102, at the distances 5 and 6. Mean $5.5$."
+            },
+            {
+              "label": "The density around its neighbours",
+              "content": "At 103: its neighbours are 1 and 2 away, mean $1.5$. At 102: with the detail from above, also $1.5$."
+            },
+            {
+              "label": "LOF of 108",
+              "content": "$\\frac{5.5}{1.5} = 3.7$. Nearly four times as lonely as its neighbours: strange!"
+            },
+            {
+              "label": "LOF in the village",
+              "content": "Everywhere $1.0$. All are equally far apart there, so nobody is strange."
+            }
+          ],
+          "meta": {
+            "insight": "Choose k between 10 and 50 in practice. If a group of 5 strange cases sticks together and k is 3, they consider each other normal."
           }
         },
         {
@@ -360,8 +450,38 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Isolation forest: cut until you're alone",
+            "label": "Part 4: Isolation forest, cut until you're alone",
             "body": "A wonderfully simple idea turns the question around. Don't ask what's normal. Ask: **how easily can this example be separated from the others?**\n\nCut the data at completely random places: a random feature, a random threshold. Continue until the example is alone. A strange example stands apart and is alone after *few* cuts. A normal one is in the middle of the crowd and needs *many*.\n\nFor 4, 4, 5, 5, 6 and 50, a random cut between 4 and 50 isolates the 50 at once with a probability of $\\frac{44}{46} \\approx 96\\%$!\n\nThe **[[isolation forest]]** averages the number of cuts over 100 such random trees. It's fast, needs no scaling and no distances, and each tree only needs about 256 examples."
+          }
+        },
+        {
+          "id": "u-we-iso",
+          "type": "worked-example",
+          "title": "How many cuts for the 50, and how many for the 5?",
+          "data": [
+            {
+              "label": "The readings",
+              "content": "$4, 4, 5, 5, 6, 50$. The first cut lands anywhere between 4 and 50, all places equally likely."
+            },
+            {
+              "label": "The 50 is alone at once",
+              "content": "if the cut lies above 6: $\\frac{50 - 6}{50 - 4} = \\frac{44}{46} = 96\\%$. So on average, it needs hardly more than *one* cut."
+            },
+            {
+              "label": "The 6",
+              "content": "After the 50 is gone, $4, 4, 5, 5, 6$ remain. The next cut lies between 4 and 6. Above 5 (50%), the 6 is alone: 2 cuts. Otherwise 3."
+            },
+            {
+              "label": "The fours and fives",
+              "content": "The twins can never be separated by a cut. They stay together until the depth limit, and get the usual number of additional cuts added."
+            },
+            {
+              "label": "The score",
+              "content": "Few cuts: near 1. As many as usual: $0.5$."
+            }
+          ],
+          "meta": {
+            "insight": "The forest never calculates a distance. So it doesn't need scaling, and it's fast even with a million rows."
           }
         },
         {
@@ -417,12 +537,180 @@
           }
         },
         {
+          "id": "u-enclose",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Two more ideas: enclose, and rebuild",
+            "body": "**Enclose: the [[one-class SVM]].** Draw a line around the normal data, as tight as possible, but leave a few outside. It's the soft-margin SVM with a kernel (B3.4), only without a second class. The most important knob is $\\nu$ (*nu*): *at most* this share of the training data may lie outside. $\\nu = 0.01$ means: *I believe that up to 1% of my training data are garbage.* It's strong if the normal area has a complicated shape and there are a few thousand clean examples. It must be scaled, and the kernel width $\\gamma$ has to be chosen with care.\n\n**Rebuild: PCA and autoencoders.** Squeeze every example through a narrow gap, and then try to restore it. Whoever has only practised with normal examples can restore only normal ones well. The **reconstruction error** is the score. With PCA (B5.3), the gap is a line or a plane. An **autoencoder** is a neural network that does the same with curved surfaces. It's the first choice for pictures, sounds and long measurement series."
+          }
+        },
+        {
+          "id": "u-we-pca",
+          "type": "worked-example",
+          "title": "Rebuild, with a pencil",
+          "data": [
+            {
+              "label": "What the normal data look like",
+              "content": "All the points lie close to the diagonal, for example $(1, 1.1), (2, 1.9), (3, 3)$. The most important direction: $\\frac{1}{\\sqrt2}(1, 1)$."
+            },
+            {
+              "label": "Squeeze",
+              "content": "From each point, only *one* number is kept: how far along the diagonal? For $(3, 1)$: $\\frac{3 + 1}{\\sqrt2} = 2.83$."
+            },
+            {
+              "label": "Restore",
+              "content": "$2.83 \\cdot \\frac{1}{\\sqrt2}(1, 1) = (2, 2)$."
+            },
+            {
+              "label": "The error",
+              "content": "$(3, 1) - (2, 2) = (1, -1)$. Length $\\sqrt2 = 1.41$. Large!"
+            },
+            {
+              "label": "A normal point",
+              "content": "$(2, 1.9)$ becomes $(1.95, 1.95)$: error $0.07$."
+            },
+            {
+              "label": "The blind spot",
+              "content": "$(100, 100)$ is restored perfectly: error 0. But it's completely absurd! So always look at the position *along* the direction as well."
+            }
+          ],
+          "meta": {
+            "insight": "What can't be rebuilt from the usual building blocks is unusual."
+          }
+        },
+        {
+          "id": "u-table-worlds",
+          "type": "comparison",
+          "title": "Seven detectors in four worlds (ROC AUC, 5% strange examples, 15 repetitions)",
+          "data": {
+            "headers": [
+              "Detector",
+              "A tilted cloud",
+              "Village and city",
+              "A ring, strange ones inside",
+              "30 features, only 3 real directions"
+            ],
+            "items": [
+              [
+                "robust z-score",
+                "0.91",
+                "0.70",
+                "0.01",
+                "0.94"
+              ],
+              [
+                "Mahalanobis",
+                "1.00",
+                "0.65",
+                "0.00",
+                "1.00"
+              ],
+              [
+                "distance to the 10th neighbour",
+                "1.00",
+                "0.86",
+                "0.99",
+                "0.98"
+              ],
+              [
+                "LOF",
+                "1.00",
+                "1.00",
+                "0.86",
+                "1.00"
+              ],
+              [
+                "one-class SVM",
+                "0.67",
+                "0.95",
+                "0.55",
+                "0.97"
+              ],
+              [
+                "isolation forest",
+                "0.97",
+                "0.95",
+                "0.93",
+                "0.88"
+              ],
+              [
+                "PCA, error of rebuilding",
+                "1.00",
+                "0.77",
+                "0.14",
+                "1.00"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-worlds",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "No row is perfect everywhere",
+              "content": "There's no best detector. Each one has its own idea of *strange*."
+            },
+            {
+              "label": "The ring",
+              "content": "Mahalanobis: $0.00$, so *worse than guessing*. It takes the middle for the most normal place, and that's exactly where the strange ones sit. An AUC near 0 means: all the wrong way round."
+            },
+            {
+              "label": "Village and city",
+              "content": "Here LOF shines with $1.00$. The strange ones stand just outside a crowded city, and a single limit doesn't notice them."
+            },
+            {
+              "label": "30 features",
+              "content": "Mahalanobis and PCA know the directions: $1.00$. The isolation forest cuts one feature at a time, and only gets $0.88$."
+            },
+            {
+              "label": "The recommendation",
+              "content": "The isolation forest is never the best one here, but never terrible either (at least $0.88$). So it's a good beginning, but no more than that: in the code of the next stage, it finds almost nothing, because there, only the *combination* of two features is strange. Draw your data, and choose what fits."
+            }
+          ],
+          "meta": {
+            "insight": "Collect 20 or 30 real cases as quickly as you can. Only with them can you say which detector suits you."
+          }
+        },
+        {
           "id": "u-thr",
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "When should it ring?",
+            "label": "Part 5: When should it ring?",
             "body": "A score isn't a decision yet. Three ways to a threshold:\n\n- **By the work:** \"We can check 20 cases per day.\" Then report the 20 highest scores.\n- **By false alarms:** choose the threshold so that only 0.1% of the *normal* data is above it (a quantile).\n- **By cost:** if you have some labelled cases, compare what a missed fault costs with what a false alarm costs (B1.6).\n\nAnd reduce false alarms with common sense: ring only if several readings in a row are strange. Show *why* it rang. And let people mark false alarms, so that you can learn from them."
+          }
+        },
+        {
+          "id": "u-we-context",
+          "type": "worked-example",
+          "title": "Strange for 3 o'clock at night",
+          "data": [
+            {
+              "label": "The reading",
+              "content": "Electricity in the shop: 900 watts. Normal values lie between 100 and 2,000. No alarm."
+            },
+            {
+              "label": "The context",
+              "content": "It's 3 o'clock at night! On the last 30 nights, it was $150 \\pm 20$ at this hour."
+            },
+            {
+              "label": "The remedy",
+              "content": "Don't judge the value, but the *difference to what was expected*: $900 - 150 = 750$, so $\\frac{750}{20} = 37$ spreads."
+            },
+            {
+              "label": "How do you get the expectation?",
+              "content": "In the simplest case, the median of the same hour on the same weekday. Better: a forecasting model (B7.4). Its error is the score."
+            },
+            {
+              "label": "A second kind",
+              "content": "*Every single value is normal, but not the sequence.* A heart that beats exactly the same for a whole minute. For this, make features out of windows: mean, spread, largest jump of the last 60 values."
+            }
+          ],
+          "meta": {
+            "insight": "Point, context, sequence: ask first which kind of strangeness you're looking for. It decides more than the choice of the algorithm."
           }
         },
         {
@@ -550,7 +838,10 @@
               "An isolation forest finds strange examples because they're alone after few random cuts.",
               "With rare events, most alarms are false, even with a good detector.",
               "Choose the threshold by work, false alarms or cost.",
-              "Strange isn't the same as wrong. Look first, then decide."
+              "Strange isn't the same as wrong. Look first, then decide.",
+              "LOF compares everybody with their own neighbourhood: useful if it's crowded in some places and empty in others.",
+              "What can't be rebuilt from the usual building blocks (PCA, autoencoder) is unusual.",
+              "No detector is the best one everywhere. Compare them on a few real cases."
             ],
             "formulas": [
               "\\frac{\\lvert x - \\text{median}\\rvert}{1.4826 \\cdot \\text{MAD}}",
@@ -727,6 +1018,19 @@
           }
         },
         {
+          "id": "r-code-lof",
+          "type": "runnable-code",
+          "title": "LOF from scratch: the lonely house at the edge of the town",
+          "data": {
+            "code": "import numpy as np\n\ndef lof(X, k):\n    d = np.sqrt(((X[:, None] - X[None]) ** 2).sum(axis=-1))\n    np.fill_diagonal(d, np.inf)\n    near = np.argsort(d, axis=1, kind='stable')[:, :k]        # who are the k neighbours?\n    reach = np.sort(d, axis=1)[:, k - 1]                      # how far is the k-th one?\n    dist = np.maximum(np.take_along_axis(d, near, axis=1), reach[near])\n    density = 1 / dist.mean(axis=1)\n    return density[near].mean(axis=1) / density               # how much more crowded is it around my neighbours?\n\nhouses = np.array([0, 10, 20, 30, 100, 101, 102, 103, 108.0])[:, None]        # a village, a town, and one more house\nd = np.abs(houses - houses.T); np.fill_diagonal(d, np.inf)\nprint('house   distance to the 2nd neighbour   LOF')\nfor h, a, b in zip(houses[:, 0], np.sort(d, axis=1)[:, 1], lof(houses, 2)):\n    print(f'{h:>5.0f} {a:>31.0f} {b:>5.2f}', ' <-- strange' if b > 2 else '')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "house   distance to the 2nd neighbour   LOF\n    0                              20  1.00 \n   10                              10  1.00 \n   20                              10  1.00 \n   30                              20  1.00 \n  100                               2  1.00 \n  101                               1  1.00 \n  102                               1  1.00 \n  103                               2  1.00 \n  108                               6  3.67  <-- strange"
+          }
+        },
+        {
           "id": "r-code-iso",
           "type": "runnable-code",
           "title": "How many cuts until you're alone?",
@@ -735,6 +1039,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "value   cuts needed, on average\n  4.0   3.48  ############################\n  4.2   4.11  #################################\n  4.5   4.48  ####################################\n  4.8   4.92  #######################################\n  5.0   5.50  ############################################\n  5.1   5.51  ############################################\n  5.3   4.95  ########################################\n  5.6   4.31  ##################################\n  6.0   3.38  ###########################\n  9.5   1.45  ############"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: learn from a clean month, then compare",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.covariance import EllipticEnvelope\nfrom sklearn.ensemble import IsolationForest\nfrom sklearn.metrics import average_precision_score\nfrom sklearn.neighbors import LocalOutlierFactor\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import RobustScaler\nfrom sklearn.svm import OneClassSVM\nrng = np.random.default_rng(0)\n\ndef fridge(n, broken):                                        # temperature inside, power, temperature outside\n    outside = 24 + 6 * np.sin(np.arange(n) * 2 * np.pi / 24) + rng.normal(0, 1, n)\n    inside = 4 + 0.3 * rng.normal(size=n)\n    power = 60 + 4 * (outside - 24) + 5 * rng.normal(size=n)\n    k = rng.choice(n, broken, replace=False)                  # the fault: the power no longer follows the weather\n    power[k] = rng.uniform(35, 90, broken)\n    y = np.zeros(n, int); y[k] = 1\n    return np.column_stack([inside, power, outside]), y\n\nX, _ = fridge(2000, 0)                                        # a month that was certainly fine: learn what is normal\nX_new, y_new = fridge(3000, 60)\nmodels = {'ellipse (Mahalanobis)': EllipticEnvelope(contamination=0.01, random_state=0), 'isolation forest': IsolationForest(n_estimators=300, random_state=0),\n          'one-class SVM': OneClassSVM(nu=0.01, gamma=0.3), 'LOF': LocalOutlierFactor(20, novelty=True)}\nprint('method                  average precision   found among the 60 most suspicious')\nfor name, m in models.items():\n    pipe = make_pipeline(RobustScaler(), m).fit(X)\n    s = -pipe.score_samples(X_new)\n    print(f'{name:<24} {average_precision_score(y_new, s):>16.2f} {y_new[np.argsort(-s)[:60]].sum():>30} of 60')\nprint('by chance               ', f'{y_new.mean():>16.2f}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "method                  average precision   found among the 60 most suspicious\nellipse (Mahalanobis)                0.57                             31 of 60\nisolation forest                     0.05                              3 of 60\none-class SVM                        0.24                             21 of 60\nLOF                                  0.48                             29 of 60\nby chance                            0.02"
           }
         },
         {
@@ -869,6 +1187,18 @@
           "iconName": "calculator",
           "instruction": "Two standardized features have the correlation $0.8$. Compute the Mahalanobis distance of $(2, 2)$ and of $(1, -1)$. Use $d^2 = \\frac{x^2 - 2\\rho xy + y^2}{1 - \\rho^2}$.",
           "solution": "$(2, 2)$: $\\frac{4 - 6.4 + 4}{0.36} = \\frac{1.6}{0.36} \\approx 4.44$, so $d \\approx 2.11$. $(1, -1)$: $\\frac{1 + 1.6 + 1}{0.36} = 10$, so $d \\approx 3.16$. The second point is only half as far from the middle, but it's stranger, because the two features usually move in the same direction."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "A street with houses at $0, 2, 4, 6, 50, 51, 52, 60$. Calculate the LOF for the house at 60 with $k = 2$ by hand (use simply the distances, without the detail for stability). Then for the house at 6. Which house would a simple limit on the distance to the 2nd neighbour report first? And what happens to the 60 if two more houses are built at 61 and 62?",
+          "solution": "**The house at 60:** neighbours 52 and 51, at the distances 8 and 9: mean $8.5$.\n\n- 52: neighbours 51 and 50, mean $\\frac{1 + 2}{2} = 1.5$.\n- 51: neighbours 50 and 52, mean $1$.\n\nDensities: $\\frac{1}{8.5} = 0.118$ for the 60. For the neighbours $0.667$ and $1$, mean $0.833$.\n\n$\\text{LOF} = \\frac{0.833}{0.118} = 7.1$. Very strange.\n\n**The house at 6:** neighbours 4 and 2, mean $\\frac{2 + 4}{2} = 3$, density $0.333$.\n\n- 4: neighbours 2 and 6, mean $2$, density $0.5$.\n- 2: neighbours 0 and 4, mean $2$, density $0.5$.\n\n$\\text{LOF} = \\frac{0.5}{0.333} = 1.5$. That's the slight effect of the *edge*: whoever lives at the edge always has a somewhat emptier neighbourhood. Not an alarm.\n\n**A simple limit:** distance to the 2nd neighbour: 60 has $9$, and 6 and 0 have $4$. Here, 60 would be reported first as well. LOF is only needed if the *normal* distances in the one area are larger than the strange ones in the other.\n\n**Two new houses at 61 and 62:** now the neighbours of 60 are 61 and 62, mean $1.5$. 61 has 1, and 62 has $1.5$. Mean density $\\frac{1 + 0.667}{2} = 0.833$, and $\\text{LOF} = 0.833 \\cdot 1.5 = 1.25$. No longer strange! Three together are already a *neighbourhood* for $k = 2$. If ten accounts of the same gang stand close together, you need a $k$ larger than ten."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** 300 villages get their drinking water from tanks. A cheap sensor in each one sends the following every 15 minutes: water level, temperature, turbidity, chlorine. You're to notice (a) leaks, (b) contaminated water, and (c) broken sensors. There are hardly any known cases. A wrong alarm costs a 3-hour drive. After ten false alarms, nobody will drive any more. How do you build this?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Three different questions, so three detectors.** One common score *\\\"strangeness 0.83\\\"* helps nobody. The mechanic needs to know what to take with him.\n\n**2. Broken sensors first,** because they cause most of the alarms. Simple rules are enough: a value that hasn't changed *at all* for 12 hours. Jumps that are physically impossible (the water level rises by a metre in 15 minutes). Values outside the possible range. No signal. Everything that's caught here no longer disturbs the other two.\n\n**3. Leaks: think in physics, not in black boxes.** At 3 o'clock at night, hardly anybody uses water. If the level falls by 4 cm per hour then, every night, water is running out somewhere. So: *the mean fall between 1 and 4 o'clock*, compared with the last 30 nights of the same village. (A festival? Then it's only one night. So ring only after 3 nights in a row.)\n\n**4. Contamination: the combination counts.** After rain, turbidity rises everywhere: normal. If it rises *without* rain, or if the chlorine falls at the same time, it's serious. Compare with the neighbouring villages: if it's cloudy in all 20, it was the rain. If only in one, it's the tank. That's a Mahalanobis distance or an isolation forest on *differences* (to yesterday at the same hour, to the neighbours).\n\n**5. The costs are very different.** A leak can wait for 3 days. Contaminated water can't wait 3 hours: children die of it. So for (b) a much lower threshold, and *not* a drive first: a call to a person in the village (*\\\"please look into the tank and do the strip test\\\"*) costs 2 minutes. This solves the problem with the 3-hour drive for most of the false alarms!\n\n**6. The budget for alarms.** 3 mechanics × 5 drives per week = 15. So report the 15 most serious cases of the week, each with a reason and a picture of the curve. Contamination is always on top.\n\n**7. Learn.** After each call and each drive: *What was it?* Three buttons. After half a year, you've got 300 labelled cases, and can train a classifier (B4.3) for the known faults. The anomaly detector stays for the unknown ones.\n\n**8. How do you know what you overlook?** Each week, let somebody check 5 *random* tanks without an alarm. And once a month, cause a fault on purpose: open a tap for a night. Does it ring?\n\nPoint 5 is the most valuable one: before you improve the model, make the *checking* cheaper."
         }
       ]
     },
@@ -915,6 +1245,38 @@
               "answer": "8",
               "tolerance": 0.001,
               "hint": "$\\log_2 256$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Two standardized features with $\\rho = 0.6$. What's $d^2$ (Mahalanobis) for $(2, -1)$? (2 decimals)",
+              "answer": "11.56",
+              "tolerance": 0.01,
+              "hint": "$\\frac{4 + 2.4 + 1}{0.64}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "The mean distance to your neighbours is 12. Around each of your neighbours, it's 3. What's your LOF (without the detail for stability)?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "$\\frac{1/3}{1/12}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "The readings $2, 3, 4, 20$. What's the probability that the very first random cut isolates the 20? (2 decimals)",
+              "answer": "0.89",
+              "tolerance": 0.005,
+              "hint": "$\\frac{20 - 4}{20 - 2}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "The normal direction is $\\frac{1}{\\sqrt2}(1, 1)$. The point $(5, 1)$ is projected onto it and restored. How long is the error vector? (2 decimals)",
+              "answer": "2.83",
+              "tolerance": 0.005,
+              "hint": "$(5, 1) - (3, 3)$"
             }
           ]
         },
@@ -942,6 +1304,19 @@
               "tests": "assert right_alarms(0.9, 0.01, 0.001) == 0.083\nassert right_alarms(0.9, 0.01, 0.5) == 0.989, 'with frequent faults, the same detector is excellent'\nassert right_alarms(1, 0, 0.001) == 1\nassert right_alarms(0.5, 0.5, 0.2) == 0.2, 'a detector that guesses'",
               "hints": [
                 "Bayes' rule: real alarms divided by all alarms."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `unusual_hours(history, today, limit)`: `history` is a list of days, and each day a list with one value per hour. `today` has the same length. For each hour, calculate the median and the MAD over all the days in `history`. Return the list of the hours at which `|today − median| / (1.4826 · MAD)` is larger than `limit`. If the MAD is 0, report the hour if the value differs from the median at all.",
+              "initialCode": "def unusual_hours(history, today, limit):\n    # TODO\n    pass\n\nprint(unusual_hours([[1, 90], [2, 100], [3, 110]], [9, 105], 3.5))",
+              "solution": "def median(values):\n    v = sorted(values)\n    n = len(v)\n    return (v[(n - 1) // 2] + v[n // 2]) / 2\n\ndef unusual_hours(history, today, limit):\n    result = []\n    for hour, value in enumerate(today):\n        column = [day[hour] for day in history]\n        mid = median(column)\n        mad = median([abs(v - mid) for v in column])\n        if abs(value - mid) > limit * 1.4826 * mad:\n            result.append(hour)\n    return result\n\nprint(unusual_hours([[1, 90], [2, 100], [3, 110]], [9, 105], 3.5))",
+              "expected": "[0]",
+              "tests": "_h = [[1, 90], [2, 100], [3, 110]]\nassert unusual_hours(_h, [9, 105], 3.5) is not None, 'nothing is returned yet'\nassert unusual_hours(_h, [9, 105], 3.5) == [0]\nassert unusual_hours(_h, [2, 9], 3.5) == [1], '9 is only strange for the second hour'\nassert unusual_hours([[5], [5], [5], [80]], [5], 3) == [], 'one strange day in the history must not matter'\nassert unusual_hours([[5], [5], [5]], [6], 3) == [0], 'a MAD of 0'\nassert unusual_hours([[1], [2], [3], [4]], [2.5], 1) == []",
+              "hints": [
+                "Collect the values of the same hour from all days: `[day[hour] for day in history]`.",
+                "`difference > limit · 1.4826 · MAD` also works if the MAD is 0."
               ]
             }
           ]
