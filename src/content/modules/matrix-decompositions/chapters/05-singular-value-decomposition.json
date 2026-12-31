@@ -47,6 +47,15 @@
           "content": "Meena keeps a table of how many cups of each item her regulars buy per month: customers in the rows, items in the columns. It isn't square, so it has no eigenvalues, and even square matrices sometimes refuse to be diagonalised (the shear in A3.4). Yet hidden in that table is structure: a \"buys a lot\" pattern, a \"sweet tooth vs savoury\" pattern, and noise.\n\nOne decomposition finds such structure in **every** matrix, regardless of shape and with no conditions attached: the **singular value decomposition**. It's the most useful factorisation in data science, and it also answers two practical questions from earlier chapters: how close to singular is a matrix really (A3.1), and what do you do when the normal equations break (A2.5)?"
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "If you could take only one tool from linear algebra with you, it should be this one. Five parts:\n\n1. **The idea:** every matrix rotates, stretches, and rotates again.\n2. **Calculating it** by hand.\n3. **Layers:** a table as a sum of simple patterns.\n4. **What the numbers reveal:** rank, stretching, and how sensitive a problem is.\n5. **Solving what can't be solved:** the pseudo-inverse, and what to do with tiny singular values.\n\nYou need eigenvalues of symmetric matrices (A3.2) and orthogonal matrices (A2.4). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-def",
           "type": "callout",
           "data": {
@@ -221,6 +230,126 @@
           }
         },
         {
+          "id": "u-layers",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 3: A matrix is a sum of simple layers",
+            "body": "Multiply $U\\Sigma V^\\top$ out in another way, column by column:\n\n$$A = \\sigma_1\\, \\mathbf u_1 \\mathbf v_1^\\top + \\sigma_2\\, \\mathbf u_2 \\mathbf v_2^\\top + \\dots$$\n\nEach term is a complete table of the same size as $A$, but an extremely simple one: *one* pattern for the rows times *one* pattern for the columns (rank 1). $\\sigma_i$ says how strong this layer is.\n\nThe layers are sorted: the first one explains as much as a single layer can explain at all, the second one as much as possible of the rest, and so on. If you stop after a few layers, you've got the best short description of the table (more about it in A3.6)."
+          }
+        },
+        {
+          "id": "u-we-layers",
+          "type": "worked-example",
+          "title": "Take [[2, 2], [−1, 1]] apart into two layers",
+          "data": [
+            {
+              "label": "What we already know",
+              "content": "$\\sigma_1 = 2\\sqrt2, \\; \\mathbf u_1 = (1, 0), \\; \\mathbf v_1 = \\frac{1}{\\sqrt2}(1, 1)$. And $\\sigma_2 = \\sqrt2, \\; \\mathbf u_2 = (0, 1), \\; \\mathbf v_2 = \\frac{1}{\\sqrt2}(-1, 1)$."
+            },
+            {
+              "label": "Layer 1",
+              "content": "$2\\sqrt2 \\cdot \\frac{1}{\\sqrt2} \\begin{pmatrix} 1 \\\\ 0 \\end{pmatrix} (1 \\;\\; 1) = \\begin{pmatrix} 2&2\\\\0&0 \\end{pmatrix}$."
+            },
+            {
+              "label": "Layer 2",
+              "content": "$\\sqrt2 \\cdot \\frac{1}{\\sqrt2} \\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix} (-1 \\;\\; 1) = \\begin{pmatrix} 0&0\\\\-1&1 \\end{pmatrix}$."
+            },
+            {
+              "label": "Together",
+              "content": "$\\begin{pmatrix} 2&2\\\\-1&1 \\end{pmatrix}$ ✓."
+            },
+            {
+              "label": "How much is in each layer?",
+              "content": "The squares: $8$ and $2$. Together 10, and that's also the sum of all the squared entries: $4 + 4 + 1 + 1$. So layer 1 contains 80%."
+            }
+          ],
+          "meta": {
+            "insight": "The sum of the squared singular values is the sum of all the squared entries. That's why one speaks of 'shares of the whole'."
+          }
+        },
+        {
+          "id": "u-table-cups",
+          "type": "comparison",
+          "title": "Five customers, four drinks: cups per month, and in brackets what two layers make of it",
+          "data": {
+            "headers": [
+              "",
+              "chai",
+              "ginger chai",
+              "lassi",
+              "ice coffee"
+            ],
+            "items": [
+              [
+                "Anna",
+                "8 (8.0)",
+                "7 (7.0)",
+                "1 (0.4)",
+                "0 (0.4)"
+              ],
+              [
+                "Ben",
+                "9 (9.1)",
+                "8 (7.9)",
+                "0 (0.5)",
+                "1 (0.6)"
+              ],
+              [
+                "Cem",
+                "1 (0.6)",
+                "0 (0.4)",
+                "7 (7.0)",
+                "9 (9.0)"
+              ],
+              [
+                "Dora",
+                "0 (0.5)",
+                "1 (0.4)",
+                "6 (6.1)",
+                "8 (7.9)"
+              ],
+              [
+                "Emil",
+                "5 (4.8)",
+                "4 (4.2)",
+                "4 (3.9)",
+                "5 (5.1)"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-cups",
+          "type": "worked-example",
+          "title": "Read the two layers",
+          "data": [
+            {
+              "label": "The strengths",
+              "content": "$\\sigma = 19.0, \\; 14.6, \\; 1.1, \\; 0.9$. The first two contain $100\\%$ of the table."
+            },
+            {
+              "label": "Layer 1",
+              "content": "The drinks: all with the same sign ($0.58, 0.50, 0.39, 0.50$). This is *how much somebody drinks at all*, and an average mixture."
+            },
+            {
+              "label": "Layer 2",
+              "content": "The drinks: $0.48, 0.42, -0.47, -0.61$. Plus for hot, minus for cold! Nobody has told the computer that there are hot and cold drinks."
+            },
+            {
+              "label": "The people in layer 2",
+              "content": "Anna $0.43$, Ben $0.48$, Cem $-0.57$, Dora $-0.50$, Emil $-0.06$. Anna and Ben like it hot, Cem and Dora like it cold, and Emil has no preference."
+            },
+            {
+              "label": "Instead of four numbers per person",
+              "content": "two: *how much?* and *hot or cold?* With 10,000 customers and 500 products, it's perhaps 20 instead of 500."
+            }
+          ],
+          "meta": {
+            "insight": "Recommendation systems, search engines and PCA are based on exactly this observation: tables about people contain few real patterns."
+          }
+        },
+        {
           "id": "u-facts",
           "type": "callout",
           "data": {
@@ -373,6 +502,69 @@
           }
         },
         {
+          "id": "u-table-noise",
+          "type": "comparison",
+          "title": "20 unknowns, noise of one thousandth on the right side. Error of the solution",
+          "data": {
+            "headers": [
+              "Condition number κ",
+              "Simply solving",
+              "Leave out σ below 0.01",
+              "Damp (ridge, λ = 0.0001)"
+            ],
+            "items": [
+              [
+                "10",
+                "0.8%",
+                "0.8%",
+                "0.8%"
+              ],
+              [
+                "1,000",
+                "51.5%",
+                "4.1%",
+                "4.5%"
+              ],
+              [
+                "1,000,000",
+                "40,414%",
+                "29.4%",
+                "25.9%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-noise",
+          "type": "worked-example",
+          "title": "What do tiny singular values do?",
+          "data": [
+            {
+              "label": "Solving means dividing",
+              "content": "In the direction $\\mathbf v_i$, the solution is $\\frac{\\mathbf u_i^\\top \\mathbf b}{\\sigma_i}$. If $\\sigma_i = 0.000001$, you multiply the noise there by a million!"
+            },
+            {
+              "label": "The first column",
+              "content": "With $\\kappa = 10$, everything is all right. With a million, the error is 40,414 percent: the solution consists of nothing but amplified noise."
+            },
+            {
+              "label": "Leave out",
+              "content": "Throw away all the directions with a tiny $\\sigma$ (*truncated SVD*). You know nothing about them anyway, because the noise is larger than the signal there."
+            },
+            {
+              "label": "Damp",
+              "content": "Replace $\\frac1\\sigma$ by $\\frac{\\sigma}{\\sigma^2 + \\lambda}$. For a large $\\sigma$, that's nearly the same. For a tiny one, it goes towards 0 instead of infinity. This is exactly **ridge regression** (B2.4)!"
+            },
+            {
+              "label": "With numbers",
+              "content": "$\\lambda = 0.0001$. For $\\sigma = 1$: $0.9999$ instead of $1$. For $\\sigma = 0.0001$: $1$ instead of $10{,}000$."
+            }
+          ],
+          "meta": {
+            "insight": "The SVD shows you which questions your data can answer. Regularization means: don't invent an answer to the others."
+          }
+        },
+        {
           "id": "u-pitfall",
           "type": "pitfall",
           "meta": {
@@ -415,7 +607,9 @@
               "Rank = number of nonzero $\\sigma_i$; $\\lVert A\\rVert_2 = \\sigma_1$; $A = \\sum\\sigma_i\\mathbf{u}_i\\mathbf{v}_i^\\top$.",
               "The condition number $\\kappa = \\sigma_{\\max}/\\sigma_{\\min}$ measures error amplification and how close a matrix is to singular; $\\kappa(A^\\top A) = \\kappa(A)^2$.",
               "Pseudo-inverse $A^+ = V\\Sigma^+U^\\top$: the shortest least-squares solution, even for rank-deficient $A$.",
-              "NumPy returns $V^\\top$; use `full_matrices=False` for non-square matrices."
+              "NumPy returns $V^\\top$; use `full_matrices=False` for non-square matrices.",
+              "A matrix is a sum of layers, each one pattern for the rows times one for the columns. The first ones explain the most.",
+              "Tiny singular values amplify noise. Leave them out, or damp them: that's ridge regression."
             ],
             "formulas": [
               "A = U\\Sigma V^\\top = \\sum_i \\sigma_i\\,\\mathbf{u}_i\\mathbf{v}_i^\\top",
@@ -465,6 +659,19 @@
               "numpy"
             ],
             "expectedOutput": "singular values: [2.8284, 1.4142]\nA == U diag(s) Vt: True\nU, V orthogonal: True\ns^2 == eigenvalues of A^T A: True\nshear eigenvalues: [1.0, 1.0]  singular values: [1.618, 0.618]"
+          }
+        },
+        {
+          "id": "r-code-layers",
+          "type": "runnable-code",
+          "title": "Who likes it hot? Two layers of a table",
+          "data": {
+            "code": "import numpy as np\ncups = np.array([[8, 7, 1, 0], [9, 8, 0, 1], [1, 0, 7, 9], [0, 1, 6, 8], [5, 4, 4, 5.0]])\nitems = ['chai', 'ginger chai', 'lassi', 'ice coffee']\nwho = ['Anna', 'Ben', 'Cem', 'Dora', 'Emil']\nU, s, Vt = np.linalg.svd(cups, full_matrices=False)\n\nprint('singular values:', s.round(1))\nprint('share of the whole table:', (s ** 2 / (s ** 2).sum()).round(3))\nfor k in range(2):\n    sign = np.sign(U[0, k])                                   # both signs may be flipped together\n    print(f'layer {k + 1}: items ', dict(zip(items, (sign * Vt[k]).round(2).tolist())))\n    print(f'         people', dict(zip(who, (sign * U[:, k]).round(2).tolist())))\nrebuilt = np.zeros((5, 4))\nfor k in range(4):\n    rebuilt += s[k] * np.outer(U[:, k], Vt[k])                # add one layer after the other\n    print(f'after {k + 1} layers, the largest error is {np.abs(cups - rebuilt).max():.2f} cups')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "singular values: [19.  14.6  1.1  0.9]\nshare of the whole table: [0.626 0.37  0.002 0.001]\nlayer 1: items  {'chai': 0.58, 'ginger chai': 0.5, 'lassi': 0.39, 'ice coffee': 0.5}\n         people {'Anna': 0.45, 'Ben': 0.52, 'Cem': 0.41, 'Dora': 0.36, 'Emil': 0.48}\nlayer 2: items  {'chai': 0.48, 'ginger chai': 0.42, 'lassi': -0.47, 'ice coffee': -0.61}\n         people {'Anna': 0.43, 'Ben': 0.48, 'Cem': -0.57, 'Dora': -0.5, 'Emil': -0.06}\nafter 1 layers, the largest error is 5.07 cups\nafter 2 layers, the largest error is 0.61 cups\nafter 3 layers, the largest error is 0.33 cups\nafter 4 layers, the largest error is 0.00 cups"
           }
         },
         {
@@ -581,6 +788,19 @@
               "numpy"
             ],
             "expectedOutput": "condition number: 40002\nx for b1: [1.0, 1.0]\nx for b2: [0.0, 2.0]\ncond of 0.1 * I (tiny det, but harmless): 1.0\ncond(A^T A) == cond(A)^2: True"
+          }
+        },
+        {
+          "id": "r-code-fast",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: a randomized SVD for large tables",
+          "data": {
+            "code": "import numpy as np\nimport time\nrng = np.random.default_rng(0)\n\nm, n, true_rank = 800, 500, 15                              # a large table with 15 hidden patterns, plus noise\nA = rng.normal(size=(m, true_rank)) @ rng.normal(size=(true_rank, n)) + 0.5 * rng.normal(size=(m, n))\n\ndef fast_svd(A, k, extra=10, rounds=2):\n    Y = A @ rng.normal(size=(A.shape[1], k + extra))          # 1. where does A send a few random arrows?\n    for _ in range(rounds):                                   #    power iteration makes the strong directions stronger\n        Y = A @ (A.T @ np.linalg.qr(Y)[0])\n    Q = np.linalg.qr(Y)[0]                                    # 2. a tidy basis for this small room\n    U, s, Vt = np.linalg.svd(Q.T @ A, full_matrices=False)    # 3. an exact SVD of a tiny matrix (25 x 500)\n    return (Q @ U)[:, :k], s[:k], Vt[:k]\n\nstart = time.perf_counter(); s = np.linalg.svd(A, compute_uv=True, full_matrices=False)[1]; slow = time.perf_counter() - start\nstart = time.perf_counter(); f = fast_svd(A, 15)[1]; fast = time.perf_counter() - start\nprint('exact, the first 5 :', s[:5].round(2))\nprint('random, the first 5:', f[:5].round(2))\nprint('all 15 right to within a millionth:', np.allclose(f, s[:15], rtol=1e-6))\nprint('faster than the exact way:', slow > fast)",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "exact, the first 5 : [774.24 719.24 701.66 692.02 665.97]\nrandom, the first 5: [774.24 719.24 701.66 692.02 665.97]\nall 15 right to within a millionth: True\nfaster than the exact way: True"
           }
         },
         {
@@ -715,6 +935,18 @@
           "iconName": "help",
           "instruction": "A regression's feature matrix has $\\kappa = 10^{12}$. What does that tell you, and what would you do?",
           "solution": "Some features are (nearly) linear combinations of others, so the coefficients are wildly sensitive to tiny changes in the data and can't be interpreted. Remove or combine redundant features, standardise them, or regularise (ridge adds $\\lambda$ to every $\\sigma_i^2$, shrinking $\\kappa$)."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "$A = \\begin{pmatrix} 3 & 0 \\\\ 4 & 5 \\end{pmatrix}$. Calculate $A^\\top A$, both singular values, $\\mathbf v_1$ and $\\mathbf u_1$ by hand. Write down the first layer $\\sigma_1 \\mathbf u_1 \\mathbf v_1^\\top$. How many percent of the table does it contain, and how large is the condition number? Check with the determinant.",
+          "solution": "**$A^\\top A$** $= \\begin{pmatrix} 9 + 16 & 20 \\\\ 20 & 25 \\end{pmatrix} = \\begin{pmatrix} 25 & 20 \\\\ 20 & 25 \\end{pmatrix}$.\n\n**Eigenvalues:** $25 \\pm 20$, so $45$ and $5$. $\\sigma_1 = \\sqrt{45} = 6.71$, $\\; \\sigma_2 = \\sqrt5 = 2.24$.\n\n**$\\mathbf v_1$** $= \\frac{1}{\\sqrt2}(1, 1)$.\n\n**$\\mathbf u_1$** $= \\frac{A \\mathbf v_1}{\\sigma_1} = \\frac{1}{\\sqrt2 \\cdot \\sqrt{45}}(3, 9) = \\frac{(3, 9)}{\\sqrt{90}} = \\frac{1}{\\sqrt{10}}(1, 3)$.\n\n**The first layer:** $\\sigma_1 \\mathbf u_1 \\mathbf v_1^\\top = \\frac{\\sqrt{45}}{\\sqrt{10}\\sqrt2} \\begin{pmatrix} 1&1\\\\3&3 \\end{pmatrix} = 1.5 \\begin{pmatrix} 1&1\\\\3&3 \\end{pmatrix} = \\begin{pmatrix} 1.5&1.5\\\\4.5&4.5 \\end{pmatrix}$.\n\nThe rest: $A$ minus this layer $= \\begin{pmatrix} 1.5&-1.5\\\\-0.5&0.5 \\end{pmatrix}$. That's the second layer (also of rank 1 ✓).\n\n**Share:** $\\frac{45}{45 + 5} = 90\\%$. (Sum of the squared entries: $9 + 0 + 16 + 25 = 50$ ✓.)\n\n**Condition number:** $\\frac{6.71}{2.24} = 3$. Harmless.\n\n**The determinant:** $15$. And $\\sigma_1 \\sigma_2 = \\sqrt{45 \\cdot 5} = \\sqrt{225} = 15$ ✓. (The product of the singular values is always the absolute value of the determinant.)"
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** 900 teachers have rated 60 pieces of teaching material with 1 to 5 stars. Many boxes are empty: on average, each teacher has rated 12. Somebody fills the gaps with 0, calculates the SVD, and announces: *\"The first pattern explains 71%, so there's basically only one kind of taste among teachers.\"* What's wrong with it? How would you do it better, and what could the school authority really do with the result?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Zero isn't a rating.** A 0 says *\\\"far worse than the worst\\\"*. 80% of the table now consists of such invented zeros. The first pattern then mostly describes *who has rated much, and what has been rated often*. That's popularity, not taste.\n\n**2. The 71%.** Even without the zeros, the first layer would be large, because all the ratings are positive (mostly 3 to 5). It simply contains the *average*. So first take away the mean of each piece of material (and of each teacher: some always give 5). Only the *differences* contain taste. After that, the first layer will perhaps explain 15%.\n\n**3. Fill the gaps better.**\n\n- *Simple:* put 0 into the gaps **after** subtracting the means. Then 0 means *\\\"as expected\\\"*. That's acceptable.\n- *Better:* iterate. Fill, calculate the SVD with 3 layers, replace the gaps with the new values, and again, until nothing changes.\n- *Usual:* only calculate the error over the boxes that are really filled, with a penalty for large numbers (matrix factorization).\n\n**4. How many patterns?** Hide 10% of the ratings that exist. How well are they predicted with 1, 2, 3, 5 layers? Take the number with the smallest error, and not the share explained.\n\n**5. The gaps aren't random.** Teachers rate what they've used, and they use what they like. Really bad material perhaps has few ratings, all of them mediocre. The table can't know that. Perhaps ask 50 teachers to rate 10 *randomly drawn* pieces each.\n\n**6. What for?** Not to rank the teachers! But for example:\n\n- *Recommend:* \\\"Colleagues with a similar taste liked this.\\\"\n- *See the gaps:* if pattern 2 is *much group work ↔ much individual work*, and there's hardly any material on one side, then let somebody write it.\n- *Divide the budget:* don't buy the 10 pieces with the best mean. They may all serve the same half of the teachers. Better: choose so that everybody finds something.\n\n**7. And how do you know what a pattern means?** Look at the three pieces with the largest and the three with the smallest numbers, and ask teachers what the difference is. Give it a name only after that. If nobody finds one, it's perhaps noise.\n\nPoints 1 and 2 are the most frequent mistakes with this method."
         }
       ]
     },
@@ -767,6 +999,38 @@
                 ]
               ],
               "hint": "Invert the nonzero singular values only."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "The singular values are 6, 3 and 2. How many percent of the table does the first layer contain? (1 decimal)",
+              "answer": "73.5",
+              "tolerance": 0.05,
+              "hint": "$\\frac{36}{36 + 9 + 4}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "The first layer of a $2 \\times 2$ matrix is $\\sigma_1 = 10$ times $\\mathbf u_1 = (0.6, 0.8)$ times $\\mathbf v_1 = (1, 0)$. What stands at the bottom left?",
+              "answer": "8",
+              "tolerance": 0.001,
+              "hint": "$10 \\cdot 0.8 \\cdot 1$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "Damping with $\\lambda = 1$: by what do you multiply in a direction with $\\sigma = 0.5$, instead of by $\\frac1\\sigma = 2$?",
+              "answer": "0.4",
+              "tolerance": 0.001,
+              "hint": "$\\frac{0.5}{0.25 + 1}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A $2 \\times 2$ matrix has the determinant $-12$ and $\\sigma_1 = 6$. What's $\\sigma_2$?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "$\\sigma_1 \\sigma_2 = |\\det A|$"
             }
           ]
         },
@@ -796,6 +1060,19 @@
               "hints": [
                 "`s = np.linalg.svd(A, compute_uv=False)` is sorted largest first.",
                 "Compare `s[-1]` with `1e-12 * s[0]` before dividing."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `calm_solve(A, b, lam)`: solve $A\\mathbf x = \\mathbf b$ with the SVD, but replace $\\frac{1}{\\sigma}$ by $\\frac{\\sigma}{\\sigma^2 + \\text{lam}}$. For `lam = 0`, a singular value below `1e-12` must give 0 instead of an error. Return a NumPy array.",
+              "initialCode": "import numpy as np\n\ndef calm_solve(A, b, lam):\n    # TODO\n    pass\n\nprint(calm_solve(np.array([[2.0, 0], [0, 4]]), np.array([2.0, 4]), 0))",
+              "solution": "import numpy as np\n\ndef calm_solve(A, b, lam):\n    U, s, Vt = np.linalg.svd(np.asarray(A, float), full_matrices=False)\n    factor = np.where(s < 1e-12, 0, s / np.where(s < 1e-12, 1, s ** 2 + lam))\n    return Vt.T @ (factor * (U.T @ b))\n\nprint(calm_solve(np.array([[2.0, 0], [0, 4]]), np.array([2.0, 4]), 0))",
+              "expected": "[1. 1.]",
+              "tests": "import numpy as np\n_a, _b = np.array([[2.0, 0], [0, 4]]), np.array([2.0, 4])\nassert calm_solve(_a, _b, 0) is not None, 'nothing is returned yet'\nassert np.allclose(calm_solve(_a, _b, 0), [1, 1])\nassert np.allclose(calm_solve(_a, _b, 4), [0.5, 0.8]), 'weak directions are damped more'\n_g = np.random.default_rng(0)\n_X, _y = _g.normal(size=(12, 3)), _g.normal(size=12)\nassert np.allclose(calm_solve(_X, _y, 2), np.linalg.solve(_X.T @ _X + 2 * np.eye(3), _X.T @ _y)), 'this is ridge regression'\nassert np.allclose(calm_solve(np.ones((2, 2)), np.array([2.0, 2]), 0), [1, 1]), 'a singular matrix must not crash'",
+              "hints": [
+                "`U, s, Vt = np.linalg.svd(A, full_matrices=False)`",
+                "The solution: `Vt.T @ (factor * (U.T @ b))`."
               ]
             }
           ]
