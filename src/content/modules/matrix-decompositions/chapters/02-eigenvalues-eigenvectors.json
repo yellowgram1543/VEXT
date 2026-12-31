@@ -34,6 +34,11 @@
       "term": "spectral radius",
       "definition": "The largest absolute value of the eigenvalues. If it's above 1, repeated multiplication blows up; below 1, it dies out.",
       "latex": "\\rho(A)"
+    },
+    {
+      "term": "positive definite",
+      "definition": "A symmetric matrix with only positive eigenvalues. Its quadratic form is a bowl.",
+      "latex": "\\mathbf x^\\top A \\mathbf x > 0"
     }
   ],
   "stages": {
@@ -44,6 +49,15 @@
           "type": "story",
           "title": "Where Do the Customers End Up?",
           "content": "Meena now runs two stalls, A and B. Each week, 90% of A's regulars come back to A and 10% try B; of B's regulars, 80% stay and 20% drift over to A. As a matrix (column $j$ = where stall $j$'s customers go):\n\n$$M = \\begin{bmatrix} 0.9 & 0.2 \\\\ 0.1 & 0.8 \\end{bmatrix}.$$\n\nStart with everyone at A, $(1, 0)$. Next week the split is $M(1, 0) = (0.9, 0.1)$, then $(0.83, 0.17)$, and after a few months it settles at about $(0.667, 0.333)$ and **stops moving**. That final split is a vector $M$ leaves unchanged: $M\\mathbf{x} = 1 \\cdot \\mathbf{x}$. A vector that a matrix maps to a multiple of itself is an **eigenvector**, and the multiple is its **eigenvalue**."
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "This is the chapter that most of the later ones refer to: PCA, PageRank, stability of networks, valleys and saddles. Take your time. Five parts:\n\n1. **The idea:** directions that aren't turned.\n2. **Calculating them** by hand, also for 3 × 3.\n3. **Symmetric matrices:** why everything is nice there.\n4. **Power iteration:** how the computer finds them, and how fast.\n5. **What eigenvalues tell you:** growing, fading, bowls and saddles.\n\nYou need determinants (A3.1) and null spaces (A1.6). A good place for a break is after part 3."
+          }
         },
         {
           "id": "u-def",
@@ -185,6 +199,36 @@
           }
         },
         {
+          "id": "u-we-why",
+          "type": "worked-example",
+          "title": "Why does the determinant have to be 0?",
+          "data": [
+            {
+              "label": "Bring everything to one side",
+              "content": "$A\\mathbf x = \\lambda \\mathbf x$ means $A\\mathbf x - \\lambda \\mathbf x = 0$, so $(A - \\lambda I)\\,\\mathbf x = 0$."
+            },
+            {
+              "label": "One solution is boring",
+              "content": "$\\mathbf x = 0$ always works. We want another one."
+            },
+            {
+              "label": "When is there another one?",
+              "content": "Only if $A - \\lambda I$ crushes some direction to 0. So it can't be invertible (A1.6)."
+            },
+            {
+              "label": "And that means",
+              "content": "$\\det(A - \\lambda I) = 0$. The determinant is just the test for *is something crushed here?* (A3.1)."
+            },
+            {
+              "label": "The recipe",
+              "content": "First find the $\\lambda$ for which it happens. Then ask for each one: *which* direction is crushed?"
+            }
+          ],
+          "meta": {
+            "insight": "The formula isn't a rule to be learned by heart. It's the question 'for which λ does A − λI lose a dimension?'"
+          }
+        },
+        {
           "id": "u-we",
           "type": "worked-example",
           "title": "Eigenvalues and eigenvectors of [[4, 1], [2, 3]]",
@@ -236,6 +280,40 @@
           }
         },
         {
+          "id": "u-we-three",
+          "type": "worked-example",
+          "title": "Three dimensions by hand",
+          "data": [
+            {
+              "label": "The matrix",
+              "content": "$A = \\begin{pmatrix} 2&1&0\\\\1&2&1\\\\0&1&2 \\end{pmatrix}$."
+            },
+            {
+              "label": "The determinant",
+              "content": "Along the first row: $(2 - \\lambda)\\bigl[(2 - \\lambda)^2 - 1\\bigr] - 1 \\cdot (2 - \\lambda) = (2 - \\lambda)\\bigl[(2 - \\lambda)^2 - 2\\bigr]$."
+            },
+            {
+              "label": "Don't multiply out!",
+              "content": "One factor is already standing there. Either $2 - \\lambda = 0$, or $(2 - \\lambda)^2 = 2$."
+            },
+            {
+              "label": "The eigenvalues",
+              "content": "$2, \\; 2 + \\sqrt2 = 3.41, \\; 2 - \\sqrt2 = 0.59$. Sum: $6$, the trace ✓."
+            },
+            {
+              "label": "The eigenvector for 2",
+              "content": "$A - 2I = \\begin{pmatrix} 0&1&0\\\\1&0&1\\\\0&1&0 \\end{pmatrix}$. The first row says $x_2 = 0$, and the second one $x_1 = -x_3$. So $(1, 0, -1)$."
+            },
+            {
+              "label": "For the largest one",
+              "content": "$(1, \\sqrt2, 1)$. Check the first row: $2 + \\sqrt2 = (2 + \\sqrt2) \\cdot 1$ ✓."
+            }
+          ],
+          "meta": {
+            "insight": "From 5 × 5 on, there's no formula any more. That's proven. All computers use iterations like the one in part 4."
+          }
+        },
+        {
           "id": "u-detr",
           "type": "callout",
           "data": {
@@ -251,6 +329,45 @@
             "variant": "definition",
             "label": "Definition (Eigenspace)",
             "body": "For an eigenvalue $\\lambda$, the **[[eigenspace]]** $E_\\lambda$ is the null space of $A - \\lambda I$: all its eigenvectors plus $\\mathbf{0}$. It can be bigger than a line. The identity has $E_1 = \\mathbb{R}^n$ (every vector is an eigenvector). But it can also be smaller than you'd hope: the shear $\\begin{bmatrix} 1 & 1 \\\\ 0 & 1 \\end{bmatrix}$ has $\\lambda = 1$ as a **double** root, yet only **one** eigen-direction, $(1, 0)$. Such matrices are called *defective*; you'll see in A3.4 why they can't be diagonalised."
+          }
+        },
+        {
+          "id": "u-sym",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Part 3: Symmetric matrices are the good ones",
+            "body": "If $A = A^\\top$ (covariances, Hessians, kernels, undirected graphs), three things are guaranteed:\n\n1. All the eigenvalues are **real**. No complex ones.\n2. Eigenvectors for different eigenvalues are **perpendicular** to each other.\n3. There are always enough of them for a complete basis.\n\nSo a symmetric matrix does nothing but stretch along perpendicular axes. A circle becomes an ellipse, and the eigenvectors are its axes."
+          }
+        },
+        {
+          "id": "u-we-sym",
+          "type": "worked-example",
+          "title": "Why are they perpendicular? The proof has three lines",
+          "data": [
+            {
+              "label": "Two eigenvectors",
+              "content": "$A\\mathbf x = \\lambda \\mathbf x$ and $A\\mathbf y = \\mu \\mathbf y$, with $\\lambda \\ne \\mu$."
+            },
+            {
+              "label": "Calculate one number in two ways",
+              "content": "$\\mathbf y^\\top A \\mathbf x = \\lambda \\, \\mathbf y^\\top \\mathbf x$. And because $A$ is symmetric, also $\\mathbf y^\\top A \\mathbf x = (A\\mathbf y)^\\top \\mathbf x = \\mu \\, \\mathbf y^\\top \\mathbf x$."
+            },
+            {
+              "label": "Subtract",
+              "content": "$(\\lambda - \\mu)\\, \\mathbf y^\\top \\mathbf x = 0$."
+            },
+            {
+              "label": "The conclusion",
+              "content": "$\\lambda - \\mu$ isn't 0. So $\\mathbf y^\\top \\mathbf x = 0$: perpendicular ✓."
+            },
+            {
+              "label": "Test it",
+              "content": "From above: $(1, 0, -1) \\cdot (1, \\sqrt2, 1) = 1 - 1 = 0$ ✓."
+            }
+          ],
+          "meta": {
+            "insight": "In PCA, the main directions are perpendicular for exactly this reason: a covariance matrix is symmetric."
           }
         },
         {
@@ -304,6 +421,78 @@
             ],
             "answer": "$A^2\\mathbf{x} = 9\\mathbf{x}$.",
             "explanation": "$A(A\\mathbf{x}) = A(3\\mathbf{x}) = 3A\\mathbf{x} = 9\\mathbf{x}$. Powers keep the eigenvectors and raise the eigenvalues to that power: $A^k\\mathbf{x} = \\lambda^k\\mathbf{x}$. (Likewise $A^{-1}\\mathbf{x} = \\tfrac13\\mathbf{x}$.) This is the key to the next idea."
+          }
+        },
+        {
+          "id": "u-tells",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: What eigenvalues tell you",
+            "body": "**Repeated multiplication** ($\\mathbf x \\to A \\mathbf x \\to A^2 \\mathbf x \\to \\dots$): the largest $|\\lambda|$ decides, the *spectral radius*.\n\n- Smaller than 1: everything fades away.\n- Larger than 1: it explodes.\n- Exactly 1: it settles (Markov chains, PageRank).\n\n**Valleys and hills** ($f(\\mathbf x) = \\mathbf x^\\top A \\mathbf x$ with symmetric $A$): the signs decide.\n\n- All positive: a bowl with a lowest point. $A$ is called **[[positive definite]]**.\n- All negative: a hill.\n- Mixed: a **saddle**: up in one direction, down in the other.\n- One of them 0: a flat valley floor. There are many equally good solutions."
+          }
+        },
+        {
+          "id": "u-table-grow",
+          "type": "comparison",
+          "title": "A random 50 × 50 matrix, multiplied again and again: length compared with the start",
+          "data": {
+            "headers": [
+              "Largest |λ|",
+              "after 10 times",
+              "after 50 times",
+              "after 100 times"
+            ],
+            "items": [
+              [
+                "0.9",
+                "0.16",
+                "0.0018",
+                "9.4e-06"
+              ],
+              [
+                "1.0",
+                "0.54",
+                "0.43",
+                "0.43"
+              ],
+              [
+                "1.1",
+                "1.5",
+                "50",
+                "5,863"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-forest",
+          "type": "worked-example",
+          "title": "Will the forest survive?",
+          "data": [
+            {
+              "label": "The model",
+              "content": "Young trees $j$ and old trees $a$. Per decade: every old tree gives 4 young ones, 25% of the young ones become old, and 50% of the old ones survive."
+            },
+            {
+              "label": "As a matrix",
+              "content": "$\\begin{pmatrix} j \\\\ a \\end{pmatrix}_{\\text{new}} = \\begin{pmatrix} 0 & 4 \\\\ 0.25 & 0.5 \\end{pmatrix} \\begin{pmatrix} j \\\\ a \\end{pmatrix}$."
+            },
+            {
+              "label": "The eigenvalues",
+              "content": "$\\lambda^2 - 0.5\\lambda - 1 = 0$, so $\\lambda = 0.25 \\pm 1.03$: $1.28$ and $-0.78$."
+            },
+            {
+              "label": "The answer",
+              "content": "$1.28 > 1$: in the long run, the forest grows by 28% per decade, *no matter how it looks today*."
+            },
+            {
+              "label": "And if somebody cuts down half of the old trees each decade?",
+              "content": "The survival falls to $0.25$: $\\lambda^2 - 0.25\\lambda - 1 = 0$, so $1.13$. It still grows, but more slowly."
+            }
+          ],
+          "meta": {
+            "insight": "A single number answers the question 'growing or dying out?'. Ecologists calculate the fate of whole species in this way."
           }
         },
         {
@@ -385,6 +574,132 @@
           }
         },
         {
+          "id": "u-table-power",
+          "type": "comparison",
+          "title": "Part 4: Power iteration on [[2, 1], [1, 2]], step by step",
+          "data": {
+            "headers": [
+              "Step",
+              "x",
+              "A x",
+              "Estimate of the eigenvalue"
+            ],
+            "items": [
+              [
+                "0",
+                "(1.000, 0.000)",
+                "(2.000, 1.000)",
+                "2.000"
+              ],
+              [
+                "1",
+                "(1.000, 0.500)",
+                "(2.500, 2.000)",
+                "2.800"
+              ],
+              [
+                "2",
+                "(1.000, 0.800)",
+                "(2.800, 2.600)",
+                "2.976"
+              ],
+              [
+                "3",
+                "(1.000, 0.929)",
+                "(2.929, 2.857)",
+                "2.997"
+              ],
+              [
+                "4",
+                "(1.000, 0.976)",
+                "(2.976, 2.951)",
+                "3.000"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-power",
+          "type": "worked-example",
+          "title": "Read the table, and get the speed",
+          "data": [
+            {
+              "label": "The recipe",
+              "content": "Multiply by $A$, and divide by the largest component, so that the numbers don't explode. Again and again."
+            },
+            {
+              "label": "The direction",
+              "content": "$(1, 0)$, $(1, 0.5)$, $(1, 0.8)$, $(1, 0.93)$, ... towards $(1, 1)$."
+            },
+            {
+              "label": "The eigenvalue",
+              "content": "$\\frac{\\mathbf x^\\top A \\mathbf x}{\\mathbf x^\\top \\mathbf x}$, the *Rayleigh quotient*. It's already at $2.976$ after 2 steps, although the direction is still clearly wrong. (Its error shrinks with the *square*.)"
+            },
+            {
+              "label": "How fast?",
+              "content": "In each step, the wrong part shrinks by the factor $\\left|\\frac{\\lambda_2}{\\lambda_1}\\right| = \\frac13$. That's fast."
+            },
+            {
+              "label": "The second eigenvector",
+              "content": "Take away what's been found: $A - 3 \\cdot \\mathbf v \\mathbf v^\\top = \\begin{pmatrix} 0.5&-0.5\\\\-0.5&0.5 \\end{pmatrix}$ with $\\mathbf v = \\frac{1}{\\sqrt2}(1, 1)$. Its largest eigenvalue is now $1$, with $(1, -1)$ ✓. This is called *deflation*."
+            }
+          ],
+          "meta": {
+            "insight": "It needs only multiplications by A. That's why it works even for a matrix with a trillion cells, if nearly all of them are 0."
+          }
+        },
+        {
+          "id": "u-table-speed",
+          "type": "comparison",
+          "title": "How many steps until the direction is right (50 × 50, 30 starts)?",
+          "data": {
+            "headers": [
+              "Second eigenvalue as a share of the first",
+              "Steps"
+            ],
+            "items": [
+              [
+                "0.5",
+                "7"
+              ],
+              [
+                "0.9",
+                "43"
+              ],
+              [
+                "0.99",
+                "407"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-fail",
+          "type": "worked-example",
+          "title": "When does power iteration fail?",
+          "data": [
+            {
+              "label": "Two of nearly the same size",
+              "content": "With $0.99$, it takes 407 steps instead of 7. If they're exactly equal, it stops somewhere in the plane of the two."
+            },
+            {
+              "label": "Equal, but with opposite signs",
+              "content": "$\\begin{pmatrix} 0&1\\\\1&0 \\end{pmatrix}$ has the eigenvalues $1$ and $-1$. The vector $(1, 0)$ jumps back and forth for ever: $(0, 1), (1, 0), (0, 1), \\dots$"
+            },
+            {
+              "label": "Complex ones",
+              "content": "A rotation turns every arrow, and never settles."
+            },
+            {
+              "label": "An unlucky start",
+              "content": "If the start contains *nothing* of the largest direction, it can't be amplified. In practice, rounding errors help: they always contain a tiny bit of it."
+            }
+          ],
+          "meta": {
+            "insight": "Good libraries use refined versions (Lanczos, QR algorithm). But the idea is the same: multiply, and watch what survives."
+          }
+        },
+        {
           "id": "u-counter",
           "type": "counterexample",
           "title": "Row reduction destroys eigenvalues",
@@ -436,7 +751,10 @@
               "$\\det A = \\prod\\lambda_i$, $\\operatorname{tr}A = \\sum\\lambda_i$; $A$ singular ⟺ 0 is an eigenvalue.",
               "Triangular matrices have their eigenvalues on the diagonal, rotations have complex eigenvalues, and shears have too few eigenvectors (making them defective).",
               "$A^k\\mathbf{x} = \\lambda^k\\mathbf{x}$, so repeated multiplication is dominated by the largest $|\\lambda|$, which powers power iteration, Markov chains, and PageRank.",
-              "Row reduction changes eigenvalues; `np.linalg.eig` returns eigenvectors as columns."
+              "Row reduction changes eigenvalues; `np.linalg.eig` returns eigenvectors as columns.",
+              "Symmetric matrices have real eigenvalues and perpendicular eigenvectors.",
+              "Power iteration: multiply again and again. The error shrinks by $|\\lambda_2 / \\lambda_1|$ per step.",
+              "The size of $\\lambda$ decides about growing or fading, and the signs about bowl, hill or saddle."
             ],
             "formulas": [
               "A\\mathbf{x} = \\lambda\\mathbf{x}",
@@ -486,6 +804,19 @@
               "numpy"
             ],
             "expectedOutput": "lambda = 5.0, v = [1.0, 1.0], A v == lambda v: True\nlambda = 2.0, v = [1.0, -2.0], A v == lambda v: True\nsum of eigenvalues = 7.0  trace = 7.0\nproduct of eigenvalues = 10.0  det = 10.0"
+          }
+        },
+        {
+          "id": "r-code-deflate",
+          "type": "runnable-code",
+          "title": "All the eigenvalues, one after the other",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\n\ndef largest(A, steps=500):                                    # power iteration\n    x = rng.normal(size=len(A))\n    for _ in range(steps):\n        x = A @ x\n        x /= np.linalg.norm(x)\n    return x @ A @ x, x                                       # eigenvalue (Rayleigh quotient) and eigenvector\n\ndata = rng.normal(size=(300, 5)) @ rng.normal(size=(5, 5))    # a symmetric matrix, as in PCA\nA = np.cov(data.T)\nfound, rest = [], A.copy()\nfor k in range(5):\n    value, vector = largest(rest)\n    found.append(value)\n    rest = rest - value * np.outer(vector, vector)            # take away what has been found, and search again\nprint('found one after the other:', np.round(found, 3))\nprint('NumPy                    :', np.linalg.eigvalsh(A)[::-1].round(3))\nprint('what is left over        :', np.abs(rest).max().round(6))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "found one after the other: [8.537 5.919 1.159 0.159 0.062]\nNumPy                    : [8.537 5.919 1.159 0.159 0.062]\nwhat is left over        : 0.0"
           }
         },
         {
@@ -633,6 +964,20 @@
           }
         },
         {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: eigh, signs, and huge sparse matrices",
+          "data": {
+            "code": "import numpy as np\nfrom scipy.sparse import random as sparse_random\nfrom scipy.sparse.linalg import eigsh\nrng = np.random.default_rng(0)\n\nA = np.array([[2.0, 1.0], [1.0, 2.0]])\nvalues, vectors = np.linalg.eigh(A)                           # for symmetric matrices: eigh. Sorted, real, perpendicular\nprint('eigh:', values, '| perpendicular:', np.allclose(vectors.T @ vectors, np.eye(2)))\n\nR = np.array([[0.0, -1.0], [1.0, 0.0]])                       # a quarter turn\nprint('eig :', np.linalg.eigvals(R), '-> complex: no direction stays where it is')\n\nfor name, M in (('bowl', [[2, 0.5], [0.5, 1]]), ('saddle', [[2, 0], [0, -1]]), ('valley', [[1, 1], [1, 1]])):\n    v = np.linalg.eigvalsh(np.array(M, float))\n    print(f'{name:<7} eigenvalues {v.round(2)}')\n\nS = sparse_random(20000, 20000, density=0.0002, random_state=0)\nS = S + S.T                                                   # 400 million cells, only 160,000 of them filled\ntop = eigsh(S, k=3, which='LA', return_eigenvectors=False)    # only the three largest, without ever building the full table\nprint('three largest of a 20,000 x 20,000 matrix:', np.sort(top)[::-1].round(2))",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scipy"
+            ],
+            "expectedOutput": "eigh: [1. 3.] | perpendicular: True\neig : [0.+1.j 0.-1.j] -> complex: no direction stays where it is\nbowl    eigenvalues [0.79 2.21]\nsaddle  eigenvalues [-1.  2.]\nvalley  eigenvalues [0. 2.]\nthree largest of a 20,000 x 20,000 matrix: [4.79 3.77 3.75]"
+          }
+        },
+        {
           "id": "r-spot",
           "type": "spot-the-error",
           "title": "Find the flaw",
@@ -764,6 +1109,18 @@
           "iconName": "help",
           "instruction": "A recurrent network multiplies its hidden state by $W$ at every step, and $W$ has an eigenvalue $0.5$ with eigenvector $\\mathbf{x}$. What happens to the $\\mathbf{x}$-component after 20 steps?",
           "solution": "It's multiplied by $0.5^{20} \\approx 10^{-6}$: it vanishes. Information along that direction is forgotten (the vanishing-gradient problem, seen through eigenvalues)."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "$A = \\begin{pmatrix} 5 & 2 \\\\ 2 & 2 \\end{pmatrix}$. Find both eigenvalues and eigenvectors by hand, and check that they're perpendicular. Then do two steps of power iteration from $(1, 0)$, and calculate the Rayleigh quotient afterwards. By which factor does the error in the direction shrink per step? Is $f(x, y) = 5x^2 + 4xy + 2y^2$ a bowl or a saddle?",
+          "solution": "**Eigenvalues:** trace 7, determinant $10 - 4 = 6$: $\\lambda^2 - 7\\lambda + 6 = 0$, so $6$ and $1$.\n\n**Eigenvectors:**\n\n- $\\lambda = 6$: $\\begin{pmatrix} -1&2\\\\2&-4 \\end{pmatrix}$: $x = 2y$, so $(2, 1)$.\n- $\\lambda = 1$: $\\begin{pmatrix} 4&2\\\\2&1 \\end{pmatrix}$: $y = -2x$, so $(1, -2)$.\n\nDot product: $2 - 2 = 0$ ✓.\n\n**Power iteration:** $(1, 0) \\to (5, 2) \\to (29, 14)$. As a ratio $\\frac yx$: $0, \\; 0.4, \\; 0.483$. The goal is $0.5$.\n\n**Rayleigh quotient** for $(29, 14)$: $A\\mathbf x = (173, 86)$. $\\frac{29 \\cdot 173 + 14 \\cdot 86}{29^2 + 14^2} = \\frac{6221}{1037} = 5.999$. After only two steps!\n\n**The factor:** $\\frac{1}{6}$. (Check: the error in the ratio went from $0.1$ to $0.017$ ✓.)\n\n**Bowl or saddle?** $f = \\mathbf x^\\top A \\mathbf x$ with exactly this $A$ (the $4xy$ is divided into $2 + 2$). Both eigenvalues are positive: a bowl. It's six times as steep in the direction $(2, 1)$ as in the direction $(1, -2)$."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A city library has 60,000 books. Each book is either on the shelf, lent out, being repaired, or lost. Every month, some move from one state to another. The director asks: *\"If we go on like this, how many books will we have on the shelves in 10 years? And what's worth more: buying 200 new books a month, or reminding people better so that fewer get lost?\"* What do you need to know, how do you set up the matrix, which eigenvalues do you expect, and where does this model lie?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. The matrix.** 4 states, and for each one the monthly probabilities of where a book goes. From the library's computer: take all the books on 1 May and on 1 June, and count. For example, from *lent out*: 60% back on the shelf, 36% still lent, 3% repair, 1% lost. *Lost* mostly stays *lost*.\n\n**2. The eigenvalues.** If nothing comes in from outside: the largest one is 1, and its eigenvector is *(0, 0, 0, everything lost)*! In the very long run, all the books are lost, because it's the only state nobody leaves. That's mathematically correct and useless for 10 years.\n\nThe interesting one is the **second-largest**, for example $0.997$: every month, the usable stock shrinks by 0.3%. In 120 months: $0.997^{120} = 0.70$. So 30% are gone in 10 years.\n\n**3. With new books:** $\\mathbf x_{t+1} = P \\mathbf x_t + \\mathbf b$ with $\\mathbf b$ = 200 on the shelf. Now there's an equilibrium with usable books: about $\\frac{200}{0.003} \\approx 67{,}000$. That's the most elegant answer for the director: *with 200 a month, the stock will neither shrink nor grow much.*\n\n**4. The comparison.** Halve the losses: the shrinking falls from 0.3% to 0.15% a month. With 60,000 books, that's 90 books a month that aren't lost. So better reminders are worth as much as 90 new books a month. Now only the prices are missing: a book costs 400, and a reminder by text message nearly nothing. The answer is clear.\n\n**5. Where the model lies.**\n\n- *It has no memory.* But a book that's been lent out for 8 months is lost with a much higher probability than one that's been out for a week. Remedy: finer states (*overdue 1, 2, 3+ months*).\n- *All the books are treated the same.* The popular ones circulate and wear out, and 20,000 never leave the shelf. Two matrices are better than one.\n- *The probabilities change:* fewer people read paper books.\n- *\\\"Books on the shelf\\\" isn't the goal.* 45,000 books that nobody wants are worse than 25,000 good ones. Ask the director what she really wants to achieve.\n\n**6. Test it:** start with the numbers from 5 years ago, and calculate up to today. Is it right to within 5%? Only then talk about the next 10 years.\n\nPoint 4 is the answer the director needs. Points 2 and 5 are the ones you should mention honestly."
         }
       ]
     },
@@ -814,6 +1171,38 @@
               "question": "$A\\mathbf{x} = 3\\mathbf{x}$. What is the eigenvalue of $A^2 + I$ for the same $\\mathbf{x}$?",
               "answer": "10",
               "hint": "$(A^2 + I)\\mathbf{x} = 9\\mathbf{x} + \\mathbf{x}$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "$A = \\begin{pmatrix} 7 & 2 \\\\ 2 & 4 \\end{pmatrix}$. What's the *smaller* eigenvalue?",
+              "answer": "3",
+              "tolerance": 0.001,
+              "hint": "Trace 11, determinant 24."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "The two largest eigenvalues (in absolute value) are 5 and 4. By which factor does the error shrink per step of power iteration?",
+              "answer": "0.8",
+              "tolerance": 0.001,
+              "hint": "$\\frac45$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "What's the Rayleigh quotient of $\\begin{pmatrix} 2 & 1 \\\\ 1 & 2 \\end{pmatrix}$ for $\\mathbf x = (1, 2)$?",
+              "answer": "2.8",
+              "tolerance": 0.001,
+              "hint": "$\\frac{1 \\cdot 4 + 2 \\cdot 5}{5}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A symmetric $3 \\times 3$ matrix has the eigenvalues $4$ and $-1$ and the trace $5$. What's the third eigenvalue?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "The sum is the trace."
             }
           ]
         },
@@ -843,6 +1232,19 @@
               "hints": [
                 "$t = a + d$, $\\det = ad - bc$.",
                 "$\\lambda = (t \\pm \\sqrt{t^2 - 4\\det})/2$; negative discriminant means complex."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `shape(a, b, c)`: is $f(x, y) = ax^2 + 2bxy + cy^2$ a `'bowl'`, a `'hill'`, a `'saddle'` or a `'valley'` (one eigenvalue is 0, the other one isn't)? Use the eigenvalues of $\\begin{pmatrix} a & b \\\\ b & c \\end{pmatrix}$. Treat values with an absolute value below `1e-9` as 0.",
+              "initialCode": "import numpy as np\n\ndef shape(a, b, c):\n    # TODO\n    pass\n\nprint(shape(2, 0.5, 1), shape(1, 2, 1))",
+              "solution": "import numpy as np\n\ndef shape(a, b, c):\n    low, high = np.linalg.eigvalsh(np.array([[a, b], [b, c]], float))\n    if abs(low) < 1e-9 or abs(high) < 1e-9:\n        return 'valley'\n    if low > 0:\n        return 'bowl'\n    return 'hill' if high < 0 else 'saddle'\n\nprint(shape(2, 0.5, 1), shape(1, 2, 1))",
+              "expected": "bowl saddle",
+              "tests": "assert shape(2, 0.5, 1) is not None, 'nothing is returned yet'\nassert shape(2, 0.5, 1) == 'bowl'\nassert shape(1, 2, 1) == 'saddle', 'both a and c are positive, but b is too strong'\nassert shape(-1, 0, -3) == 'hill'\nassert shape(1, 1, 1) == 'valley'\nassert shape(0, 1, 0) == 'saddle'",
+              "hints": [
+                "`np.linalg.eigvalsh` gives the eigenvalues of a symmetric matrix, the smallest one first.",
+                "Two positive: bowl. Two negative: hill. One of each: saddle."
               ]
             }
           ]
