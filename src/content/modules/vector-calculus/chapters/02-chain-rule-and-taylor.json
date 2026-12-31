@@ -50,6 +50,15 @@
           "content": "Three gears in a row: every turn of gear A turns gear B 3 times, and every turn of B turns gear C 2 times. How many times does C turn per turn of A? Obviously $3 \\times 2 = 6$: **rates of change along a chain multiply.**\n\nBack at Meena's stall, a tourist wants the chai's cooling rate in °F. In A4.1 we found that at $t = 10$ minutes the chai cools at $-2.58$ °C per minute. Fahrenheit is $F = 1.8\\,C + 32$, so every °C is 1.8 °F, and the chai is cooling at $1.8 \\times (-2.58) \\approx -4.64$ °F per minute.\n\nThat multiplication is the **chain rule**, and it is the whole engine behind training neural networks: a network is a long chain of functions, and backpropagation (A4.7) is just this rule applied again and again."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "The chain rule trains every neural network in the world, and Taylor explains why it works at all. Five parts:\n\n1. **Rules** for sums, products and quotients, and why they're true.\n2. **The chain rule,** also for long chains.\n3. **A trick with the logarithm.**\n4. **Taylor:** replace something complicated by something simple, and know how wrong you are.\n5. **Newton's method:** use the tangent to find a zero.\n\nYou need slopes (A4.1). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-rules",
           "type": "comparison",
           "data": {
@@ -92,6 +101,36 @@
           }
         },
         {
+          "id": "u-we-product",
+          "type": "worked-example",
+          "title": "The product rule with numbers",
+          "data": [
+            {
+              "label": "A rectangle",
+              "content": "The sides at the moment: $f = 5$ and $g = 3$. The area is 15. $f$ grows by 2 per second, $g$ by 1 per second."
+            },
+            {
+              "label": "After 0.1 seconds",
+              "content": "$5.2 \\cdot 3.1 = 16.12$. So the area has grown by $1.12$."
+            },
+            {
+              "label": "The two strips",
+              "content": "$0.2 \\cdot 3 = 0.6$ and $5 \\cdot 0.1 = 0.5$. Together $1.1$."
+            },
+            {
+              "label": "The little corner",
+              "content": "$0.2 \\cdot 0.1 = 0.02$. That's what's still missing."
+            },
+            {
+              "label": "Why may we forget it?",
+              "content": "With 0.001 seconds, the strips are 100 times smaller, but the corner is 10,000 times smaller. In the limit, only the strips count: $f'g + fg' = 2 \\cdot 3 + 5 \\cdot 1 = 11$ per second."
+            }
+          ],
+          "meta": {
+            "insight": "All the rules of calculus come about like this: do it with a small step, and throw away what shrinks faster."
+          }
+        },
+        {
           "id": "u-def",
           "type": "callout",
           "data": {
@@ -125,6 +164,79 @@
           ],
           "meta": {
             "insight": "Never expand $(3x + 1)^5$ to differentiate it: the chain rule is faster and less error-prone."
+          }
+        },
+        {
+          "id": "u-we-long",
+          "type": "worked-example",
+          "title": "Four gears in a row",
+          "data": [
+            {
+              "label": "The function",
+              "content": "$L = -\\ln\\bigl(1 - \\sigma(2x)\\bigr)$ at $x = 0.5$. (This is the loss of a neuron whose right answer would be 0.)"
+            },
+            {
+              "label": "Take it apart, from the inside out",
+              "content": "$a = 2x = 1$. $\\; b = \\sigma(a) = 0.731$. $\\; c = 1 - b = 0.269$. $\\; L = -\\ln c = 1.313$."
+            },
+            {
+              "label": "The slope of each gear",
+              "content": "$\\frac{dL}{dc} = -\\frac1c = -3.718$. $\\; \\frac{dc}{db} = -1$. $\\; \\frac{db}{da} = b(1 - b) = 0.197$. $\\; \\frac{da}{dx} = 2$."
+            },
+            {
+              "label": "Multiply",
+              "content": "$-3.718 \\cdot (-1) \\cdot 0.197 \\cdot 2 = 1.462$."
+            },
+            {
+              "label": "Something cancels out",
+              "content": "$\\frac{1}{1 - b} \\cdot b(1 - b) = b$. So the slope is simply $2b = 2\\sigma(2x) = 1.462$ ✓."
+            },
+            {
+              "label": "The recipe",
+              "content": "Forwards: calculate and write down every intermediate value. Backwards: multiply the slopes. That's *backpropagation* (A4.7). You've just done it."
+            }
+          ],
+          "meta": {
+            "insight": "Don't differentiate long formulas in one go. Give every step a name, and only ever do one small thing."
+          }
+        },
+        {
+          "id": "u-logtrick",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 3: Take the logarithm first",
+            "body": "Products of many factors and powers with $x$ in the exponent are unpleasant to differentiate. The logarithm turns them into sums. And because $(\\ln f)' = \\frac{f'}{f}$, you can always go back:\n\n$$f' = f \\cdot (\\ln f)'$$\n\nThis little formula appears everywhere: in maximum likelihood (B1.4: multiply a thousand probabilities → add a thousand logarithms), in reinforcement learning, and in the score of the diffusion models (A7.8)."
+          }
+        },
+        {
+          "id": "u-we-logtrick",
+          "type": "worked-example",
+          "title": "Two derivatives that look impossible",
+          "data": [
+            {
+              "label": "Four factors",
+              "content": "$f(x) = x^3 \\, (x + 1)^2 \\, e^{-x} \\, (x^2 + 1)$. With the product rule: a page full of terms."
+            },
+            {
+              "label": "Take the logarithm",
+              "content": "$\\ln f = 3\\ln x + 2 \\ln(x + 1) - x + \\ln(x^2 + 1)$."
+            },
+            {
+              "label": "Now it's easy",
+              "content": "$(\\ln f)' = \\frac3x + \\frac{2}{x + 1} - 1 + \\frac{2x}{x^2 + 1}$. At $x = 1$: $3 + 1 - 1 + 1 = 4$."
+            },
+            {
+              "label": "Back again",
+              "content": "$f(1) = 1 \\cdot 4 \\cdot e^{-1} \\cdot 2 = 2.943$. So $f'(1) = 4 \\cdot 2.943 = 11.77$."
+            },
+            {
+              "label": "x to the power of x",
+              "content": "$\\ln f = x \\ln x$, so $(\\ln f)' = \\ln x + 1$, and $f' = x^x(\\ln x + 1)$. At $3$: $27 \\cdot 2.099 = 56.7$."
+            }
+          ],
+          "meta": {
+            "insight": "(ln f)' is the growth in percent: 'by how many percent does f grow per step?' Often, that's the more interesting question anyway."
           }
         },
         {
@@ -294,6 +406,94 @@
           }
         },
         {
+          "id": "u-error",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "How wrong is a Taylor polynomial?",
+            "body": "The error after the order $n$ looks exactly like the *next* term, only with the derivative at an unknown place $\\xi$ between $a$ and $x$:\n\n$$\\text{error} = \\frac{f^{(n+1)}(\\xi)}{(n+1)!}\\,(x - a)^{n+1}$$\n\nYou don't know $\\xi$. But you can ask for the worst case. And you can read off how the error shrinks: **halve the distance, and the error becomes $2^{n+1}$ times smaller.**"
+          }
+        },
+        {
+          "id": "u-we-error",
+          "type": "worked-example",
+          "title": "Estimate e with five terms, and know how good that is",
+          "data": [
+            {
+              "label": "The estimate",
+              "content": "$1 + 1 + \\frac12 + \\frac16 + \\frac{1}{24} = 2.7083$ (order 4)."
+            },
+            {
+              "label": "The bound",
+              "content": "The next term would be $\\frac{e^\\xi}{120}$ with $\\xi$ between 0 and 1. At most $\\frac{e}{120} = 0.023$."
+            },
+            {
+              "label": "The truth",
+              "content": "$2.71828 - 2.70833 = 0.00995$. Smaller than the bound ✓."
+            },
+            {
+              "label": "The other way round",
+              "content": "*How many terms do I need for 6 decimals?* As soon as $\\frac{3}{(n + 1)!} < 0.0000005$: $n = 10$. So you know it *before* calculating."
+            },
+            {
+              "label": "What a computer does",
+              "content": "It doesn't use the series for $e^{20}$. It first splits off: $e^{20} = (e^{20/32})^{32}$. Close to 0, a few terms are enough."
+            }
+          ],
+          "meta": {
+            "insight": "An approximation without a statement about its error is just a guess."
+          }
+        },
+        {
+          "id": "u-table-error",
+          "type": "comparison",
+          "title": "The error of the Taylor polynomials of eˣ at small distances",
+          "data": {
+            "headers": [
+              "Polynomial",
+              "x = 0.4",
+              "x = 0.2",
+              "x = 0.1",
+              "x = 0.05",
+              "Factor when halving"
+            ],
+            "items": [
+              [
+                "order 0",
+                "0.4918247",
+                "0.2214028",
+                "0.1051709",
+                "0.0512711",
+                "2.1"
+              ],
+              [
+                "order 1",
+                "0.0918247",
+                "0.0214028",
+                "0.0051709",
+                "0.0012711",
+                "4.1"
+              ],
+              [
+                "order 2",
+                "0.0118247",
+                "0.0014028",
+                "0.0001709",
+                "0.0000211",
+                "8.1"
+              ],
+              [
+                "order 3",
+                "0.001158",
+                "0.0000694",
+                "0.0000043",
+                "0.0000003",
+                "16.2"
+              ]
+            ]
+          }
+        },
+        {
           "id": "u-viz-taylor",
           "type": "visualizer",
           "title": "Taylor polynomials of eˣ: raise the order, move the centre a",
@@ -404,6 +604,114 @@
           }
         },
         {
+          "id": "u-we-descent",
+          "type": "worked-example",
+          "title": "Why a small step downhill really goes downhill",
+          "data": [
+            {
+              "label": "Taylor of order 2",
+              "content": "$L(w + \\Delta) = L(w) + L'(w)\\,\\Delta + \\frac12 L''(\\xi)\\, \\Delta^2$."
+            },
+            {
+              "label": "Put in the step of gradient descent",
+              "content": "$\\Delta = -\\eta L'(w)$. Then $L$ changes by $-\\eta L'(w)^2 + \\frac12 L'' \\eta^2 L'(w)^2 = -\\eta L'(w)^2 \\bigl(1 - \\frac{\\eta L''}{2}\\bigr)$."
+            },
+            {
+              "label": "Read it",
+              "content": "The first part always goes downhill. The second one goes uphill, but with $\\eta^2$: for small $\\eta$, it loses."
+            },
+            {
+              "label": "The limit",
+              "content": "It goes downhill as long as $\\eta < \\frac{2}{L''}$. If the valley is steep ($L''$ large), the steps must be small."
+            },
+            {
+              "label": "The best step",
+              "content": "$\\eta = \\frac{1}{L''}$. Then $\\Delta = -\\frac{L'}{L''}$: *Newton's step*, which leads directly to the lowest point of a parabola."
+            }
+          ],
+          "meta": {
+            "insight": "The famous limit 2 / curvature for the learning rate (A6.1) is nothing but the second Taylor term."
+          }
+        },
+        {
+          "id": "u-newton",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: Newton's method",
+            "body": "We're looking for a place where $f(x) = 0$. That's difficult for a curve, but easy for a line. So:\n\n1. Lay the tangent at the present place $x$.\n2. See where *the tangent* reaches zero: $x_{\\text{new}} = x - \\frac{f(x)}{f'(x)}$.\n3. Do it again from there.\n\nNear the goal, the number of correct digits **doubles** with each step (the error is squared). But far away, it can go wrong: where the slope is nearly 0, the tangent shoots off into the distance."
+          }
+        },
+        {
+          "id": "u-table-newton",
+          "type": "comparison",
+          "title": "The square root of 2: find the zero of x² − 2, starting from 1",
+          "data": {
+            "headers": [
+              "Step",
+              "x",
+              "Error"
+            ],
+            "items": [
+              [
+                "0",
+                "1.0000000000",
+                "4.1e-01"
+              ],
+              [
+                "1",
+                "1.5000000000",
+                "8.6e-02"
+              ],
+              [
+                "2",
+                "1.4166666667",
+                "2.5e-03"
+              ],
+              [
+                "3",
+                "1.4142156863",
+                "2.1e-06"
+              ],
+              [
+                "4",
+                "1.4142135624",
+                "1.6e-12"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-newton",
+          "type": "worked-example",
+          "title": "The first two steps with a pencil",
+          "data": [
+            {
+              "label": "The formula",
+              "content": "$f = x^2 - 2$, $f' = 2x$. So $x - \\frac{x^2 - 2}{2x} = \\frac12\\left(x + \\frac2x\\right)$."
+            },
+            {
+              "label": "Read it",
+              "content": "The mean of $x$ and $\\frac2x$! If $x$ is too large, $\\frac2x$ is too small, and the truth lies in between. The Babylonians already knew this."
+            },
+            {
+              "label": "Step 1",
+              "content": "From $1$: $\\frac12(1 + 2) = 1.5$."
+            },
+            {
+              "label": "Step 2",
+              "content": "$\\frac12\\left(1.5 + \\frac{2}{1.5}\\right) = \\frac{17}{12} = 1.41667$."
+            },
+            {
+              "label": "Two more",
+              "content": "$1.4142157$, then $1.41421356237$: more digits than you'll ever need."
+            }
+          ],
+          "meta": {
+            "insight": "Gradient descent only asks 'which way is down?'. Newton also asks 'how curved is it?', and so knows how far to go."
+          }
+        },
+        {
           "id": "u-counter",
           "type": "counterexample",
           "title": "The product rule is not 'multiply the derivatives'",
@@ -430,7 +738,10 @@
               "Chain rule: $\\frac{df}{dx} = \\frac{df}{du}\\frac{du}{dx}$, slopes along a chain multiply (gears, °C → °F, layers of a network).",
               "ML derivatives: softplus$' = \\sigma$, $(\\ln\\sigma)' = 1 - \\sigma$, $(e^{-x^2})' = -2xe^{-x^2}$.",
               "The Taylor polynomial $\\sum_k \\frac{f^{(k)}(a)}{k!}(x - a)^k$ matches $f$'s derivatives at $a$; more terms, wider accuracy.",
-              "Degree 1 is the tangent line (what gradient descent trusts); degree 2 adds curvature (what Newton's method uses)."
+              "Degree 1 is the tangent line (what gradient descent trusts); degree 2 adds curvature (what Newton's method uses).",
+              "Products and powers: differentiate the logarithm, then multiply by f.",
+              "Taylor's error looks like the next term: halve the distance, and it gets $2^{n+1}$ times smaller.",
+              "Newton's method follows the tangent to zero. Near the goal, the number of correct digits doubles."
             ],
             "formulas": [
               "\\frac{d}{dx}f(g(x)) = f'(g(x))\\,g'(x)",
@@ -549,6 +860,17 @@
           }
         },
         {
+          "id": "r-code-newton",
+          "type": "runnable-code",
+          "title": "Newton's method: roots, an interest rate, and a failure",
+          "data": {
+            "code": "import math\n\ndef newton(f, slope, x, steps=6):\n    for k in range(steps):\n        print(f'   {k}   {x:.12f}   f = {f(x):+.1e}')\n        x = x - f(x) / slope(x)                               # follow the tangent line down to zero\n    return x\n\nprint('the square root of 2')\nnewton(lambda x: x * x - 2, lambda x: 2 * x, 1.0, 5)\nprint('which interest rate turns 5 yearly payments of 100 into 600?')\ntotal = lambda r: sum(100 * (1 + r) ** k for k in range(5)) - 600\nslope = lambda r: sum(100 * k * (1 + r) ** (k - 1) for k in range(1, 5))\nr = newton(total, slope, 0.05, 5)\nprint(f'   {r:.4%} per year')\nprint('a bad start for arctan(x) = 0')\nnewton(math.atan, lambda x: 1 / (1 + x * x), 1.5, 5)",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "the square root of 2\n   0   1.000000000000   f = -1.0e+00\n   1   1.500000000000   f = +2.5e-01\n   2   1.416666666667   f = +6.9e-03\n   3   1.414215686275   f = +6.0e-06\n   4   1.414213562375   f = +4.5e-12\nwhich interest rate turns 5 yearly payments of 100 into 600?\n   0   0.050000000000   f = -4.7e+01\n   1   0.092975969379   f = +2.0e+00\n   2   0.091283364492   f = +3.3e-03\n   3   0.091280623317   f = +8.6e-09\n   4   0.091280623309   f = +0.0e+00\n   9.1281% per year\na bad start for arctan(x) = 0\n   0   1.500000000000   f = +9.8e-01\n   1   -1.694079600554   f = -1.0e+00\n   2   2.321126961438   f = +1.2e+00\n   3   -5.114087836778   f = -1.4e+00\n   4   32.295683914210   f = +1.5e+00"
+          }
+        },
+        {
           "id": "r-code-taylor",
           "type": "runnable-code",
           "title": "Estimating e with more and more Taylor terms",
@@ -557,6 +879,19 @@
             "editable": true,
             "packages": [],
             "expectedOutput": " 1 terms: 1.000000   error 1.7e+00\n 2 terms: 2.000000   error 7.2e-01\n 3 terms: 2.500000   error 2.2e-01\n 4 terms: 2.666667   error 5.2e-02\n 6 terms: 2.716667   error 1.6e-03\n10 terms: 2.718282   error 3.0e-07"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: tiny numbers, and the best step for a numerical slope",
+          "data": {
+            "code": "import math\nimport numpy as np\n\nprint('e to the power of x, minus 1, for tiny x (true: x + x*x/2)')\nfor x in (1e-5, 1e-10, 1e-15):\n    print(f'   x = {x:.0e}   directly {math.exp(x) - 1:.10e}   np.expm1 {np.expm1(x):.10e}')\n\nprint('1 minus cosine, for tiny x (true: x*x/2)')\nfor x in (1e-4, 1e-8):\n    print(f'   x = {x:.0e}   directly {1 - math.cos(x):.6e}   rewritten {2 * math.sin(x / 2) ** 2:.6e}')\n\ndef slope(f, x, h):                                           # Taylor also tells us how good numerical slopes are\n    return (f(x + h) - f(x)) / h, (f(x + h) - f(x - h)) / (2 * h)\nprint('slope of sin at 1, error of the one-sided and the two-sided way')\nfor h in (1e-1, 1e-2, 1e-3, 1e-5, 1e-8, 1e-11):\n    a, b = slope(math.sin, 1, h)\n    print(f'   h = {h:.0e}   {abs(a - math.cos(1)):.1e}   {abs(b - math.cos(1)):.1e}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "e to the power of x, minus 1, for tiny x (true: x + x*x/2)\n   x = 1e-05   directly 1.0000050000e-05   np.expm1 1.0000050000e-05\n   x = 1e-10   directly 1.0000000827e-10   np.expm1 1.0000000001e-10\n   x = 1e-15   directly 1.1102230246e-15   np.expm1 1.0000000000e-15\n1 minus cosine, for tiny x (true: x*x/2)\n   x = 1e-04   directly 5.000000e-09   rewritten 5.000000e-09\n   x = 1e-08   directly 0.000000e+00   rewritten 5.000000e-17\nslope of sin at 1, error of the one-sided and the two-sided way\n   h = 1e-01   4.3e-02   9.0e-04\n   h = 1e-02   4.2e-03   9.0e-06\n   h = 1e-03   4.2e-04   9.0e-08\n   h = 1e-05   4.2e-06   1.1e-11\n   h = 1e-08   3.0e-09   2.6e-09\n   h = 1e-11   1.2e-06   1.2e-06"
           }
         },
         {
@@ -691,6 +1026,18 @@
           "iconName": "help",
           "instruction": "Write the degree-2 Taylor polynomial of $\\cos x$ around 0 and use it for $\\cos(0.2)$.",
           "solution": "$\\cos 0 = 1$, $\\cos'(0) = -\\sin 0 = 0$, $\\cos''(0) = -\\cos 0 = -1$, so $T_2(x) = 1 - \\frac{x^2}{2}$ and $\\cos(0.2) \\approx 1 - 0.02 = 0.98$ (true: $0.98007$)."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "A neuron: $z = wx + b$, $a = \\sigma(z)$, $L = -\\ln a$ (the right answer is 1), with $x = 2, \\; w = 0.5, \\; b = -1$. Calculate $\\frac{dL}{dw}$ step by step. Then use the *linear approximation* to estimate the loss for $w = 0.6$, and compare it with the exact value. How large is the error, and which sign does it have? Explain the sign with the second derivative.",
+          "solution": "**Forwards:** $z = 1 - 1 = 0$. $a = \\sigma(0) = 0.5$. $L = \\ln 2 = 0.6931$.\n\n**The gears:** $\\frac{dL}{da} = -\\frac1a = -2$. $\\; \\frac{da}{dz} = a(1 - a) = 0.25$. $\\; \\frac{dz}{dw} = x = 2$.\n\n**Together:** $-2 \\cdot 0.25 \\cdot 2 = -1$. (In short: $-(1 - a)\\,x = -0.5 \\cdot 2$.)\n\n**Estimate for $w = 0.6$:** $0.6931 + (-1) \\cdot 0.1 = 0.5931$.\n\n**Exact:** $z = 0.2$, $a = 0.5498$, $L = 0.5981$.\n\n**The error:** the estimate is $0.0050$ *too low*.\n\n**Why too low?** The second derivative is $\\frac{d^2L}{dw^2} = a(1 - a)\\,x^2 = 0.25 \\cdot 4 = 1 > 0$. The curve is bent upwards (convex), so it always lies *above* its tangent.\n\n**And how large?** The next Taylor term: $\\frac12 \\cdot 1 \\cdot 0.1^2 = 0.005$ ✓. Exactly the error."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** You're programming a tiny sensor that costs 30 rupees. It can only add and multiply whole numbers (no floating-point numbers, no $e^x$, no division). It measures the resistance of a component, and must turn it into a temperature between −10 and 50 °C. The exact formula contains a logarithm and a reciprocal. You're allowed about 200 bytes of memory. The error should stay below 0.5 °C. How do you do it? Which roads are there, how do you compare them, and what's better than a Taylor polynomial here?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. A Taylor polynomial around 20 °C.** Order 3: only multiplications and additions (Horner: $((d \\cdot x + c) \\cdot x + b) \\cdot x + a$). Excellent near 20, and bad at the edges: the error grows like $(x - a)^4$. At −10, it could be 3 °C. *Taylor is perfect at one place, and doesn't care about the rest.*\n\n**2. Better: spread the error.** Take the same polynomial of order 3, but choose the four numbers so that the *largest error over the whole range* is as small as possible. How? Calculate 1,000 pairs (resistance, exact temperature) on your laptop, and do a least-squares fit (B2.1), preferably at the *Chebyshev points*, which lie closer together at the edges. The error is typically 10 times smaller than Taylor's, with exactly the same effort on the sensor.\n\n**3. Or a table.** 200 bytes are enough for 60 values with 2 bytes each, so one per degree. In between, a straight line. The error of a line between two points at a distance $h$ is at most $\\frac{h^2}{8} \\max|f''|$ (Taylor again!). For most sensors, 16 points are enough for 0.1 °C. No division is needed if the distance is a power of two: then it's a *shift* of the bits.\n\n**4. The table can lie on the *input*, too:** unevenly spaced points, close together where the curve bends strongly.\n\n**5. Whole numbers.** Calculate in hundredths of a degree. Watch the size: does an intermediate product fit into 16 or 32 bits? And where do you round? The rounding error can be larger than the error of the approximation.\n\n**6. Compare everything with the truth:** go through *all* 1,024 possible readings of the sensor on your laptop, with exactly the whole-number arithmetic of the chip. Largest error, memory, number of steps. With 1,024 cases, you don't need theory: you can check them all.\n\n**7. And then the question that nobody has asked:** how accurate is the component itself? If it's ±1 °C (typical for 30 rupees), an approximation with 0.01 °C is a waste. Better put the effort into a *calibration*: measure each sensor once in ice water (0 °C) and store its offset in one byte. That brings more than any polynomial.\n\nPoints 3 and 7 are what an experienced engineer would do. Point 2 is what's taking place behind the `exp` key of your calculator."
         }
       ]
     },
@@ -732,6 +1079,38 @@
               "question": "The degree-2 Taylor polynomial of $e^x$ around 0 is $1 + x + \\frac{x^2}{2}$. What does it give at $x = 0.1$?",
               "answer": "1.105",
               "hint": "$1 + 0.1 + 0.005$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "$f = x^2 \\cdot g(x)$ with $g(3) = 2$ and $g'(3) = 5$. What's $f'(3)$?",
+              "answer": "57",
+              "tolerance": 0.001,
+              "hint": "$2 \\cdot 3 \\cdot 2 + 9 \\cdot 5$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "$y = u^2, \\; u = 3v, \\; v = x + 1$. What's $\\frac{dy}{dx}$ at $x = 1$?",
+              "answer": "36",
+              "tolerance": 0.001,
+              "hint": "$2u \\cdot 3 \\cdot 1$ with $u = 6$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A Taylor polynomial of order 3 has the error $0.08$ at a distance of $0.4$. About how large is the error at a distance of $0.2$?",
+              "answer": "0.005",
+              "tolerance": 0.0002,
+              "hint": "$2^4 = 16$ times smaller."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "One step of Newton's method for $f(x) = x^2 - 10$ from $x = 3$. Where do you land? (3 decimals)",
+              "answer": "3.167",
+              "tolerance": 0.001,
+              "hint": "$3 + \\frac16$"
             }
           ]
         },
@@ -761,6 +1140,19 @@
               "hints": [
                 "`math.factorial(k)`.",
                 "`range(n)` gives $k = 0, \\dots, n-1$."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `chain_slope(functions, slopes, x)`: `functions` is a list `[f1, f2, ...]`, applied one after the other (f1 first), and `slopes` contains their derivatives. Return the derivative of the whole chain at `x`. Go through the chain only ONCE.",
+              "initialCode": "def chain_slope(functions, slopes, x):\n    # TODO\n    pass\n\nprint(chain_slope([lambda x: 3 * x, lambda x: x ** 2], [lambda x: 3, lambda x: 2 * x], 2))",
+              "solution": "def chain_slope(functions, slopes, x):\n    total = 1\n    for f, df in zip(functions, slopes):\n        total *= df(x)\n        x = f(x)\n    return total\n\nprint(chain_slope([lambda x: 3 * x, lambda x: x ** 2], [lambda x: 3, lambda x: 2 * x], 2))",
+              "expected": "36",
+              "tests": "import math\n_f, _d = [lambda x: 3 * x, lambda x: x ** 2], [lambda x: 3, lambda x: 2 * x]\nassert chain_slope(_f, _d, 2) is not None, 'nothing is returned yet'\nassert chain_slope(_f, _d, 2) == 36, 'the slope of the square belongs to the value 6, not to 2'\nassert chain_slope([], [], 5) == 1\n_g, _e = [lambda x: x + 1, math.sin, math.exp], [lambda x: 1, math.cos, math.exp]\n_n = (math.exp(math.sin(1.3 + 1e-6)) - math.exp(math.sin(1.3 - 1e-6))) / 2e-6\nassert abs(chain_slope(_g, _e, 0.3) - _n) < 1e-6",
+              "hints": [
+                "Multiply by the slope at the CURRENT value first, and only then go on to the next value.",
+                "Start with a product of 1."
               ]
             }
           ]
