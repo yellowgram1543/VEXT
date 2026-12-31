@@ -38,6 +38,21 @@
     {
       "term": "standard error of a weight",
       "definition": "How much the weight would typically change with another sample of the same size."
+    },
+    {
+      "term": "leverage",
+      "definition": "How strongly a point pulls the line towards itself. Large if its x is far away from the others.",
+      "latex": "h_i = \\frac1n + \\frac{(x_i - \\bar x)^2}{\\sum_j (x_j - \\bar x)^2}"
+    },
+    {
+      "term": "variance inflation factor",
+      "definition": "How many times larger the variance of a weight is because the other features say something similar.",
+      "latex": "\\frac{1}{1 - R_j^2}"
+    },
+    {
+      "term": "Poisson regression",
+      "definition": "A linear model for the logarithm of a count. Its effects multiply.",
+      "latex": "\\ln \\hat y = wx + b"
     }
   ],
   "stages": {
@@ -50,11 +65,20 @@
           "content": "\"If tomorrow is one degree warmer, how many cups fewer will I sell?\"\n\nMeena's question sounds simple. Her niece could answer with a complicated model that nobody understands. Instead, she opens the notebook, draws a point for every day (temperature to the right, cups upwards), and lays a ruler through the cloud of points.\n\n\"About two,\" she says. \"Two cups fewer per degree.\"\n\nA line with a slope: that's **linear regression**, more than 200 years old and still the first model to try for almost every problem with numbers. In A2.5 you saw that it's a projection. In B1.4 you saw that it's maximum likelihood. Now we use it as a tool: with several features, with categories, and with the question of how far its answers can be trusted."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Linear regression is the oldest model in this course, and the one that's still used the most. It takes a minute to fit, and years to interpret properly. Five parts:\n\n1. **The best line,** for one feature.\n2. **Many features:** the normal equations, and a shadow.\n3. **What a weight says,** and what it doesn't.\n4. **The doctor's visit:** residuals, levers, and features that repeat each other.\n5. **When the target is a count:** Poisson regression.\n\nYou need projections (A2.5) and gradients (A4.6). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-model",
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "The model",
+            "label": "Part 1: The model",
             "body": "A **[[linear model]]** predicts with a weighted sum:\n\n$$\\hat y = w_1x_1 + w_2x_2 + \\dots + w_dx_d + b = \\mathbf{w}^T\\mathbf{x} + b.$$\n\n- Each **[[weight]]** $w_j$ says how the prediction changes if $x_j$ grows by 1 **and all other features stay the same**.\n- The **[[intercept]]** $b$ is the prediction when all features are 0.\n\nExample: $\\hat y = 90 - 2\\,T + 8\\,W$, with the temperature $T$ and $W = 1$ at the weekend (otherwise 0). Each degree costs 2 cups, and the weekend brings 8 more. At 25 degrees on a Sunday: $90 - 50 + 8 = 48$ cups."
           }
         },
@@ -188,9 +212,39 @@
           "type": "callout",
           "data": {
             "variant": "theorem",
-            "label": "Any number of features: the normal equations",
+            "label": "Part 2: Any number of features, the normal equations",
             "body": "Write all the examples as rows of a matrix $X$, with a first column of ones for the intercept. Then all predictions together are $X\\mathbf{w}$. The best weights solve the **[[normal equations]]**\n\n$$X^TX\\,\\mathbf{w} = X^T\\mathbf{y}.$$\n\nFor the three points above, $X^TX = \\begin{pmatrix} 3 & 6 \\\\ 6 & 14 \\end{pmatrix}$ and $X^T\\mathbf{y} = \\begin{pmatrix} 12 \\\\ 29 \\end{pmatrix}$. The solution is $b = -1$ and $w = 2.5$, as before. The method stays the same for 1 or 100 features.",
             "proof": "The loss is $\\lVert\\mathbf{y} - X\\mathbf{w}\\rVert^2$. Its gradient is $-2X^T(\\mathbf{y} - X\\mathbf{w})$ (A4.6). Set it to $\\mathbf{0}$ and rearrange. The Hessian $2X^TX$ has no negative eigenvalues, so the loss is convex (A6.5), and every solution is a global minimum."
+          }
+        },
+        {
+          "id": "u-we-normal",
+          "type": "worked-example",
+          "title": "Solve the normal equations with a pencil",
+          "data": [
+            {
+              "label": "The matrix",
+              "content": "$X = \\begin{pmatrix} 1&1\\\\1&2\\\\1&3 \\end{pmatrix}$. The entries of $X^\\top X$: number of points $3$, sum of the $x$: $6$, sum of the $x^2$: $1 + 4 + 9 = 14$."
+            },
+            {
+              "label": "The right side",
+              "content": "$X^\\top y$: sum of the $y$: $12$. Sum of $x \\cdot y$: $2 + 6 + 21 = 29$."
+            },
+            {
+              "label": "Two equations",
+              "content": "$3b + 6w = 12$ and $6b + 14w = 29$."
+            },
+            {
+              "label": "Solve",
+              "content": "Twice the first one: $6b + 12w = 24$. Subtract it from the second: $2w = 5$, so $w = 2.5$. Then $3b = 12 - 15$, so $b = -1$ ✓."
+            },
+            {
+              "label": "How good is the line?",
+              "content": "The squared errors add up to $1.5$. Around the mean 4, it was $4 + 1 + 9 = 14$. So $R^2 = 1 - \\frac{1.5}{14} = 0.89$ (B1.5)."
+            }
+          ],
+          "meta": {
+            "insight": "With 100 features, it's 101 equations. The computer does the same thing, only without getting tired."
           }
         },
         {
@@ -332,7 +386,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "\"All other features stay the same\"",
+            "label": "Part 3: \"All other features stay the same\"",
             "body": "This is the most important phrase of the chapter. A weight always depends on **which other features are in the model**.\n\nThe temperature is a **[[confounder]]**: it influences the umbrellas *and* the sales. Without it, the umbrellas get the credit for its effect. With it, the credit goes where it belongs.\n\nBut a model can only take into account what you give it. A confounder that nobody measured remains invisible. That's why weights show relationships, not causes (B1.1)."
           }
         },
@@ -363,6 +417,36 @@
             "variant": "theorem",
             "label": "How exact is a weight?",
             "body": "With other days in the notebook, the slope would come out a little different. The **[[standard error of a weight]]** says how much. For one feature and noise with the standard deviation $\\sigma$:\n\n$$\\text{SE}(w) = \\frac{\\sigma}{\\sqrt{\\sum_i (x_i - \\bar x)^2}}.$$\n\nIt becomes small with little noise, many examples, and **widely spread** $x$ values. Whoever only measures between 24 and 26 degrees learns hardly anything about the effect of temperature.\n\nRule of thumb: $w \\pm 2\\,\\text{SE}$ is a 95% interval. For $w = -2$ and $\\text{SE} = 0.25$, that's $-2.5$ to $-1.5$. Zero isn't in it, so the effect is clearly visible in the data."
+          }
+        },
+        {
+          "id": "u-we-se",
+          "type": "worked-example",
+          "title": "The standard error for our three points",
+          "data": [
+            {
+              "label": "The noise",
+              "content": "Squared residuals: $0.25 + 1 + 0.25 = 1.5$. Divided by $n - 2 = 1$ (two weights have been used up): $s^2 = 1.5$."
+            },
+            {
+              "label": "The spread of x",
+              "content": "$\\sum (x_i - \\bar x)^2 = 2$."
+            },
+            {
+              "label": "Together",
+              "content": "$\\text{SE}(w) = \\sqrt{\\frac{1.5}{2}} = 0.87$."
+            },
+            {
+              "label": "The interval",
+              "content": "$2.5 \\pm 2 \\cdot 0.87$: from $0.8$ to $4.2$. (With only 3 points, one should even use a much larger factor than 2: 12.7, from the t distribution, A7.4. Then the interval contains 0!)"
+            },
+            {
+              "label": "What would help?",
+              "content": "Four times as many points: half the error. Or points that lie *twice as far apart*: also half the error, and for free."
+            }
+          ],
+          "meta": {
+            "insight": "Three points give a beautiful line and no certainty at all."
           }
         },
         {
@@ -451,8 +535,1032 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Look at the residuals",
+            "label": "Part 4: Look at the residuals",
             "body": "After fitting, plot the residuals against the prediction. If all is well, you see a shapeless cloud around 0. Patterns are messages:\n\n- **An arc:** the relationship is curved. Add $x^2$ or other features (B2.3).\n- **A funnel** that opens to one side: the noise isn't equal everywhere. The weights are still fine on average, but the simple standard errors are wrong. Predicting $\\ln y$ often helps.\n- **Waves over time:** neighbouring days are related. The standard errors come out too small.\n- **A single point far away:** check whether it's a mistake. One extreme point can turn the whole line (B1.5).\n\nThe residuals *don't* have to be normally distributed for the line to be useful. This only matters for exact intervals with few data."
+          }
+        },
+        {
+          "id": "u-viz-arc",
+          "type": "visualizer",
+          "title": "Residuals with an arc: the line is the wrong shape",
+          "data": {
+            "lens": "geometry",
+            "visualizerData": {
+              "gridSize": 10,
+              "xAxisLabel": "feature",
+              "yAxisLabel": "residual",
+              "points": [
+                {
+                  "x": 0.42,
+                  "y": 4.55,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 0.81,
+                  "y": 5.08,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.07,
+                  "y": 3.04,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.33,
+                  "y": 2.1,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.71,
+                  "y": 3.62,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.75,
+                  "y": 2.01,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.78,
+                  "y": 1.21,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.91,
+                  "y": 3.08,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.17,
+                  "y": 1.05,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.21,
+                  "y": 1.95,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.24,
+                  "y": 0.58,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.68,
+                  "y": 0.25,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.76,
+                  "y": -0.89,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.07,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.48,
+                  "y": -1.36,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.5,
+                  "y": -0.76,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.62,
+                  "y": -0.28,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.7,
+                  "y": 0.78,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.76,
+                  "y": -1.71,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.76,
+                  "y": -0.29,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.82,
+                  "y": -1.48,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.92,
+                  "y": -1.26,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.95,
+                  "y": -2.21,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.29,
+                  "y": -2.5,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.3,
+                  "y": -2.02,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.6,
+                  "y": -2.51,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.76,
+                  "y": -1.77,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.77,
+                  "y": -2.27,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.92,
+                  "y": -0.97,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.94,
+                  "y": -1.75,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.98,
+                  "y": -1.76,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.0,
+                  "y": -1.09,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.0,
+                  "y": -1.52,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.11,
+                  "y": -1.95,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.22,
+                  "y": -2.03,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.37,
+                  "y": -2.09,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.44,
+                  "y": -1.26,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.82,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.07,
+                  "y": -1.78,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.09,
+                  "y": -1.48,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.41,
+                  "y": -2.35,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.66,
+                  "y": -1.52,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.76,
+                  "y": -2.82,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.93,
+                  "y": -0.81,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 7.05,
+                  "y": -1.61,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 7.39,
+                  "y": -1.31,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 7.71,
+                  "y": -0.75,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 7.89,
+                  "y": -0.99,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.02,
+                  "y": -1.02,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.07,
+                  "y": 0.04,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.2,
+                  "y": -0.56,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.72,
+                  "y": -0.6,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.76,
+                  "y": 0.42,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.84,
+                  "y": -0.97,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.02,
+                  "y": 1.67,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.03,
+                  "y": 0.4,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.15,
+                  "y": 0.75,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.18,
+                  "y": 2.34,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.29,
+                  "y": 2.46,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.3,
+                  "y": 1.05,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.39,
+                  "y": 1.57,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.43,
+                  "y": 1.96,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.43,
+                  "y": 2.38,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.56,
+                  "y": 1.35,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.59,
+                  "y": 1.58,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.63,
+                  "y": 2.42,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.69,
+                  "y": 1.87,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.72,
+                  "y": 2.28,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.76,
+                  "y": 2.26,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.84,
+                  "y": 1.19,
+                  "color": "#7B287D",
+                  "radius": 3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-viz-funnel",
+          "type": "visualizer",
+          "title": "Residuals with a funnel: the noise grows",
+          "data": {
+            "lens": "geometry",
+            "visualizerData": {
+              "gridSize": 10,
+              "xAxisLabel": "feature",
+              "yAxisLabel": "residual",
+              "points": [
+                {
+                  "x": 0.42,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 0.81,
+                  "y": -0.92,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.07,
+                  "y": -0.21,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.33,
+                  "y": 0.47,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.71,
+                  "y": -0.69,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.75,
+                  "y": 0.56,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.78,
+                  "y": 0.44,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 1.91,
+                  "y": -0.14,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.17,
+                  "y": -0.11,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.21,
+                  "y": -0.05,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.24,
+                  "y": -0.67,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.68,
+                  "y": -0.31,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 2.76,
+                  "y": -0.13,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.07,
+                  "y": 0.44,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.48,
+                  "y": 0.68,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.5,
+                  "y": -0.81,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.62,
+                  "y": 0.75,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.7,
+                  "y": -0.88,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.76,
+                  "y": -0.26,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.76,
+                  "y": 0.31,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.82,
+                  "y": -0.1,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.92,
+                  "y": -0.21,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 3.95,
+                  "y": 0.22,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.29,
+                  "y": -0.72,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.3,
+                  "y": -0.84,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.6,
+                  "y": -0.32,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.76,
+                  "y": 1.17,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.77,
+                  "y": -0.2,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.92,
+                  "y": 2.47,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.94,
+                  "y": 0.22,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 4.98,
+                  "y": -4.06,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.0,
+                  "y": -0.66,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.0,
+                  "y": 2.19,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.11,
+                  "y": -0.05,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.22,
+                  "y": -0.68,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.37,
+                  "y": -1.32,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.44,
+                  "y": 1.88,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 5.82,
+                  "y": 1.51,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.07,
+                  "y": 1.04,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.09,
+                  "y": 0.65,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.41,
+                  "y": 2.41,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.66,
+                  "y": 1.41,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.76,
+                  "y": -2.24,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 6.93,
+                  "y": 1.37,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 7.05,
+                  "y": 0.28,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 7.39,
+                  "y": -0.25,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 7.71,
+                  "y": 1.52,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 7.89,
+                  "y": 0.03,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.02,
+                  "y": -6.2,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.07,
+                  "y": 3.28,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.2,
+                  "y": 2.21,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.72,
+                  "y": -0.29,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.76,
+                  "y": -0.87,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 8.84,
+                  "y": 0.51,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.02,
+                  "y": -3.04,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.03,
+                  "y": 0.71,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.15,
+                  "y": -0.56,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.18,
+                  "y": -0.85,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.29,
+                  "y": -2.24,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.3,
+                  "y": -1.65,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.39,
+                  "y": 2.7,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.43,
+                  "y": 3.28,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.43,
+                  "y": 1.23,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.56,
+                  "y": -0.12,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.59,
+                  "y": -2.19,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.63,
+                  "y": 1.8,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.69,
+                  "y": 4.06,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.72,
+                  "y": -4.09,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.76,
+                  "y": 2.98,
+                  "color": "#7B287D",
+                  "radius": 3
+                },
+                {
+                  "x": 9.84,
+                  "y": -5.54,
+                  "color": "#7B287D",
+                  "radius": 3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-we-pictures",
+          "type": "worked-example",
+          "title": "What do you do with these two patients?",
+          "data": [
+            {
+              "label": "The arc",
+              "content": "At the left and the right, the points lie above 0, and in the middle below. The line predicts too little at the edges, and too much in the middle. Add a column $x^2$, and look again."
+            },
+            {
+              "label": "The funnel",
+              "content": "On the left, the errors are tiny, and on the right huge. The line is fine, but \"plus or minus 3\" is a lie: it should be *plus or minus 0.5* on the left and *6* on the right."
+            },
+            {
+              "label": "The medicine for the funnel",
+              "content": "If the errors grow *in proportion* to the value (a 100,000 flat is off by 10,000, and a 10,000 one by 1,000), predict $\\ln y$. A weight of $0.05$ then means: *5% more per step*."
+            },
+            {
+              "label": "Or weigh",
+              "content": "Give each point the weight $\\frac{1}{\\text{variance}}$ (*weighted least squares*): believe the exact measurements more."
+            },
+            {
+              "label": "Always look",
+              "content": "Four datasets can have the same line, the same $R^2$ and the same standard errors, and look completely different (*Anscombe's quartet*, 1973). Only the picture shows it."
+            }
+          ],
+          "meta": {
+            "insight": "Thirty seconds for this plot. There's no better use of thirty seconds in all of statistics."
+          }
+        },
+        {
+          "id": "u-we-lever",
+          "type": "worked-example",
+          "title": "One point turns the whole line",
+          "data": [
+            {
+              "label": "Four points",
+              "content": "$x = 1, 2, 3, 10$ and $y = 2, 3, 4, 11$. Perfect line: slope $1$."
+            },
+            {
+              "label": "One typing error",
+              "content": "The last value is entered as $2$ instead of $11$. The new slope: $-0.08$! Three good points can't do anything against it."
+            },
+            {
+              "label": "Why?",
+              "content": "The **[[leverage]]** says how much a point pulls the line towards itself: $h_i = \\frac1n + \\frac{(x_i - \\bar x)^2}{\\sum (x_j - \\bar x)^2}$."
+            },
+            {
+              "label": "Calculate it",
+              "content": "$\\bar x = 4$, and the sum is $9 + 4 + 1 + 36 = 50$. For $x = 10$: $\\frac14 + \\frac{36}{50} = 0.97$. For $x = 3$: only $0.27$."
+            },
+            {
+              "label": "What does 0.97 mean?",
+              "content": "The prediction there consists of 97% of its own value. The line has to go nearly through this point, so its *residual* is small! You won't find it in the residual plot."
+            },
+            {
+              "label": "The rule",
+              "content": "All $h_i$ add up to the number of weights (here 2). Look closely at every point above twice the average, here $2 \\cdot \\frac24 = 1$; with real data, that's $\\frac{2p}{n}$."
+            }
+          ],
+          "meta": {
+            "insight": "A point with a large lever isn't bad in itself. If it's right, it's the most valuable one of all. So check it first."
+          }
+        },
+        {
+          "id": "u-vif",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Features that repeat each other: the VIF",
+            "body": "If two features nearly say the same thing, the model can't decide who gets the credit. How bad is it? Try to predict *one feature from all the others*, and take the $R_j^2$ of this little regression. The **[[variance inflation factor]]** is\n\n$$\\text{VIF}_j = \\frac{1}{1 - R_j^2}$$\n\n- $R_j^2 = 0$: VIF 1. The feature brings something of its own.\n- $R_j^2 = 0.9$: VIF 10. The variance of its weight is ten times as large, so its standard error is $\\sqrt{10} = 3.2$ times as large.\n- Rule of thumb: from 5 or 10 on, don't interpret this weight on its own any more."
+          }
+        },
+        {
+          "id": "u-table-vif",
+          "type": "comparison",
+          "title": "True weights 3 and 2, 100 examples, repeated 2,000 times",
+          "data": {
+            "headers": [
+              "Correlation of the two features",
+              "VIF",
+              "Spread of the first weight",
+              "Wrong sign",
+              "Spread of the sum of both"
+            ],
+            "items": [
+              [
+                "0",
+                "1.0",
+                "0.31",
+                "0%",
+                "0.44"
+              ],
+              [
+                "0.5",
+                "1.3",
+                "0.36",
+                "0%",
+                "0.36"
+              ],
+              [
+                "0.9",
+                "5.3",
+                "0.71",
+                "0%",
+                "0.32"
+              ],
+              [
+                "0.95",
+                "10.3",
+                "1.00",
+                "0%",
+                "0.31"
+              ],
+              [
+                "0.99",
+                "50.3",
+                "2.22",
+                "8%",
+                "0.31"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-vif",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "The first weight",
+              "content": "With independent features, it lies at $3 \\pm 0.31$. With a correlation of $0.99$, at $3 \\pm 2.22$. In 8% of the repetitions, even the *sign* was wrong!"
+            },
+            {
+              "label": "Check it",
+              "content": "$\\sqrt{10.3} \\cdot 0.31 = 0.99$. Measured for $0.95$: $1.00$ ✓."
+            },
+            {
+              "label": "Now the last column",
+              "content": "The *sum* of the two weights doesn't become less certain at all. The model knows very well what both do together. It only can't divide it up."
+            },
+            {
+              "label": "So the predictions are fine",
+              "content": "As long as the two features keep going together. If you only want to predict, a high VIF doesn't need to bother you."
+            },
+            {
+              "label": "If you want to explain",
+              "content": "Throw one of them out, make one out of the two (a sum, a ratio), or say honestly: *these data can't separate the two.* Ridge (B2.4) calms the weights down."
+            }
+          ],
+          "meta": {
+            "insight": "High VIF: predict yes, explain no."
           }
         },
         {
@@ -461,6 +1569,144 @@
           "meta": {
             "misconception": "In code, I compute $\\mathbf{w} = (X^TX)^{-1}X^T\\mathbf{y}$ with `np.linalg.inv`.",
             "correction": "The formula is right on paper, but in the computer it's slower and less exact than solving the equations directly: use `np.linalg.solve`. Even better is `np.linalg.lstsq` or scikit-learn. They work with an orthogonal decomposition of $X$ (A2.5, A3.5) and also cope with columns that nearly repeat each other."
+          }
+        },
+        {
+          "id": "u-poisson",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: When the target is a count",
+            "body": "*Complaints per day. Accidents per crossing. Goals per match.* Such targets are $0, 1, 2, \\dots$, never negative, often 0, and the larger the mean, the larger the spread. A straight line doesn't fit: for quiet days, it predicts $-2$ complaints.\n\n**[[Poisson regression]]** changes two things:\n\n**1. The line predicts the logarithm:** $\\ln \\hat y = w x + b$, so $\\hat y = e^{wx + b}$. Always positive! And the effects *multiply*: one more unit of $x$ means $\\hat y \\times e^w$.\n\n**2. Another loss.** Instead of the normal distribution, the Poisson distribution (A5.3) stands behind it. Its negative log-likelihood is\n\n$$\\sum_i \\bigl( \\hat y_i - y_i \\ln \\hat y_i \\bigr)$$\n\nAn error of 3 weighs heavily if 1 was expected, and little if 100 was expected. That's exactly how it should be with counts.\n\nIt's a member of a large family, the **generalized linear models**: a linear core, a function around it, and a loss that fits the target. Logistic regression (B2.5) belongs to it, too."
+          }
+        },
+        {
+          "id": "u-we-poisson",
+          "type": "worked-example",
+          "title": "Read a Poisson model",
+          "data": [
+            {
+              "label": "The model",
+              "content": "Cold drinks per hour: $\\ln \\hat y = 1.5 + 0.08 \\cdot T$."
+            },
+            {
+              "label": "At 10 degrees",
+              "content": "$e^{1.5 + 0.8} = e^{2.3} = 10$."
+            },
+            {
+              "label": "One degree more",
+              "content": "$e^{0.08} = 1.083$: *8.3% more*, no matter where you start."
+            },
+            {
+              "label": "Ten degrees more",
+              "content": "Not 83%, but $e^{0.8} = 2.23$ times as many: 22. Percentages multiply."
+            },
+            {
+              "label": "Different opening hours",
+              "content": "Stall A was open for 5 hours, and stall B for 10. Then add $\\ln(\\text{hours})$ with the fixed weight 1 (the *offset*): twice the time, twice the expected number."
+            }
+          ],
+          "meta": {
+            "insight": "Small weights can be read directly as percentages: 0.08 is about 8%. From 0.2 on, calculate it properly."
+          }
+        },
+        {
+          "id": "u-table-count",
+          "type": "comparison",
+          "title": "Counts with a curve in them: 200 examples, 20 repetitions",
+          "data": {
+            "headers": [
+              "Model",
+              "Mean distance to the true mean",
+              "Predicts too much or too little on average"
+            ],
+            "items": [
+              [
+                "straight line",
+                "1.42",
+                "+0.02"
+              ],
+              [
+                "line for ln(y + 1)",
+                "0.83",
+                "-0.44"
+              ],
+              [
+                "Poisson regression",
+                "0.20",
+                "+0.02"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-count",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "The straight line",
+              "content": "Off by $1.4$ on average, and in $17\\%$ of the cases, it predicts a *negative* number of customers."
+            },
+            {
+              "label": "The popular trick",
+              "content": "Take $\\ln(y + 1)$, draw a line, and calculate back. Better, but it predicts systematically too little ($-0.44$): the mean of the logarithms isn't the logarithm of the mean (Jensen, A6.5)."
+            },
+            {
+              "label": "Poisson",
+              "content": "Off by only $0.20$, and no systematic error. The true weight was $0.12$, and it finds $0.121$."
+            },
+            {
+              "label": "One check",
+              "content": "With a Poisson distribution, the variance is as large as the mean. In real data, it's often much larger (*overdispersion*). The weights are still usable then, but the standard errors are too small. The remedy is called *negative binomial regression*."
+            }
+          ],
+          "meta": {
+            "insight": "Which regression? Ask about the target first: any number, a price, a count, or yes/no."
+          }
+        },
+        {
+          "id": "u-table-targets",
+          "type": "comparison",
+          "title": "Which model for which target?",
+          "data": {
+            "headers": [
+              "Target",
+              "Example",
+              "Model"
+            ],
+            "items": [
+              [
+                "any number, constant noise",
+                "temperature",
+                "linear regression"
+              ],
+              [
+                "positive, errors in percent",
+                "price, income",
+                "linear regression for ln(y)"
+              ],
+              [
+                "a count",
+                "accidents per month",
+                "Poisson regression"
+              ],
+              [
+                "yes or no",
+                "does she come back?",
+                "logistic regression (B2.5)"
+              ],
+              [
+                "a share of a whole",
+                "7 of 20 clicked",
+                "logistic regression with weights"
+              ],
+              [
+                "time until something happens",
+                "until the machine breaks",
+                "survival models"
+              ]
+            ]
           }
         },
         {
@@ -498,7 +1744,10 @@
               "A weight tells the effect of a feature while all the others in the model stay the same.",
               "Categories become 0/1 columns, with one category as the reference.",
               "Weights are estimates. Their standard error shrinks with more and wider-spread data.",
-              "Look at the residuals, and don't trust the line outside the range of the data."
+              "Look at the residuals, and don't trust the line outside the range of the data.",
+              "Points far away from the others have a large lever. Check them first.",
+              "A high VIF makes single weights uncertain, but not the predictions.",
+              "Counts need Poisson regression: never negative, and effects in percent."
             ],
             "formulas": [
               "\\hat y = \\mathbf{w}^T\\mathbf{x} + b",
@@ -701,6 +1950,33 @@
           }
         },
         {
+          "id": "r-code-check",
+          "type": "runnable-code",
+          "title": "The doctor's visit: standard errors, VIF, residuals",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(2)\nn = 120\nsize = rng.uniform(20, 120, n)                                # flats: size, number of rooms, distance to the station\nrooms = size / 25 + rng.normal(0, 0.35, n)\nfar = rng.uniform(0, 10, n)\nrent = 3000 + 150 * size - 700 * far + 1.2 * (size - 70) ** 2 + rng.normal(0, 900, n)\n\ndef fit(*columns):\n    X = np.column_stack([np.ones(n), *columns])\n    w = np.linalg.lstsq(X, rent, rcond=None)[0]\n    e = rent - X @ w\n    s2 = e @ e / (n - X.shape[1])\n    se = np.sqrt(s2 * np.diag(np.linalg.inv(X.T @ X)))\n    return w, se, e, 1 - e @ e / ((rent - rent.mean()) ** 2).sum()\n\nw, se, e, r2 = fit(size, rooms, far)\nprint(f'R2 = {r2:.3f}')\nfor name, a, b in zip(['size', 'rooms', 'far'], w[1:], se[1:]):\n    print(f'  {name:<6} {a:>8.0f} +- {2 * b:.0f}')\n\nfor name, col, others in (('size', size, (rooms, far)), ('rooms', rooms, (size, far)), ('far', far, (size, rooms))):\n    Z = np.column_stack([np.ones(n), *others])                # predict one feature from the others\n    rest = col - Z @ np.linalg.lstsq(Z, col, rcond=None)[0]\n    print(f'  VIF of {name:<6} {((col - col.mean()) ** 2).sum() / (rest @ rest):.1f}')\n\norder = np.argsort(size)\nprint('mean residual, small / medium / large flats:', [round(float(e[k].mean())) for k in np.array_split(order, 3)], ' <- an arc!')\nw, se, e, r2 = fit(size, (size - 70) ** 2, far)               # without the rooms, but with a curve\nprint(f'with a curve: R2 = {r2:.3f}, mean residuals', [round(float(e[k].mean())) for k in np.array_split(order, 3)])",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "R2 = 0.920\n  size        144 +- 29\n  rooms        45 +- 700\n  far        -637 +- 92\n  VIF of size   11.3\n  VIF of rooms  11.3\n  VIF of far    1.0\nmean residual, small / medium / large flats: [521, -1040, 519]  <- an arc!\nwith a curve: R2 = 0.963, mean residuals [29, -71, 42]"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: a model for counts",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression, PoissonRegressor\nfrom sklearn.metrics import mean_poisson_deviance\nfrom sklearn.model_selection import cross_val_predict\nrng = np.random.default_rng(0)\n\nn = 600                                                       # complaints per shop and month: whole numbers, many zeros\ncustomers = rng.uniform(100, 3000, n)\nwaiting = rng.uniform(0, 20, n)                               # minutes\ny = rng.poisson(customers * 0.0008 * np.exp(0.09 * waiting))\n\nX = np.column_stack([np.log(customers), waiting])             # twice the customers: twice the complaints. So: log\nline = cross_val_predict(LinearRegression(), X, y, cv=5)\nmodel = PoissonRegressor(alpha=0, max_iter=1000)\ncount = cross_val_predict(model, X, y, cv=5)\nprint('negative predictions: line', int((line < 0).sum()), '| Poisson', int((count < 0).sum()))\nprint(f'mean absolute error : line {np.abs(line - y).mean():.2f} | Poisson {np.abs(count - y).mean():.2f}')\nprint(f'deviance (Poisson)  : {mean_poisson_deviance(y, count):.2f}  (about 1 is what pure chance leaves)')\n\nmodel.fit(X, y)\nprint(f'one more minute of waiting: complaints times {np.exp(model.coef_[1]):.3f}  (true: {np.exp(0.09):.3f})')\nprint(f'ten more minutes          : times {np.exp(10 * model.coef_[1]):.2f}')\nprint(f'weight of log(customers)  : {model.coef_[0]:.2f}  (1 means: exactly proportional)')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "negative predictions: line 52 | Poisson 0\nmean absolute error : line 1.59 | Poisson 1.33\ndeviance (Poisson)  : 0.98  (about 1 is what pure chance leaves)\none more minute of waiting: complaints times 1.094  (true: 1.094)\nten more minutes          : times 2.45\nweight of log(customers)  : 0.98  (1 means: exactly proportional)"
+          }
+        },
+        {
           "id": "r-spot",
           "type": "spot-the-error",
           "title": "Find the flaw",
@@ -832,6 +2108,18 @@
           "iconName": "calculator",
           "instruction": "A slope is $0.8$ with the standard error $0.5$. A second study with four times as many examples finds $0.8$ again. What can you say in each case about whether there's an effect at all?",
           "solution": "First study: $0.8 \\pm 1.0$, so from $-0.2$ to $1.8$. Zero is inside, so the data is compatible with \"no effect\" (which doesn't prove that there's none). With four times the examples, the standard error halves to $0.25$: $0.8 \\pm 0.5$, so from $0.3$ to $1.3$. Now zero is outside."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "A regression for the monthly electricity bill gives: size of the flat $+12 \\pm 1$ per m², number of rooms $-40 \\pm 90$, number of people $+210 \\pm 25$ (weight ± standard error). $R^2 = 0.81$. The VIF values: size 9.2, rooms 9.5, people 1.3. A colleague says: *\"More rooms make it cheaper, so build smaller rooms!\"* What do you answer? What would you change in the model? And how much does the bill change if a family of 4 moves from 60 to 80 m² (with 1 room more)?",
+          "solution": "**The weight of the rooms:** $-40 \\pm 2 \\cdot 90$: from $-220$ to $+140$. Zero is right in the middle. The data say *nothing* about whether more rooms make it cheaper or dearer.\n\n**Why is it so uncertain?** VIF 9.5: the number of rooms can be predicted almost completely from the size ($R^2 = 1 - \\frac{1}{9.5} = 0.89$). There are hardly any flats with the same size and a different number of rooms, and only those could answer the question. Its standard error is $\\sqrt{9.5} \\approx 3$ times as large as it would be otherwise.\n\n**What the weight would mean, if it were certain:** *at the same size* and the same number of people. So not \\\"build an extra room\\\", but \\\"put up a wall\\\".\n\n**The model:** leave out the rooms. $R^2$ will hardly fall (perhaps to 0.809), and the weight of the size becomes more exact. Or, if the question about the walls is important: *m² per room* as a feature, and collect flats that differ in it.\n\n**The move:** $20 \\cdot 12 + 1 \\cdot (-40) = +200$. This prediction is quite reliable, in spite of the uncertain single weight, because size and rooms change *together* here, just as in the data. The errors of the two weights cancel each other out.\n\nThat's the whole story of collinearity: *predict yes, explain no.*"
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A city wants to know where cyclists live dangerously. You have: 900 crossings, the number of bicycle accidents in 5 years for each (between 0 and 14, half of them 0), and for each crossing: number of cars per day, whether there's a cycle path, a traffic light, the width of the road, trees, the district. For 60 of the crossings, there was also a count of cyclists for one day. Which model do you build? What does it mean if crossings *with* a cycle path have *more* accidents? And which 20 crossings do you recommend for rebuilding?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. The target is a count.** So Poisson regression, and probably with overdispersion (the variance will be larger than the mean), so negative binomial, or at least corrected standard errors.\n\n**2. The most important feature is missing: how many cyclists are there?** A crossing with 10 accidents and 5,000 cyclists a day is safe. One with 2 accidents and 50 cyclists is a death trap. What we're looking for is *accidents per cyclist*: $\\ln(\\text{cyclists})$ as a feature. But it's only known for 60 crossings. So first build a second model that estimates the traffic for the other 840 (distance to the centre, schools, cycle paths, data from bike apps), and be honest about how uncertain this estimate is. Better: send people out to count for two weeks.\n\n**3. Cycle path = more accidents?** Two explanations, and both have nothing to do with danger:\n\n- More people cycle there. (Without the number of cyclists in the model, the path gets the blame for it.)\n- Paths are built *where a lot had happened before*. The accidents caused the path, and not the other way round.\n\nA regression with these data can't separate this. What could help: crossings that got a path in year 3. Compare before and after, *and* compare with similar crossings without rebuilding in the same period.\n\n**4. A trap in before-and-after comparisons.** Whoever rebuilds the 20 worst crossings will nearly always see an improvement, even if nothing is done! Among the worst are many that were simply unlucky (*regression to the mean*). That's the reason for the comparison group.\n\n**5. Which 20?** Not the 20 with the most accidents, because luck and traffic are in there. And not the 20 with the highest rate either: a crossing with 1 accident and 10 cyclists would be at the top by pure chance. Better: mix the model's prediction and the observed number, the more of the own number the more data there are (*empirical Bayes*, the standard method in road safety). Then sort by *avoidable accidents per million spent*.\n\n**6. The silent places.** Where it's so dangerous that nobody cycles, there are 0 accidents. The data call these crossings *safe*. Ask people: where do you get off your bike? Where don't you let your children cycle?\n\n**7. The report:** a map with 20 points, a photo and one sentence each. And an honest note about what the model doesn't know.\n\nPoints 2 and 6 decide. The most dangerous crossing of the city may well have zero accidents."
         }
       ]
     },
@@ -878,6 +2166,38 @@
               "answer": "0.5",
               "tolerance": 0.001,
               "hint": "$\\frac{4}{\\sqrt{64}}$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "One feature can be predicted from the others with $R^2 = 0.75$. What's its VIF?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "$\\frac{1}{1 - 0.75}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "$x = 0, 2, 4, 6, 8$. What's the leverage of the point $x = 8$?",
+              "answer": "0.6",
+              "tolerance": 0.001,
+              "hint": "$\\frac15 + \\frac{16}{40}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A Poisson model: $\\ln \\hat y = 0.7 + 0.3 x$. By which factor does the prediction grow if $x$ rises by 2? (2 decimals)",
+              "answer": "1.82",
+              "tolerance": 0.01,
+              "hint": "$e^{0.6}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "The squared residuals of 12 points add up to 40. The model has 2 weights (slope and intercept). What's $s^2$?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "$\\frac{40}{12 - 2}$"
             }
           ]
         },
@@ -905,6 +2225,19 @@
               "tests": "assert funnel([10, 20, 30, 40], [1, -1, 3, -5]) == 4\nassert funnel([40, 10, 30, 20], [-5, 1, 3, -1]) == 4, 'sort by prediction, and keep each residual with its prediction'\nassert funnel([1, 2, 3], [2, 100, 2]) == 1, 'with an odd number, leave out the middle one'\nassert funnel([1, 2], [4, 1]) == 0.25",
               "hints": [
                 "`sorted(zip(pred, resid))` keeps the pairs together."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `leverage(x)`: for a line with one feature, return the list of the leverages $h_i = \\frac1n + \\frac{(x_i - \\bar x)^2}{\\sum (x_j - \\bar x)^2}$, rounded to 3 decimals.",
+              "initialCode": "def leverage(x):\n    # TODO\n    pass\n\nprint(leverage([1, 2, 3, 10]))",
+              "solution": "def leverage(x):\n    n, mean = len(x), sum(x) / len(x)\n    total = sum((v - mean) ** 2 for v in x)\n    return [round(1 / n + (v - mean) ** 2 / total, 3) for v in x]\n\nprint(leverage([1, 2, 3, 10]))",
+              "expected": "[0.43, 0.33, 0.27, 0.97]",
+              "tests": "assert leverage([1, 2]) is not None, 'nothing is returned yet'\nassert leverage([1, 2, 3, 10]) == [0.43, 0.33, 0.27, 0.97]\nassert leverage([0, 1]) == [1, 1], 'two points: the line goes through both'\n_h = leverage([3, 8, 1, 9, 4, 4])\nassert abs(sum(_h) - 2) < 0.01, 'the sum is the number of weights'\nassert leverage([0, 2, 4, 6, 8])[2] == 0.2, 'in the middle, only 1/n remains'",
+              "hints": [
+                "Calculate the mean and the sum of squared distances first.",
+                "Then one value for each x."
               ]
             }
           ]
