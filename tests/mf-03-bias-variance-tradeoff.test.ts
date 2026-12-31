@@ -60,6 +60,8 @@ describe("B1.3 The Bias–Variance Tradeoff", () => {
   it('graded blocks accept their own answers and reject wrong ones', () => {
     expect(checkBlockAnswer(block('u-qc'), '9').correct).toBe(true)
     expect(checkBlockAnswer(block('u-qc'), '7').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-knn'), '3').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-knn'), '12').correct).toBe(false)
     expect(checkBlockAnswer(block('r-spot'), 2).correct).toBe(true)
     expect(checkBlockAnswer(block('r-spot'), 1).correct).toBe(false)
   })

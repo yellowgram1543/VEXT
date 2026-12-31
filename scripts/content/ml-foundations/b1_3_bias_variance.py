@@ -41,6 +41,24 @@ assert parts(10, [11, 15]) == (9, 4) and 2 + 6 + 1 == 9
 best = min((9 / (x / 100) ** 2 + 0.06 * (x / 100) ** 2, x / 100) for x in range(100, 1000))
 assert 3.4 < best[1] < 3.6
 
+# three models on four days (worked example), a line fitted by hand
+_x, _tr, _nw = [1, 2, 3, 4], [2, 1, 4, 3], [1, 2, 3, 4]
+_mse = lambda f, y: sum((f(a) - b) ** 2 for a, b in zip(_x, y)) / 4
+_w = sum((a - 2.5) * (b - 2.5) for a, b in zip(_x, _tr)) / sum((a - 2.5) ** 2 for a in _x)
+_line, _memory = (lambda a: 1 + 0.6 * a), (lambda a: _tr[a - 1])
+assert abs(_w - 0.6) < 1e-12 and [round(_mse(f, y), 9) for f in (lambda a: 2.5, _line, _memory) for y in (_tr, _nw)] == [1.25, 1.25, 0.8, 0.2, 0, 1]
+# two methods in four worlds, noise variance 4
+assert parts(10, [7, 7, 8, 6]) == (9, 0.5) and parts(10, [10, 14, 6, 10]) == (0, 8) and 9 + 0.5 + 4 == 13.5 and 0 + 8 + 4 == 12
+assert parts(10, [9, 11, 9, 11]) == (0, 1)
+# nearest neighbours by hand: f(x) = x^2 at x = 0, neighbours at whole numbers, noise variance 3
+_knn = {k: (sum(j * j for j in range(-(k // 2), k // 2 + 1)) / k, 3 / k) for k in (1, 3, 5)}
+assert [round(b * b + v, 2) for b, v in _knn.values()] == [3.0, 1.44, 4.6] and all(abs(b - (k * k - 1) / 12) < 1e-12 for k, (b, v) in _knn.items())
+# shrinking: truth 10, variance 25
+_sh = lambda c: ((1 - c) * 10) ** 2 + c * c * 25
+assert _sh(1) == 25 and abs(_sh(0.8) - 20) < 1e-9 and _sh(0.5) == 31.25 and min(range(101), key=lambda i: _sh(i / 100)) == 80 and 16 / (16 + 4) == 0.8
+# averaging similar models: variance 8, correlation 0.5
+assert 0.5 * 8 + 0.5 * 8 / 4 == 5 and 0.5 * 8 + 0.5 * 8 / 100 == 4.04 and 0.25 * 12 + 0.75 * 12 / 9 == 4 and 9 + 0.5 * 4 == 11
+
 TRACE_CODE = """truth = 10
 a, b = 6, 8
 mean = (a + b) / 2
@@ -117,7 +135,37 @@ for n in [5, 20, 100, 1000]:
     print(f'{n:>8}   {a:>13.2f}   {b:>20.2f}')
 print('noise that nobody can predict:', NOISE ** 2)"""
 
-OUT_PARTS, OUT_LEARN = run(CODE_PARTS), run(CODE_LEARN)
+CODE_SHRINK = """import random
+random.seed(0)
+truth, worlds = 10, 100000
+
+guesses = [random.gauss(truth, 5) for _ in range(worlds)]     # right on average, but scattered (variance 25)
+print('factor   bias^2   variance   error')
+for c in [1.0, 0.9, 0.8, 0.7, 0.5, 0.0]:
+    shrunk = [c * g for g in guesses]                         # pull every guess towards 0
+    mean = sum(shrunk) / worlds
+    variance = sum((s - mean) ** 2 for s in shrunk) / worlds
+    error = sum((s - truth) ** 2 for s in shrunk) / worlds
+    print(f'{c:>6}   {(mean - truth) ** 2:>6.1f}   {variance:>8.1f}   {error:>5.1f}')"""
+
+OUT_PARTS, OUT_LEARN, OUT_SHRINK = run(CODE_PARTS), run(CODE_LEARN), run(CODE_SHRINK)
+print(OUT_SHRINK)
+
+# learning curves of the straight line (too stiff here), averaged over 300 samples
+_c = {}
+exec(COMMON + CODE_LEARN[len(COMMON):CODE_LEARN.index("new = sample(500)")] + "new = sample(500)\n", _c)
+SIZES, STIFF_TRAIN, STIFF_VAL = [5, 10, 20, 40, 80, 160, 320, 640], [], []
+for _n in SIZES:
+    _a = _b = 0
+    for _ in range(300):
+        _d = _c["sample"](_n)
+        _f = _c["line"](_d)
+        _a += sum((_f(x) - y) ** 2 for x, y in _d) / _n / 300
+        _b += sum((_f(x) - y) ** 2 for x, y in _c["new"]) / 500 / 300
+    STIFF_TRAIN.append(round(_a, 2))
+    STIFF_VAL.append(round(_b, 2))
+print("stiff", STIFF_TRAIN, STIFF_VAL)
+assert STIFF_VAL[-1] - STIFF_VAL[3] > -0.2 and STIFF_VAL[-1] - STIFF_TRAIN[-1] < 0.1 and STIFF_VAL[-1] > 3 * 0.25
 print(OUT_PARTS, OUT_LEARN, sep="\n")
 _p = [[float(c) for c in r.split()] for r in OUT_PARTS.split("\n")[1:]]
 assert [r[1] for r in _p] == sorted(r[1] for r in _p) and all(abs(r[3] - r[4]) < 0.12 * r[3] for r in _p)
@@ -269,9 +317,26 @@ chapter = {
             "blocks": [
                 {"id": "u-story", "type": "story", "title": "Two Bad Advisers",
                  "content": "Meena asks two friends how many cups to prepare tomorrow.\n\n**Mr. Simple** says \"40\", as he does every day. In summer and in winter, on Sundays and at festivals: 40. He's calm and reliable, and often wrong in the same way.\n\n**Mr. Detail** knows every day by heart. \"Last Tuesday it was 27 degrees, and a man in a red shirt bought six cups. Tomorrow is Tuesday, so if he wears the red shirt…\" On past days, he can explain everything. For tomorrow, his numbers jump around wildly.\n\nMr. Simple sees too little, and Mr. Detail sees too much. Nearly every problem in machine learning is one of these two. When you can tell which one you have in front of you, you know what to do next."},
+                {"id": "u-map", "type": "callout",
+                 "data": {"variant": "key-idea", "label": "Take your time with this one",
+                          "body": "This is one of the most important ideas in the whole course, and it needs more than one sitting. The chapter has five parts:\n\n1. **What you can see:** three models on four days, calculated by hand.\n2. **What's behind it:** parallel worlds, bias and variance.\n3. **Why the error splits:** the proof, line by line, first with numbers.\n4. **The tradeoff:** one knob, two effects, and a surprising trick.\n5. **What to do:** diagnosis and treatment in a real project.\n\nDo the small calculations with a pencil. A good place for a break is after part 3."}},
                 {"id": "u-under-over", "type": "callout",
                  "data": {"variant": "definition", "label": "Too simple, too flexible",
                           "body": "- **[[underfitting]]**: the model is too simple to follow the pattern. The error is large on the training data **and** on new data.\n- **[[overfitting]]**: the model follows the pattern *and* the random fluctuations of its training data. The training error is small, but the error on new data is much larger.\n\nIn between lies the right **[[capacity]]**: flexible enough for the pattern, and not so flexible that it chases the noise."}},
+                {"id": "u-we-three", "type": "worked-example", "title": "Part 1: Three models on four days",
+                 "data": [
+                     {"label": "The data", "content": "On four training days, the temperature step $x$ is 1, 2, 3, 4, and Meena sells 2, 1, 4, 3 trays. Later, on four new days with the same $x$, she sells 1, 2, 3, 4 trays."},
+                     {"label": "Model A: always the average", "content": "The average is $\\frac{2 + 1 + 4 + 3}{4} = 2.5$. In training, the misses (sold minus predicted) are $-0.5,\\ -1.5,\\ 1.5,\\ 0.5$. Squared and averaged: $\\frac{0.25 + 2.25 + 2.25 + 0.25}{4} = 1.25$."},
+                     {"label": "Model A on the new days", "content": "The misses are $-1.5,\\ -0.5,\\ 0.5,\\ 1.5$. That's $1.25$ again. No surprise, but no good forecast either."},
+                     {"label": "Model B: a line", "content": "Least squares gives $\\hat y = 1 + 0.6x$, so the predictions are $1.6,\\ 2.2,\\ 2.8,\\ 3.4$. Training misses: $0.4,\\ -1.2,\\ 1.2,\\ -0.4$. The error is $\\frac{0.16 + 1.44 + 1.44 + 0.16}{4} = 0.8$."},
+                     {"label": "Model B on the new days", "content": "The misses are $-0.6,\\ -0.2,\\ 0.2,\\ 0.6$. The error is $\\frac{0.36 + 0.04 + 0.04 + 0.36}{4} = 0.2$."},
+                     {"label": "Model C: remember everything", "content": "It repeats the training days: 2, 1, 4, 3. The training error is $0$. Perfect!"},
+                     {"label": "Model C on the new days", "content": "Each prediction is off by exactly 1, so the error is $1$. It had learned that day 1 was \"better\" than day 2, and that was only an accident."}],
+                 "meta": {"insight": "In training, C wins (0), then B (0.8), then A (1.25). On new days, B wins (0.2), then C (1), then A (1.25). A sees too little, C sees too much."}},
+                {"id": "u-qc-three", "type": "quick-check",
+                 "data": {"question": "A model has the training error 0 and the error 1 on new days. How large is the gap between the two?",
+                          "format": "numeric", "answer": "1", "tolerance": 0.001,
+                          "explanation": "The gap is 1. For the line, it was $0.2 - 0.8 = -0.6$: these new days happened to be easier than the training days. With only four days, that can happen. That's why you need more validation data in practice."}},
                 {"id": "u-viz-fit", "type": "visualizer", "title": "Turn the flexibility up",
                  "data": {"lens": "fit-lab", "visualizerData": {
                      "trueFunction": "2*sin(2*x)", "noise": 0.3, "n": 16, "seed": 1, "degree": {"min": 1, "max": 14, "value": 1}, "showErrorCurve": True,
@@ -282,17 +347,52 @@ chapter = {
                           "answer": "It keeps falling.",
                           "explanation": "If a flexible model contains the simpler ones, it can always do at least as well on the training data. That's exactly why the training error can't tell you when to stop."}},
                 {"id": "u-worlds", "type": "callout",
-                 "data": {"variant": "key-idea", "label": "A thought experiment: parallel worlds",
+                 "data": {"variant": "key-idea", "label": "Part 2: A thought experiment with parallel worlds",
                           "body": "Your training data is a random sample. In a parallel world, Meena would have written down other days, and the same method would have produced a somewhat different model.\n\nImagine many such worlds, and look at the predictions for **one** fixed input $x$. Two questions:\n\n1. Is the **average** of all these predictions right? If not, the method has a **[[bias]]**.\n2. How much do the predictions **scatter** around their average? That's the **[[variance]]**.\n\nMr. Simple has a large bias and no variance. Mr. Detail has hardly any bias and a huge variance."}},
-                {"id": "u-we", "type": "worked-example", "title": "Splitting an error into its parts",
+                {"id": "u-viz-worlds", "type": "visualizer", "title": "Four parallel worlds, two methods",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": 0, "max": 5, "label": "world"}, "y": {"min": 0, "max": 16, "label": "prediction for the same input"},
+                     "params": [{"name": "m", "min": 0, "max": 14, "step": 0.5, "value": 7, "label": "average of the calm method"}, {"name": "s", "min": 0, "max": 5, "step": 0.5, "value": 4, "label": "scatter of the wild method"}],
+                     "functions": [{"expr": "10", "label": "truth", "color": GREY, "dashed": True}, {"expr": "m", "label": "average of the calm method", "color": BLUE, "dashed": True}],
+                     "points": [{"x": "1", "y": "m", "color": BLUE}, {"x": "2", "y": "m", "color": BLUE}, {"x": "3", "y": "m + 1", "color": BLUE}, {"x": "4", "y": "m - 1", "color": BLUE},
+                                {"x": "1.2", "y": "10", "color": ORANGE}, {"x": "2.2", "y": "10 + s", "color": ORANGE}, {"x": "3.2", "y": "10 - s", "color": ORANGE}, {"x": "4.2", "y": "10", "color": ORANGE}],
+                     "instructions": "The truth is 10. The blue method is calm, but on average it says 7: that distance is its bias. Move its average to 10, and the bias is gone. The orange method is right on average, but it jumps: that's its variance. Set its scatter to 0, and it's perfect. In real life, you only see ONE of the four worlds. If you're in world 2, the orange method tells you 14."}}},
+                {"id": "u-we-worlds", "type": "worked-example", "title": "Which of the two methods is better?",
+                 "data": [
+                     {"label": "The calm method", "content": "In four worlds, it predicts $7, 7, 8, 6$. The average is $7$. The truth is $10$, so $\\text{bias}^2 = (7 - 10)^2 = 9$."},
+                     {"label": "Its variance", "content": "The distances from its own average are $0, 0, 1, -1$. So the variance is $\\frac{0 + 0 + 1 + 1}{4} = 0.5$."},
+                     {"label": "The wild method", "content": "It predicts $10, 14, 6, 10$. The average is exactly $10$, so the bias is $0$."},
+                     {"label": "Its variance", "content": "The distances are $0, 4, -4, 0$. The variance is $\\frac{0 + 16 + 16 + 0}{4} = 8$."},
+                     {"label": "Compare", "content": "Calm: $9 + 0.5 = 9.5$. Wild: $0 + 8 = 8$. Here, the wild method is slightly better, although it's far off in half of the worlds."}],
+                 "meta": {"insight": "Neither \"always wrong in the same way\" nor \"right on average, but jumpy\" wins automatically. You have to add up both parts. Notice, too: the variance is measured around the method's own average, and not around the truth."}},
+                {"id": "u-prediction-which", "type": "prediction-prompt",
+                 "content": "A third method predicts 9, 11, 9, 11 in the four worlds. The truth is 10. What do you expect for bias and variance?",
+                 "data": {"options": ["Large bias, small variance", "No bias, small variance", "No bias, large variance", "Small bias, no variance"], "answer": "No bias, small variance.",
+                          "explanation": "The average is exactly 10, so there's no bias. Each prediction is 1 away from it, so the variance is 1. The error is only 1: much better than both methods above."}},
+                {"id": "u-we", "type": "worked-example", "title": "Part 3: The error splits exactly in two",
                  "data": [
                      {"label": "Setting", "content": "The true value is 10. In two worlds, the method predicts 6 and 8."},
                      {"label": "Bias", "content": "The average prediction is 7. That's 3 too low, so $\\text{bias}^2 = 9$."},
                      {"label": "Variance", "content": "Both predictions are 1 away from the average: $\\frac{1 + 1}{2} = 1$."},
                      {"label": "Check", "content": "The mean squared error against the truth is $\\frac{(6 - 10)^2 + (8 - 10)^2}{2} = \\frac{16 + 4}{2} = 10$. And $9 + 1 = 10$ ✓."}],
                  "meta": {"insight": "The error splits exactly into \"wrong on average\" and \"scattered around the average\"."}},
+                {"id": "u-we-why", "type": "worked-example", "title": "Why does nothing get lost?",
+                 "data": [
+                     {"label": "The question", "content": "$(a + b)^2$ is $a^2 + 2ab + b^2$. So where has the middle part gone?"},
+                     {"label": "Take a detour", "content": "Go from the prediction to the average first, and then from the average to the truth. For the prediction 6: $6 - 10 = (6 - 7) + (7 - 10) = -1 + (-3)$."},
+                     {"label": "Square it (world 1)", "content": "$(-1)^2 + 2 \\cdot (-1) \\cdot (-3) + (-3)^2 = 1 + 6 + 9 = 16$."},
+                     {"label": "Square it (world 2)", "content": "For the prediction 8: $8 - 10 = 1 + (-3)$, and $1 + 2 \\cdot 1 \\cdot (-3) + 9 = 1 - 6 + 9 = 4$."},
+                     {"label": "Average both", "content": "First parts: $\\frac{1 + 1}{2} = 1$. Last parts: $9$. Middle parts: $\\frac{6 - 6}{2} = 0$. They cancel out!"}],
+                 "meta": {"insight": "This isn't luck. The distances from an average always add up to 0. So when they're all multiplied by the same number (here $2 \\cdot (-3)$), the sum is still 0."}},
+                {"id": "u-we-noise", "type": "worked-example", "title": "And where does the noise come in?",
+                 "data": [
+                     {"label": "A perfect model", "content": "On a day like this, 10 cups is the right forecast. But chance decides, too: half of the time 8 people come, and half of the time 12."},
+                     {"label": "Predict 10", "content": "The error is $(10 - 8)^2 = 4$ or $(10 - 12)^2 = 4$. On average $4$, with a perfect forecast!"},
+                     {"label": "Predict 11", "content": "The error is $(11 - 8)^2 = 9$ or $(11 - 12)^2 = 1$. On average $5$."},
+                     {"label": "Compare", "content": "$5 = 1 + 4$: the squared distance from the right forecast, plus the noise."}],
+                 "meta": {"insight": "The noise of 4 is always there, whatever you predict. So an error of 4 can be a perfect result."}},
                 {"id": "u-theorem", "type": "callout",
-                 "data": {"variant": "theorem", "label": "The decomposition",
+                 "data": {"variant": "theorem", "label": "Now in general: the decomposition",
                           "body": "Let $y = f(x) + \\varepsilon$, with noise of mean 0 and variance $\\sigma^2$. For a new example at $x$, the expected squared error of a learned model $\\hat f$ is\n\n$$\\text{error} = \\text{bias}^2 + \\text{variance} + \\sigma^2.$$\n\nThe last part, $\\sigma^2$, is the **[[irreducible error]]**: the randomness in the target itself. Even the perfect model can't get below it.",
                           "proof": "Write $m = \\mathbb{E}[\\hat f(x)]$ for the average prediction. Then $\\hat f - y = (\\hat f - m) + (m - f) - \\varepsilon$. Square this and take the expected value. The mixed terms vanish, because $\\hat f - m$ and $\\varepsilon$ both have the mean 0 and are independent, and $m - f$ is a fixed number. What's left is $\\mathbb{E}[(\\hat f - m)^2] + (m - f)^2 + \\mathbb{E}[\\varepsilon^2]$: variance, bias squared, and noise."}},
                 {"id": "u-fill", "type": "fill-step", "title": "Your turn: find the three parts",
@@ -302,6 +402,25 @@ chapter = {
                      {"blank": True, "prompt": "Variance (the mean squared distance from 24): $\\;?$", "format": "numeric", "answer": "4"},
                      {"blank": True, "prompt": "Expected error on a new example: $\\;?$", "format": "numeric", "answer": "23"}],
                      "explanation": "$16 + 4 + 3$. Most of the error is bias here, so a more flexible model should help."}},
+                {"id": "u-we-knn", "type": "worked-example", "title": "Part 4: Watch the tradeoff happen",
+                 "data": [
+                     {"label": "Setting", "content": "The true pattern is $f(x) = x^2$. We predict at $x = 0$, where the truth is $0$. There's one training example at each of $x = -2, -1, 0, 1, 2$, with noise of variance $3$. The method averages the $k$ nearest examples."},
+                     {"label": "$k = 1$", "content": "Only the example at $0$ counts. On average, it's right: bias $0$. But one noisy number decides everything: variance $3$. Together: $3$."},
+                     {"label": "$k = 3$: the bias", "content": "On average, the three examples have the values $1, 0, 1$. Their mean is $\\frac{2}{3}$, although the truth is $0$. So $\\text{bias}^2 = \\frac{4}{9} \\approx 0.44$."},
+                     {"label": "$k = 3$: the variance", "content": "A mean of three independent numbers has a third of the variance: $\\frac{3}{3} = 1$. Together: about $1.44$."},
+                     {"label": "$k = 5$", "content": "The mean of $4, 1, 0, 1, 4$ is $2$, so $\\text{bias}^2 = 4$. The variance is $\\frac{3}{5} = 0.6$. Together: $4.6$."},
+                     {"label": "Result", "content": "$3 \\to 1.44 \\to 4.6$. That's the U, calculated with a pencil!"}],
+                 "meta": {"insight": "You can see both forces at work. More neighbours calm the noise, because errors cancel. But they also bring in examples from further away, where the truth is a different one. That's the bias."}},
+                {"id": "u-viz-knn", "type": "visualizer", "title": "The same example, with sliders",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": 1, "max": 7, "label": "number of neighbours k"}, "y": {"min": 0, "max": 6, "label": "error"},
+                     "params": [{"name": "s", "min": 0.5, "max": 6, "step": 0.5, "value": 3, "label": "noise in the data"}, {"name": "c", "min": 0.1, "max": 1.5, "step": 0.1, "value": 1, "label": "how strongly the pattern curves"}, {"name": "k", "min": 1, "max": 7, "step": 2, "value": 3, "label": "your k"}],
+                     "functions": [{"expr": "(c*(x^2 - 1)/12)^2", "label": "bias²", "color": BLUE}, {"expr": "s/x", "label": "variance", "color": ORANGE}, {"expr": "(c*(x^2 - 1)/12)^2 + s/x", "label": "sum", "color": PURPLE}],
+                     "points": [{"x": "k", "y": "(c*(k^2 - 1)/12)^2 + s/k", "label": "you", "color": PURPLE}],
+                     "instructions": "Here, a small k means flexible, so the picture is mirrored: flexible on the left, stiff on the right. Check the three values from the calculation: $3$, $1.44$ and $4.6$. Then make the pattern nearly straight (curve $0.3$): now $k = 5$ is best, because neighbours from further away hardly do any harm. So the right k isn't a fixed number. It depends on the pattern and on the noise."}}},
+                {"id": "u-qc-knn", "type": "quick-check",
+                 "data": {"question": "The noise has the variance 12. You average 4 neighbours, and the pattern is completely flat there, so there's no bias. What's the sum of $\\text{bias}^2$ and variance?",
+                          "format": "numeric", "answer": "3", "tolerance": 0.001, "explanation": "$0 + \\frac{12}{4} = 3$. With a flat pattern, more neighbours would only be better."}},
                 {"id": "u-viz-sum", "type": "visualizer", "title": "Why the validation curve is U-shaped",
                  "data": {"lens": "function-plot", "visualizerData": {
                      "x": {"min": 1, "max": 10, "label": "flexibility"},
@@ -320,7 +439,23 @@ chapter = {
                 {"id": "u-counter", "type": "counterexample", "title": "Unbiased isn't automatically good",
                  "meta": {"misconception": "A method that's right on average is better than one that's systematically off.",
                           "correction": "The truth is 10. Method A predicts 6 or 8: always too low, with the squared error 10. Method B predicts 5 or 15: exactly right on average, with the squared error 25. You only live in *one* world and get *one* of these predictions. A small bias is often a good price for much less scatter. That's the whole idea behind ridge regression (B2.4)."}},
-                {"id": "u-viz-bound", "type": "visualizer", "title": "The same thing with classes",
+                {"id": "u-we-shrink", "type": "worked-example", "title": "A trick that sounds wrong: be too low on purpose",
+                 "data": [
+                     {"label": "Setting", "content": "A method is right on average (10), but it scatters with the variance 25. Its error is $0 + 25 = 25$."},
+                     {"label": "The trick", "content": "Multiply each prediction by $0.8$. That's all."},
+                     {"label": "The bias", "content": "The average is now $8$ instead of $10$, so $\\text{bias}^2 = 4$. We've made it worse on purpose."},
+                     {"label": "The variance", "content": "All the distances shrink by the factor $0.8$, and so the variance shrinks by $0.8^2 = 0.64$: $0.64 \\cdot 25 = 16$."},
+                     {"label": "The sum", "content": "$4 + 16 = 20$. Better than $25$!"},
+                     {"label": "Too much of it", "content": "With the factor $0.5$: $\\text{bias}^2 = 25$, variance $= 6.25$, together $31.25$. Now the bias has eaten up the gain."}],
+                 "meta": {"insight": "The first small step costs hardly any bias, because the bias counts *squared*: a small number squared is tiny. The variance falls at once. That's why a little restraint nearly always pays off."}},
+                {"id": "u-viz-shrink", "type": "visualizer", "title": "How much restraint is right?",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": 0, "max": 1, "label": "factor (1 = no restraint, 0 = always say 0)"}, "y": {"min": 0, "max": 100, "label": "error"},
+                     "params": [{"name": "v", "min": 0, "max": 100, "step": 5, "value": 25, "label": "variance of the method"}, {"name": "c", "min": 0, "max": 1, "step": 0.05, "value": 1, "label": "your factor"}],
+                     "functions": [{"expr": "((1 - x)*10)^2", "label": "bias²", "color": BLUE}, {"expr": "x^2*v", "label": "variance", "color": ORANGE}, {"expr": "((1 - x)*10)^2 + x^2*v", "label": "sum", "color": PURPLE}],
+                     "points": [{"x": "c", "y": "((1 - c)*10)^2 + c^2*v", "label": "you", "color": PURPLE}],
+                     "instructions": "With the variance 25, the lowest point is at $0.8$. Raise the variance to 100: now the best factor is only $0.5$. The more a method scatters, the more restraint it needs. With the variance 0, the factor 1 is best: a method that doesn't scatter needs no restraint. In B2.4, ridge regression does exactly this with the weights of a model."}}},
+                {"id": "u-viz-bound", "type": "visualizer", "title": "All of this works with classes, too",
                  "data": {"lens": "boundary-painter", "visualizerData": {
                      "dataset": "moons", "seed": 5, "models": ["tree", "knn", "logistic"], "params": {"knn": {"k": 1}, "tree": {"maxDepth": 2}}, "allowDrawing": True,
                      "instructions": "Start with the tree and raise its depth: from coarse steps to little islands around single points. With nearest neighbours, $k = 1$ gives a ragged border, and a large $k$ a smooth one. The logistic model can only draw a straight border: it underfits here, whatever you do. Add a point in the wrong area and see which model lets itself be impressed."}}},
@@ -331,8 +466,21 @@ chapter = {
                                     ["low", "low", "fine", "stop, and run the final test"],
                                     ["high", "even much higher", "both", "first bring the training error down"]]}},
                 {"id": "u-high", "type": "callout",
-                 "data": {"variant": "key-idea", "label": "\"High\" compared to what?",
+                 "data": {"variant": "key-idea", "label": "Part 5: \"High\" compared to what?",
                           "body": "An error of 15% can be excellent or terrible. Compare it with what's possible: the noise level, the performance of experts, or the best known method.\n\n- Experts make 14% errors, your model makes 15% in training: hardly any bias left.\n- Experts make 1%, your model makes 15% in training: a lot of bias.\n\nThe **gap** between training and validation error points to variance. The **distance** between the training error and what's possible points to bias."}},
+                {"id": "u-we-project", "type": "worked-example", "title": "A project, step by step",
+                 "data": [
+                     {"label": "The goal", "content": "Recognize spoiled milk from sensor data. Meena herself is wrong in about 3% of the cases."},
+                     {"label": "First try: 18% / 19%", "content": "(Training / validation.) The training error is far above 3%, and the gap is only 1 point. **Bias.** More data would be wasted time. We take a more flexible model."},
+                     {"label": "Second try: 4% / 16%", "content": "The training error is fine now. But the gap is 12 points. **Variance.** Now more data makes sense, and so does restraint."},
+                     {"label": "Twice as much data: 5% / 10%", "content": "The training error has risen slightly. That's normal, because more examples are harder to learn by heart. The gap has shrunk to 5 points."},
+                     {"label": "More regularization: 6% / 7.5%", "content": "We've given up a point in training, and won 2.5 points on new data. That's the tradeoff, with real money."},
+                     {"label": "Stop?", "content": "On new data, we're 4.5 points above Meena, with a gap of 1.5. Whether another month is worth it isn't a question of mathematics any more, but of costs."}],
+                 "meta": {"insight": "Notice the order: first the bias, then the variance. And notice what we never did: change three things at once."}},
+                {"id": "u-prediction-project", "type": "prediction-prompt",
+                 "content": "Your model has 2% error in training and 14% on validation data. A colleague suggests: \"Let's use a network that's twice as large!\" What do you think?",
+                 "data": {"options": ["Good idea, larger is better", "It works on the wrong problem", "The network should be smaller in every case", "Without test data, nobody can say"], "answer": "It works on the wrong problem.",
+                          "explanation": "The training error is already low, so there's hardly any bias left to remove. The problem is the gap of 12 points. More data, more restraint or averaging several models attack it directly."}},
                 {"id": "u-qc", "type": "quick-check",
                  "data": {"question": "$\\text{bias}^2 = 4$, variance $= 3$, and the noise has the variance $\\sigma^2 = 2$. What is the expected squared error on new data?",
                           "format": "numeric", "answer": "9", "tolerance": 0.001,
@@ -341,9 +489,11 @@ chapter = {
                  "data": {"lens": "loss", "visualizerData": {
                      "labels": [10, 20, 40, 80, 160, 320, 640], "trainLoss": [0.1, 0.4, 0.7, 0.9, 1.05, 1.12, 1.16], "valLoss": [7.5, 4.6, 3.1, 2.2, 1.7, 1.45, 1.33],
                      "xAxisLabel": "number of training examples"}}},
+                {"id": "u-viz-lc-stiff", "type": "visualizer", "title": "The learning curve of a model that's too stiff",
+                 "data": {"lens": "loss", "visualizerData": {"labels": SIZES, "trainLoss": STIFF_TRAIN, "valLoss": STIFF_VAL, "xAxisLabel": "number of training examples (a straight line on a curved pattern; noise 0.25)"}}},
                 {"id": "u-lc", "type": "callout",
                  "data": {"variant": "key-idea", "label": "Reading learning curves",
-                          "body": "A **[[learning curve]]** shows both errors for a growing training set. The training error rises, because more examples are harder to fit by heart. The validation error falls.\n\n- **Large gap, still closing** (as above): variance. More data will help.\n- **Both curves flat, close together, and too high:** bias. A thousand more examples won't change anything. You need a better model or better features.\n\nDraw this curve *before* you spend months collecting data."}},
+                          "body": "A **[[learning curve]]** shows both errors for a growing training set. The training error rises, because more examples are harder to fit by heart. The validation error falls.\n\n- **Large gap, still closing** (the first picture): variance. More data will help.\n- **Both curves flat, close together, and too high** (the second picture): bias. A thousand more examples won't change anything. You need a better model or better features.\n\nDraw this curve *before* you spend months collecting data."}},
                 {"id": "u-pitfall-data", "type": "pitfall",
                  "meta": {"misconception": "If the model is bad, we need more data.",
                           "correction": "More data shrinks the variance, but not the bias. A straight line through a curved pattern stays wrong, however many points you give it. In the code of the next stage, the line stops improving very early, while the flexible method keeps getting better. Diagnose first, then act."}},
@@ -354,6 +504,14 @@ chapter = {
                  "data": {"variant": "theorem", "label": "Lowering variance without paying in bias",
                           "body": "Two tools are almost free of side effects:\n\n- **More data.** The model depends less on single accidents.\n- **Averaging.** Train several models and take the mean of their predictions. If their errors were independent, $B$ models would have only $\\frac{1}{B}$ of the variance, with the same bias.\n\nIn practice, the models are similar to each other, so the gain is smaller. Making them as different as possible is the idea behind random forests (B4.1).",
                           "proof": "The variance of an average of $B$ independent values with the variance $v$ is $\\frac{v}{B}$ (A5.6). The expected value of an average equals the average of the expected values, so the bias doesn't change."}},
+                {"id": "u-we-avg", "type": "worked-example", "title": "What averaging really brings",
+                 "data": [
+                     {"label": "Setting", "content": "Each model has the variance $8$. We average $4$ of them."},
+                     {"label": "If they were independent", "content": "$\\frac{8}{4} = 2$. The scatter would nearly disappear."},
+                     {"label": "But they're related", "content": "All the models have learned from similar data, so they often make the same mistake together. Say half of the variance is shared (correlation $0.5$)."},
+                     {"label": "Calculate again", "content": "The shared half stays: $0.5 \\cdot 8 = 4$. Only the private half is divided by 4: $\\frac{0.5 \\cdot 8}{4} = 1$. Together: $5$."},
+                     {"label": "With 100 models", "content": "$4 + \\frac{4}{100} = 4.04$. The shared part can't be averaged away."}],
+                 "meta": {"insight": "So it's no use to average a hundred copies of the same model. The models have to be *different*. Random forests force their trees to be different (B4.1), and now you know why."}},
                 {"id": "u-viz-ridge", "type": "visualizer", "title": "Restrain a flexible model",
                  "data": {"lens": "fit-lab", "visualizerData": {
                      "trueFunction": "2*sin(2*x)", "noise": 0.3, "n": 16, "seed": 1, "degree": {"min": 1, "max": 14, "value": 12}, "regularization": {"enabled": True, "type": "ridge", "lambda": 0}, "showErrorCurve": True,
@@ -388,6 +546,8 @@ chapter = {
                  "data": {"code": CODE_PARTS, "editable": True, "packages": [], "expectedOutput": OUT_PARTS}},
                 {"id": "r-code-learn", "type": "runnable-code", "title": "Who profits from more data?",
                  "data": {"code": CODE_LEARN, "editable": True, "packages": [], "expectedOutput": OUT_LEARN}},
+                {"id": "r-code-shrink", "type": "runnable-code", "title": "Too low on purpose, tested 100,000 times",
+                 "data": {"code": CODE_SHRINK, "editable": True, "packages": [], "expectedOutput": OUT_SHRINK}},
                 {"id": "r-spot", "type": "spot-the-error", "title": "Find the flaw",
                  "data": {"mode": "math",
                           "lines": ["The training error is 2%, and the validation error is 15%.",
@@ -426,6 +586,12 @@ chapter = {
                 {"id": "r-p3", "iconName": "help",
                  "instruction": "Meena's learning curve is flat: with 200, 500 and 1,000 days, both errors are about 60, very close to each other. The noise is estimated at 20. Should she collect data for another two years?",
                  "solution": "No. The curves have met and are flat, so there's hardly any variance left. The distance from 60 to 20 is bias. New *columns* would help (weekday, holidays, rain), or a model that can bend, but not more of the same rows."},
+                {"id": "r-p4", "iconName": "calculator",
+                 "instruction": "Work it out completely by hand. The truth is 20, and the noise has the variance 5. In four worlds, method A predicts 16, 18, 16, 18, and method B predicts 14, 26, 20, 20. Find bias², variance and the expected error on new data for both. Which one do you take? What changes if you can average 3 independent models of the kind B?",
+                 "solution": "**A:** the average is 17, so $\\text{bias}^2 = 9$. All the distances from 17 are 1, so the variance is 1. Error: $9 + 1 + 5 = 15$.\n\n**B:** the average is 20, so the bias is 0. The distances are $-6, 6, 0, 0$, so the variance is $\\frac{36 + 36}{4} = 18$. Error: $0 + 18 + 5 = 23$.\n\nA wins, although it's always too low.\n\n**Three averaged B models:** the variance falls to $\\frac{18}{3} = 6$, so the error is $0 + 6 + 5 = 11$. Now B wins! Averaging helps wild methods, and does hardly anything for calm ones: for A, it would only be $9 + \\frac{1}{3} + 5 \\approx 14.3$. That's why forests are built from deep, wild trees."},
+                {"id": "r-p5", "iconName": "calculator",
+                 "instruction": "Nearest neighbours by hand: the pattern is $f(x) = 2x$ (a straight line), and you predict at $x = 0$. The examples lie at $-2, -1, 0, 1, 2$, with noise of variance 6. Calculate bias² and variance for $k = 1, 3, 5$. What's different from the example with $x^2$? And what happens if you predict at the edge, at $x = 2$, with $k = 3$ (the examples at 0, 1, 2)?",
+                 "solution": "At $x = 0$, the values on the left and right cancel: the mean of $-2, 0, 2$ is $0$, and so is the mean of $-4, -2, 0, 2, 4$. The bias is always 0, and the variance falls: $6,\\ 2,\\ 1.2$. So the more neighbours, the better.\n\nAt the edge, all the neighbours lie on one side. The mean of $0, 2, 4$ is $2$, but the truth is $4$. So $\\text{bias}^2 = 4$, with the variance 2. Nearest neighbours are often bad at the edge of the data, even with a simple pattern. A line wouldn't have this problem."},
             ],
         },
         # =====================================================================
@@ -447,6 +613,18 @@ chapter = {
                     {"id": "pm-5", "type": "math-numerical",
                      "question": "Validation errors by polynomial degree: degree 1: 9, degree 2: 4, degree 3: 2.5, degree 5: 3, degree 9: 12. Which degree do you choose?",
                      "answer": "3", "tolerance": 0.001, "hint": "Look for the lowest point of the U."},
+                    {"id": "pm-6", "type": "math-numerical",
+                     "question": "In four worlds, a method predicts 3, 5, 4, 8. The truth is 6, and the noise has the variance 2. What's the expected squared error on new data?",
+                     "answer": "6.5", "tolerance": 0.001, "hint": "The average is 5, so $\\text{bias}^2 = 1$. The squared distances from 5 are 4, 0, 1, 9."},
+                    {"id": "pm-7", "type": "math-numerical",
+                     "question": "The pattern is $f(x) = x^2$, and you predict at $x = 0$ with the three examples at $-2, 0, 2$. The noise has the variance 9. What's the variance of the average?",
+                     "answer": "3", "tolerance": 0.001, "hint": "The pattern doesn't matter for the variance: $\\frac{9}{3}$."},
+                    {"id": "pm-8", "type": "math-numerical",
+                     "question": "A method is right on average (the truth is 10) and has the variance 100. You multiply all its predictions by $0.5$. What's the new sum of $\\text{bias}^2$ and variance?",
+                     "answer": "50", "tolerance": 0.001, "hint": "$(5 - 10)^2 + 0.5^2 \\cdot 100$"},
+                    {"id": "pm-9", "type": "math-numerical",
+                     "question": "You average 9 models with the variance 12 each. A quarter of the variance is shared (correlation $0.25$). What's the variance of the average?",
+                     "answer": "4", "tolerance": 0.001, "hint": "Shared: $0.25 \\cdot 12$. Private: $\\frac{0.75 \\cdot 12}{9}$."},
                 ]},
                 "coding": {"questions": [
                     {"id": "pc-1", "type": "code-completion",
@@ -463,6 +641,13 @@ chapter = {
                      "expected": "2",
                      "tests": "assert stop_epoch([9, 6, 4, 5, 4.5, 6, 3], 2) == 2, 'after two epochs without a new best value, stop: the 3 is never reached'\nassert stop_epoch([9, 6, 4, 5, 4.5, 6, 3], 10) == 6, 'with a lot of patience, the later minimum is found'\nassert stop_epoch([5, 4, 3], 1) == 2\nassert stop_epoch([1, 2, 3], 1) == 0",
                      "hints": ["Remember the index of the best value so far.", "`i - best` says how long ago that was."]},
+                    {"id": "pc-3", "type": "code-completion",
+                     "instruction": "Calculate the U yourself: write `neighbour_parts(f, k, noise_variance)`. We predict at $x = 0$, and the examples lie at whole numbers around it ($k$ is odd, so for $k = 3$ they're at -1, 0, 1). Return `(bias squared, variance)` of the average of the $k$ nearest examples, both rounded to 2 decimals.",
+                     "initialCode": "def neighbour_parts(f, k, noise_variance):\n    # TODO\n    pass\n\nfor k in [1, 3, 5]:\n    print(k, neighbour_parts(lambda x: x ** 2, k, 3))",
+                     "solution": "def neighbour_parts(f, k, noise_variance):\n    half = k // 2\n    mean = sum(f(x) for x in range(-half, half + 1)) / k\n    return round((mean - f(0)) ** 2, 2), round(noise_variance / k, 2)\n\nfor k in [1, 3, 5]:\n    print(k, neighbour_parts(lambda x: x ** 2, k, 3))",
+                     "expected": "1 (0.0, 3.0)\n3 (0.44, 1.0)\n5 (4.0, 0.6)",
+                     "tests": "assert tuple(neighbour_parts(lambda x: x ** 2, 3, 3)) == (0.44, 1)\nassert tuple(neighbour_parts(lambda x: x ** 2, 5, 3)) == (4, 0.6)\nassert tuple(neighbour_parts(lambda x: x ** 2 + 7, 5, 3)) == (4, 0.6), 'the truth at 0 is f(0), and not always 0'\nassert tuple(neighbour_parts(lambda x: 2 * x, 5, 6)) == (0, 1.2)",
+                     "hints": ["`range(-half, half + 1)` gives the places of the examples.", "The noise changes the variance, but not the average."]},
                 ]},
                 "concept": {"questions": [
                     {"id": "pcon-1", "question": "Training error 25%, validation error 26%, and people make 2% errors. What do you try first?",
