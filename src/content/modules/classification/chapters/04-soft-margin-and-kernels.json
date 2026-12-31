@@ -30,6 +30,11 @@
     {
       "term": "gamma",
       "definition": "How fast the similarity of the RBF kernel falls. Large: only very close examples count."
+    },
+    {
+      "term": "support vector regression",
+      "definition": "Regression with a tube: errors smaller than ε cost nothing, and larger ones cost their distance to the edge of the tube.",
+      "latex": "\\max(0, |y - f(x)| - \\varepsilon)"
     }
   ],
   "stages": {
@@ -958,6 +963,69 @@
           }
         },
         {
+          "id": "u-svr",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "One more use: SVMs for numbers",
+            "body": "So far, the street has *separated* two groups. For regression, turn the idea round: lay a tube around the curve, and try to get as many points as possible **into** it. This is **[[support vector regression]]** (SVR).\n\n- The tube reaches from $f(\\mathbf{x}) - \\varepsilon$ to $f(\\mathbf{x}) + \\varepsilon$.\n- Whoever is inside costs **nothing**. An error of 1.9 cups is all right if $\\varepsilon = 2$.\n- Whoever is outside pays the distance to the *edge* of the tube:\n\n$$\\text{loss} = \\max(0,\\; |y - f(\\mathbf{x})| - \\varepsilon)$$\n\nEverything else is the same as before: the penalty $\\frac12\\lVert\\mathbf{w}\\rVert^2$, the price $C$, the kernels. And here, too, only some of the examples count in the end: the points *on the edge or outside* are the support vectors. The ones inside could be thrown away, and the curve would stay the same."
+          }
+        },
+        {
+          "id": "u-we-svr",
+          "type": "worked-example",
+          "title": "Four customers and a tube",
+          "data": [
+            {
+              "label": "The tube",
+              "content": "$\\varepsilon = 2$. The errors $y - f(x)$ of four points: $1, \\; -3, \\; 0.5, \\; 5$."
+            },
+            {
+              "label": "The cost",
+              "content": "$0, \\; 1, \\; 0, \\; 3$. Together $4$."
+            },
+            {
+              "label": "Compare with least squares",
+              "content": "$1 + 9 + 0.25 + 25 = 35.25$. The last point alone causes 71% of it."
+            },
+            {
+              "label": "Who pulls, and how strongly?",
+              "content": "With least squares, each point pulls in proportion to its error: the last one five times as hard as the first one. With SVR, all points outside pull *equally hard*, and those inside not at all."
+            },
+            {
+              "label": "So a typing error of 1,000",
+              "content": "pulls no harder than a point just outside the tube. SVR is robust, similar to the median."
+            }
+          ],
+          "meta": {
+            "insight": "It's the hinge loss with two sides. Large ε: a simple curve with few support vectors. Small ε: nearly every point has a say."
+          }
+        },
+        {
+          "id": "u-table-svr",
+          "type": "comparison",
+          "title": "A wave with 120 points (noise 1), mean distance to the true curve, 20 repetitions",
+          "data": {
+            "headers": [
+              "",
+              "Clean data",
+              "10% of the points off by 40"
+            ],
+            "items": [
+              [
+                "squared error with RBF kernel (kernel ridge)",
+                "0.22",
+                "3.90"
+              ],
+              [
+                "SVR with RBF kernel, ε = 1",
+                "0.26",
+                "0.35"
+              ]
+            ]
+          }
+        },
+        {
           "id": "u-viz-moons",
           "type": "visualizer",
           "title": "Turn both knobs",
@@ -1087,7 +1155,8 @@
               "Lifting the data into more dimensions turns curved borders into straight ones.",
               "A kernel gives the dot product of the lifted examples without lifting them.",
               "The RBF kernel measures similarity. Gamma decides how far an example's influence reaches.",
-              "Scale the features, and tune C and gamma together."
+              "Scale the features, and tune C and gamma together.",
+              "For numbers: support vector regression lays a tube around the curve. Errors inside the tube are free, and typing errors hardly pull."
             ],
             "formulas": [
               "\\min \\tfrac12\\lVert\\mathbf{w}\\rVert^2 + C\\sum_i \\xi_i",
@@ -1313,6 +1382,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "    C   border   width of the street   total violation\n0.001     39.0                    34              2.59\n 0.01     37.5                    25              1.84\n  0.1     33.0                    10              1.60\n    1     31.0                     2              0.00\n   10     31.0                     2              0.00"
+          }
+        },
+        {
+          "id": "r-code-svr",
+          "type": "runnable-code",
+          "title": "Support vector regression with twelve typing errors",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.svm import SVR\nrng = np.random.default_rng(0)\n\nx = np.sort(rng.uniform(0, 10, 120))                          # hours since opening\ny = 20 + 8 * np.sin(x) + rng.normal(0, 1, 120)                # cups per hour\nwrong = rng.choice(120, 12, replace=False)\ny[wrong] += 40                                                # twelve typing errors: 62 instead of 22\nplaces = np.linspace(0.5, 9.5, 200)\ntruth = 20 + 8 * np.sin(places)\n\nprint('  epsilon   mean error   support vectors   of them typing errors')\nfor eps in (0.1, 1, 2, 4):\n    model = SVR(kernel='rbf', C=10, gamma=0.3, epsilon=eps).fit(x[:, None], y)\n    error = np.abs(model.predict(places[:, None]) - truth).mean()\n    print(f'{eps:>9} {error:>12.2f} {len(model.support_):>17} {np.isin(wrong, model.support_).sum():>23}')\nprint(f'without the model, only the mean: {np.abs(y.mean() - truth).mean():.2f}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "  epsilon   mean error   support vectors   of them typing errors\n      0.1         0.33               114                      12\n        1         0.43                52                      12\n        2         0.99                34                      12\n        4         2.58                28                      12\nwithout the model, only the mean: 4.95"
           }
         },
         {
@@ -1559,6 +1642,14 @@
               "answer": "6.5",
               "tolerance": 0.001,
               "hint": "Coffee: 4 and 1. Chai: 9 and 16. The middle between 4 and 9."
+            },
+            {
+              "id": "pm-10",
+              "type": "math-numerical",
+              "question": "SVR with $\\varepsilon = 1.5$. The true value is 20, and the prediction is 16. What's the loss?",
+              "answer": "2.5",
+              "tolerance": 0.001,
+              "hint": "$|20 - 16| - 1.5$"
             }
           ]
         },
