@@ -382,6 +382,15 @@
           }
         },
         {
+          "id": "u-note-scale-before-reg",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Why Ridge & Lasso require feature scaling first",
+            "body": "Regularization penalizes the **size of each weight $w_j$** equally — without knowing the units of column $j$:\n\n- Measure house size in **square feet** ($\\sim 2000$) → its weight is tiny ($w \\approx 0.1$) and barely pays any penalty.\n- Measure the exact same house in **acres** ($\\sim 0.05$) → its weight must be $40{,}000\\times$ bigger ($w \\approx 4000$), so Ridge/Lasso crushes it unfairly!\n\nAlways standardize features (using `StandardScaler` fit on train only) before fitting Ridge, Lasso, or Elastic Net — and never penalize the intercept $b$."
+          }
+        },
+        {
           "id": "u-viz-fit",
           "type": "visualizer",
           "title": "A wild polynomial, tamed",
@@ -503,7 +512,7 @@
                   "c": 12,
                   "s": 4,
                   "lam": 2,
-                  "least_squares": 3.0
+                  "least_squares": 3
                 },
                 "note": "Without a penalty, the weight is 3."
               },
@@ -513,8 +522,8 @@
                   "c": 12,
                   "s": 4,
                   "lam": 2,
-                  "least_squares": 3.0,
-                  "ridge": 2.0
+                  "least_squares": 3,
+                  "ridge": 2
                 },
                 "note": "Ridge makes the denominator larger: the weight shrinks by a factor."
               },
@@ -524,8 +533,8 @@
                   "c": 12,
                   "s": 4,
                   "lam": 2,
-                  "least_squares": 3.0,
-                  "ridge": 2.0,
+                  "least_squares": 3,
+                  "ridge": 2,
                   "lasso": 2.5
                 },
                 "note": "Lasso subtracts from the numerator: the weight shrinks by a fixed amount, here 2 / 4 = 0.5."
@@ -536,8 +545,8 @@
                   "c": 12,
                   "s": 4,
                   "lam": 2,
-                  "least_squares": 3.0,
-                  "ridge": 2.0,
+                  "least_squares": 3,
+                  "ridge": 2,
                   "lasso": 2.5,
                   "ridge_strong": 0.5
                 },
@@ -549,11 +558,11 @@
                   "c": 12,
                   "s": 4,
                   "lam": 2,
-                  "least_squares": 3.0,
-                  "ridge": 2.0,
+                  "least_squares": 3,
+                  "ridge": 2,
                   "lasso": 2.5,
                   "ridge_strong": 0.5,
-                  "lasso_strong": 0.0
+                  "lasso_strong": 0
                 },
                 "note": "The lasso weight is exactly 0. The feature is out."
               }

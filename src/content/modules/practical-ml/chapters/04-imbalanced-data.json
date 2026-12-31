@@ -363,6 +363,15 @@
           }
         },
         {
+          "id": "u-note-pr-vs-roc",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "PR-AUC vs. ROC-AUC on rare classes",
+            "body": "Suppose only **$0.5\\%$** of transactions are fraud (50 frauds, 9,950 legitimate):\n\n- **ROC-AUC** plots TPR against $\\text{FPR} = \\frac{\\text{FP}}{\\text{FP} + \\text{TN}}$. Because $\\text{TN} \\approx 9{,}950$ is huge, flagging 200 false alarms barely moves FPR ($2\\%$), so ROC-AUC can still look like a glowing **`0.97`**.\n- **PR-AUC** (Precision-Recall AUC, `average_precision_score`) ignores true negatives completely and asks: *among the alerts you raised, how many were actually fraud?* Those 200 false alarms crash Precision to $45 / 245 \\approx 18\\%$, exposing the problem immediately.\n\n**Rule of thumb:** when positives are rare ($< 5\\%$), always track **PR-AUC** alongside or instead of ROC-AUC."
+          }
+        },
+        {
           "id": "u-qc",
           "type": "quick-check",
           "data": {
@@ -575,8 +584,8 @@
                   "w_rare": 2.5,
                   "w_common": 0.625,
                   "balance": [
-                    5.0,
-                    5.0
+                    5,
+                    5
                   ]
                 },
                 "note": "Now both groups have the same total weight."
@@ -601,8 +610,8 @@
                   "w_rare": 2.5,
                   "w_common": 0.625,
                   "balance": [
-                    5.0,
-                    5.0
+                    5,
+                    5
                   ],
                   "threshold": 0.2
                 },

@@ -562,9 +562,9 @@
                 2.27,
                 1.17,
                 0.25,
-                0.0,
-                0.0,
-                0.0
+                0,
+                0,
+                0
               ],
               "valLoss": [
                 3.93,
@@ -602,7 +602,7 @@
                 1.78,
                 0.79,
                 0.19,
-                0.0
+                0
               ],
               "valLoss": [
                 4.97,
@@ -865,6 +865,15 @@
             "variant": "definition",
             "label": "Part 5: In practice, XGBoost, LightGBM and friends",
             "body": "Nobody writes the trees by hand. The best-known libraries:\n\n- **[[XGBoost]]** (2014): regularized and very widespread. Defaults: rate $0.3$, depth 6, $\\lambda = 1$.\n- **LightGBM**: especially fast on large data. It always splits the leaf with the largest gain. The main knob is `num_leaves` (default 31), and the rate is $0.1$.\n- **CatBoost**: handles categories (city, brand) especially well.\n- **scikit-learn**: `HistGradientBoostingRegressor` and `...Classifier`. It's quick, and needs no extra installation.\n\nTheir speed comes from **[[histogram trees]]**: each feature is sorted into at most about 255 bins. Then the search for a split only has to look at 255 places, instead of a million. All four also deal with missing values by themselves: at each split, they learn to which side the gaps should go."
+          }
+        },
+        {
+          "id": "u-note-lr-trees-hist",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Learning rate × trees trade-off & why histogram binning is so fast",
+            "body": "Two practical insights that make gradient boosting click in real projects:\n\n- **Small learning rate + more trees:** halving `learning_rate` (e.g. $0.1 \\to 0.05$) and roughly doubling `n_estimators` (with early stopping on a validation set) almost always reduces overfitting because each tree nudges predictions gently instead of overreacting to noise.\n- **Why LightGBM / XGBoost are $10\\times$–$50\\times$ faster:** naive gradient boosting checks every unique value of every feature as a candidate split. Modern libraries bucket each continuous feature into **~256 histogram bins** first, so finding the best split scans 256 bins instead of sorting millions of rows."
           }
         },
         {
@@ -1208,10 +1217,10 @@
                     30
                   ],
                   "prediction": [
-                    16.0,
-                    16.0,
-                    24.0,
-                    24.0
+                    16,
+                    16,
+                    24,
+                    24
                   ],
                   "residual": [
                     -10,
@@ -1235,16 +1244,16 @@
                     30
                   ],
                   "prediction": [
-                    16.0,
-                    16.0,
-                    24.0,
-                    24.0
+                    16,
+                    16,
+                    24,
+                    24
                   ],
                   "residual": [
-                    -6.0,
-                    -2.0,
-                    2.0,
-                    6.0
+                    -6,
+                    -2,
+                    2,
+                    6
                   ],
                   "left": -8,
                   "right": 8,
@@ -1262,21 +1271,21 @@
                     30
                   ],
                   "prediction": [
-                    16.0,
-                    16.0,
-                    24.0,
-                    24.0
+                    16,
+                    16,
+                    24,
+                    24
                   ],
                   "residual": [
-                    -6.0,
-                    -2.0,
-                    2.0,
-                    6.0
+                    -6,
+                    -2,
+                    2,
+                    6
                   ],
                   "left": -8,
                   "right": 8,
                   "rate": 0.5,
-                  "error": 20.0
+                  "error": 20
                 },
                 "note": "The mean squared error has fallen from 68 to 20."
               }

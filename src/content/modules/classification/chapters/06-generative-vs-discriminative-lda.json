@@ -1,0 +1,799 @@
+{
+  "id": "cl-generative-lda",
+  "slug": "06-generative-vs-discriminative-lda",
+  "title": "Generative vs. Discriminative Models & LDA",
+  "glossary": [
+    {
+      "term": "generative model",
+      "definition": "A classifier that models the joint distribution by learning class priors $P(y)$ and class-conditional feature distributions $P(\\mathbf{x} \\mid y)$, then uses Bayes' theorem to get $P(y \\mid \\mathbf{x})$."
+    },
+    {
+      "term": "discriminative model",
+      "definition": "A classifier that models $P(y \\mid \\mathbf{x})$ or the decision boundary directly without modelling how the features $\\mathbf{x}$ themselves are distributed."
+    },
+    {
+      "term": "Linear Discriminant Analysis",
+      "definition": "A generative classifier (LDA) that models each class as a Gaussian $\\mathcal{N}(\\boldsymbol{\\mu}_k, \\Sigma)$ sharing the same covariance matrix $\\Sigma$, producing linear decision boundaries.",
+      "latex": "\\delta_k(\\mathbf{x}) = \\mathbf{x}^\\top \\Sigma^{-1}\\boldsymbol{\\mu}_k - \\tfrac{1}{2}\\boldsymbol{\\mu}_k^\\top \\Sigma^{-1}\\boldsymbol{\\mu}_k + \\ln \\pi_k"
+    },
+    {
+      "term": "Quadratic Discriminant Analysis",
+      "definition": "A generative classifier (QDA) that gives each class its own covariance matrix $\\Sigma_k$, producing curved (quadratic) decision boundaries at the cost of estimating more parameters."
+    },
+    {
+      "term": "pooled covariance",
+      "definition": "The single shared covariance matrix $\\Sigma$ estimated by combining within-class deviations across all classes in LDA."
+    },
+    {
+      "term": "class prior",
+      "definition": "The baseline probability $\\pi_k = P(Y = k)$ of observing class $k$ before seeing the features $\\mathbf{x}$."
+    },
+    {
+      "term": "Mahalanobis distance",
+      "definition": "Distance measured in units of standard deviation while accounting for feature correlations: $\\sqrt{(\\mathbf{x} - \\boldsymbol{\\mu})^\\top \\Sigma^{-1}(\\mathbf{x} - \\boldsymbol{\\mu})}$.",
+      "latex": "d_M(\\mathbf{x}, \\boldsymbol{\\mu}) = \\sqrt{(\\mathbf{x}-\\boldsymbol{\\mu})^\\top \\Sigma^{-1}(\\mathbf{x}-\\boldsymbol{\\mu})}"
+    },
+    {
+      "term": "Bayes decision boundary",
+      "definition": "The set of points $\\mathbf{x}$ where two classes have equal posterior probability $P(Y = 1 \\mid \\mathbf{x}) = P(Y = 0 \\mid \\mathbf{x})$."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "Two Ways to Spot a Fake Coin",
+          "content": "Imagine two experts inspecting coins to tell real gold coins from brass counterfeits. **Expert A** studies how real coins are minted and how fake coins are cast — their weight distributions, ring tones, and thicknesses — then asks: *which process was more likely to produce this coin?* **Expert B** doesn't care how either coin is made; she just draws a crisp cutoff rule (*if weight > 7.8 g and ring pitch > 4 kHz, call it real*).\n\nThat split is one of the deepest divides in machine learning: **generative** vs. **discriminative** classification. You have already met one generative model (Naive Bayes, B3.2) and several discriminative ones (Logistic Regression, SVM, Decision Trees). This chapter puts the two philosophies side by side and introduces the classic Gaussian generative pair: **LDA** and **QDA**."
+        },
+        {
+          "id": "u-gen-vs-disc",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Generative vs. Discriminative classifiers",
+            "body": "- A **[[discriminative model]]** learns $P(Y = k \\mid \\mathbf{x})$ (or a decision boundary $f(\\mathbf{x}) = 0$) **directly**. Examples: logistic regression, SVMs, decision trees, standard neural networks.\n- A **[[generative model]]** learns a full statistical story for each class: the **[[class prior]]** $\\pi_k = P(Y = k)$ and the class-conditional density $P(\\mathbf{x} \\mid Y = k)$. To classify a new $\\mathbf{x}$, it flips the probability with Bayes' rule:\n\n$$P(Y = k \\mid \\mathbf{x}) = \\frac{\\pi_k \\, P(\\mathbf{x} \\mid Y = k)}{\\sum_{j} \\pi_j \\, P(\\mathbf{x} \\mid Y = j)}.$$\n\nBecause a generative model knows $P(\\mathbf{x} \\mid Y = k)$, it can even **sample new synthetic examples** from class $k$ or flag out-of-distribution inputs whose $P(\\mathbf{x})$ is tiny."
+          }
+        },
+        {
+          "id": "u-compare-gd",
+          "type": "comparison",
+          "title": "Generative vs. Discriminative at a glance",
+          "data": {
+            "headers": [
+              "Property",
+              "Generative (Naive Bayes, LDA, QDA)",
+              "Discriminative (Logistic Reg, SVM, Trees)"
+            ],
+            "items": [
+              [
+                "What it learns",
+                "Class priors $P(y)$ + feature model $P(\\mathbf{x} \\mid y)$",
+                "Decision boundary or $P(y \\mid \\mathbf{x})$ directly"
+              ],
+              [
+                "Small datasets",
+                "Often wins when its distribution assumption is roughly right",
+                "Can overfit when $N$ is tiny"
+              ],
+              [
+                "Large datasets / messy features",
+                "Assumptions (like Gaussianity) can limit accuracy",
+                "Usually wins — focuses all capacity on the boundary"
+              ],
+              [
+                "Extra superpowers",
+                "Can generate samples, handle missing features, spot outliers via $P(\\mathbf{x})$",
+                "Built strictly for predicting $y$ from $\\mathbf{x}$"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-lda-def",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Linear Discriminant Analysis (LDA)",
+            "body": "**[[Linear Discriminant Analysis]]** (LDA) is a Gaussian generative classifier with one key simplifying assumption:\n\n- Each class $k$ is a multivariate Gaussian $\\mathbf{x} \\mid (Y = k) \\sim \\mathcal{N}(\\boldsymbol{\\mu}_k, \\Sigma)$.\n- Every class has its own mean $\\boldsymbol{\\mu}_k$, **but all classes share the same [[pooled covariance]] matrix $\\Sigma$**.\n\nUnlike Naive Bayes (which forces $\\Sigma$ to be diagonal, ignoring correlations between features), LDA allows features to be correlated."
+          }
+        },
+        {
+          "id": "u-why-linear",
+          "type": "formula-intuition",
+          "content": "The LDA linear discriminant score",
+          "data": {
+            "formula": "\\delta_k(\\mathbf{x}) = \\mathbf{x}^\\top \\Sigma^{-1}\\boldsymbol{\\mu}_k - \\tfrac{1}{2}\\boldsymbol{\\mu}_k^\\top \\Sigma^{-1}\\boldsymbol{\\mu}_k + \\ln \\pi_k",
+            "symbols": [
+              {
+                "symbol": "\\Sigma^{-1}\\boldsymbol{\\mu}_k",
+                "meaning": "the linear weight vector $\\mathbf{w}_k$ for class $k$"
+              },
+              {
+                "symbol": "-\\tfrac{1}{2}\\boldsymbol{\\mu}_k^\\top \\Sigma^{-1}\\boldsymbol{\\mu}_k + \\ln \\pi_k",
+                "meaning": "the scalar bias $b_k$ for class $k$"
+              }
+            ]
+          },
+          "meta": {
+            "insight": "Take $\\ln(\\pi_k \\, \\mathcal{N}(\\mathbf{x} \\mid \\boldsymbol{\\mu}_k, \\Sigma))$ and expand $(\\mathbf{x} - \\boldsymbol{\\mu}_k)^\\top \\Sigma^{-1}(\\mathbf{x} - \\boldsymbol{\\mu}_k)$. The quadratic term $-\\tfrac{1}{2}\\mathbf{x}^\\top \\Sigma^{-1}\\mathbf{x}$ is **identical for every class $k$**, so it cancels out when comparing classes! What remains is purely linear in $\\mathbf{x}$."
+          }
+        },
+        {
+          "id": "u-viz-1d",
+          "type": "visualizer",
+          "title": "Two 1D Gaussians with equal variance: the Bayes boundary sits where the curves cross",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": -2,
+                "max": 10,
+                "label": "feature x"
+              },
+              "y": {
+                "min": 0,
+                "max": 0.25,
+                "label": "class density"
+              },
+              "functions": [
+                {
+                  "expr": "0.19947 * exp(-0.5 * ((x - 2) / 2)^2)",
+                  "label": "Class 0: N(2, 4)",
+                  "color": "#42617D"
+                },
+                {
+                  "expr": "0.19947 * exp(-0.5 * ((x - 6) / 2)^2)",
+                  "label": "Class 1: N(6, 4)",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": 4,
+                  "y": 0.121,
+                  "label": "Equal-prior boundary x = 4",
+                  "color": "#DC2626"
+                }
+              ],
+              "instructions": "With equal priors and equal variance, both bells have the same shape and cross exactly halfway between their means at x = (2 + 6)/2 = 4."
+            }
+          }
+        },
+        {
+          "id": "u-we-1d",
+          "type": "worked-example",
+          "title": "1D LDA by hand: equal vs. unequal priors",
+          "data": [
+            {
+              "label": "Setup",
+              "content": "Class 0 has $\\mu_0 = 2$, Class 1 has $\\mu_1 = 6$, and both share variance $\\sigma^2 = 4$."
+            },
+            {
+              "label": "Equal priors (0.5 vs 0.5)",
+              "content": "Setting $\\delta_1(x) = \\delta_0(x)$ gives $x^* = \\frac{\\mu_0 + \\mu_1}{2} + \\frac{\\sigma^2}{\\mu_1 - \\mu_0}\\ln\\frac{\\pi_0}{\\pi_1} = \\frac{2+6}{2} + 0 = 4.0$."
+            },
+            {
+              "label": "Skewed priors (π₀ = 0.8, π₁ = 0.2)",
+              "content": "Now $\\ln(\\pi_0/\\pi_1) = \\ln(4) \\approx 1.386$, so $x^* = 4.0 + \\frac{4}{4}(1.386) \\approx 5.39$. Because Class 0 is $4\\times$ more common, $x$ must be much closer to $6$ before we bet on Class 1."
+            }
+          ],
+          "meta": {
+            "insight": "In 1D LDA, the [[Bayes decision boundary]] is the midpoint $(\\mu_0 + \\mu_1)/2$ shifted toward the rarer class by $\\frac{\\sigma^2}{\\mu_1 - \\mu_0}\\ln(\\pi_0/\\pi_1)$."
+          }
+        },
+        {
+          "id": "u-qc",
+          "type": "quick-check",
+          "data": {
+            "format": "numeric",
+            "question": "In 1D LDA with $\\mu_0 = 1$, $\\mu_1 = 7$, shared $\\sigma^2 = 4$, and equal priors $\\pi_0 = \\pi_1 = 0.5$, what is the decision boundary $x^*$?",
+            "answer": "4",
+            "tolerance": 0.01,
+            "explanation": "With equal priors and shared variance, the boundary is the midpoint $(1 + 7)/2 = 4$."
+          }
+        },
+        {
+          "id": "u-qda",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Quadratic Discriminant Analysis (QDA): one covariance per class",
+            "body": "What if Class 0 is tightly clustered while Class 1 is widely spread or tilted the other way? **[[Quadratic Discriminant Analysis]]** (QDA) drops the shared-covariance assumption and fits a separate $\\Sigma_k$ for each class:\n\n$$\\delta_k^{\\text{QDA}}(\\mathbf{x}) = -\\tfrac{1}{2}\\ln|\\Sigma_k| - \\tfrac{1}{2}(\\mathbf{x} - \\boldsymbol{\\mu}_k)^\\top \\Sigma_k^{-1}(\\mathbf{x} - \\boldsymbol{\\mu}_k) + \\ln \\pi_k.$$\n\nBecause $\\Sigma_k^{-1}$ now depends on $k$, the quadratic term $-\\tfrac{1}{2}\\mathbf{x}^\\top \\Sigma_k^{-1}\\mathbf{x}$ **does not cancel** — so QDA draws **curved (quadratic)** boundaries (ellipses, parabolas, hyperbolas)."
+          }
+        },
+        {
+          "id": "u-viz-blobs",
+          "type": "visualizer",
+          "title": "Linear vs. flexible boundaries on 2D data",
+          "data": {
+            "lens": "boundary-painter",
+            "visualizerData": {
+              "dataset": "blobs",
+              "models": [
+                "logistic",
+                "svm-rbf"
+              ],
+              "allowDrawing": true,
+              "instructions": "Compare the straight boundary (like LDA/Logistic Regression) with a curved boundary (like QDA/RBF SVM). Try adding points to see when a straight line is enough vs. when curvature helps."
+            }
+          }
+        },
+        {
+          "id": "u-bias-var-qda",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "LDA vs. QDA parameter count (the bias–variance trade-off)",
+            "body": "A $d \\times d$ symmetric covariance matrix has $\\frac{d(d+1)}{2}$ free numbers:\n\n- **LDA** estimates **one** shared $\\Sigma$ across all $K$ classes → $\\frac{d(d+1)}{2}$ covariance parameters total.\n- **QDA** estimates **$K$ separate** $\\Sigma_k$ matrices → $K \\cdot \\frac{d(d+1)}{2}$ covariance parameters.\n\nWith $d = 50$ features and $K = 5$ classes, LDA estimates $1{,}275$ covariance numbers while QDA needs $6{,}375$ — and each class $k$ needs enough samples on its own ($N_k > d$) just to invert $\\Sigma_k$! Use LDA when $N$ is small or $d$ is large; try QDA when classes clearly have different spreads and you have plenty of samples per class."
+          }
+        },
+        {
+          "id": "u-lda-vs-logreg",
+          "type": "comparison",
+          "title": "LDA vs. Logistic Regression: same line, different path",
+          "data": {
+            "headers": [
+              "Question",
+              "LDA",
+              "Logistic Regression"
+            ],
+            "items": [
+              [
+                "Boundary shape",
+                "Linear",
+                "Linear"
+              ],
+              [
+                "How weights are found",
+                "Closed-form means & pooled covariance (no gradient descent)",
+                "Iterative optimization of log-loss"
+              ],
+              [
+                "When data is truly Gaussian with shared Σ",
+                "More statistically efficient (needs fewer samples)",
+                "Slightly higher variance on tiny $N$"
+              ],
+              [
+                "When features are binary, skewed, or have outliers",
+                "Can be pulled off course by non-Gaussian tails",
+                "More robust — makes no assumption on $P(\\mathbf{x} \\mid y)$"
+              ],
+              [
+                "Perfectly separated classes",
+                "Still well-defined and finite",
+                "Unregularized weights blow up to $\\pm\\infty$"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-lda-dimred",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Bonus superpower: LDA for supervised dimensionality reduction",
+            "body": "PCA (B5.3) projects data onto directions of **maximum total variance** without looking at class labels. **LDA** can also project data down to at most **$K - 1$ dimensions** by maximizing the ratio of **between-class separation** to **within-class scatter** (Fisher's criterion).\n\nFor 2 classes, LDA finds the single best 1D line $\\mathbf{w} = \\Sigma^{-1}(\\boldsymbol{\\mu}_1 - \\boldsymbol{\\mu}_0)$ where the projected class means are farthest apart relative to their spread — even when the direction of largest total variance separates the classes poorly."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "data": {
+            "steps": [
+              {
+                "content": "You have $K = 4$ classes and $d = 20$ features."
+              },
+              {
+                "blank": true,
+                "prompt": "How many free entries are in one symmetric $20 \\times 20$ covariance matrix $\\Sigma$? (Formula: $d(d+1)/2$)",
+                "format": "numeric",
+                "answer": "210"
+              },
+              {
+                "blank": true,
+                "prompt": "At most how many dimensions can LDA reduce the data to for $K = 4$ classes?",
+                "format": "numeric",
+                "answer": "3"
+              }
+            ],
+            "explanation": "One symmetric $20 \\times 20$ covariance has $20 \\times 21 / 2 = 210$ unique entries (QDA would need $4 \\times 210 = 840$). LDA's between-class scatter matrix has rank at most $K - 1 = 3$."
+          }
+        },
+        {
+          "id": "u-prediction",
+          "type": "prediction-prompt",
+          "content": "You have 1D data where Class 0 is $\\mathcal{N}(0, 1)$ and Class 1 is $\\mathcal{N}(0, 25)$ — **identical means**, very different variances. Can LDA separate them?",
+          "data": {
+            "options": [
+              "Yes — LDA draws two cutoffs around the narrow Class 0 bell",
+              "No — LDA has only a linear boundary, and with equal means its slope is 0",
+              "Yes — as long as we standardize the features first"
+            ],
+            "answer": "No — LDA has only a linear boundary, and with equal means its slope is 0.",
+            "explanation": "LDA's weight is $w = (\\mu_1 - \\mu_0)/\\sigma^2 = 0$, so it predicts the same class everywhere! QDA keeps the quadratic $x^2$ term and cleanly puts Class 0 in the middle interval and Class 1 in both tails."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "High-variance PCA direction ≠ best classification direction",
+          "content": "Imagine two long, parallel cigar-shaped clouds separated slightly vertically. PCA picks the long horizontal axis (huge variance, complete class overlap). Supervised LDA divides by $\\Sigma$ (using [[Mahalanobis distance]]) and picks the tilted direction that cleanly separates the two cigars.",
+          "meta": {
+            "misconception": "The top principal component is always the best 1D projection for classification.",
+            "correction": "PCA ignores labels and maximizes total spread; LDA uses labels to maximize between-class separation relative to within-class spread."
+          }
+        },
+        {
+          "id": "u-pitfall",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "QDA is always better than LDA because it is more flexible.",
+            "correction": "QDA fits a separate $d \\times d$ covariance matrix for every class. When any class has few samples ($N_k \\lesssim d$), $\\Sigma_k$ is noisy or singular and QDA overfits badly — LDA (or regularized/shrunk LDA) wins."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "data": {
+            "title": "From Bayes' rule to the exact LDA linear score",
+            "blocks": [
+              {
+                "id": "gd-lda-derivation",
+                "type": "text",
+                "content": "Start with the multivariate Gaussian density for class $k$:\n\n$$P(\\mathbf{x} \\mid Y = k) = \\frac{1}{(2\\pi)^{d/2}|\\Sigma|^{1/2}} \\exp\\!\\left(-\\tfrac{1}{2}(\\mathbf{x} - \\boldsymbol{\\mu}_k)^\\top \\Sigma^{-1}(\\mathbf{x} - \\boldsymbol{\\mu}_k)\\right).$$\n\nMultiply by $\\pi_k$ and take $\\ln$. Drop the constants $-\\frac{d}{2}\\ln(2\\pi)$ and $-\\frac{1}{2}\\ln|\\Sigma|$ (same for every class in LDA), then expand the quadratic form:\n\n$$-\\tfrac{1}{2}(\\mathbf{x} - \\boldsymbol{\\mu}_k)^\\top \\Sigma^{-1}(\\mathbf{x} - \\boldsymbol{\\mu}_k) = -\\tfrac{1}{2}\\mathbf{x}^\\top\\Sigma^{-1}\\mathbf{x} + \\mathbf{x}^\\top\\Sigma^{-1}\\boldsymbol{\\mu}_k - \\tfrac{1}{2}\\boldsymbol{\\mu}_k^\\top\\Sigma^{-1}\\boldsymbol{\\mu}_k.$$\n\nBecause $-\\tfrac{1}{2}\\mathbf{x}^\\top\\Sigma^{-1}\\mathbf{x}$ doesn't depend on $k$, dropping it leaves $\\delta_k(\\mathbf{x}) = \\mathbf{x}^\\top\\Sigma^{-1}\\boldsymbol{\\mu}_k - \\tfrac{1}{2}\\boldsymbol{\\mu}_k^\\top\\Sigma^{-1}\\boldsymbol{\\mu}_k + \\ln\\pi_k$, which is linear in $\\mathbf{x}$. In QDA, $\\Sigma_k$ depends on $k$, so neither $-\\tfrac{1}{2}\\ln|\\Sigma_k|$ nor $-\\tfrac{1}{2}\\mathbf{x}^\\top\\Sigma_k^{-1}\\mathbf{x}$ can be dropped."
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Where generative vs. discriminative matters in practice",
+          "content": "In medical screening with only 80 patients and 10 continuous lab measurements, LDA (or regularized LDA via `LinearDiscriminantAnalysis(solver='lsqr', shrinkage='auto')`) often beats logistic regression and trees because its Gaussian assumption stabilizes estimates. On a 500,000-row ad-click dataset with sparse binary indicators, logistic regression or gradient boosting wins because Gaussian assumptions break down and data is plentiful."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "Generative classifiers model $P(\\mathbf{x} \\mid y)$ and $P(y)$ and invert via Bayes' rule; discriminative classifiers model $P(y \\mid \\mathbf{x})$ directly.",
+              "LDA assumes Gaussian classes with a shared pooled covariance $\\Sigma$, producing linear boundaries and closed-form weights.",
+              "QDA gives each class its own $\\Sigma_k$, producing curved boundaries at $K\\times$ the covariance parameter cost.",
+              "LDA also serves as supervised dimensionality reduction onto at most $K - 1$ axes.",
+              "Prefer LDA over logistic regression on small, roughly Gaussian continuous data; prefer logistic regression when features are non-Gaussian or $N$ is large."
+            ],
+            "formulas": [
+              "\\delta_k(\\mathbf{x}) = \\mathbf{x}^\\top \\Sigma^{-1}\\boldsymbol{\\mu}_k - \\tfrac{1}{2}\\boldsymbol{\\mu}_k^\\top \\Sigma^{-1}\\boldsymbol{\\mu}_k + \\ln \\pi_k",
+              "x^* = \\frac{\\mu_0 + \\mu_1}{2} + \\frac{\\sigma^2}{\\mu_1 - \\mu_0}\\ln\\frac{\\pi_0}{\\pi_1}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "data": {
+            "code": "import numpy as np\nmu0, mu1 = 2.0, 6.0\nvar = 4.0\npi0, pi1 = 0.5, 0.5\nx = 5.0\nd0 = x * mu0 / var - 0.5 * (mu0**2) / var + np.log(pi0)\nd1 = x * mu1 / var - 0.5 * (mu1**2) / var + np.log(pi1)\npred = 1 if d1 > d0 else 0",
+            "trace": [
+              {
+                "line": 1,
+                "vars": {},
+                "note": "Import NumPy."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "mu0": "2.0",
+                  "mu1": "6.0"
+                },
+                "note": "Two class means."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "var": "4.0"
+                },
+                "note": "Shared pooled variance."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "d0": "1.307"
+                },
+                "note": "5*2/4 - 0.5*4/4 + ln(0.5) = 2.5 - 0.5 - 0.693 = 1.307."
+              },
+              {
+                "line": 7,
+                "vars": {
+                  "d1": "2.307"
+                },
+                "note": "5*6/4 - 0.5*36/4 + ln(0.5) = 7.5 - 4.5 - 0.693 = 2.307."
+              },
+              {
+                "line": 8,
+                "vars": {
+                  "pred": "1"
+                },
+                "note": "d1 > d0, so x = 5.0 is classified as Class 1."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-lda",
+          "type": "runnable-code",
+          "data": {
+            "language": "python",
+            "code": "import numpy as np\n\n# Equal means, different variances: LDA fails, QDA succeeds\nx_grid = np.array([-4.0, -1.0, 0.0, 1.0, 4.0])\nmu0, v0 = 0.0, 1.0\nmu1, v1 = 0.0, 16.0\n\nqda0 = -0.5 * np.log(v0) - 0.5 * (x_grid - mu0)**2 / v0\nqda1 = -0.5 * np.log(v1) - 0.5 * (x_grid - mu1)**2 / v1\nprint('x:   ', x_grid)\nprint('QDA: ', (qda1 > qda0).astype(int))",
+            "expectedOutput": "x:    [-4. -1.  0.  1.  4.]\nQDA:  [1 0 0 0 1]"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "data": {
+            "mode": "code",
+            "lines": [
+              "def lda_score(x, mu_k, Sigma, pi_k):",
+              "    inv_S = np.linalg.inv(Sigma)",
+              "    return x @ inv_S @ mu_k - 0.5 * mu_k @ inv_S @ mu_k + pi_k"
+            ],
+            "errorLine": 2,
+            "explanation": "Line 3 adds `pi_k` instead of `np.log(pi_k)`. Because the discriminant score comes from taking the logarithm of $\\pi_k P(\\mathbf{x} \\mid y=k)$, the prior enters as $+\\ln(\\pi_k)$."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "data": {
+            "prompt": "Match each classifier to its defining modelling assumption.",
+            "left": [
+              "Gaussian Naive Bayes",
+              "LDA",
+              "QDA",
+              "Logistic Regression"
+            ],
+            "right": [
+              "Diagonal covariance per class (conditionally independent features)",
+              "Shared full covariance matrix across all classes (linear boundary)",
+              "Separate full covariance matrix per class (curved boundary)",
+              "Models log-odds directly with no assumption on P(x | y)"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ]
+            ],
+            "explanation": "From most constrained generative (Naive Bayes) → shared covariance (LDA) → class-specific covariance (QDA) → discriminative (Logistic Regression)."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "data": {
+            "cards": [
+              {
+                "front": "Why is LDA's decision boundary linear even though each class is a Gaussian?",
+                "back": "All classes share the same $\\Sigma$, so the quadratic term $-\\tfrac{1}{2}\\mathbf{x}^\\top \\Sigma^{-1}\\mathbf{x}$ is identical for every class and cancels out when comparing scores."
+              },
+              {
+                "front": "When does QDA beat LDA?",
+                "back": "When classes genuinely have different covariance shapes (spreads or tilts) AND you have enough samples per class to estimate each $\\Sigma_k$ reliably."
+              },
+              {
+                "front": "How many dimensions can supervised LDA project $K$ classes onto?",
+                "back": "At most $K - 1$ dimensions (e.g. 1D for binary classification, 2D for 3 classes)."
+              },
+              {
+                "front": "What is one thing a generative classifier can do that a discriminative one cannot?",
+                "back": "Estimate $P(\\mathbf{x})$ to flag out-of-distribution inputs, handle missing features by marginalizing, or sample synthetic examples from each class."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "data": {
+            "prompt": "A colleague has 120 samples, 30 correlated continuous features, and 4 classes. They ask whether to use Naive Bayes, LDA, or QDA. What would you recommend and why?",
+            "modelAnswer": "With only ~30 samples per class and 30 features, QDA cannot reliably invert 4 separate 30×30 covariance matrices (each has 465 free parameters). Naive Bayes ignores the feature correlations. LDA pools all 120 samples to estimate one shared covariance (and shrinkage LDA makes it even safer), capturing correlations without blowing up variance.",
+            "rubric": [
+              "Point out that QDA needs 4 separate 30×30 covariances (~30 samples/class), which will be singular or severely overfit.",
+              "Point out that Naive Bayes ignores feature correlations.",
+              "Recommend LDA (ideally with shrinkage/regularization) because pooling all 120 samples estimates one shared covariance while respecting correlations."
+            ]
+          }
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "In 1D LDA, $\\mu_0 = -2$, $\\mu_1 = 8$, shared $\\sigma^2 = 9$, and equal priors $\\pi_0 = \\pi_1 = 0.5$. What is the decision threshold $x^*$?",
+              "hint": "With equal priors, $x^* = (\\mu_0 + \\mu_1)/2$.",
+              "answer": "3",
+              "tolerance": 0.01
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "In 1D LDA with $\\mu_0 = 0$, $\\mu_1 = 4$, shared $\\sigma^2 = 4$, and priors $\\pi_0 = e/(1+e)$, $\\pi_1 = 1/(1+e)$ (so $\\ln(\\pi_0/\\pi_1) = 1$), what is the shifted threshold $x^*$?",
+              "hint": "Use $x^* = \\frac{\\mu_0 + \\mu_1}{2} + \\frac{\\sigma^2}{\\mu_1 - \\mu_0}\\ln(\\pi_0/\\pi_1)$.",
+              "answer": "3",
+              "tolerance": 0.01
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "How many unique entries are in a symmetric $10 \\times 10$ covariance matrix $\\Sigma$?",
+              "hint": "Use $d(d+1)/2$.",
+              "answer": "55",
+              "tolerance": 0.01
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "For $K = 3$ classes and $d = 10$ features, how many total covariance parameters does QDA estimate across all 3 classes?",
+              "hint": "Multiply $K$ by $d(d+1)/2$.",
+              "answer": "165",
+              "tolerance": 0.01
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "What is the maximum number of dimensions LDA dimensionality reduction can produce for a 5-class problem?",
+              "hint": "The between-class scatter matrix has rank at most $K - 1$.",
+              "answer": "4",
+              "tolerance": 0.01
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "instruction": "Implement `lda_1d_threshold(mu0, mu1, var, pi0, pi1)` returning the exact 1D LDA decision threshold $x^*$.",
+              "initialCode": "import numpy as np\n\ndef lda_1d_threshold(mu0, mu1, var, pi0, pi1):\n    # Return the 1D LDA Bayes decision boundary x*\n    pass",
+              "solution": "import numpy as np\n\ndef lda_1d_threshold(mu0, mu1, var, pi0, pi1):\n    return 0.5 * (mu0 + mu1) + (var / (mu1 - mu0)) * np.log(pi0 / pi1)",
+              "tests": "assert abs(lda_1d_threshold(2.0, 6.0, 4.0, 0.5, 0.5) - 4.0) < 1e-9\nassert abs(lda_1d_threshold(0.0, 4.0, 4.0, np.e/(1+np.e), 1/(1+np.e)) - 3.0) < 1e-6\nassert abs(lda_1d_threshold(2.0, 6.0, 4.0, 0.8, 0.2) - (4.0 + np.log(4.0))) < 1e-6",
+              "hints": [
+                "Midpoint is `0.5 * (mu0 + mu1)`.",
+                "Add `(var / (mu1 - mu0)) * np.log(pi0 / pi1)` for the prior shift."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "instruction": "Implement `pooled_covariance(X, y)` returning the pooled within-class covariance matrix $\\Sigma = \\frac{1}{N - K}\\sum_{k} \\sum_{i: y_i = k} (\\mathbf{x}_i - \\boldsymbol{\\mu}_k)(\\mathbf{x}_i - \\boldsymbol{\\mu}_k)^\\top$ for integer labels `y`.",
+              "initialCode": "import numpy as np\n\ndef pooled_covariance(X, y):\n    # X: (N, d), y: (N,)\n    pass",
+              "solution": "import numpy as np\n\ndef pooled_covariance(X, y):\n    X = np.asarray(X, dtype=float)\n    y = np.asarray(y)\n    classes = np.unique(y)\n    N, d = X.shape\n    S = np.zeros((d, d), dtype=float)\n    for c in classes:\n        Xc = X[y == c]\n        diff = Xc - Xc.mean(axis=0)\n        S += diff.T @ diff\n    return S / (N - len(classes))",
+              "tests": "X = np.array([[0., 0.], [2., 0.], [0., 2.], [10., 10.], [12., 10.], [10., 12.]])\ny = np.array([0, 0, 0, 1, 1, 1])\nS = pooled_covariance(X, y)\nassert S.shape == (2, 2)\nassert np.allclose(S, np.array([[4/3, -2/3], [-2/3, 4/3]]), atol=1e-6)",
+              "hints": [
+                "Subtract each class's own mean `Xc.mean(axis=0)` before computing `diff.T @ diff`.",
+                "Divide the sum across all classes by `N - len(classes)`."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Which statement accurately distinguishes a generative classifier from a discriminative classifier?",
+              "options": [
+                "Generative classifiers model P(x | y) and P(y) and apply Bayes' rule; discriminative classifiers model P(y | x) or the boundary directly.",
+                "Generative classifiers can only draw curved boundaries; discriminative classifiers can only draw straight boundaries.",
+                "Generative classifiers always have higher accuracy than discriminative classifiers."
+              ],
+              "correctAnswer": 0,
+              "explanation": "Generative vs. discriminative is about *what distribution is modelled*, not whether the boundary is linear or curved (LDA is generative and linear; RBF SVM is discriminative and curved)."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Why does LDA produce a linear decision boundary even though it uses Gaussian bell curves?",
+              "options": [
+                "Because it drops all features except one.",
+                "Because every class shares the same covariance matrix Σ, so the quadratic xᵀΣ⁻¹x term cancels out.",
+                "Because Gaussians are linear functions."
+              ],
+              "correctAnswer": 1,
+              "explanation": "When $\\Sigma_k = \\Sigma$ for all classes, $-\\tfrac{1}{2}\\mathbf{x}^\\top\\Sigma^{-1}\\mathbf{x}$ is identical across classes and cancels out."
+            },
+            {
+              "id": "pcon-3",
+              "question": "When is logistic regression generally preferred over LDA?",
+              "options": [
+                "When features are binary, heavily skewed, or non-Gaussian and you have plenty of data.",
+                "When you want to sample new synthetic examples from each class.",
+                "When classes are perfectly linearly separable and you don't use regularization."
+              ],
+              "correctAnswer": 0,
+              "explanation": "Logistic regression makes no Gaussianity assumption on $P(\\mathbf{x} \\mid y)$, so it is safer on messy, binary, or heavy-tailed features."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which of the following are **generative** classifiers? Select all that apply.",
+          "options": [
+            "Gaussian Naive Bayes",
+            "Linear Discriminant Analysis (LDA)",
+            "Logistic Regression",
+            "Quadratic Discriminant Analysis (QDA)",
+            "Support Vector Machine (SVM)"
+          ],
+          "correctAnswer": [
+            0,
+            1,
+            3
+          ],
+          "explanation": "Naive Bayes, LDA, and QDA model $P(\\mathbf{x} \\mid y)$ and $P(y)$. Logistic Regression and SVMs are discriminative."
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "In 1D LDA with $\\mu_0 = 3$, $\\mu_1 = 9$, shared $\\sigma^2 = 6$, and equal priors, what is the decision boundary $x^*$?",
+          "correctAnswer": "6",
+          "tolerance": 0.01,
+          "explanation": "With equal priors and shared variance, $x^* = (3 + 9) / 2 = 6$."
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "True or False: In QDA, every class shares the same covariance matrix $\\Sigma$.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "correctAnswer": 1,
+          "explanation": "False — LDA shares one pooled covariance matrix $\\Sigma$; QDA fits a separate covariance matrix $\\Sigma_k$ for each class."
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "How many unique entries are in a symmetric $6 \\times 6$ covariance matrix?",
+          "correctAnswer": "21",
+          "tolerance": 0.01,
+          "explanation": "$6 \\times 7 / 2 = 21$."
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Intuition",
+          "question": "Class 0 is $\\mathcal{N}(0, 1)$ and Class 1 is $\\mathcal{N}(0, 9)$ (same mean, different variance). Which model can separate them?",
+          "options": [
+            "LDA only",
+            "QDA (its quadratic term distinguishes narrow vs. wide spread)",
+            "Standard Logistic Regression without polynomial features",
+            "None of them"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Any linear boundary (LDA or plain Logistic Regression) fails when both classes share the same center. QDA's quadratic term cleanly separates the narrow middle from the wide tails."
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "In 1D LDA with $\\mu_0 = 0$, $\\mu_1 = 2$, shared $\\sigma^2 = 2$, and $\\ln(\\pi_0 / \\pi_1) = 0.5$, what is the decision boundary $x^*$?",
+          "correctAnswer": "1.5",
+          "tolerance": 0.01,
+          "explanation": "$x^* = \\frac{0+2}{2} + \\frac{2}{2}(0.5) = 1 + 0.5 = 1.5$."
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "A teammate computes LDA's pooled covariance as `np.cov(X.T)` across the entire dataset without separating classes. What goes wrong?",
+          "options": [
+            "Nothing — total covariance equals within-class covariance.",
+            "`np.cov(X.T)` mixes between-class separation into the covariance instead of centering each class by its own mean $\\boldsymbol{\\mu}_k$.",
+            "The matrix becomes non-symmetric.",
+            "The priors become negative."
+          ],
+          "correctAnswer": 1,
+          "explanation": "LDA needs the **within-class** pooled covariance (each class centered around its own mean $\\boldsymbol{\\mu}_k$), not the total covariance around the global mean."
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "You have $N = 90$ training rows, $d = 25$ correlated numeric features, and $K = 3$ classes (30 rows per class). QDA gets 99% train accuracy and 62% validation accuracy; LDA gets 86% train and 83% validation. Why?",
+          "options": [
+            "LDA is cheating on the validation set.",
+            "QDA is overfitting 3 separate 25×25 covariances (~325 parameters each) on only 30 samples per class.",
+            "QDA cannot handle 3 classes.",
+            "LDA uses more parameters than QDA."
+          ],
+          "correctAnswer": 1,
+          "explanation": "With only 30 samples per class and 25 features, each class covariance $\\Sigma_k$ is badly overfit. Pooling all 90 samples in LDA sharply reduces variance."
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Order these steps to train and predict with 2D LDA from scratch:",
+          "items": [
+            "Compute each class's prior $\\pi_k$ and mean $\\boldsymbol{\\mu}_k$",
+            "Compute the pooled within-class covariance $\\Sigma$ and invert it",
+            "Evaluate $\\delta_k(\\mathbf{x})$ for each class $k$ on a new point $\\mathbf{x}$",
+            "Predict $\\arg\\max_k \\delta_k(\\mathbf{x})$"
+          ],
+          "correctAnswer": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "explanation": "Estimate class priors and means → pool deviations around class means for $\\Sigma$ → compute linear scores $\\delta_k(\\mathbf{x})$ → pick the highest-scoring class."
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "In an ML interview, you are asked: 'When would you choose LDA over Logistic Regression, and when would you choose Logistic Regression over LDA?'",
+          "correctAnswer": [
+            "Both produce linear decision boundaries, but LDA is generative (assumes Gaussian classes with shared covariance) while Logistic Regression is discriminative.",
+            "Choose LDA when the dataset is small and continuous features are roughly Gaussian (higher statistical efficiency, closed-form solution, handles perfectly separable classes).",
+            "Choose Logistic Regression when features are binary, skewed, or non-Gaussian, or when the dataset is large so avoiding distributional assumptions wins."
+          ],
+          "explanation": "Strong answers connect boundary shape (both linear) to the bias–variance trade-off of Gaussian assumptions."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "Build a NumPy LDA and QDA classifier from scratch and verify both on synthetic 2D Gaussian datasets.",
+      "initialCode": "import numpy as np\n\ndef fit_lda(X, y):\n    \"\"\"Return dict with keys 'classes', 'priors', 'means', 'cov_inv'.\"\"\"\n    pass\n\ndef predict_lda(model, X):\n    \"\"\"Return predicted class labels (N,) using LDA linear discriminant scores.\"\"\"\n    pass\n\ndef fit_predict_qda(X_train, y_train, X_test):\n    \"\"\"Fit class-specific Gaussians (QDA) and return predicted labels for X_test.\"\"\"\n    pass\n",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Fit LDA parameters (priors, means, pooled covariance inverse)",
+          "description": "Implement `fit_lda(X, y)` computing class priors, class means, and the inverse of the pooled within-class covariance matrix.",
+          "tests": "rng = np.random.default_rng(0)\nX0 = rng.normal([0, 0], 1.0, size=(40, 2))\nX1 = rng.normal([4, 4], 1.0, size=(40, 2))\nX = np.vstack([X0, X1])\ny = np.array([0]*40 + [1]*40)\nm = fit_lda(X, y)\nassert set(m.keys()) >= {'classes', 'priors', 'means', 'cov_inv'}\nassert np.allclose(m['priors'], [0.5, 0.5])\nassert m['means'].shape == (2, 2)\nassert m['cov_inv'].shape == (2, 2)"
+        },
+        {
+          "id": "m2",
+          "title": "Predict with LDA linear discriminant scores",
+          "description": "Implement `predict_lda(model, X)` and verify >= 95% accuracy on well-separated 2D Gaussian blobs.",
+          "tests": "rng = np.random.default_rng(1)\nX0 = rng.normal([0, 0], 1.0, size=(50, 2))\nX1 = rng.normal([4, 3], 1.0, size=(50, 2))\nX = np.vstack([X0, X1])\ny = np.array([0]*50 + [1]*50)\nm = fit_lda(X, y)\npreds = predict_lda(m, X)\nassert preds.shape == (100,)\nassert (preds == y).mean() >= 0.95"
+        },
+        {
+          "id": "m3",
+          "title": "Implement QDA and separate concentric variance classes",
+          "description": "Implement `fit_predict_qda(X_train, y_train, X_test)` and verify it separates two classes with the same mean [0, 0] but different variances (0.5 vs 4.0) with >= 85% accuracy.",
+          "tests": "rng = np.random.default_rng(2)\nX0 = rng.normal([0, 0], 0.5, size=(80, 2))\nX1 = rng.normal([0, 0], 4.0, size=(80, 2))\nX = np.vstack([X0, X1])\ny = np.array([0]*80 + [1]*80)\npreds = fit_predict_qda(X, y, X)\nassert preds.shape == (160,)\nassert (preds == y).mean() >= 0.85"
+        }
+      ],
+      "tests": "rng = np.random.default_rng(0)\nX0 = rng.normal([0, 0], 1.0, size=(40, 2))\nX1 = rng.normal([4, 4], 1.0, size=(40, 2))\nX = np.vstack([X0, X1])\ny = np.array([0]*40 + [1]*40)\nm = fit_lda(X, y)\nassert set(m.keys()) >= {'classes', 'priors', 'means', 'cov_inv'}\nassert np.allclose(m['priors'], [0.5, 0.5])\nassert m['means'].shape == (2, 2)\nassert m['cov_inv'].shape == (2, 2)\n\nrng = np.random.default_rng(1)\nX0 = rng.normal([0, 0], 1.0, size=(50, 2))\nX1 = rng.normal([4, 3], 1.0, size=(50, 2))\nX = np.vstack([X0, X1])\ny = np.array([0]*50 + [1]*50)\nm = fit_lda(X, y)\npreds = predict_lda(m, X)\nassert preds.shape == (100,)\nassert (preds == y).mean() >= 0.95\n\nrng = np.random.default_rng(2)\nX0 = rng.normal([0, 0], 0.5, size=(80, 2))\nX1 = rng.normal([0, 0], 4.0, size=(80, 2))\nX = np.vstack([X0, X1])\ny = np.array([0]*80 + [1]*80)\npreds = fit_predict_qda(X, y, X)\nassert preds.shape == (160,)\nassert (preds == y).mean() >= 0.85"
+    }
+  }
+}
