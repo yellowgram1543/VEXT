@@ -1,0 +1,1441 @@
+{
+  "id": "ap-forecasting",
+  "slug": "04-forecasting",
+  "title": "Forecasting",
+  "glossary": [
+    {
+      "term": "naive forecast",
+      "definition": "A forecast without any learning, for example: same as yesterday, or same day last week. The opponent for every model."
+    },
+    {
+      "term": "MASE",
+      "definition": "Error of the forecast divided by the error of the naive forecast. Below 1 means better than copying.",
+      "latex": "\\frac{\\text{MAE}}{\\text{naive MAE}}"
+    },
+    {
+      "term": "exponential smoothing",
+      "definition": "The new level is the old one plus a part of the mistake. Recent days count most.",
+      "latex": "\\ell_t = \\ell_{t-1} + \\alpha\\,(y_t - \\ell_{t-1})"
+    },
+    {
+      "term": "Holt–Winters",
+      "definition": "Exponential smoothing with three memories: level, trend and season."
+    },
+    {
+      "term": "ARIMA",
+      "definition": "Regression on past values (AR) and past mistakes (MA) of a differenced series (I)."
+    },
+    {
+      "term": "recursive forecast",
+      "definition": "One model predicts step by step, and uses its own forecasts as inputs."
+    },
+    {
+      "term": "direct forecast",
+      "definition": "A separate model for each distance, without feeding back forecasts."
+    },
+    {
+      "term": "prediction interval",
+      "definition": "A range in which the future value lies with a given probability."
+    },
+    {
+      "term": "pinball loss",
+      "definition": "A crooked ruler for quantile forecasts: too low costs q per unit, and too high costs 1 - q."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "How Much Milk for Next Week?",
+          "content": "On Sunday evening, Meena has to order the milk for the whole week. \"How many cups?\" she asks.\n\nThe helper has prepared himself. \"Monday 143, Tuesday 131, Wednesday 138, ...\"\n\n\"How sure are you about Monday?\"\n\n\"143,\" he repeats. \"The model says 143.\"\n\n\"And if 160 people come?\"\n\n\"The model says ...\"\n\n\"I'll tell you something,\" Meena interrupts him. \"If there's milk left over, I lose a few rupees. If the milk runs out, I lose the customer, and he tells his friends about it. So I don't want to know what will *probably* happen. I want to know what I should be prepared for.\"\n\nThe niece smiles. \"So you don't want a number, auntie. You want a range. And within it, not the middle.\"\n\n\"What I want,\" says Meena, \"is that at least once, you compare your machine with what I've been doing for twenty years: I look at what I needed on the last four Mondays.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "In B7.3, you took a series apart and learned how to test honestly. Now we look ahead. Five parts:\n\n1. **The opponents:** forecasts without any learning, which are surprisingly hard to beat.\n2. **Exponential smoothing:** remember everything, but the recent past best.\n3. **ARIMA:** the other great family, in one idea per letter.\n4. **Many steps ahead:** one after the other, or directly?\n5. **Ranges instead of numbers:** and which number Meena should really order.\n\nYou need B7.3 (lag, trend, season, differences, walk-forward validation) and the regression metrics (B1.5). A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-naive",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: The opponents",
+            "body": "A forecast that can't beat a trivial method is worthless, no matter how clever it is. So the first thing you always calculate is a **[[naive forecast]]**:\n\n- **Same as yesterday.** Good for share prices: for a random walk, it's even the best possible one.\n- **Same day last week** (*seasonal naive*). Good if there's a strong pattern.\n- **Mean of the last four same weekdays.** Meena's method. It's calmer, because chance is averaged out.\n\nHow do you compare forecasts for a stall with 100 cups and a supermarket with 10,000? Divide the error by the naive error. That's the **[[MASE]]** (*mean absolute scaled error*):\n\n$$\\text{MASE} = \\frac{\\text{mean absolute error of the forecast}}{\\text{mean absolute error of \"same day last week\" in the training data}}$$\n\nBelow 1: better than copying. Above 1: throw it away."
+          }
+        },
+        {
+          "id": "u-we-mase",
+          "type": "worked-example",
+          "title": "Calculating the MASE",
+          "data": [
+            {
+              "label": "The training data",
+              "content": "Two mini-weeks of 3 days: $10, 20, 12 \\mid 14, 22, 12$."
+            },
+            {
+              "label": "The naive error",
+              "content": "Each value against the one 3 days before: $|14 - 10| = 4$, $|22 - 20| = 2$, $|12 - 12| = 0$. Mean: $2$."
+            },
+            {
+              "label": "The forecast",
+              "content": "For the next days, the model says $15, 24, 14$. The truth: $16, 23, 13$."
+            },
+            {
+              "label": "Its error",
+              "content": "$1, 1, 1$. Mean: $1$."
+            },
+            {
+              "label": "The MASE",
+              "content": "$\\frac12 = 0.5$. The mistakes of the model are half as large as those of copying."
+            }
+          ],
+          "meta": {
+            "insight": "Why not percent? If the true value is 1 cup and the forecast is 3, that's an error of 200%. And with a true value of 0, you can't calculate it at all (B1.5). The MASE doesn't have this problem."
+          }
+        },
+        {
+          "id": "u-ses",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: Exponential smoothing",
+            "body": "\"Yesterday\" is nervous: it runs after every coincidence. \"The mean of all days\" is sluggish: it sleeps through every change. **[[Exponential smoothing]]** lies in between. It has a single number in its head, the *level* $\\ell$, and corrects it a little each day:\n\n$$\\ell_t = \\ell_{t-1} + \\alpha\\,(y_t - \\ell_{t-1}) = \\alpha\\, y_t + (1 - \\alpha)\\, \\ell_{t-1}$$\n\nIn words: *new opinion = old opinion + a part of my mistake.* The knob $\\alpha$ lies between 0 and 1:\n\n- $\\alpha = 1$: believe only the last day.\n- $\\alpha$ near 0: hardly ever change your mind.\n\nThe forecast for all the days to come is the last level: a flat line."
+          }
+        },
+        {
+          "id": "u-we-ses",
+          "type": "worked-example",
+          "title": "Smoothing by hand",
+          "data": [
+            {
+              "label": "Start",
+              "content": "First day: 100 cups. Level: $100$. We take $\\alpha = 0.5$."
+            },
+            {
+              "label": "Second day: 110",
+              "content": "Our mistake: $+10$. New level: $100 + 0.5 \\cdot 10 = 105$."
+            },
+            {
+              "label": "Third day: 90",
+              "content": "Our mistake: $90 - 105 = -15$. New level: $105 - 7.5 = 97.5$."
+            },
+            {
+              "label": "The forecast",
+              "content": "$97.5$ for tomorrow, and for every day after it, too."
+            },
+            {
+              "label": "Written out",
+              "content": "$97.5 = 0.5 \\cdot 90 + 0.25 \\cdot 110 + 0.25 \\cdot 100$. The most recent day counts most."
+            }
+          ],
+          "meta": {
+            "insight": "If you go on, you find the weights 0.5, 0.25, 0.125, ...: each step back halves the influence. That's where the name comes from. And you need to remember only ONE number."
+          }
+        },
+        {
+          "id": "u-viz-weights",
+          "type": "visualizer",
+          "title": "How much does each day count?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 30,
+                "label": "days ago"
+              },
+              "y": {
+                "min": 0,
+                "max": 0.6,
+                "label": "weight"
+              },
+              "params": [
+                {
+                  "name": "a",
+                  "min": 0.02,
+                  "max": 0.6,
+                  "step": 0.01,
+                  "value": 0.2,
+                  "label": "alpha"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "a*(1-a)^x",
+                  "label": "weight of this day",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "7",
+                  "y": "a*(1-a)^7",
+                  "label": "a week ago",
+                  "color": "#E07A5F"
+                }
+              ],
+              "instructions": "With alpha = 0.2, last week still has a little weight. Pull it to 0.5: now only the last few days count, and the forecast becomes nervous. At 0.05, the curve is nearly flat: that's close to a mean over many weeks."
+            }
+          }
+        },
+        {
+          "id": "u-hw",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Holt and Winters: three heads instead of one",
+            "body": "A flat line isn't enough if the stall is growing. So Holt gave the method a second memory (1957), and his student Winters a third one (1960). In **[[Holt–Winters]]**, each of the three layers from B7.3 has its own level and its own knob:\n\n- the **level** $\\ell$ with $\\alpha$: compare the value *without its season* with what you expected\n- the **trend** $b$ with $\\beta$: how much has the level just moved?\n- the **season** $s$ with $\\gamma$: how much is this weekday above the level?\n\n$$\\ell_t = \\alpha\\,(y_t - s_{t-7}) + (1 - \\alpha)(\\ell_{t-1} + b_{t-1})$$\n$$b_t = \\beta\\,(\\ell_t - \\ell_{t-1}) + (1 - \\beta)\\, b_{t-1}$$\n$$s_t = \\gamma\\,(y_t - \\ell_t) + (1 - \\gamma)\\, s_{t-7}$$\n\nIt looks like a lot, but it's three times the same sentence: *a part of the new, and the rest of the old.* The forecast for $h$ days ahead: $\\ell + h \\cdot b + $ the season of that weekday."
+          }
+        },
+        {
+          "id": "u-we-holt",
+          "type": "worked-example",
+          "title": "Level and trend by hand",
+          "data": [
+            {
+              "label": "Where are we?",
+              "content": "Level $100$, trend $+5$ per day. So for today, we expect $105$. $\\alpha = \\beta = 0.5$."
+            },
+            {
+              "label": "What happens",
+              "content": "109 cups. More than expected."
+            },
+            {
+              "label": "New level",
+              "content": "$0.5 \\cdot 109 + 0.5 \\cdot 105 = 107$."
+            },
+            {
+              "label": "New trend",
+              "content": "The level has moved by $107 - 100 = 7$. $0.5 \\cdot 7 + 0.5 \\cdot 5 = 6$."
+            },
+            {
+              "label": "The forecast",
+              "content": "Tomorrow: $107 + 6 = 113$. In 10 days: $107 + 60 = 167$."
+            }
+          ],
+          "meta": {
+            "insight": "One surprising day has changed the forecast for the day after next only a little, but the one for in 10 days a lot. The trend is the most dangerous of the three memories."
+          }
+        },
+        {
+          "id": "u-we-winters",
+          "type": "worked-example",
+          "title": "And now with a Saturday",
+          "data": [
+            {
+              "label": "Where are we?",
+              "content": "Level $100$, no trend. The season of Saturday: $+30$. So we expect $130$."
+            },
+            {
+              "label": "What happens",
+              "content": "142 cups. With $\\alpha = 0.2$ and $\\gamma = 0.1$."
+            },
+            {
+              "label": "Take the season away",
+              "content": "$142 - 30 = 112$. That's how good this day was *for a Saturday*."
+            },
+            {
+              "label": "New level",
+              "content": "$0.2 \\cdot 112 + 0.8 \\cdot 100 = 102.4$."
+            },
+            {
+              "label": "New season",
+              "content": "$142 - 102.4 = 39.6$ above the level. $0.1 \\cdot 39.6 + 0.9 \\cdot 30 = 30.96$."
+            }
+          ],
+          "meta": {
+            "insight": "The surprise is divided up: a bit goes to the level, and a bit to \"Saturdays are special\". If it happens again next Saturday, the season learns more of it."
+          }
+        },
+        {
+          "id": "u-viz-damped",
+          "type": "visualizer",
+          "title": "Does the trend go on for ever?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 60,
+                "label": "days ahead"
+              },
+              "y": {
+                "min": 80,
+                "max": 260,
+                "label": "forecast"
+              },
+              "params": [
+                {
+                  "name": "f",
+                  "min": 0.8,
+                  "max": 0.99,
+                  "step": 0.01,
+                  "value": 0.93,
+                  "label": "damping"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "107+2*x",
+                  "label": "straight trend",
+                  "color": "#94A3B8",
+                  "dashed": true
+                },
+                {
+                  "expr": "107+2*f*(1-f^x)/(1-f)",
+                  "label": "damped trend",
+                  "color": "#7B287D"
+                }
+              ],
+              "instructions": "With a damping of 0.93, each further day only brings 93% of the growth of the day before. So the curve becomes flat. In many comparisons, damped trends have been the better ones for long forecasts: hardly anything grows in a straight line for ever."
+            }
+          }
+        },
+        {
+          "id": "u-table-race",
+          "type": "comparison",
+          "title": "A race at the stall: 10 years, 21 forecasts each. Average error in cups",
+          "data": {
+            "headers": [
+              "Method",
+              "Tomorrow",
+              "Week 1",
+              "Week 4",
+              "MASE"
+            ],
+            "items": [
+              [
+                "Same as yesterday",
+                "31.2",
+                "32.8",
+                "35.6",
+                "3.05"
+              ],
+              [
+                "Same day last week",
+                "10.1",
+                "11.2",
+                "12.1",
+                "1.04"
+              ],
+              [
+                "Mean of the last 4 same weekdays",
+                "9.0",
+                "9.3",
+                "10.4",
+                "0.87"
+              ],
+              [
+                "Holt-Winters, calm (0.1, 0.02, 0.1)",
+                "7.8",
+                "8.9",
+                "10.3",
+                "0.83"
+              ],
+              [
+                "Holt-Winters, nervous (0.5, 0.1, 0.1)",
+                "7.2",
+                "10.9",
+                "22.7",
+                "1.01"
+              ],
+              [
+                "AR on weekly differences",
+                "8.0",
+                "9.9",
+                "10.7",
+                "0.92"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-race",
+          "type": "worked-example",
+          "title": "What the race teaches",
+          "data": [
+            {
+              "label": "Yesterday",
+              "content": "$32.8$ cups. If you ignore the weekday, you lose at once."
+            },
+            {
+              "label": "Meena's method",
+              "content": "The mean of four weekdays: $9.3$. Better than copying last week ($11.2$), because chance is averaged out."
+            },
+            {
+              "label": "The calm Holt–Winters",
+              "content": "$8.9$. It wins, but only by a few percent. Meena's twenty years of experience are worth nearly as much."
+            },
+            {
+              "label": "The nervous Holt–Winters",
+              "content": "The best of all for *tomorrow* ($7.2$), and a catastrophe in week 4 ($22.7$)! It takes every coincidence for a new trend and extends it for weeks."
+            },
+            {
+              "label": "The lesson",
+              "content": "The right knobs depend on *how far ahead* you want to look. So test exactly the horizon that you need."
+            }
+          ],
+          "meta": {
+            "insight": "In the large forecasting competitions (the M competitions, since 1982), it was often similar: simple methods are hard to beat, and the mean of several methods is nearly always good."
+          }
+        },
+        {
+          "id": "u-prediction-mean",
+          "type": "prediction-prompt",
+          "content": "You take the mean of two forecasts: Holt–Winters (error 9) and Meena's method (error 9.4). What will the error of the mean probably be?",
+          "data": {
+            "options": [
+              "Exactly 9.2",
+              "At least 9.4",
+              "Below 9.2, perhaps even below 9",
+              "It can't be said at all"
+            ],
+            "answer": "Below 9.2, perhaps even below 9.",
+            "explanation": "Sometimes one of them is too high and the other one too low, and then their mistakes cancel each other out. The error of the mean is never larger than the mean of the errors, and usually smaller. You know this idea from forests and voting (B4.1, B4.4)."
+          }
+        },
+        {
+          "id": "u-arima",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: ARIMA, letter by letter",
+            "body": "The second great family comes from the autocorrelation (B7.3). **[[ARIMA]]** sounds like a secret society, but it's three simple ideas:\n\n- **AR** (*autoregressive*): a linear regression on the last $p$ values. *Yesterday was above average, so today will probably be, too.*\n- **I** (*integrated*): work with the differences ($d$ times), and add them up again at the end. That's how you get rid of the trend.\n- **MA** (*moving average*): a regression on the last $q$ *mistakes*. *Yesterday, I was 10 too low. I'll add a part of that.* (It has nothing to do with the moving average from B7.3. An unlucky name.)\n\nYou write ARIMA$(p, d, q)$. With an additional part for the season, it's called SARIMA.\n\nThe *difference* between the two families: exponential smoothing describes *layers* (level, trend, season), and ARIMA describes *memory*. In practice, the two are often about equally good."
+          }
+        },
+        {
+          "id": "u-we-ar",
+          "type": "worked-example",
+          "title": "An AR forecast by hand",
+          "data": [
+            {
+              "label": "Step 1: differences",
+              "content": "Compared with last week, today was $+10$ cups. From the data, we know: $60\\%$ of such a deviation is still there one day later."
+            },
+            {
+              "label": "Tomorrow",
+              "content": "The deviation is $0.6 \\cdot 10 = 6$. Last week, there were 110 on this day. Forecast: $116$."
+            },
+            {
+              "label": "The day after tomorrow",
+              "content": "$0.6 \\cdot 6 = 3.6$. Last week: 120. Forecast: $123.6$."
+            },
+            {
+              "label": "In a week",
+              "content": "$0.6^7 \\cdot 10 \\approx 0.3$. The memory has faded, and only \"like last week\" is left."
+            },
+            {
+              "label": "In general",
+              "content": "An AR model without a trend always returns to the mean. The further away, the more boring the forecast."
+            }
+          ],
+          "meta": {
+            "insight": "That isn't a weakness, but honesty: if nothing is known about the far future, the mean is the best answer."
+          }
+        },
+        {
+          "id": "u-qc-ses",
+          "type": "quick-check",
+          "data": {
+            "question": "The level is 80 and $\\alpha = 0.25$. Today, there are 100 cups. What's the new level?",
+            "format": "numeric",
+            "answer": "85",
+            "tolerance": 0.001,
+            "explanation": "$80 + 0.25 \\cdot (100 - 80) = 85$."
+          }
+        },
+        {
+          "id": "u-steps",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: Many steps ahead",
+            "body": "Your model from B7.3 with lag features predicts *one* day. But you need 7. There are two ways:\n\n**[[Recursive forecast]]:** predict tomorrow. Pretend that this is the truth, and write it into the table. Predict the day after tomorrow. And so on.\n*One* model is enough. But its mistakes are fed back to it, and can grow.\n\n**[[Direct forecast]]:** train a separate model for each distance: one for \"in 1 day\", one for \"in 2 days\", and so on. Each may only use what's known today.\nNo mistakes are fed back. But you need many models, and their forecasts don't necessarily fit together.\n\n*How do you choose?* Short distances and a good model: recursive. Long distances or trees: rather direct. Or use the simplest trick: *one* model with the distance as an additional feature."
+          }
+        },
+        {
+          "id": "u-we-recursive",
+          "type": "worked-example",
+          "title": "How small mistakes grow",
+          "data": [
+            {
+              "label": "The truth",
+              "content": "The sales stay the same: the factor from day to day is $1$. 100 cups."
+            },
+            {
+              "label": "The model",
+              "content": "It has learned $1.05$, because it has seen a few good weeks. For tomorrow: $105$. Hardly wrong."
+            },
+            {
+              "label": "Ten steps",
+              "content": "$1.05^{10} \\approx 1.63$: 163 cups! The 5% have been multiplied with themselves ten times."
+            },
+            {
+              "label": "The other direction",
+              "content": "With $0.95$: $0.95^{10} \\approx 0.60$, so 60 cups."
+            },
+            {
+              "label": "The direct model",
+              "content": "It has learned from pairs that lie 10 days apart. It has *seen* that such distances usually change little."
+            }
+          ],
+          "meta": {
+            "insight": "A small error for one step says nothing about the error for ten. Always measure the horizon that you need."
+          }
+        },
+        {
+          "id": "u-interval",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: Ranges instead of numbers",
+            "body": "\"143 cups\" is a half-truth. A **[[prediction interval]]** says: *with 80% probability, between 128 and 159.* How do you get it? The simplest honest way:\n\n1. Run a walk-forward test, and write down all the errors, *for each distance separately*.\n2. For the distance \"7 days\", look for the limits between which the middle 80% of the errors lie.\n3. Add these limits to the new forecast.\n\nYou don't need any assumption about the shape of the errors. Only one: that the future errs like the past.\n\n**The most frequent mistake:** using the errors for *one* step for all distances. For a random walk, the uncertainty grows with $\\sqrt h$: in 4 days, it's twice as large as tomorrow."
+          }
+        },
+        {
+          "id": "u-viz-fan",
+          "type": "visualizer",
+          "title": "The fan: the further away, the wider",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 28,
+                "label": "days ahead"
+              },
+              "y": {
+                "min": 40,
+                "max": 160,
+                "label": "cups"
+              },
+              "params": [
+                {
+                  "name": "s",
+                  "min": 1,
+                  "max": 10,
+                  "step": 0.5,
+                  "value": 5,
+                  "label": "spread of one step"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "100+0*x",
+                  "label": "forecast",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "100+1.28*s*sqrt(x)",
+                  "label": "upper limit (80%)",
+                  "color": "#E07A5F"
+                },
+                {
+                  "expr": "100-1.28*s*sqrt(x)",
+                  "label": "lower limit",
+                  "color": "#E07A5F"
+                },
+                {
+                  "expr": "100+1.28*s",
+                  "label": "one step, for ever",
+                  "color": "#94A3B8",
+                  "dashed": true
+                },
+                {
+                  "expr": "100-1.28*s",
+                  "label": "(lower side)",
+                  "color": "#94A3B8",
+                  "dashed": true
+                }
+              ],
+              "instructions": "This is a random walk. The dashed lines are the range for tomorrow. Whoever uses it for four weeks ahead promises 80%, but keeps much less. (If the series returns to its mean, the fan opens at first and then stays equally wide.)"
+            }
+          }
+        },
+        {
+          "id": "u-table-cover",
+          "type": "comparison",
+          "title": "Random walks: an \"80% range\" with the width of a single step",
+          "data": {
+            "headers": [
+              "Distance",
+              "1 day",
+              "4 days",
+              "14 days"
+            ],
+            "items": [
+              [
+                "the truth lies inside it in",
+                "81%",
+                "47%",
+                "26%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-order",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Which number should Meena order?",
+            "body": "Not the middle! It depends on what the two mistakes cost:\n\n- One cup too few: $c_{\\text{under}}$ (the lost profit, and the annoyed customer)\n- One cup too many: $c_{\\text{over}}$ (the wasted milk)\n\nThe best order is the *quantile*\n\n$$q = \\frac{c_{\\text{under}}}{c_{\\text{under}} + c_{\\text{over}}}$$\n\nIn words: order so much that it's enough with the probability $q$. (Economists call this the *newsvendor problem*.)\n\nTo measure a quantile forecast, there's a crooked ruler, the **[[pinball loss]]**. If the truth is above the forecast, each missing cup costs $q$. If it's below, each superfluous one costs $1 - q$. Whoever minimizes it automatically finds the quantile. For $q = 0.5$, it's half of the absolute error, and the best answer is the median."
+          }
+        },
+        {
+          "id": "u-we-order",
+          "type": "worked-example",
+          "title": "Meena's order",
+          "data": [
+            {
+              "label": "The costs",
+              "content": "A cup that she can't sell because there's no milk: 8 rupees of lost profit. Milk for one cup left over: 2 rupees."
+            },
+            {
+              "label": "The quantile",
+              "content": "$q = \\frac{8}{8 + 2} = 0.8$. The milk should be enough on 4 of 5 days."
+            },
+            {
+              "label": "The past errors",
+              "content": "In the last 10 forecasts, the truth minus the forecast was, sorted: $-14, -9, -6, -3, -1, 2, 5, 8, 11, 19$."
+            },
+            {
+              "label": "Look it up",
+              "content": "8 of 10 errors are at most $+8$."
+            },
+            {
+              "label": "The order",
+              "content": "The model says 143. So order milk for $143 + 8 = 151$ cups."
+            }
+          ],
+          "meta": {
+            "insight": "The forecast was the easy part. The decision needs the forecast AND its errors AND the costs."
+          }
+        },
+        {
+          "id": "u-we-pinball",
+          "type": "worked-example",
+          "title": "The crooked ruler",
+          "data": [
+            {
+              "label": "The forecast for the 0.8 quantile",
+              "content": "$151$ cups."
+            },
+            {
+              "label": "The truth is 156",
+              "content": "5 too few. Loss: $0.8 \\cdot 5 = 4$."
+            },
+            {
+              "label": "The truth is 146",
+              "content": "5 too many. Loss: $0.2 \\cdot 5 = 1$."
+            },
+            {
+              "label": "Compare",
+              "content": "The same distance, but four times the loss. Exactly the ratio of Meena's costs: $8 : 2$."
+            },
+            {
+              "label": "In training",
+              "content": "If you give this loss to gradient boosting (B4.3), it learns the quantile directly. In scikit-learn: `loss='quantile'`."
+            }
+          ],
+          "meta": {
+            "insight": "This is one of the most useful tricks in practice: the same model, only a different loss, and you get ranges instead of numbers."
+          }
+        },
+        {
+          "id": "u-viz-pinball",
+          "type": "visualizer",
+          "title": "The pinball loss",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": -10,
+                "max": 10,
+                "label": "truth minus forecast"
+              },
+              "y": {
+                "min": 0,
+                "max": 10,
+                "label": "loss"
+              },
+              "params": [
+                {
+                  "name": "q",
+                  "min": 0.05,
+                  "max": 0.95,
+                  "step": 0.05,
+                  "value": 0.8,
+                  "label": "quantile"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "(q-0.5)*x+0.5*abs(x)",
+                  "label": "pinball loss",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "5",
+                  "y": "(q-0.5)*5+2.5",
+                  "label": "5 too few",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "-5",
+                  "y": "(0.5-q)*5+2.5",
+                  "label": "5 too many",
+                  "color": "#3B82F6"
+                }
+              ],
+              "instructions": "At 0.5, both sides are equally steep. At 0.8, too few hurts four times as much as too many. Try 0.2: now it's the other way round. That would be right for expensive flowers that wither by the evening."
+            }
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "The forecast that was right",
+          "meta": {
+            "misconception": "My model said a 90% chance of rain, and it stayed dry. So the model is bad.",
+            "correction": "One day proves nothing. Of all the days with a 90% forecast, one in ten SHOULD stay dry. If it always rained at 90%, the model would even be wrong. The same holds for ranges: an 80% range that always contains the truth is too wide, and so it costs money. You can only judge such forecasts over many days: does the truth lie inside in about 80% of the cases? And are the ranges as narrow as possible?"
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: smooth and order",
+          "data": {
+            "explanation": "$200 + 0.1 \\cdot 30 = 203$, $203 - 0.1 \\cdot 10 = 202$, $\\frac{9}{12} = 0.75$, and $0.75 \\cdot 8 = 6$.",
+            "steps": [
+              {
+                "content": "The level is $200$, and $\\alpha = 0.1$."
+              },
+              {
+                "blank": true,
+                "prompt": "Today, there are $230$ cups. The new level is $\\;?$",
+                "format": "numeric",
+                "answer": "203"
+              },
+              {
+                "blank": true,
+                "prompt": "The day after, there are $193$. The new level is $\\;?$",
+                "format": "numeric",
+                "answer": "202"
+              },
+              {
+                "content": "One cup too few costs 9 rupees, and one too many 3 rupees."
+              },
+              {
+                "blank": true,
+                "prompt": "The best quantile is $\\;?$ (as a decimal number)",
+                "format": "numeric",
+                "answer": "0.75"
+              },
+              {
+                "blank": true,
+                "prompt": "The forecast for this quantile is $210$, and the truth is $218$. The pinball loss is $\\;?$",
+                "format": "numeric",
+                "answer": "6"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-table",
+          "type": "comparison",
+          "title": "Everything at a glance",
+          "data": {
+            "headers": [
+              "Method",
+              "Idea",
+              "Good for",
+              "Careful"
+            ],
+            "items": [
+              [
+                "Seasonal naive",
+                "copy last week",
+                "the opponent",
+                "takes over every coincidence"
+              ],
+              [
+                "Exponential smoothing",
+                "a part of my mistake",
+                "many small series, no trend",
+                "flat line"
+              ],
+              [
+                "Holt–Winters",
+                "level, trend, season",
+                "sales with a pattern",
+                "the trend runs away"
+              ],
+              [
+                "ARIMA",
+                "memory of values and mistakes",
+                "short distances",
+                "must be stationary"
+              ],
+              [
+                "Boosting with lags",
+                "a table (B7.3)",
+                "many series, extra information",
+                "leaks, trees can't climb"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-pitfall-one",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "My model has a tiny error for the next day. So I'll use it for the plan for the whole month.",
+            "correction": "The error for one day says nothing about the error in four weeks. In our race, the best model for tomorrow was by far the worst learned one in week 4. Measure the error for each distance separately, and choose the knobs with exactly the distance that you need."
+          }
+        },
+        {
+          "id": "u-pitfall-sum",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "The upper limits of the seven daily ranges are 160 each. So the upper limit for the week is $7 \\cdot 160 = 1120$.",
+            "correction": "That would only be right if all seven days were unusually good *at the same time*. Usually, good and bad days partly balance each other out, so the range of a sum is narrower than the sum of the ranges. (For independent days, the spread only grows with the square root of 7, about 2.6, and not with 7.) So make a separate backtest for the *weekly sum*, and take its errors."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "State space, ACF recipes, conformal prediction, and foundation models",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**The two families are related.** Simple exponential smoothing gives exactly the same forecasts as ARIMA$(0, 1, 1)$ with $\\theta = \\alpha - 1$. Holt's linear trend corresponds to ARIMA$(0, 2, 2)$. Behind both there's the *state space model*: a hidden level that wanders, and measurements with noise around it. With it, you get the likelihood (B1.4), and so the best knobs *and* the ranges by calculation. If the noise is Gaussian, the best estimate of the hidden state is the *Kalman filter*, which has also been steering spacecraft since the Apollo programme. Its $\\alpha$ isn't fixed, but is calculated anew at each step from two uncertainties: that of the state and that of the measurement.\n\n**Reading p and q.** For a pure AR$(p)$, the partial autocorrelation (B7.3) breaks off after lag $p$. For a pure MA$(q)$, the ordinary one breaks off after $q$. Today, you usually let the computer try out all the small combinations and choose with the AIC $= 2k - 2 \\ln L$: likelihood minus a penalty for each parameter.\n\n**Conformal prediction.** Our recipe \"collect errors, take their quantiles\" has a proven guarantee: if the new day and the $n$ old errors are *exchangeable*, a range with the $\\lceil (n + 1)(1 - \\delta) \\rceil$-th smallest absolute error contains the truth with probability at least $1 - \\delta$. For any model! With time series, exchangeability is violated. That's why there are variants that make the range wider or narrower from day to day, depending on whether the last ones hit (*adaptive conformal inference*, Gibbs and Candès, 2021).\n\n**Hierarchies.** The forecasts for 50 shops should add up to the forecast for the city. If you calculate them separately, they don't. *Reconciliation* shifts them all a little until everything fits, and usually makes them better.\n\n**One model for all the series.** With 10,000 products, you no longer train 10,000 models, but a single one that has seen all the series (*global model*). In the M5 competition (2020, Walmart sales), LightGBM with lag features won in this way. Since about 2023, there have been large pretrained transformers for time series, too (such as TimeGPT, Chronos and TimesFM), which predict new series without any training. Whether they beat a good simple method in your case is decided by the same test as always: walk forward, against the seasonal naive forecast."
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Why this matters in machine learning",
+          "content": "**Supermarkets** predict millions of combinations of product and shop every night. Hardly anybody ever looks at a single one of these forecasts. So robustness counts more than brilliance: a method that's never terribly wrong is worth more than one that's usually excellent. And they don't order the mean, but a quantile: high for milk, and low for expensive fish.\n\n**Electricity.** Grid operators need forecasts for each quarter of an hour. Too little and too much are both expensive, but not equally so. The big energy forecasting competition of 2014 only counted the pinball loss for 99 quantiles. Nobody asked for the middle.\n\n**Weather services** have been the model for honest ranges for decades. They run the same simulation 50 times with slightly different starting values, and look at how far the results drift apart. If they stay together, the forecast is reliable. If they scatter, everybody is told so.\n\n**In an interview,** you often hear: \"Predict our sales.\" Whoever begins with a neural network has nearly lost. Whoever asks \"how far ahead, for which decision, and what do the two mistakes cost?\" has nearly won."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "Always calculate the naive forecasts first. A MASE below 1 means: better than copying last week.",
+              "Exponential smoothing: the new level is the old one plus a part of the mistake.",
+              "Holt–Winters keeps a level, a trend and a season. The trend is the most dangerous part.",
+              "ARIMA: regression on old values (AR) and old mistakes (MA), after taking differences (I).",
+              "Recursive forecasts need one model, but feed it with its own mistakes. Direct ones need a model for each distance.",
+              "The best model for tomorrow can be the worst one for the month. Test the horizon that you need.",
+              "Take ranges from the errors of the backtest, separately for each distance.",
+              "The right order is a quantile, and it follows from the costs of the two mistakes."
+            ],
+            "formulas": [
+              "\\ell_t = \\ell_{t-1} + \\alpha\\,(y_t - \\ell_{t-1})",
+              "\\hat y_{t+h} = \\ell_t + h\\, b_t + s_{t+h-7}",
+              "q = \\frac{c_{\\text{under}}}{c_{\\text{under}} + c_{\\text{over}}}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "A part of my mistake",
+          "data": {
+            "code": "alpha = 0.5\nlevel = 100\nlevel = level + alpha * (110 - level)\nlevel = level + alpha * (90 - level)\nforecast = [level] * 3",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The knob: believe half of each surprise.",
+                "vars": {
+                  "alpha": 0.5
+                }
+              },
+              {
+                "line": 2,
+                "note": "The first day: 100 cups.",
+                "vars": {
+                  "alpha": 0.5,
+                  "level": 100
+                }
+              },
+              {
+                "line": 3,
+                "note": "110 come. Half of the mistake of 10.",
+                "vars": {
+                  "alpha": 0.5,
+                  "level": 105.0
+                }
+              },
+              {
+                "line": 4,
+                "note": "90 come. The mistake is now -15.",
+                "vars": {
+                  "alpha": 0.5,
+                  "level": 97.5
+                }
+              },
+              {
+                "line": 5,
+                "note": "The forecast is flat: the same level for all three days.",
+                "vars": {
+                  "alpha": 0.5,
+                  "level": 97.5,
+                  "forecast": [
+                    97.5,
+                    97.5,
+                    97.5
+                  ]
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "level",
+                "answer": "105.0"
+              },
+              {
+                "atStep": 3,
+                "variable": "level",
+                "answer": "97.5"
+              },
+              {
+                "atStep": 4,
+                "variable": "forecast",
+                "answer": "[97.5, 97.5, 97.5]"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-race",
+          "type": "runnable-code",
+          "title": "A race of simple forecasts",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nn, week = 364, np.array([0, -8, -4, 2, 10, 30, -30])\nrest = np.zeros(n)\nfor i in range(1, n):\n    rest[i] = 0.6 * rest[i - 1] + 8 * rng.normal()\ny = 120 + 0.15 * np.arange(n) + week[np.arange(n) % 7] + rest\n\ndef smooth(past, alpha=0.2):                                    # simple exponential smoothing\n    level = past[0]\n    for v in past[1:]:\n        level += alpha * (v - level)\n    return level\n\nmethods = {\n    'same as yesterday': lambda past: np.full(7, past[-1]),\n    'smoothing (one level)': lambda past: np.full(7, smooth(past)),\n    'same day last week': lambda past: past[-7:],\n    'mean of 4 weekdays': lambda past: past[-28:].reshape(4, 7).mean(0),\n    'smoothing per weekday': lambda past: np.array([smooth(past[d::7][-20:]) for d in range(7)]),\n}\nscale = np.abs(y[7:196] - y[:189]).mean()                       # the naive error in the first training part\nprint('method                   error   MASE')\nfor name, f in methods.items():\n    e = np.mean([np.abs(f(y[:s]) - y[s:s + 7]).mean() for s in range(196, 358, 7)])     # 24 weeks, always looking ahead\n    print(f'{name:<23} {e:>6.1f} {e / scale:>6.2f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "method                   error   MASE\nsame as yesterday         33.2   2.68\nsmoothing (one level)     15.3   1.24\nsame day last week        10.3   0.83\nmean of 4 weekdays         9.1   0.74\nsmoothing per weekday      9.5   0.76"
+          }
+        },
+        {
+          "id": "r-code-fan",
+          "type": "runnable-code",
+          "title": "Does an 80% range keep its promise?",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(1)\nwalks = rng.normal(size=(3000, 230)).cumsum(axis=1)             # 3,000 random walks\npast, future = walks[:, :200], walks[:, 200:]\nz = 1.28                                                        # for 80%\nstep = np.diff(past, axis=1).std(axis=1, keepdims=True)         # how large is the error for ONE step?\nh = np.arange(1, 31)\nerror = np.abs(future - past[:, -1:])                           # forecast: the last value\nprint('days ahead   always the same width   growing with sqrt(h)')\nfor k in (1, 2, 4, 7, 14, 30):\n    same = np.mean(error[:, k - 1] < z * step[:, 0])\n    grow = np.mean(error[:, k - 1] < z * step[:, 0] * np.sqrt(k))\n    print(f'{k:>10} {same:>22.0%} {grow:>22.0%}')\nprint('(promised: 80%)')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "days ahead   always the same width   growing with sqrt(h)\n         1                    79%                    79%\n         2                    63%                    79%\n         4                    48%                    79%\n         7                    35%                    77%\n        14                    28%                    79%\n        30                    18%                    79%\n(promised: 80%)"
+          }
+        },
+        {
+          "id": "r-code-lib",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: quantiles with gradient boosting",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.ensemble import GradientBoostingRegressor\nrng = np.random.default_rng(0)\nn, week = 728, np.array([0, -8, -4, 2, 10, 30, -30])\nrest = np.zeros(n)\nfor i in range(1, n):\n    rest[i] = 0.6 * rest[i - 1] + 8 * rng.normal()\ny = 120 + 0.05 * np.arange(n) + week[np.arange(n) % 7] + rest\n\nH = 7                                                           # one model that looks 7 days ahead: 'direct'\nt = np.arange(28, n)\nbase = np.mean([y[t - k] for k in (7, 14, 21, 28)], axis=0)     # mean of the last 4 same weekdays\nX = np.column_stack([y[t - k] - base for k in (7, 8, 9, 14)] + [t % 7])\ngain = y[t] - base                                              # predict the CHANGE, so that trees can climb\ntrain, test = slice(0, 500), slice(500, None)\n\nq = {}\nfor p in (0.1, 0.5, 0.9):                                       # the same model with three different losses\n    model = GradientBoostingRegressor(loss='quantile', alpha=p, n_estimators=60, max_depth=2, random_state=0)\n    q[p] = base[test] + model.fit(X[train], gain[train]).predict(X[test])\ntruth = y[t][test]\nprint(f'error of the middle forecast: {np.abs(truth - q[0.5]).mean():.1f}   mean of 4 weekdays alone: {np.abs(truth - base[test]).mean():.1f}')\nfor p in q:\n    print(f'below the {p:.0%} forecast: {np.mean(truth < q[p]):.0%} of the days')\ninside = np.mean((truth > q[0.1]) & (truth < q[0.9]))\nprint(f'in the 80% range: {inside:.0%}, average width {np.mean(q[0.9] - q[0.1]):.0f} cups')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "error of the middle forecast: 9.0   mean of 4 weekdays alone: 9.1\nbelow the 10% forecast: 13% of the days\nbelow the 50% forecast: 50% of the days\nbelow the 90% forecast: 90% of the days\nin the 80% range: 77%, average width 27 cups"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "The level is $50$, and $\\alpha = 0.2$.",
+              "Today, there are $60$ cups, so our mistake was $+10$.",
+              "The new level is $0.2 \\cdot 50 + 0.8 \\cdot 60 = 58$.",
+              "The forecast is the same for tomorrow and for the day after."
+            ],
+            "errorLine": 2,
+            "explanation": "The weights are the wrong way round: $\\alpha$ belongs to the *new* value. $0.2 \\cdot 60 + 0.8 \\cdot 50 = 52$. You can check it with the other formula: $50 + 0.2 \\cdot 10 = 52$. A small $\\alpha$ must lead to a small change."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Which forecast fits?",
+          "data": {
+            "left": [
+              "A share price, tomorrow",
+              "Cups per day, with a strong weekly pattern",
+              "500 products with prices, adverts and holidays",
+              "Order bread that's worthless in the evening",
+              "A series without any memory"
+            ],
+            "right": [
+              "Same as today",
+              "Holt–Winters, compared with the seasonal naive one",
+              "One boosting model with lags for all of them",
+              "A quantile, calculated from the costs",
+              "The mean"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "First ask what the series is like, and what the forecast is for. The method follows from that."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What does a MASE of 0.8 mean?",
+                "back": "The error is 20% smaller than that of the naive forecast."
+              },
+              {
+                "front": "Alpha near 1 in exponential smoothing?",
+                "back": "The forecast nearly only follows the last value: nervous."
+              },
+              {
+                "front": "Which three memories does Holt–Winters have?",
+                "back": "Level, trend and season."
+              },
+              {
+                "front": "What does the I in ARIMA stand for?",
+                "back": "Integrated: calculate with differences, and add them up again at the end."
+              },
+              {
+                "front": "Recursive forecast?",
+                "back": "The model gets its own forecasts as input for the next step."
+              },
+              {
+                "front": "How does the uncertainty of a random walk grow?",
+                "back": "With the square root of the distance."
+              },
+              {
+                "front": "Too few costs 3, too many costs 1. Which quantile?",
+                "back": "0.75."
+              },
+              {
+                "front": "How do you check an 80% range?",
+                "back": "Count: in many cases, the truth should lie inside about 80% of the time."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why Meena shouldn't order the most probable amount of milk.",
+            "minChars": 100,
+            "modelAnswer": "If she orders exactly the middle of the forecast, the milk isn't enough on about half of all days. But for her, a lost customer is much more expensive than a bit of leftover milk. So she should order more than the middle: so much that both kinds of mistakes together cost as little as possible. Which amount this is follows from the ratio of the costs: if too little is four times as expensive as too much, the milk should be enough on 80% of the days. For this, she needs not only the forecast, but also a list of its past errors.",
+            "rubric": [
+              "The middle isn't enough on about half of the days",
+              "The two mistakes cost different amounts",
+              "The best order is a quantile that follows from the costs",
+              "You need the past errors, not only the forecast"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "Holt's method: level $50$, trend $+2$, $\\alpha = 0.4$, $\\beta = 0.5$. The next two values are $57$ and $52$. Calculate the level and the trend after each day, and then the forecast for the next day and for 5 days ahead. What did the second value do to the long forecast?",
+          "solution": "**Day 1:** expected $52$. Level: $0.4 \\cdot 57 + 0.6 \\cdot 52 = 22.8 + 31.2 = 54$. Trend: $0.5 \\cdot (54 - 50) + 0.5 \\cdot 2 = 3$.\n\nAt this point: 5 days ahead would be $54 + 15 = 69$.\n\n**Day 2:** expected $57$. Level: $0.4 \\cdot 52 + 0.6 \\cdot 57 = 20.8 + 34.2 = 55$. Trend: $0.5 \\cdot (55 - 54) + 0.5 \\cdot 3 = 2$.\n\n**Forecasts:** tomorrow $55 + 2 = 57$. In 5 days: $55 + 10 = 65$.\n\n**The effect.** The level has hardly moved ($54 \\to 55$), but the trend fell from 3 to 2. As a result, the forecast for 5 days after today is 65. A day earlier, we'd have predicted $54 + 6 \\cdot 3 = 72$ for the same day! One single value has changed it by 7. That's why $\\beta$ is usually chosen small."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "calculator",
+          "instruction": "A florist sells roses. Purchase 20 rupees, sale 50 rupees, and what's left over in the evening is thrown away. The errors (truth minus forecast) of her last 10 forecasts, sorted: $-25, -18, -12, -8, -3, 1, 6, 10, 17, 28$. For tomorrow, the model says 100. How many should she order? And if the unsold ones could be sold the next day for 15 rupees?",
+          "solution": "**The costs.** One rose too few: lost profit $50 - 20 = 30$. One too many: the purchase price, $20$.\n\n$q = \\frac{30}{30 + 20} = 0.6$. The roses should be enough on 6 of 10 days.\n\nThe sixth smallest error is $+1$. **Order: 101.**\n\n**With the second sale:** one too many now costs only $20 - 15 = 5$. $q = \\frac{30}{35} \\approx 0.86$.\n\nBetween the 8th and the 9th error: $+10$ is enough on 80%, and $+17$ on 90%. To be enough on at least 86%, she takes $+17$. **Order: 117.**\n\nThe *forecast* hasn't changed at all, only the costs. And yet the best order is 16 roses higher."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "Your forecasting model for 200 products has a mean MASE of 0.85. Your boss is happy. You look closer: 150 products lie at 0.7, and 50 at 1.3. What do you do? And what might be special about these 50?",
+          "solution": "First check: $\\frac{150 \\cdot 0.7 + 50 \\cdot 1.3}{200} = \\frac{105 + 65}{200} = 0.85$ ✓.\n\n**At once:** for the 50 products, use the seasonal naive forecast (or the mean of the last four weekdays). The model does harm there! Then the mean is about $\\frac{105 + 50}{200} \\approx 0.78$. (The choice \"model or naive?\" must be made with a *separate* period of time, or else you're only choosing by luck again: B7.2.)\n\n**What could be special about them?**\n\n- New products with little history.\n- Rarely sold ones: on most days 0, and then suddenly 5. For these, there are methods of their own (Croston).\n- Products whose sales depend on campaigns that aren't in the data.\n- Products that were often *sold out*: the sales were 0, but the demand wasn't! The model learns the wrong thing.\n- A break: a new package, a new price.\n\n**In general:** a mean across products hides things. Always look at the distribution, and at the worst 10. And weight by money: if the 50 products make up 80% of the turnover, the model isn't good, but bad."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "A colleague shows an 80% range that contained the truth on 98 of the last 100 days. \"Even better than promised!\" Another one has a range that hit in 79 of 100 cases, but nearly all the misses were at weekends. Judge both of them.",
+          "solution": "**The first range** is too wide. 98% instead of 80% isn't a success, but a wrong statement. It costs money: whoever plans with it keeps too much milk, too many employees, too much reserve. How to make it better: calculate the limits from the actual errors of the backtest. Perhaps he used the spread of the *sales* instead of the spread of the *errors*, a frequent mix-up.\n\n**The second one** is right on average (79 is near enough to 80), but it's not right where it counts. There are about 28 weekend days in 100 days. If nearly all of the 21 misses lie there, the range is wrong on about three of four weekend days, and far too wide on the other days.\n\n**The remedy:** collect the errors separately for weekends and for the other days. Or let the width depend on features, with quantile regression.\n\n**The general rule:** a range must be right not only on average, but in each important group: per weekday, per distance, per product group. You know the same thought from the calibration of probabilities (B1.6)."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** The city lends out bicycles at 80 stations. In the morning, all the bikes roll downhill to the railway station, and in the evening, there are none left at the top. Three vans can move bikes during the night. Build a forecasting system that tells the drivers in the evening what to do. What exactly do you predict? For which time? How do you deal with stations that are empty? What do the mistakes cost? How would you know that it helps?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Work backwards from the decision.** The drivers need to know: how many bikes go from where to where? So the forecast has to provide, for each station: *how many bikes will be taken and brought between 6 and 12 o'clock tomorrow?* Not the daily sum: a station with 50 rentals and 50 returns still runs empty if the rentals come first. So predict the hours, or directly the lowest and the highest level in the morning.\n\n**2. Censored data.** If a station was empty from 8:10 on, the data show 0 rentals. But the *demand* was there! A model that learns from this predicts little demand, the van brings few bikes, the station is empty again: a vicious circle. Remedy: mark these hours, leave them out, or estimate the demand from similar mornings with enough bikes.\n\n**3. Features and method.** Same weekday in the last four weeks as the opponent. Then one boosting model for all the stations with lags, weekday, holidays, the weather *forecast* and the properties of the station. The target: the change compared with the baseline.\n\n**4. The costs decide the quantile.** An empty station annoys customers in the morning. A full one, too: nobody can return their bike! So there are *two* limits. For each station, look for the number that makes \"probably never empty\" and \"probably never full\" true at the same time.\n\n**5. Three vans.** You can't satisfy everybody. So sort by the expected number of annoyed customers that can be avoided per minute of driving. A simple greedy rule is enough for the beginning.\n\n**6. Does it help?** Not \"has the MASE fallen?\", but \"how many hours per week were stations empty or full?\". Compare: in one week, half of the city with the new plan, and the other half with the old one, and the week after the other way round. The weather and the season then affect both.\n\nThe heart of it is points 1 and 2. Whoever only predicts \"rentals per day\" has solved an exercise, but not the problem."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "Level $60$, $\\alpha = 0.3$, new value $80$. What's the new level?",
+              "answer": "66",
+              "tolerance": 0.001,
+              "hint": "$60 + 0.3 \\cdot 20$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "With $\\alpha = 0.5$: what weight does the value from 3 days ago have? (today: 0 days ago)",
+              "answer": "0.0625",
+              "tolerance": 0.0001,
+              "hint": "$0.5 \\cdot 0.5^3$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "Level $200$, trend $+3$, season of the target day $-20$. What's the forecast for 5 days ahead?",
+              "answer": "195",
+              "tolerance": 0.001,
+              "hint": "$200 + 15 - 20$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "The mean absolute error of the model is $12$, and that of the seasonal naive forecast is $15$. What's the MASE?",
+              "answer": "0.8",
+              "tolerance": 0.001,
+              "hint": "$\\frac{12}{15}$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "A random walk: the standard error for one day is $4$. What is it for 9 days?",
+              "answer": "12",
+              "tolerance": 0.001,
+              "hint": "$4 \\cdot \\sqrt 9$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Too few costs $14$ per piece, and too many costs $6$. Which quantile should you order?",
+              "answer": "0.7",
+              "tolerance": 0.001,
+              "hint": "$\\frac{14}{20}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Pinball loss with $q = 0.9$: the forecast is $50$, and the truth $40$.",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "10 too many: $(1 - 0.9) \\cdot 10$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A recursive model multiplies by $1.02$ in each step, although the truth stays at $100$. How large is the error after 10 steps? (one decimal)",
+              "answer": "21.9",
+              "tolerance": 0.06,
+              "hint": "$100 \\cdot 1.02^{10} - 100$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Today's deviation from last week is $+8$, and $50\\%$ of it remains from day to day. For the day after tomorrow, last week's value was $90$. What's the AR forecast?",
+              "answer": "92",
+              "tolerance": 0.001,
+              "hint": "$90 + 0.5^2 \\cdot 8$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `smooth(y, alpha)`: simple exponential smoothing. Start with the first value. Return the list of all the levels, rounded to 2 decimals (so it's as long as `y`).",
+              "initialCode": "def smooth(y, alpha):\n    # TODO\n    pass\n\nprint(smooth([100, 110, 90], 0.5))",
+              "solution": "def smooth(y, alpha):\n    level = y[0]\n    levels = [round(level, 2)]\n    for value in y[1:]:\n        level += alpha * (value - level)\n        levels.append(round(level, 2))\n    return levels\n\nprint(smooth([100, 110, 90], 0.5))",
+              "expected": "[100, 105.0, 97.5]",
+              "tests": "assert smooth([100, 110, 90], 0.5) is not None, 'nothing is returned yet'\nassert smooth([100, 110, 90], 0.5) == [100, 105, 97.5]\nassert smooth([10, 20, 30], 1) == [10, 20, 30], 'alpha = 1: always the last value'\nassert smooth([10, 20, 30], 0) == [10, 10, 10]\nassert smooth([200, 230, 193], 0.1) == [200, 203, 202]",
+              "hints": [
+                "Remember only one number: the level.",
+                "New level = old level + alpha times the mistake."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `best_order(forecast, errors, under, over)`: `errors` are past values of *truth minus forecast*. Find the smallest amount `forecast + e` (with `e` from the list) that would have been enough in at least the share `under / (under + over)` of the past cases.",
+              "initialCode": "def best_order(forecast, errors, under, over):\n    # TODO\n    pass\n\nprint(best_order(143, [2, -14, 19, -9, 8, -6, 11, -3, -1, 5], 8, 2))",
+              "solution": "def best_order(forecast, errors, under, over):\n    q = under / (under + over)\n    for e in sorted(errors):\n        if sum(x <= e for x in errors) / len(errors) >= q:\n            return forecast + e\n\nprint(best_order(143, [2, -14, 19, -9, 8, -6, 11, -3, -1, 5], 8, 2))",
+              "expected": "151",
+              "tests": "_e = [2, -14, 19, -9, 8, -6, 11, -3, -1, 5]\nassert best_order(143, _e, 8, 2) is not None, 'nothing is returned yet'\nassert best_order(143, _e, 8, 2) == 151\nassert best_order(100, _e, 1, 1) == 99, 'half: the fifth of ten'\nassert best_order(100, _e, 1, 9) == 86\nassert best_order(100, [0, 4, 8, 12], 30, 5) == 112, '0.857 of 4 cases: only the largest one is enough'\nassert best_order(7, [3], 2, 5) == 10",
+              "hints": [
+                "First calculate the quantile `q`.",
+                "Go through the sorted errors. For which one is the share of the errors that are at most as large at least `q`?"
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `recursive(history, model, lags, h)`: `model` is a function that takes a list `[value lags[0] days ago, value lags[1] days ago, ...]` and predicts the next value. Return the list of the next `h` forecasts. Don't change `history`.",
+              "initialCode": "def recursive(history, model, lags, h):\n    # TODO\n    pass\n\nprint(recursive([1, 1], lambda x: x[0] + x[1], [1, 2], 5))",
+              "solution": "def recursive(history, model, lags, h):\n    values = list(history)\n    for _ in range(h):\n        values.append(model([values[-k] for k in lags]))\n    return values[len(history):]\n\nprint(recursive([1, 1], lambda x: x[0] + x[1], [1, 2], 5))",
+              "expected": "[2, 3, 5, 8, 13]",
+              "tests": "_h = [1, 1]\n_r = recursive(_h, lambda x: x[0] + x[1], [1, 2], 5)\nassert _r is not None, 'nothing is returned yet'\nassert _r == [2, 3, 5, 8, 13], 'each forecast becomes an input of the next one'\nassert _h == [1, 1], 'work with a copy'\nassert recursive([5, 6, 7], lambda x: x[0], [3], 7) == [5, 6, 7, 5, 6, 7, 5], 'the seasonal naive forecast'\nassert recursive([10, 20], lambda x: x[0] - x[1], [2, 1], 2) == [-10, 30]",
+              "hints": [
+                "Copy the history with `list(history)` and append the forecasts to it.",
+                "The value k days ago is `values[-k]`."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Holt–Winters with a large beta has the smallest error for tomorrow. Why can it still be the worst one for four weeks ahead?",
+              "options": [
+                "It forgets the season",
+                "It needs more data",
+                "It takes every coincidence for a new trend, and extends it for four weeks",
+                "Beta only acts on Saturdays"
+              ],
+              "correctAnswer": 2,
+              "explanation": "A small mistake in the trend is multiplied by 28. For long distances, small values of beta or a damped trend are safer."
+            },
+            {
+              "id": "pcon-2",
+              "question": "A model always returns the last known share price. On a chart, the forecast looks nearly identical to the real curve, only shifted by one day. Is it a good model?",
+              "options": [
+                "No: it's the naive forecast, and the similarity on the chart means nothing",
+                "Yes, because the curves are nearly the same",
+                "Yes, if the price rises",
+                "No, because it needs more layers"
+              ],
+              "correctAnswer": 0,
+              "explanation": "This trick appears in countless articles about neural networks and share prices. Calculate the MASE: it's 1."
+            },
+            {
+              "id": "pcon-3",
+              "question": "In a backtest, your 80% ranges contained the truth in 80% of the cases. In the first month of operation, it's only 55%. What's the most probable reason?",
+              "options": [
+                "Chance",
+                "The ranges must always be doubled",
+                "80% is impossible",
+                "The world has changed, so the old errors no longer describe the new ones"
+              ],
+              "correctAnswer": 3,
+              "explanation": "Ranges from past errors assume that the future errs like the past. If the hit rate falls clearly, that's one of the best alarm signals. (More about it in B7.6.)"
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements are true? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            4
+          ],
+          "explanation": "A MASE of 1.2 is worse than copying. And the MA part of ARIMA is a regression on past *mistakes*, not a mean over a window.",
+          "options": [
+            "Simple exponential smoothing predicts the same value for all future days",
+            "A MASE of 1.2 means 20% better than naive",
+            "A recursive forecast uses its own forecasts as inputs",
+            "The MA part of ARIMA takes the mean of the last 7 days",
+            "For q = 0.5, the pinball loss leads to the median"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "The level is 40 and $\\alpha = 0.2$. The new value is 55. What's the new level?",
+          "correctAnswer": "43",
+          "explanation": "$40 + 0.2 \\cdot 15 = 43$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "An 80% range that contained the truth on every one of the last 200 days is a very good 80% range.",
+          "correctAnswer": 1,
+          "explanation": "False: it's much too wide. In about 40 of the 200 cases, the truth should have been outside.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Too few costs 45 rupees per piece, and too many costs 5. Which quantile do you order?",
+          "correctAnswer": "0.9",
+          "explanation": "$\\frac{45}{50} = 0.9$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Intuition",
+          "question": "Why is the mean of the last four Mondays often better than the last Monday alone?",
+          "correctAnswer": 3,
+          "explanation": "The random part of four days is only half as large in the mean. Only if the level changes quickly is the most recent value better.",
+          "options": [
+            "Because four is an even number",
+            "Because older data are always better",
+            "Because it contains the trend",
+            "Because the random deviations partly cancel each other out"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Level 100, trend +4, season of the target day +12. What's the Holt–Winters forecast for 3 days ahead?",
+          "correctAnswer": "124",
+          "explanation": "$100 + 3 \\cdot 4 + 12 = 124$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "The range is meant to hold for 14 days ahead. What's wrong?",
+          "correctAnswer": 1,
+          "explanation": "The errors were measured for a distance of *one* day. For 14 days, you need the errors of forecasts that really looked 14 days ahead.",
+          "code": "errors = [y[t] - forecast(y[:t], h=1) for t in range(200, 300)]\nlow, high = np.quantile(errors, [0.1, 0.9])\nprediction = forecast(y, h=14)\ninterval = (prediction + low, prediction + high)",
+          "options": [
+            "`[0.1, 0.9]` gives a 90% range",
+            "The errors belong to a distance of 1 day, not 14",
+            "The errors must be positive",
+            "`y[:t]` contains the future"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "For tomorrow: model A 6 cups of error, model B 7. For four weeks ahead: A 25, B 11, seasonal naive 12. The forecast is for the monthly staff plan. What do you choose?",
+          "correctAnswer": 2,
+          "explanation": "Only the distance that you need counts. And B is hardly better than copying, so look at whether the effort is worth it.",
+          "options": [
+            "A, because it's better for tomorrow",
+            "The mean of all the errors decides: A",
+            "B, but its lead over the naive forecast is small",
+            "Neither: 11 cups are too many"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Order the steps from the question to the order quantity.",
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "The costs only come at the end. The forecast itself doesn't know anything about them.",
+          "items": [
+            "Collect the errors of the backtest for exactly this distance",
+            "Clarify: which decision, and how far ahead?",
+            "Calculate the quantile from the costs, and add the matching error to the forecast",
+            "Compare methods in a walk-forward test, against the naive ones"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"How would you predict next month's demand for our products?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "First the questions: which decision, which distance, what do too much and too little cost, and is sold-out demand visible in the data?",
+            "Seasonal naive as the opponent, then exponential smoothing or boosting with lags for all the products, tested by walking forward for exactly this horizon",
+            "Ranges or quantiles instead of a single number, with the errors per distance, and checks per product group instead of only on average"
+          ],
+          "explanation": "The sentence that impresses: \"I'd first check whether we can beat last year's month.\""
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Meena's milk order.** Build the opponents, the classic methods, and a range that keeps its promise. At the end, you'll see in rupees what the range is worth.\n\n1. `seasonal_naive`, `mase` and `smooth`: the simple ones that everybody has to beat.\n2. `holt_winters`: level, trend and season. Take care with the order: which values are old, and which are new?\n3. `backtest_errors`, `interval` and `pinball`: from errors to ranges, and from ranges to decisions.\n\nThen read the output. Which method would you choose for tomorrow, and which one for the fourth week? How much does Meena save per day if she orders the 80% quantile instead of the forecast itself? Change the costs in the last lines so that too much is expensive (quantile 0.2). Is the forecast itself then a good order?",
+      "initialCode": "import numpy as np\n\n\ndef seasonal_naive(y, h, period=1):\n    # TODO: the last \"period\" values, repeated until there are h of them. (period = 1: same as yesterday)\n    pass\n\n\ndef mase(truth, forecast, y, period=1):\n    # TODO: mean absolute error of the forecast, divided by the mean of |y[t] - y[t - period]| in the training data y\n    pass\n\n\ndef smooth(y, alpha):\n    # TODO: simple exponential smoothing, starting with the first value. Return the last level.\n    pass\n\n\ndef holt_winters(y, h, alpha, beta, gamma, period):\n    # TODO: start:  level = mean of the first period\n    #               trend = (mean of the second period - level) / period\n    #               season = the first period minus the level\n    # Then for each day t from \"period\" on (use the OLD level and the OLD trend on the right-hand side):\n    #   level  = alpha * (y[t] - season of this day one period ago) + (1 - alpha) * (level + trend)\n    #   trend  = beta * (new level - old level) + (1 - beta) * trend\n    #   season = gamma * (y[t] - new level) + (1 - gamma) * season one period ago\n    # Return the h forecasts: level + k * trend + the latest season of that day, for k = 1, ..., h\n    pass\n\n\ndef backtest_errors(y, method, first, h, step=1):\n    # TODO: for each start s = first, first + step, ... (as long as h true values follow):\n    # truth minus method(y[:s], h). One row per start, one column per distance.\n    pass\n\n\ndef interval(forecast, errors, coverage):\n    # TODO: (lower, upper): the forecast plus the quantiles of the errors, separately for each column.\n    # coverage = 0.8 means: 10% on each side outside\n    pass\n\n\ndef pinball(truth, forecast, q):\n    # TODO: the mean of q * d if d = truth - forecast is positive, and (1 - q) * |d| otherwise\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(0)\nn, week = 364, np.array([0, -8, -4, 2, 10, 30, -30])\nrest = np.zeros(n)\nfor i in range(1, n):\n    rest[i] = 0.6 * rest[i - 1] + 8 * rng.normal()\ncups = 120 + 0.15 * np.arange(n) + week[np.arange(n) % 7] + rest\npast, future = cups[:336], cups[336:]\n\nmethods = {\"same as yesterday\": lambda y, h: seasonal_naive(y, h), \"same day last week\": lambda y, h: seasonal_naive(y, h, 7),\n           \"calm Holt-Winters\": lambda y, h: holt_winters(y, h, 0.1, 0.02, 0.1, 7), \"nervous Holt-Winters\": lambda y, h: holt_winters(y, h, 0.5, 0.1, 0.1, 7)}\nif backtest_errors(cups, lambda y, h: np.zeros(h), 300, 28) is not None and holt_winters(past, 28, 0.1, 0.02, 0.1, 7) is not None and seasonal_naive(past, 3) is not None:\n    print(\"average error in cups      tomorrow   week 1   week 4\")\n    for name, f in methods.items():\n        e = np.abs(backtest_errors(past, f, 140, 28, 7))\n        print(f\"{name:<25} {e[:, 0].mean():>9.1f} {e[:, :7].mean():>8.1f} {e[:, 21:].mean():>8.1f}\")\n    calm = methods[\"calm Holt-Winters\"]\n    middle, errors = calm(past, 28), backtest_errors(past, calm, 140, 28)\n    if interval(middle, errors, 0.8) is not None:\n        low, high = interval(middle, errors, 0.8)\n        print(f\"80% range: {np.mean((future >= low) & (future <= high)):.0%} of the last 28 days inside, width {np.mean(high - low):.0f} cups\")\n        order = middle + np.quantile(errors, 0.8, axis=0)              # too few: 8 rupees, too many: 2 rupees\n        for name, amount in ((\"order the forecast\", middle), (\"order the 80% quantile\", order)):\n            print(f\"{name:<25} {10 * pinball(future, amount, 0.8):.1f} rupees lost per day\")\n",
+      "tests": "import numpy as np\n_s = seasonal_naive([5, 6, 7, 8], 5, 3)\nassert _s is not None, 'seasonal_naive returns nothing yet'\nassert list(_s) == [6, 7, 8, 6, 7] and list(seasonal_naive([5, 6, 7, 8], 3)) == [8, 8, 8]\nassert list(seasonal_naive([1, 2, 3, 4], 2, 3)) == [2, 3]\n_m = mase([16, 23, 13], [15, 24, 14], [10, 20, 12, 14, 22, 12], 3)\nassert _m is not None, 'mase returns nothing yet'\nassert np.isclose(_m, 0.5)\nassert np.isclose(mase([10, 0], [0, 0], [1, 2, 4]), 5 / 1.5), 'period 1: differences between neighbours'\n_l = smooth([100, 110, 90], 0.5)\nassert _l is not None, 'smooth returns nothing yet'\nassert np.isclose(_l, 97.5) and np.isclose(smooth([10, 20, 30], 1), 30) and np.isclose(smooth([10, 20, 30], 0), 10)\nassert np.isclose(smooth([200, 230, 193], 0.1), 202)\nimport numpy as np\n_t = np.arange(30)\n_y = 50 + 2 * _t + np.tile([5, -8, 3], 10)\n_f = holt_winters(_y, 7, 0.3, 0.2, 0.1, 3)\nassert _f is not None, 'holt_winters returns nothing yet'\nassert len(_f) == 7 and np.abs(_f - (50 + 2 * np.arange(30, 37) + np.tile([5, -8, 3], 3)[:7])).max() < 1.5, 'a clean trend with a clean season'\nassert np.allclose(holt_winters(np.tile([1.0, 4, 7], 4), 4, 0.5, 0.5, 0.5, 3), [1, 4, 7, 1])\nassert np.allclose(holt_winters(np.array([0.0, 10, 2, 12, 9]), 3, 0.5, 0.25, 0.2, 2), [17.806640625, 10.26265625, 21.285546875]), 'one step by hand: new level first, then the trend, then the season'\nimport numpy as np\n_y = np.arange(20.0)\n_e = backtest_errors(_y, lambda y, h: np.full(h, y[-1]), 10, 3, 2)\nassert _e is not None, 'backtest_errors returns nothing yet'\nassert np.shape(_e) == (4, 3) and np.allclose(_e, [[1, 2, 3]] * 4), 'truth minus forecast; starts at 10, 12, 14, 16'\nassert np.shape(backtest_errors(_y, lambda y, h: np.zeros(h), 17, 3)) == (1, 3), 'the last possible start counts, too'\n_seen = []\nbacktest_errors(_y, lambda y, h: _seen.append(len(y)) or np.zeros(h), 10, 5, 5)\nassert _seen == [10, 15], 'the method may only see the past'\n_r = np.column_stack([np.arange(101.0), 10 * np.arange(101.0)])\n_i = interval(np.array([1000.0, 0.0]), _r, 0.8)\nassert _i is not None, 'interval returns nothing yet'\nassert np.allclose(_i[0], [1010, 100]) and np.allclose(_i[1], [1090, 900]), 'each distance has its own limits'\n_p = pinball([156, 146], [151, 151], 0.8)\nassert _p is not None, 'pinball returns nothing yet'\nassert np.isclose(_p, 2.5) and np.isclose(pinball([10], [0], 0.3), 3) and np.isclose(pinball([0], [10], 0.3), 7)",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "The opponents",
+          "description": "Copying, comparing, smoothing.",
+          "tests": "import numpy as np\n_s = seasonal_naive([5, 6, 7, 8], 5, 3)\nassert _s is not None, 'seasonal_naive returns nothing yet'\nassert list(_s) == [6, 7, 8, 6, 7] and list(seasonal_naive([5, 6, 7, 8], 3)) == [8, 8, 8]\nassert list(seasonal_naive([1, 2, 3, 4], 2, 3)) == [2, 3]\n_m = mase([16, 23, 13], [15, 24, 14], [10, 20, 12, 14, 22, 12], 3)\nassert _m is not None, 'mase returns nothing yet'\nassert np.isclose(_m, 0.5)\nassert np.isclose(mase([10, 0], [0, 0], [1, 2, 4]), 5 / 1.5), 'period 1: differences between neighbours'\n_l = smooth([100, 110, 90], 0.5)\nassert _l is not None, 'smooth returns nothing yet'\nassert np.isclose(_l, 97.5) and np.isclose(smooth([10, 20, 30], 1), 30) and np.isclose(smooth([10, 20, 30], 0), 10)\nassert np.isclose(smooth([200, 230, 193], 0.1), 202)"
+        },
+        {
+          "id": "m2",
+          "title": "Three memories",
+          "description": "Holt–Winters.",
+          "tests": "import numpy as np\n_t = np.arange(30)\n_y = 50 + 2 * _t + np.tile([5, -8, 3], 10)\n_f = holt_winters(_y, 7, 0.3, 0.2, 0.1, 3)\nassert _f is not None, 'holt_winters returns nothing yet'\nassert len(_f) == 7 and np.abs(_f - (50 + 2 * np.arange(30, 37) + np.tile([5, -8, 3], 3)[:7])).max() < 1.5, 'a clean trend with a clean season'\nassert np.allclose(holt_winters(np.tile([1.0, 4, 7], 4), 4, 0.5, 0.5, 0.5, 3), [1, 4, 7, 1])\nassert np.allclose(holt_winters(np.array([0.0, 10, 2, 12, 9]), 3, 0.5, 0.25, 0.2, 2), [17.806640625, 10.26265625, 21.285546875]), 'one step by hand: new level first, then the trend, then the season'"
+        },
+        {
+          "id": "m3",
+          "title": "From errors to decisions",
+          "description": "Backtest, range and the crooked ruler.",
+          "tests": "import numpy as np\n_y = np.arange(20.0)\n_e = backtest_errors(_y, lambda y, h: np.full(h, y[-1]), 10, 3, 2)\nassert _e is not None, 'backtest_errors returns nothing yet'\nassert np.shape(_e) == (4, 3) and np.allclose(_e, [[1, 2, 3]] * 4), 'truth minus forecast; starts at 10, 12, 14, 16'\nassert np.shape(backtest_errors(_y, lambda y, h: np.zeros(h), 17, 3)) == (1, 3), 'the last possible start counts, too'\n_seen = []\nbacktest_errors(_y, lambda y, h: _seen.append(len(y)) or np.zeros(h), 10, 5, 5)\nassert _seen == [10, 15], 'the method may only see the past'\n_r = np.column_stack([np.arange(101.0), 10 * np.arange(101.0)])\n_i = interval(np.array([1000.0, 0.0]), _r, 0.8)\nassert _i is not None, 'interval returns nothing yet'\nassert np.allclose(_i[0], [1010, 100]) and np.allclose(_i[1], [1090, 900]), 'each distance has its own limits'\n_p = pinball([156, 146], [151, 151], 0.8)\nassert _p is not None, 'pinball returns nothing yet'\nassert np.isclose(_p, 2.5) and np.isclose(pinball([10], [0], 0.3), 3) and np.isclose(pinball([0], [10], 0.3), 7)"
+        }
+      ]
+    }
+  }
+}

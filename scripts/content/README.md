@@ -80,10 +80,12 @@ scripts/content/
     b7_1_text.py                     # generates chapters/01-text-features.json
     b7_2_selection.py                # generates chapters/02-feature-selection.json
     b7_3_time_series.py              # generates chapters/03-time-series.json
+    b7_4_forecasting.py              # generates chapters/04-forecasting.json
     solutions/
       01-text-features.apply.py
       02-feature-selection.apply.py
       03-time-series.apply.py
+      04-forecasting.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json

@@ -165,16 +165,16 @@ def write_chapter(module, id, slug, title, glossary, understand, reinforce, prac
                           "quiz": {"questions": quiz_items}, "apply": apply}}
 
     def prose(o, key=""):
+        """In raw strings, \\" leaves a stray backslash in the text. Remove it everywhere except in code."""
         if isinstance(o, dict):
-            for k, v in o.items():
-                prose(v, k)
-        elif isinstance(o, list):
-            for v in o:
-                prose(v, key)
-        elif isinstance(o, str) and key not in ("code", "initialCode", "solution", "tests", "expectedOutput", "expected"):
-            assert '\\"' not in o, "backslash before a quotation mark: " + o[:80]
+            return {k: prose(v, k) for k, v in o.items()}
+        if isinstance(o, list):
+            return [prose(v, key) for v in o]
+        if isinstance(o, str) and key not in ("code", "initialCode", "solution", "tests", "expectedOutput", "expected"):
+            return o.replace('\\"', '"')
+        return o
 
-    prose(chapter)
+    chapter = prose(chapter)
     out = os.path.join(ROOT, "src", "content", "modules", module, "chapters", slug + ".json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
