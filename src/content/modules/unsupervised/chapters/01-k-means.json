@@ -34,6 +34,10 @@
     {
       "term": "silhouette",
       "definition": "A number from −1 to 1 that says how well an example fits into its own group, compared with the nearest other one."
+    },
+    {
+      "term": "gap statistic",
+      "definition": "Compares the inertia with the one of evenly scattered points. Can also say that there's only one group."
     }
   ],
   "stages": {
@@ -44,6 +48,15 @@
           "type": "story",
           "title": "Where Do the Carts Go?",
           "content": "On Sunday, half the town is in the big park, and Meena has three tea carts. Where should she put them, so that nobody has to walk far?\n\nThere's no list with the right answers. Nobody has ever solved this problem before. There are only people, scattered over the grass.\n\n\"Just put them anywhere,\" says her niece. \"Everyone will go to the nearest cart. Then look at who's coming to each one, and push the cart into the *middle* of its customers.\"\n\n\"But then some will be closer to another cart!\"\n\n\"Exactly. They change over. And then you push the carts again.\"\n\nThey do it three times, then four times. The fifth time, nobody changes over any more, and the carts stay where they are. Without a map and without a teacher, three places have been found, and at the same time three groups of people.\n\nThat's **k-means**. And it's our first method that learns *without any answers*."
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "k-means is quickly explained and quickly misused. In five parts, you'll learn both to calculate it and to distrust it:\n\n1. **The method:** two steps, again and again, with a pencil.\n2. **A good start** is half the battle: k-means++.\n3. **How many groups?** Three methods, compared honestly.\n4. **What it silently assumes:** round groups and equal units.\n5. **What you do with the groups.**\n\nYou need distances (A2.3) and the mean (A5.5). A good place for a break is after part 3."
+          }
         },
         {
           "id": "u-unsup",
@@ -59,7 +72,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Two steps, again and again",
+            "label": "Part 1: Two steps, again and again",
             "body": "**[[k-means]]** needs the number of groups $k$. Start with $k$ positions, for example $k$ random examples. Then repeat:\n\n1. **Assign:** each example goes to the nearest [[centre]].\n2. **Move:** each centre goes to the mean of its examples.\n\nStop when nothing changes any more. This is often called *Lloyd's algorithm*.\n\nFor new examples, prediction is simple too: which centre is the nearest?"
           }
         },
@@ -111,6 +124,138 @@
           }
         },
         {
+          "id": "u-table-rounds",
+          "type": "comparison",
+          "title": "Six houses, two carts. Squared distances in the first and the second round",
+          "data": {
+            "headers": [
+              "House",
+              "1st round: to (1, 1)",
+              "to (2, 1)",
+              "goes to",
+              "2nd round: to (1, 2)",
+              "to (5.75, 4.75)",
+              "goes to "
+            ],
+            "items": [
+              [
+                "A (1, 1)",
+                "0",
+                "1",
+                "cart 1",
+                "1.0",
+                "36.6",
+                "cart 1"
+              ],
+              [
+                "B (2, 1)",
+                "1",
+                "0",
+                "cart 2",
+                "2.0",
+                "28.1",
+                "cart 1"
+              ],
+              [
+                "C (1, 3)",
+                "4",
+                "5",
+                "cart 1",
+                "1.0",
+                "25.6",
+                "cart 1"
+              ],
+              [
+                "D (6, 5)",
+                "41",
+                "32",
+                "cart 2",
+                "34.0",
+                "0.1",
+                "cart 2"
+              ],
+              [
+                "E (7, 7)",
+                "72",
+                "61",
+                "cart 2",
+                "61.0",
+                "6.6",
+                "cart 2"
+              ],
+              [
+                "F (8, 6)",
+                "74",
+                "61",
+                "cart 2",
+                "65.0",
+                "6.6",
+                "cart 2"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-plane",
+          "type": "worked-example",
+          "title": "Now on a map, with two features",
+          "data": [
+            {
+              "label": "A bad start",
+              "content": "Both carts start in the same corner: at A $(1, 1)$ and at B $(2, 1)$."
+            },
+            {
+              "label": "Assign",
+              "content": "C $(1, 3)$ to the first cart: $0^2 + 2^2 = 4$. To the second one: $1^2 + 2^2 = 5$. So cart 1. The three houses on the right are all nearer to cart 2."
+            },
+            {
+              "label": "The inertia",
+              "content": "$0 + 0 + 4 + 32 + 61 + 61 = 158$."
+            },
+            {
+              "label": "Move",
+              "content": "Cart 1 to the mean of A and C: $(1, 2)$. Cart 2 to the mean of B, D, E, F: $(\\frac{2+6+7+8}{4}, \\frac{1+5+7+6}{4}) = (5.75, 4.75)$."
+            },
+            {
+              "label": "Second round",
+              "content": "B is now much nearer to cart 1 ($2$ instead of $28.1$), and changes over. Inertia: $17.4$."
+            },
+            {
+              "label": "Move, and check",
+              "content": "$(1.33, 1.67)$ and $(7, 6)$. Nobody changes any more. Final inertia: $7.3$."
+            }
+          ],
+          "meta": {
+            "insight": "158, 17.4, 7.3: it only ever goes down. After three rounds, it's finished, in spite of the terrible start."
+          }
+        },
+        {
+          "id": "u-we-mean",
+          "type": "worked-example",
+          "title": "Why exactly the mean?",
+          "data": [
+            {
+              "label": "The question",
+              "content": "Three people at 2, 4 and 9. Where does the cart $c$ stand best, if squared distances count?"
+            },
+            {
+              "label": "The sum",
+              "content": "$f(c) = (2 - c)^2 + (4 - c)^2 + (9 - c)^2$."
+            },
+            {
+              "label": "Set the derivative to 0",
+              "content": "$-2\\bigl[(2 - c) + (4 - c) + (9 - c)\\bigr] = 0$, so $15 = 3c$ and $c = 5$: the mean."
+            },
+            {
+              "label": "And with ordinary distances?",
+              "content": "$|2 - c| + |4 - c| + |9 - c|$ is smallest at the **median**, $c = 4$. This is called *k-medians*, and it isn't impressed by a single far-off person."
+            }
+          ],
+          "meta": {
+            "insight": "The step 'move to the mean' is no convention. It's the exact solution for a fixed assignment."
+          }
+        },
+        {
           "id": "u-inertia",
           "type": "callout",
           "data": {
@@ -159,8 +304,38 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "The start decides",
+            "label": "Part 2: The start decides",
             "body": "k-means always stops, but not always at the *best* solution. It can get stuck in a **local minimum**: two carts share one group of people, while a third cart has to look after two groups. No single step makes it better, so it stays.\n\nTwo remedies, and you should use both:\n\n- **Many starts:** run it 10 times, and keep the result with the smallest inertia. In scikit-learn, set `n_init=10` yourself: with k-means++, the default is only one start.\n- **[[k-means++]]:** the first centre is random. For each further one, prefer examples that are *far away* from all the centres so far (the probability is proportional to the squared distance). This way, the starts spread out. In scikit-learn, it's the default."
+          }
+        },
+        {
+          "id": "u-we-plus",
+          "type": "worked-example",
+          "title": "k-means++ with a pencil",
+          "data": [
+            {
+              "label": "The people",
+              "content": "At 1, 3, 8, 10 and 12 metres. The first cart is drawn at random: at 1."
+            },
+            {
+              "label": "Squared distances to it",
+              "content": "$0, \\; 4, \\; 49, \\; 81, \\; 121$. The sum: $255$."
+            },
+            {
+              "label": "The lottery for the second cart",
+              "content": "Position 12 with the probability $\\frac{121}{255} = 47\\%$, 10 with $32\\%$, 8 with $19\\%$, and 3 with only $2\\%$."
+            },
+            {
+              "label": "Why not simply the farthest one?",
+              "content": "Because the farthest one is often an *outlier*. The lottery prefers far-off places, but a crowded far-off area has many tickets, and a single outlier only one."
+            },
+            {
+              "label": "The third cart",
+              "content": "Now the distance to the *nearest* of the two carts counts, and so on."
+            }
+          ],
+          "meta": {
+            "insight": "It costs hardly anything, and saves most of the bad runs. In the code of the next stage, you'll see how much."
           }
         },
         {
@@ -237,7 +412,7 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "How many groups?",
+            "label": "Part 3: How many groups?",
             "body": "**[[elbow]] method:** draw the inertia for $k = 1, 2, 3, \\dots$ and look for the bend. Before it, each new group helps a lot, and after it hardly at all. It's simple, but often the bend isn't clear.\n\n**[[silhouette]]:** for each example, compute\n\n- $a$: the mean distance to the other members of its *own* group,\n- $b$: the mean distance to the members of the *nearest other* group,\n\n$$s = \\frac{b - a}{\\max(a, b)}.$$\n\nNear 1: it fits perfectly. Near 0: it's between two groups. Negative: it's probably in the wrong one. With $a = 2$ and $b = 8$, we get $s = 0.75$. Take the $k$ with the largest mean.\n\n**And above all: the purpose.** If Meena has three carts, then $k = 3$. No formula knows that."
           }
         },
@@ -299,6 +474,108 @@
           }
         },
         {
+          "id": "u-we-sil",
+          "type": "worked-example",
+          "title": "The silhouette of a complete clustering",
+          "data": [
+            {
+              "label": "The groups",
+              "content": "$\\{1, 2, 4\\}$ and $\\{10, 11\\}$."
+            },
+            {
+              "label": "Person at 4",
+              "content": "To the own group: $a = \\frac{3 + 2}{2} = 2.5$. To the other one: $b = \\frac{6 + 7}{2} = 6.5$. So $s = \\frac{6.5 - 2.5}{6.5} = 0.62$."
+            },
+            {
+              "label": "All five",
+              "content": "$0.79, \\; 0.82, \\; 0.62, \\; 0.87, \\; 0.88$."
+            },
+            {
+              "label": "The mean",
+              "content": "$0.80$: a clear separation."
+            },
+            {
+              "label": "Look at the single values as well",
+              "content": "The person at 4 has the lowest one: at the edge of the group. In practice, a list of all the *negative* ones is the most useful part of the result."
+            }
+          ],
+          "meta": {
+            "insight": "Never judge a clustering only by one mean. A tiny, bad group disappears in it."
+          }
+        },
+        {
+          "id": "u-gap",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "The question the silhouette can't ask: are there any groups at all?",
+            "body": "The silhouette starts at $k = 2$. It can never answer *\"one single group\"*. The **[[gap statistic]]** can. Its idea is a comparison with nothing:\n\n1. Calculate the logarithm of the inertia for $k = 1, 2, 3, \\dots$ on your data.\n2. Scatter just as many points *completely evenly* over the same area, and do the same with them. (Repeat 10 to 50 times, and take the mean.)\n3. The **gap** is the difference: how much *more* do your groups bring than pure chance would?\n4. Take the smallest $k$ after which the gap doesn't grow clearly any more.\n\nIf your data have no groups, the gap is largest right at $k = 1$."
+          }
+        },
+        {
+          "id": "u-table-k",
+          "type": "comparison",
+          "title": "Which k do the methods choose? Three worlds, 20 repetitions each",
+          "data": {
+            "headers": [
+              "The world",
+              "Best silhouette",
+              "Silhouette chooses",
+              "Gap statistic chooses"
+            ],
+            "items": [
+              [
+                "4 clear groups",
+                "0.74",
+                "4 (20×)",
+                "4 (20×)"
+              ],
+              [
+                "4 groups that overlap a lot",
+                "0.48",
+                "4 (20×)",
+                "1 (18×), 2 (2×)"
+              ],
+              [
+                "no groups at all",
+                "0.41",
+                "4 (12×), 5 (4×)",
+                "1 (20×)"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-k",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "Clear groups",
+              "content": "Everybody is right. (You'd have seen it with the naked eye, too.)"
+            },
+            {
+              "label": "No groups",
+              "content": "The silhouette still names a number, with a value of $0.41$! Compare it with the row above: overlapping *real* groups only reach $0.48$. The value alone can't tell the two apart."
+            },
+            {
+              "label": "The gap statistic",
+              "content": "Says *one group* 20 times out of 20. It's the only one that notices that there's nothing there."
+            },
+            {
+              "label": "But it's timid",
+              "content": "With the overlapping groups, it mostly says 1 as well, although there really are 4. It demands strong evidence."
+            },
+            {
+              "label": "So what do you do?",
+              "content": "First ask the gap whether there's anything at all. Then look at the silhouette for the number. And check the *stability*: do two random halves of your customers give the same groups?"
+            }
+          ],
+          "meta": {
+            "insight": "And if you simply need 5 delivery areas, then k is 5, and no statistics in the world has a say in it."
+          }
+        },
+        {
           "id": "u-counter",
           "type": "counterexample",
           "title": "k-means always finds groups, even where there are none",
@@ -329,8 +606,68 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "What k-means silently assumes",
+            "label": "Part 4: What k-means silently assumes",
             "body": "It works well if the groups are\n\n- roughly **round** (not long or curved),\n- of similar **extent**,\n- and if **all features have a comparable scale**.\n\nThe last point is the most frequent mistake. If you measure visits per month (0 to 30) and rupees per year (0 to 50,000), only the rupees count. So **standardize** first, just like for kNN (B3.1).\n\nOther methods for other shapes: Gaussian mixtures allow elongated groups of different sizes (B5.2). *DBSCAN* follows dense areas of any shape, needs no $k$, and marks lonely points as noise. *Hierarchical clustering* joins the nearest groups step by step, and shows a whole family tree."
+          }
+        },
+        {
+          "id": "u-table-scale",
+          "type": "comparison",
+          "title": "Three kinds of customers: age, visits, rupees. Agreement with the truth (1 = perfect, 0 = chance)",
+          "data": {
+            "headers": [
+              "",
+              "Agreement"
+            ],
+            "items": [
+              [
+                "raw numbers",
+                "0.05"
+              ],
+              [
+                "every feature standardized",
+                "0.94"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-scale",
+          "type": "worked-example",
+          "title": "Why the raw numbers fail completely",
+          "data": [
+            {
+              "label": "Two customers",
+              "content": "Anna: 25 years, 4 visits, 5,000 rupees. Ravi: 68 years, 9 visits, 5,200 rupees."
+            },
+            {
+              "label": "The squared distance",
+              "content": "$43^2 + 5^2 + 200^2 = 1849 + 25 + 40{,}000$. The rupees make up 95% of it."
+            },
+            {
+              "label": "The result",
+              "content": "Three groups: *little, medium, much money*. The 43 years between the two have practically no say."
+            },
+            {
+              "label": "Standardized",
+              "content": "Each feature is divided by its own spread. Now 43 years count as about 2.4 spreads, and 200 rupees as almost nothing."
+            },
+            {
+              "label": "And one step further",
+              "content": "Money is usually very skewed: many small amounts, a few huge ones. So take the *logarithm* first, and standardize afterwards."
+            }
+          ],
+          "meta": {
+            "insight": "Scaling is a decision about content: it says which differences between people count for how much."
+          }
+        },
+        {
+          "id": "u-use",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: From numbers to groups that somebody can use",
+            "body": "The computer gives you *group 0, 1 and 2*. Your work begins here:\n\n- **Describe:** the mean or median of every feature per group, *in the original units*. \"24 years, 4 visits\", not \"−1.2 spreads\".\n- **Name:** *the students, the regulars, the pensioners*. If you can't find a name for a group, it's perhaps no group.\n- **Check with something that wasn't used:** do the groups also differ in what they drink? That's the best proof that they're real.\n- **Use:** different opening hours, different offers. Measure whether it helps (A7.4).\n\n**A completely different use: saving space.** A photo has up to 16 million colours. Cluster all its pixels into 16 groups, and store for each pixel only the number of its group: 4 bits instead of 24. This is called *vector quantization*. In the same way, the vectors in large search engines are compressed (B3.7)."
           }
         },
         {
@@ -425,7 +762,9 @@
               "Use several starts and k-means++.",
               "More groups always lower the inertia. Choose k by elbow, silhouette, and above all by purpose.",
               "It assumes round groups of similar size, and features with comparable scales.",
-              "It always delivers k groups, even if there are none."
+              "It always delivers k groups, even if there are none.",
+              "The gap statistic also asks whether there are any groups at all. The silhouette can't.",
+              "Describe groups in the original units, name them, and check them with something that wasn't used."
             ],
             "formulas": [
               "J = \\sum_i \\lVert\\mathbf{x}_i - \\boldsymbol\\mu_{c(i)}\\rVert^2",
@@ -764,6 +1103,33 @@
           }
         },
         {
+          "id": "r-code-plus",
+          "type": "runnable-code",
+          "title": "k-means++ against pure luck, with eight towns",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(3)\ntowns = np.array([[0, 0], [10, 0], [0, 10], [10, 10], [5, 5], [20, 5], [20, 15], [5, 18]])\nX = np.concatenate([t + 0.8 * rng.normal(size=(40, 2)) for t in towns])       # eight towns\n\ndef far_apart(X, k):                                          # k-means++\n    centres = [X[rng.integers(len(X))]]\n    while len(centres) < k:\n        d = ((X[:, None] - np.array(centres)[None]) ** 2).sum(-1).min(axis=1)\n        centres.append(X[rng.choice(len(X), p=d / d.sum())])  # far away: likely. Already looked after: unlikely\n    return np.array(centres)\n\ndef kmeans(X, centres):\n    while True:\n        d = ((X[:, None] - centres[None]) ** 2).sum(-1)\n        who = d.argmin(axis=1)\n        new = np.array([X[who == j].mean(axis=0) if np.any(who == j) else centres[j] for j in range(len(centres))])\n        if np.allclose(new, centres):\n            return who, d.min(axis=1).sum()\n        centres = new\n\nbest = kmeans(X, towns.astype(float))[1]\nfor name, start in (('random start', lambda: X[rng.choice(len(X), 8, replace=False)]), ('k-means++', lambda: far_apart(X, 8))):\n    J = np.array([kmeans(X, start())[1] for _ in range(100)])\n    print(f'{name:<13} perfect in {np.mean(J < 1.01 * best):>4.0%} of the runs, typical inertia {np.median(J) / best:.1f} times the best')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "random start  perfect in  17% of the runs, typical inertia 5.8 times the best\nk-means++     perfect in  63% of the runs, typical inertia 1.0 times the best"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: prepare, choose, check, describe",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score, silhouette_score\nfrom sklearn.preprocessing import StandardScaler\nrng = np.random.default_rng(1)\n\nn = 150                                                       # three kinds of customers: age, visits per month, rupees per year\nage = np.r_[rng.normal(24, 4, n), rng.normal(45, 6, n), rng.normal(68, 5, n)]\nvisits = np.r_[rng.poisson(4, n), rng.poisson(20, n), rng.poisson(10, n)]\nrupees = np.exp(np.r_[rng.normal(8, 0.6, n), rng.normal(9.6, 0.6, n), rng.normal(9, 0.6, n)])\nraw = np.column_stack([age, visits, rupees])\nX = StandardScaler().fit_transform(np.column_stack([age, visits, np.log(rupees)]))    # amounts of money: first the logarithm\n\nfor k in range(2, 7):\n    m = KMeans(k, n_init=10, random_state=0).fit(X)\n    half = [KMeans(k, n_init=10, random_state=0).fit(X[rng.random(len(X)) < 0.5]).predict(X) for _ in range(10)]\n    stable = np.mean([adjusted_rand_score(half[i], half[i + 1]) for i in range(0, 10, 2)])\n    print(f'k = {k}: silhouette {silhouette_score(X, m.labels_):.2f}, two random halves agree to {stable:.2f}')\n\nm = KMeans(3, n_init=10, random_state=0).fit(X)\nprint('group  customers  age  visits  rupees (median)')\nfor j in np.argsort([raw[m.labels_ == j, 0].mean() for j in range(3)]):\n    g = raw[m.labels_ == j]\n    print(f'{j:>5} {len(g):>10} {g[:, 0].mean():>4.0f} {g[:, 1].mean():>7.1f} {np.median(g[:, 2]):>8,.0f}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "k = 2: silhouette 0.51, two random halves agree to 1.00\nk = 3: silhouette 0.53, two random halves agree to 0.99\nk = 4: silhouette 0.46, two random halves agree to 0.85\nk = 5: silhouette 0.38, two random halves agree to 0.77\nk = 6: silhouette 0.34, two random halves agree to 0.82\ngroup  customers  age  visits  rupees (median)\n    1        150   24     4.4    3,100\n    2        143   44    20.0   15,353\n    0        157   67    10.4    7,685"
+          }
+        },
+        {
           "id": "r-spot",
           "type": "spot-the-error",
           "title": "Find the flaw",
@@ -895,6 +1261,18 @@
           "iconName": "calculator",
           "instruction": "A person stands at 3, in the group {1, 3}. The other group is {8, 10, 12}. Compute the silhouette. Then imagine that this person had been put into the other group by mistake. What would the value be?",
           "solution": "In the right group: $a = 2$, and $b = \\frac{5 + 7 + 9}{3} = 7$, so $s = \\frac{7 - 2}{7} \\approx 0.71$. In the wrong group: the own group is now {3, 8, 10, 12}, so $a = 7$, and the other group is {1}, with $b = 2$. $s = \\frac{2 - 7}{7} \\approx -0.71$. The negative sign says clearly: this person belongs to the others."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "Four houses: $(0, 0), (0, 2), (4, 0), (4, 2)$. Run k-means with $k = 2$ by hand from two different starts: (a) the carts at $(0, 0)$ and $(4, 0)$, (b) the carts at $(0, 0)$ and $(0, 2)$. Compare the two final inertias. What does (b) teach you? Would k-means++ have prevented it (first cart at $(0, 0)$)?",
+          "solution": "**(a)** $(0, 0)$ and $(0, 2)$ go to the first cart (distances 0 and 4, against 16 and 20), and the other two to the second. The carts move to $(0, 1)$ and $(4, 1)$. Nobody changes. Inertia: $4 \\cdot 1 = 4$.\n\n**(b)** $(0, 0)$ and $(4, 0)$ go to the cart at $(0, 0)$: $(4, 0)$ is 16 away from it, and $16 + 4 = 20$ from the other one. The upper two go to $(0, 2)$. The carts move to $(2, 0)$ and $(2, 2)$. Check: $(0, 0)$ is $4$ from $(2, 0)$, and $4 + 4 = 8$ from $(2, 2)$. Nobody changes! Inertia: $4 \\cdot 4 = 16$.\n\n**What (b) teaches:** both results are *finished*. In (b), no single step makes anything better, and still it's four times as bad. A real local minimum, with only four points.\n\n**k-means++:** squared distances from $(0, 0)$: $0, 4, 16, 20$, sum 40. The bad choice $(0, 2)$ has the probability $\\frac{4}{40} = 10\\%$. $(4, 0)$ has 40% and $(4, 2)$ 50%. (Check $(4, 2)$: it also leads to the good solution.) So 90% instead of 67%. Not prevented, but much rarer. With 10 starts, the probability that *all* go wrong is $0.1^{10}$."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A state wants to station 25 new ambulances. For each of 8,000 villages, you know the coordinates, the number of inhabitants, and the emergencies of the last 3 years. There are 14 hospitals. Somebody suggests: *\"k-means with k = 25, and the ambulances go to the centres.\"* What's right about this idea, and what's wrong? How would you do it better, and how would you convince the health minister?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. What's right:** finding places so that nobody is far away. That's the same type of task. As a *first sketch* in five minutes, k-means is excellent.\n\n**2. What's wrong, in the order of importance:**\n\n- *The goal.* k-means minimizes the mean *squared distance*. What counts is the *time until help arrives*, and above all how many people wait longer than, say, 30 minutes. Nobody is helped by a good average if a valley waits for 2 hours.\n- *As the crow flies.* A river without a bridge, a mountain, a bad road in the rainy season. Use driving times, separately for dry and rainy months.\n- *The centre isn't a place.* The mean of 300 villages may lie in a lake. An ambulance needs a road, a telephone, fuel, and a bed for the driver. So choose from a list of possible places (perhaps 400 health posts).\n- *Every village counts the same.* Weight by emergencies. But careful: where no ambulance has ever come, people don't call any more. Few emergencies in the data may mean *no help*, and not *healthy people*. So mix them with the number of inhabitants, births, old people.\n- *One at a time.* If the ambulance is on its way, the next caller waits. Busy areas need two in the same place. k-means would never do that.\n\n**3. Better.** Choose 25 of 400 places so that as many people as possible are reached within 30 minutes (this is called *maximum covering*). Greedy: take the place that reaches the most new people, then the next one, and so on. Then try to swap single places as long as it gets better. That runs on a laptop.\n\n**4. Don't forget the hospital.** What counts is the way *to the patient and from there to the hospital*. An ambulance in the middle of nowhere may be useless.\n\n**5. Test it with the past.** Play through the emergencies of the last 3 years: at what time would which ambulance have been free, and when would it have arrived? This simulation shows everything that a formula forgets. Compare: today's stations, the k-means sketch, your plan.\n\n**6. For the minister:** no inertia and no silhouette. One map with two colours, and one sentence: *\\\"Today, 1.9 million people wait longer than an hour. With these 25 places, it's 400,000, and here's where they live.\\\"* And be open about who's still left out, and what it would cost to reach them, too.\n\n**7. Fairness is a decision, not a calculation.** The plan that reaches the most people leaves out the thinly populated areas. Perhaps set a rule beforehand: *no village more than 90 minutes away*. Let the politicians decide this, and show them what it costs."
         }
       ]
     },
@@ -941,6 +1319,38 @@
               "answer": "0",
               "tolerance": 0.001,
               "hint": "Each example is its own centre."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "k-means++: the first centre is at 2. The other people are at 3, 5 and 8. What's the probability that 8 becomes the second centre? (2 decimals)",
+              "answer": "0.78",
+              "tolerance": 0.005,
+              "hint": "$\\frac{36}{1 + 9 + 36}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "A group has the points $(1, 2), (3, 2), (5, 8)$. What's the second coordinate of its centre?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "$\\frac{2 + 2 + 8}{3}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "Three people at 1, 2 and 9. Where does the cart stand best if *ordinary* distances (not squared) count?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "The median."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A picture has 1 million pixels with 24 bits each. You store 16 colours, and 4 bits per pixel. How many times smaller does it get (ignore the list of colours)?",
+              "answer": "6",
+              "tolerance": 0.001,
+              "hint": "$\\frac{24}{4}$"
             }
           ]
         },
@@ -968,6 +1378,19 @@
               "tests": "_v, _l = [1, 3, 8, 10, 12], [0, 0, 1, 1, 1]\nassert silhouette_of(0, _v, _l) == 0.778\nassert silhouette_of(1, _v, [0, 1, 1, 1, 1]) == -0.714, 'in the wrong group'\nassert silhouette_of(0, _v, [0, 1, 1, 1, 1]) == 0, 'alone in its group'\nassert silhouette_of(0, [0, 1, 5, 50], [0, 0, 1, 2]) == 0.8, 'only the nearest other group counts'",
               "hints": [
                 "Don't count the example itself when you compute $a$."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `lottery(points, centres)`: the probabilities of k-means++ for the next centre. `points` and `centres` are lists of tuples (any number of coordinates). Each point gets its squared distance to the NEAREST centre, divided by the sum of all. Round to 3 decimals.",
+              "initialCode": "def lottery(points, centres):\n    # TODO\n    pass\n\nprint(lottery([(1,), (3,), (8,), (10,), (12,)], [(1,)]))",
+              "solution": "def lottery(points, centres):\n    d = [min(sum((a - b) ** 2 for a, b in zip(p, c)) for c in centres) for p in points]\n    return [round(v / sum(d), 3) for v in d]\n\nprint(lottery([(1,), (3,), (8,), (10,), (12,)], [(1,)]))",
+              "expected": "[0.0, 0.016, 0.192, 0.318, 0.475]",
+              "tests": "assert lottery([(0,), (1,)], [(0,)]) is not None, 'nothing is returned yet'\nassert lottery([(1,), (3,), (8,), (10,), (12,)], [(1,)]) == [0, 0.016, 0.192, 0.318, 0.475]\nassert lottery([(0, 0), (0, 2), (4, 0), (4, 2)], [(0, 0)]) == [0, 0.1, 0.4, 0.5]\nassert lottery([(0,), (4,), (10,)], [(0,), (10,)]) == [0, 1, 0], 'the nearest centre counts'",
+              "hints": [
+                "For each point, the `min` over all centres.",
+                "Then divide by the sum."
               ]
             }
           ]
