@@ -78,3 +78,13 @@ class Chapter:
             json.dump(prose(self.data), f, indent=2, ensure_ascii=False)
             f.write("\n")
         print("wrote", os.path.relpath(self.path, ROOT))
+
+
+def pc(v, digits=0):
+    """0.853 -> 85%, for tables"""
+    return f"{100 * v:.{digits}f}%"
+
+
+def tex(v, digits=0):
+    """0.853 -> $85\\%$, for running text"""
+    return f"${100 * v:.{digits}f}\\%$"

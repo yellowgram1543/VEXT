@@ -38,12 +38,55 @@
           "content": "The nephew's cardboard was such a success that now all the cousins want one. Each of them watches the stall for one week and writes down their own questions.\n\nThe results are quite different. Asha asks first about the temperature. Rohan asks about the age. Little Kiran writes: \"Does he have an umbrella?\"\n\n\"Which one is right?\" asks Meena.\n\n\"None of them completely,\" says her niece. \"Each one has a few strange rules, because something strange happened in that week. But they're *different* strange rules. Let's ask all five for each customer, and do what the majority says.\"\n\nIt works surprisingly well. The coincidences of the single weeks cancel out. What stays is what everyone has seen.\n\n\"But next time, don't let them copy from each other,\" says the niece. \"Five times the same opinion is only *one* opinion.\"\n\nWith this sentence, she has understood the **random forest** better than many a textbook."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "One tree is moody. Three hundred moody trees are one of the most reliable models there are. In five parts, you'll find out why:\n\n1. **The crowd:** when many weak voices are stronger than one.\n2. **Bagging:** many datasets out of one, and a small forest with a pencil.\n3. **The random forest:** why it's worth making the single trees *worse*.\n4. **Free test data:** out of the bag.\n5. **Looking inside:** which features matter, and which knobs to turn.\n\nYou need decision trees (B3.5), and variance and correlation (A5.5, A5.6). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-crowd",
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Why a crowd can be smarter",
+            "label": "Part 1: Why a crowd can be smarter",
             "body": "Three helpers are each right in 70% of the cases, independently of each other. The majority decides. How often is it right?\n\n- All three right: $0.7^3 = 0.343$.\n- Exactly two right: $3 \\cdot 0.7^2 \\cdot 0.3 = 0.441$.\n\nTogether: **78.4%**. Better than each single one! With 25 helpers, it's already 98.3%.\n\nThere are two conditions:\n\n1. Each helper must be **better than chance**. With 40% each, the majority gets *worse* and worse.\n2. They must make **different mistakes**. If everyone copies from one, you're back at 70%.\n\nCombining several models is called an **[[ensemble]]**."
+          }
+        },
+        {
+          "id": "u-we-five",
+          "type": "worked-example",
+          "title": "Five helpers, each right in 70% of the cases",
+          "data": [
+            {
+              "label": "What's needed",
+              "content": "The majority is right if 3, 4 or 5 of them are right. This is a binomial distribution (A5.3)."
+            },
+            {
+              "label": "All five",
+              "content": "$0.7^5 = 0.168$."
+            },
+            {
+              "label": "Exactly four",
+              "content": "5 ways to choose the one who's wrong: $5 \\cdot 0.7^4 \\cdot 0.3 = 0.360$."
+            },
+            {
+              "label": "Exactly three",
+              "content": "$\\binom53 = 10$ ways: $10 \\cdot 0.7^3 \\cdot 0.3^2 = 0.309$."
+            },
+            {
+              "label": "Together",
+              "content": "$0.837$. One helper: 70%, three: 78.4%, five: 83.7%."
+            },
+            {
+              "label": "The same with 40%",
+              "content": "One helper: 40%. Three: $0.4^3 + 3 \\cdot 0.4^2 \\cdot 0.6 = 35.2\\%$. The crowd now agrees more and more firmly on the wrong answer."
+            }
+          ],
+          "meta": {
+            "insight": "Voting amplifies whatever is there: a bit of knowledge becomes a lot, and a bit of nonsense becomes a lot of nonsense."
           }
         },
         {
@@ -120,7 +163,7 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Bagging: many datasets out of one",
+            "label": "Part 2: Bagging, many datasets out of one",
             "body": "We want many different trees, but we have only one dataset. The solution is the **[[bootstrap]]**: draw $N$ examples from your $N$ examples, at random and **with replacement**. Some occur twice or three times, and others not at all.\n\n**[[bagging]]** (*bootstrap aggregating*) works like this:\n\n1. Draw $B$ bootstrap samples.\n2. Train a model on each of them. For trees: **without a depth limit**.\n3. Classification: majority vote. Regression: mean.\n\nWhy deep trees, although they overfit? A deep tree has a low bias and a high variance (B1.3). Averaging lowers the variance and leaves the bias as it is. So we take models whose only problem is the variance."
           }
         },
@@ -156,6 +199,73 @@
           "content": "Sample 5 customers with replacement from `{Arun, Priya, Dev, Ravi, Sita}` to see duplicates and out-of-bag rows appear naturally."
         },
         {
+          "id": "u-table-hand",
+          "type": "comparison",
+          "title": "A forest of three stumps for eight customers (A to H)",
+          "data": {
+            "headers": [
+              "",
+              "Drawn",
+              "Best question",
+              "Yes / no",
+              "Never drawn"
+            ],
+            "items": [
+              [
+                "tree 1",
+                "A A B D E F F H",
+                "age ≤ 27.5?",
+                "lassi / chai",
+                "C G"
+              ],
+              [
+                "tree 2",
+                "B C C D E G H H",
+                "temperature ≤ 19?",
+                "chai / lassi",
+                "A F"
+              ],
+              [
+                "tree 3",
+                "A C E E F G G H",
+                "age ≤ 52.5?",
+                "lassi / chai",
+                "B D"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-forest",
+          "type": "worked-example",
+          "title": "Let this forest work",
+          "data": [
+            {
+              "label": "The customers",
+              "content": "The eight from B3.5, with temperature and age. Chai: A (16°, 30), B (18°, 60), D (22°, 50), G (32°, 65). Lassi: C (20°, 20), E (27°, 40), F (30°, 25), H (35°, 35)."
+            },
+            {
+              "label": "The first tree",
+              "content": "It has A and F twice, and has never seen C and G. We allow it only the age, and its best question is *age ≤ 27.5?*"
+            },
+            {
+              "label": "The second tree",
+              "content": "Other customers, and only the temperature allowed: *temperature ≤ 19?* A completely different cardboard."
+            },
+            {
+              "label": "A new customer: 24°, 55 years",
+              "content": "The three trees say *chai, lassi, chai*. The majority: **chai**."
+            },
+            {
+              "label": "Nobody was right about everything",
+              "content": "Each stump makes mistakes on the eight customers. But they're *different* mistakes."
+            }
+          ],
+          "meta": {
+            "insight": "In reality, it's 300 deep trees instead of 3 stumps. But there's nothing in it that you haven't just done by hand."
+          }
+        },
+        {
           "id": "u-corr",
           "type": "callout",
           "data": {
@@ -163,6 +273,40 @@
             "label": "Averaging helps only as far as the trees differ",
             "body": "Each tree has the variance $\\sigma^2$, and two trees have the correlation $\\rho$ (A5). Then the mean of $B$ trees has the variance\n\n$$\\rho\\,\\sigma^2 + \\frac{1 - \\rho}{B}\\,\\sigma^2.$$\n\n- The **second** part disappears with many trees.\n- The **first** part stays, no matter how many trees you take!\n\nWith $\\rho = 0.6$ and 100 trees, about 60% of the variance is left. With $\\rho = 0.2$, only about 21%.\n\nSo more trees aren't enough. We need trees that are *less similar*.",
             "proof": "The variance of a sum is the sum of all variances and covariances. There are $B$ variances $\\sigma^2$ and $B(B-1)$ covariances $\\rho\\sigma^2$. Divide by $B^2$: $\\frac{\\sigma^2}{B} + \\frac{B-1}{B}\\rho\\sigma^2 = \\rho\\sigma^2 + \\frac{1-\\rho}{B}\\sigma^2$."
+          }
+        },
+        {
+          "id": "u-we-variance",
+          "type": "worked-example",
+          "title": "Where does this formula come from?",
+          "data": [
+            {
+              "label": "The mean of B trees",
+              "content": "Its variance is $\\frac{1}{B^2}$ times the sum of *all* entries of the covariance matrix (A5.6)."
+            },
+            {
+              "label": "Count the entries",
+              "content": "On the diagonal: $B$ times $\\sigma^2$. Beside it: $B(B - 1)$ times $\\rho\\sigma^2$."
+            },
+            {
+              "label": "Put them together",
+              "content": "$\\frac{1}{B^2}\\bigl( B\\sigma^2 + B(B-1)\\rho\\sigma^2 \\bigr) = \\frac{\\sigma^2}{B} + \\rho\\sigma^2 - \\frac{\\rho\\sigma^2}{B}$."
+            },
+            {
+              "label": "Sort",
+              "content": "$\\rho\\sigma^2 + \\frac{1 - \\rho}{B}\\sigma^2$ ✓."
+            },
+            {
+              "label": "With numbers",
+              "content": "$\\sigma^2 = 10, \\; \\rho = 0.4, \\; B = 20$: $4 + \\frac{0.6}{20} \\cdot 10 = 4.3$. With 2,000 trees: $4.003$. Buying 100 times as many trees brings almost nothing."
+            },
+            {
+              "label": "So where's the lever?",
+              "content": "At $\\rho$. If you halve it to $0.2$: $2 + 0.4 = 2.4$ with only 20 trees."
+            }
+          ],
+          "meta": {
+            "insight": "That's the entire reason for the random forest."
           }
         },
         {
@@ -230,8 +374,92 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Random forest: forbid some of the questions",
+            "label": "Part 3: Random forest, forbid some of the questions",
             "body": "If one feature is very strong, nearly every tree asks about it first. Then all the trees look alike, and $\\rho$ is large.\n\nThe **[[random forest]]** has a surprising remedy: before **each** question, draw a few features at random. The tree may only choose among these. Usual for classification is about $\\sqrt{d}$ of the $d$ features: 3 of 10, or 10 of 100.\n\nEach single tree gets a little *worse*, because it often isn't allowed to ask the best question. But the trees become so different that the forest as a whole gets *better*.\n\nIn scikit-learn, it's `max_features`. For regression, the default there is all the features, but it's worth trying fewer."
+          }
+        },
+        {
+          "id": "u-table-feat",
+          "type": "comparison",
+          "title": "Measured: 200 noisy examples, 10 features (5 useful), 40 trees, 60 repetitions",
+          "data": {
+            "headers": [
+              "Features per question",
+              "Error of one tree",
+              "Its variance",
+              "Correlation of two trees",
+              "Variance of the forest",
+              "Bias² of the forest",
+              "Error of the forest"
+            ],
+            "items": [
+              [
+                "1 of 10",
+                "66",
+                "56",
+                "0.032",
+                "3.2",
+                "7.9",
+                "11.1"
+              ],
+              [
+                "3 of 10",
+                "58",
+                "53",
+                "0.054",
+                "4.1",
+                "4.4",
+                "8.5"
+              ],
+              [
+                "5 of 10",
+                "56",
+                "51",
+                "0.071",
+                "4.8",
+                "3.7",
+                "8.6"
+              ],
+              [
+                "10 of 10",
+                "54",
+                "50",
+                "0.093",
+                "5.8",
+                "3.2",
+                "9.0"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-feat",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "From bottom to top",
+              "content": "The fewer features a tree may choose from, the *less alike* two trees are: the correlation falls from $0.093$ to $0.032$."
+            },
+            {
+              "label": "The price",
+              "content": "Each single tree gets worse: its error rises from $54$ to $66$."
+            },
+            {
+              "label": "Check the formula",
+              "content": "All 10 features: $\\rho\\sigma^2 = 0.093 \\cdot 50.2 = 4.7$, plus $\\frac{1 - \\rho}{40}\\sigma^2 = 1.1$. Together $5.8$. Measured variance of the forest: $5.8$ ✓."
+            },
+            {
+              "label": "The best forest",
+              "content": "Not at the edge: with 3 features, the error is smallest ($8.5$). With only 1, the trees become so blind that the *bias* grows ($7.9$), and no averaging helps against that."
+            },
+            {
+              "label": "And above all",
+              "content": "Each forest is far better than its best single tree ($54$)."
+            }
+          ],
+          "meta": {
+            "insight": "So max_features is the one knob of a random forest that's really worth trying out."
           }
         },
         {
@@ -298,9 +526,76 @@
           "type": "callout",
           "data": {
             "variant": "theorem",
-            "label": "Free test data: out of the bag",
+            "label": "Part 4: Free test data, out of the bag",
             "body": "Each bootstrap sample leaves out about **37%** of the examples. For the tree of this sample, they're new!\n\nSo we can test without a validation set: for each example, only those trees vote that haven't seen it. The share of wrong votes is the **[[out-of-bag error]]** (OOB).\n\nWith 300 trees, every example is judged by about 110 of them. The result is usually close to cross-validation (B1.7), but without a single additional training run. In scikit-learn: `oob_score=True`.",
             "proof": "In one draw, a certain example is missed with the probability $1 - \\frac1N$. In $N$ draws, it's always missed with $\\left(1 - \\frac1N\\right)^N$. For $N = 10$, that's $0.349$, and for large $N$, it approaches $\\frac1e \\approx 0.368$."
+          }
+        },
+        {
+          "id": "u-table-out",
+          "type": "comparison",
+          "title": "How likely is it that an example is never drawn?",
+          "data": {
+            "headers": [
+              "Number of examples N",
+              "(1 − 1/N) to the power of N"
+            ],
+            "items": [
+              [
+                "2",
+                "0.250"
+              ],
+              [
+                "5",
+                "0.328"
+              ],
+              [
+                "10",
+                "0.349"
+              ],
+              [
+                "100",
+                "0.366"
+              ],
+              [
+                "10,000",
+                "0.368"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-oob",
+          "type": "worked-example",
+          "title": "Where do the 37% come from, and how do you count them?",
+          "data": [
+            {
+              "label": "One draw",
+              "content": "The chance of *not* drawing example 3: $1 - \\frac1N$."
+            },
+            {
+              "label": "N draws",
+              "content": "All independent: $(1 - \\frac1N)^N$."
+            },
+            {
+              "label": "Large N",
+              "content": "This goes towards $\\frac1e = 0.368$ (A4.2). From 100 examples on, it's practically exact."
+            },
+            {
+              "label": "Our forest of three stumps",
+              "content": "Never drawn: tree 1: C G; tree 2: A F; tree 3: B D."
+            },
+            {
+              "label": "The votes",
+              "content": "A: chai (really chai), B: chai (really chai), C: lassi (really lassi), D: lassi (really chai), F: lassi (really lassi), G: chai (really chai)."
+            },
+            {
+              "label": "The catch",
+              "content": "With 3 trees, some customers have no vote at all, and others only one. With 300 trees, everybody has about 110."
+            }
+          ],
+          "meta": {
+            "insight": "Only the trees that haven't seen a customer may judge them. That's why the estimate is honest."
           }
         },
         {
@@ -343,8 +638,147 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Which features matter?",
+            "label": "Part 5: Which features matter?",
             "body": "You can read one tree, but not 500. Still, you can ask the forest what's important:\n\n- **Impurity importance:** add up how much each feature has lowered the Gini impurity, over all the trees. Fast and always there (`feature_importances_`), but it favours columns with many different values (B3.5).\n- **[[permutation importance]]:** shuffle the values of *one* column in the test data. How much does the accuracy fall? If nothing happens, the forest doesn't need the feature.\n\nThe second way works for *every* model and measures what really counts: the quality on new data."
+          }
+        },
+        {
+          "id": "u-we-perm",
+          "type": "worked-example",
+          "title": "Permutation importance by hand",
+          "data": [
+            {
+              "label": "The model",
+              "content": "*Lassi if it's warmer than 24°.* Five test customers with 30°, 20°, 28°, 18°, 35°. Truth: lassi, chai, lassi, chai, lassi. All right: 100%."
+            },
+            {
+              "label": "Shuffle the temperature",
+              "content": "The five numbers stay the same, but they change places: 18°, 30°, 28°, 35°, 20°."
+            },
+            {
+              "label": "Predict again",
+              "content": "Chai, lassi, lassi, lassi, chai. Right: only the third one. 20%."
+            },
+            {
+              "label": "The importance",
+              "content": "$100\\% - 20\\% = 80$ points. (Repeat it with other shuffles, and take the mean.)"
+            },
+            {
+              "label": "Shuffle the income",
+              "content": "It isn't in the rule. Nothing changes: importance 0."
+            }
+          ],
+          "meta": {
+            "insight": "Nothing is trained again. You only take away the information from the finished model, and see how much it suffers."
+          }
+        },
+        {
+          "id": "u-table-twin",
+          "type": "comparison",
+          "title": "Three columns, then the temperature a second time in Fahrenheit",
+          "data": {
+            "headers": [
+              "Importance",
+              "temperature",
+              "age",
+              "random number",
+              "temperature in °F"
+            ],
+            "items": [
+              [
+                "built-in, 3 columns",
+                "0.44",
+                "0.40",
+                "0.16",
+                "–"
+              ],
+              [
+                "by shuffling, 3 columns",
+                "0.24",
+                "0.21",
+                "0.00",
+                "–"
+              ],
+              [
+                "built-in, with the twin",
+                "0.25",
+                "0.39",
+                "0.10",
+                "0.25"
+              ],
+              [
+                "by shuffling, with the twin",
+                "0.11",
+                "0.20",
+                "0.00",
+                "0.12"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-twin",
+          "type": "worked-example",
+          "title": "Two lessons from this table",
+          "data": [
+            {
+              "label": "The random number",
+              "content": "The built-in importance gives it $0.16$, although it's pure chance. By shuffling: $0.00$. The second one is right."
+            },
+            {
+              "label": "The twin",
+              "content": "Now the temperature is there twice. By shuffling, it falls from $0.24$ to $0.11$, because the forest can fall back on the other column."
+            },
+            {
+              "label": "So how do you ask correctly?",
+              "content": "First find groups of columns that belong together (correlation, A5.6), and then shuffle each *group* together."
+            },
+            {
+              "label": "And never forget",
+              "content": "Both only tell you what *the model uses*. Neither says what would happen if you changed the feature in the real world."
+            }
+          ],
+          "meta": {
+            "insight": "Before you tell your boss that a feature is unimportant, look for its twin."
+          }
+        },
+        {
+          "id": "u-table-knobs",
+          "type": "comparison",
+          "title": "The knobs of a forest, in the order in which they're worth your time",
+          "data": {
+            "headers": [
+              "Knob",
+              "What it does",
+              "Where to start"
+            ],
+            "items": [
+              [
+                "`n_estimators`",
+                "more trees: calmer, never worse, only slower",
+                "300, and more if the result still wobbles"
+              ],
+              [
+                "`max_features`",
+                "fewer: trees differ more, but are blinder",
+                "try √d, d/3 and d"
+              ],
+              [
+                "`min_samples_leaf`",
+                "larger: calmer leaves, better probabilities",
+                "1, then 3, 5, 10, 20"
+              ],
+              [
+                "`class_weight`",
+                "rare classes count for more",
+                "balanced, if one class is rare (B6.4)"
+              ],
+              [
+                "`n_jobs`",
+                "trees grow at the same time on all cores",
+                "−1: use them all"
+              ]
+            ]
           }
         },
         {
@@ -803,6 +1237,33 @@
           }
         },
         {
+          "id": "r-code-forest",
+          "type": "runnable-code",
+          "title": "A complete random forest for numbers, from scratch",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(1)\n\ndef world(n):                                                 # ten features, only the first five matter\n    X = rng.random((n, 10))\n    y = 10 * np.sin(np.pi * X[:, 0] * X[:, 1]) + 20 * (X[:, 2] - 0.5) ** 2 + 10 * X[:, 3] + 5 * X[:, 4]\n    return X, y + rng.normal(size=n)\n\ndef grow(X, y, m):                                            # a tree without a limit, m random features per question\n    if len(y) < 4 or np.ptp(y) == 0:\n        return y.mean()\n    best = (np.inf, None, None)\n    for f in rng.choice(X.shape[1], m, replace=False):\n        order = np.argsort(X[:, f])\n        x, v = X[order, f], y[order]\n        k = np.arange(1, len(v))\n        s, q = np.cumsum(v)[:-1], np.cumsum(v ** 2)[:-1]\n        error = q - s ** 2 / k + (v @ v - q) - (v.sum() - s) ** 2 / (len(v) - k)\n        i = int(np.argmin(error))\n        if error[i] < best[0]:\n            best = (error[i], f, (x[i] + x[i + 1]) / 2)\n    _, f, t = best\n    left = X[:, f] <= t\n    return f, t, grow(X[left], y[left], m), grow(X[~left], y[~left], m)\n\ndef predict(tree, X):\n    if not isinstance(tree, tuple):\n        return np.full(len(X), tree)\n    f, t, a, b = tree\n    return np.where(X[:, f] <= t, predict(a, X), predict(b, X))\n\nX, y = world(300)\nX_new, y_new = world(500)\nprint('features per question   one tree   forest of 40   out of the bag')\nfor m in (10, 3):\n    total, count, alone, new = np.zeros(300), np.zeros(300), [], []\n    for _ in range(40):\n        draw = rng.integers(0, 300, 300)\n        out = np.setdiff1d(np.arange(300), draw)\n        tree = grow(X[draw], y[draw], m)\n        total[out] += predict(tree, X[out])\n        count[out] += 1\n        new.append(predict(tree, X_new))\n    alone = np.mean([(p - y_new) ** 2 for p in new])\n    print(f'{m:>21} {alone:>10.1f} {np.mean((np.mean(new, axis=0) - y_new) ** 2):>14.1f} {np.mean((total / count - y) ** 2):>16.1f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "features per question   one tree   forest of 40   out of the bag\n                   10       13.5            5.4              6.3\n                    3       17.7            5.4              6.9"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: scikit-learn",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\ndata = load_breast_cancer()                                   # 569 samples of tissue, 30 measurements, benign or malignant\nX, X_test, y, y_test = train_test_split(data.data, data.target, test_size=0.3, stratify=data.target, random_state=0)\n\none = DecisionTreeClassifier(random_state=0).fit(X, y)\nforest = RandomForestClassifier(300, max_features='sqrt', min_samples_leaf=1, oob_score=True, random_state=0).fit(X, y)\nextra = ExtraTreesClassifier(300, random_state=0).fit(X, y)\nprint(f'one tree {one.score(X_test, y_test):.1%}, random forest {forest.score(X_test, y_test):.1%}, extra trees {extra.score(X_test, y_test):.1%}')\nprint(f'out-of-bag estimate of the forest: {forest.oob_score_:.1%}  (no test data needed)')\n\nresult = permutation_importance(forest, X_test, y_test, n_repeats=10, random_state=0)\nprint('built-in importance, top 3 :', [str(data.feature_names[i]) for i in np.argsort(-forest.feature_importances_)[:3]])\nprint('largest loss by shuffling  :', f'{result.importances_mean.max():.3f}', ' -> each column has a twin that steps in')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "one tree 90.6%, random forest 95.3%, extra trees 94.2%\nout-of-bag estimate of the forest: 96.7%  (no test data needed)\nbuilt-in importance, top 3 : ['worst perimeter', 'worst radius', 'worst concave points']\nlargest loss by shuffling  : 0.021  -> each column has a twin that steps in"
+          }
+        },
+        {
           "id": "r-spot",
           "type": "spot-the-error",
           "title": "Find the flaw",
@@ -934,6 +1395,18 @@
           "iconName": "calculator",
           "instruction": "With 20 trees, how probable is it that a certain example is in *every* bootstrap sample and so gets no out-of-bag vote? And with 5 trees?",
           "solution": "One sample contains the example with the probability of about $0.632$. In all 20: $0.632^{20} \\approx 0.0001$, practically never. With 5 trees: $0.632^5 \\approx 0.10$, so every tenth example has no vote. In addition, the other examples are judged by very few trees. So the OOB error is only useful with many trees: with few, it judges a much smaller forest than the one you really use, and looks too pessimistic."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "Your random forest has 98% in training, 81% out of the bag, and 64% in the first month of live use. Explain each of the three numbers. What's probably wrong, and how do you check it?",
+          "solution": "**98% in training** says nothing. Each tree has seen 63% of the examples, and knows them by heart.\n\n**81% out of the bag** is an honest estimate for *new rows from the same pot*: the same time, the same customers, the same way of measuring.\n\n**64% live** means: the new rows don't come from the same pot. The step from 98 to 81 is normal, but not the one from 81 to 64. Overfitting isn't the explanation; the OOB error has already accounted for that!\n\n**What to check, in this order:**\n\n1. **Groups.** Are there several rows per customer? Then the tree that hasn't seen row 17 has seen row 18 of the same person. Calculate it again with a split by customers (B1.7).\n2. **Time.** Train up to September, and test on October. If you get around 64%, the world has changed (drift, B7.6), or it was never so good.\n3. **A leak.** Is there a column that's only filled in *after* the event? Look at the most important feature. If it's suspiciously strong, ask when it's entered.\n4. **Skew.** Take 100 live customers, and calculate their features with the training code. Are the numbers the same (B7.7)?\n\n**The lesson:** the out-of-bag error replaces a *random* validation set. If a random split is the wrong test, then so is OOB."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** An insurance company for small farmers pays when a harvest fails. After each storm, 20,000 claims arrive, and 30 inspectors can visit only 1,500 farms per week. You have satellite pictures turned into 80 numbers per field, the weather, the history of each farm, and the results of 12,000 earlier visits (damage in percent). Use a random forest to decide who's visited first. What does the forest predict? What do you do with the claims it's sure about? How do you treat farmers fairly, and how do you notice that the forest is wrong?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. What's predicted?** The damage in percent: a regression forest. But for the decision, you also need to know *how sure* it is. A forest gives you that nearly for free: look at the spread of the 300 trees. If all say 70 to 80%, that's clear. If they say anything from 5 to 95%, nobody knows. (Better still: quantiles of the values in the leaves, a *quantile forest*.)\n\n**2. Three piles instead of one ranking.**\n\n- *Clearly large damage, and all the trees agree:* pay at once, without a visit. For a farmer who's lost everything, money in 3 days is worth more than exact money in 8 weeks.\n- *Unclear:* that's where the inspectors go. This is where a visit changes the most.\n- *Clearly no damage:* don't simply refuse! Send a photo request, or visit a sample.\n\n**3. The 12,000 visits aren't a random sample.** Earlier, inspectors went where it was suspicious or easy to reach. For remote villages, the forest is guessing. So each week, give 100 of the 1,500 visits away *by lot*. They cost something, but without them, you'll never know how good the forest really is.\n\n**4. Testing.** Split by *storms* and districts, not by fields: neighbouring fields are nearly twins. The question is: train with storms 1 to 7, and how good is it for storm 8? A forest can't predict damage it's never seen (it can't extrapolate). After the first flood of the century, all its numbers are worthless.\n\n**5. Fairness.** Compare the errors for small and large farms, and per district. Small fields are only a few pixels in the satellite picture, so the forest is worse for them. Don't let that become *less money*: lower the threshold for a visit there.\n\n**6. Every refusal needs a person and a reason,** and an easy way to object. *Permutation importance* doesn't explain an individual case. Better: show three similar fields that were visited, and what was found there.\n\n**7. Cheating.** As soon as people know what the forest looks at, some will adapt. The 100 visits by lot help here, too.\n\nPoints 3 and 4 decide whether the number on your slide means anything."
         }
       ]
     },
@@ -980,6 +1453,38 @@
               "answer": "110",
               "tolerance": 1.5,
               "hint": "$300 \\cdot 0.368$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Five independent models are each right in 80% of the cases. How often are *exactly four* of them right? (2 decimals)",
+              "answer": "0.41",
+              "tolerance": 0.005,
+              "hint": "$5 \\cdot 0.8^4 \\cdot 0.2$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "The trees have $\\sigma^2 = 6$ and $\\rho = 0.3$. What's the variance of the mean of 21 trees?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "$0.3 \\cdot 6 + \\frac{0.7}{21} \\cdot 6$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A dataset has 4 examples. How likely is it that the first one isn't in a bootstrap sample? (3 decimals)",
+              "answer": "0.316",
+              "tolerance": 0.001,
+              "hint": "$0.75^4$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A model has an accuracy of 91%. After shuffling the column *age* three times: 84%, 86%, 82%. What's its permutation importance, in percentage points?",
+              "answer": "7",
+              "tolerance": 0.001,
+              "hint": "91 minus the mean of the three."
             }
           ]
         },
@@ -1007,6 +1512,19 @@
               "tests": "assert oob_votes(['chai', 'lassi', 'lassi', 'chai', 'chai'], [True, False, False, True, False]) == 'lassi'\nassert oob_votes(['a', 'b'], [True, True]) is None, 'every tree has seen it'\nassert oob_votes(['a', 'b', 'b'], [False, True, True]) == 'a'",
               "hints": [
                 "First collect the votes of the trees with `False`."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `importance(model, rows, truth, column, new_order)`: the permutation importance of one column. `model` is a function that takes a row (a list) and returns a class. `new_order` is a list of positions: row `i` gets the value of row `new_order[i]` in this column. Return the accuracy before minus the accuracy afterwards, rounded to 3 decimals. Don't change `rows`!",
+              "initialCode": "def importance(model, rows, truth, column, new_order):\n    # TODO\n    pass\n\nwarm = lambda row: 'lassi' if row[0] > 24 else 'chai'\nprint(importance(warm, [[30, 5], [20, 6], [28, 7]], ['lassi', 'chai', 'lassi'], 0, [1, 0, 2]))",
+              "solution": "def importance(model, rows, truth, column, new_order):\n    def accuracy(table):\n        return sum(model(r) == t for r, t in zip(table, truth)) / len(truth)\n    shuffled = [list(r) for r in rows]\n    for i, j in enumerate(new_order):\n        shuffled[i][column] = rows[j][column]\n    return round(accuracy(rows) - accuracy(shuffled), 3)\n\nwarm = lambda row: 'lassi' if row[0] > 24 else 'chai'\nprint(importance(warm, [[30, 5], [20, 6], [28, 7]], ['lassi', 'chai', 'lassi'], 0, [1, 0, 2]))",
+              "expected": "0.667",
+              "tests": "_w = lambda row: 'lassi' if row[0] > 24 else 'chai'\n_r = [[30, 5], [20, 6], [28, 7]]\n_t = ['lassi', 'chai', 'lassi']\nassert importance(_w, _r, _t, 0, [1, 0, 2]) is not None, 'nothing is returned yet'\nassert importance(_w, _r, _t, 0, [1, 0, 2]) == 0.667\nassert _r == [[30, 5], [20, 6], [28, 7]], 'do not change the rows'\nassert importance(_w, _r, _t, 1, [2, 0, 1]) == 0, 'this column is not used'\nassert importance(_w, _r, _t, 0, [2, 1, 0]) == 0\nassert importance(_w, _r, ['chai', 'lassi', 'lassi'], 0, [1, 0, 2]) == -0.667, 'by chance, it can also get better'",
+              "hints": [
+                "Make a copy of each row first: `[list(r) for r in rows]`.",
+                "Take the new values from the ORIGINAL rows, not from the ones already changed."
               ]
             }
           ]
