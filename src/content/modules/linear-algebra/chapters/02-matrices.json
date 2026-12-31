@@ -458,6 +458,15 @@
           "content": "A dataset is a matrix $X$ with one **row per example** and one **column per feature**: 1,000 houses with 5 features is $X \\in \\mathbb{R}^{1000 \\times 5}$. A linear model with weights $\\mathbf{w} \\in \\mathbb{R}^5$ predicts every house at once with $X\\mathbf{w}$, a single matrix-vector product. A neural-network layer computes $W\\mathbf{x} + \\mathbf{b}$, and for a whole batch, $XW^\\top$, which is where the transpose shows up constantly. GPUs exist largely because they multiply matrices extremely fast."
         },
         {
+          "id": "u-numpy-bridge",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Reading NumPy shapes & axes (Math → Code bridge)",
+            "body": "When you translate matrix math into NumPy, three small conventions save hours of debugging:\n\n- **Rows = examples, columns = features:** a table `X` of 1,000 houses with 5 features has `X.shape == (1000, 5)`.\n- **`axis=0` vs. `axis=1`:** `X.mean(axis=0)` collapses *down the rows* (one average per feature, shape `(5,)`), while `X.sum(axis=1)` collapses *across the columns* (one total per house, shape `(1000,)`).\n- **1D vectors vs. 2D matrices:** in NumPy a 1D array `w` has shape `(5,)` (neither row nor column until you reshape it to `(5, 1)` or `(1, 5)`), and `@` handles it cleanly inside `X @ w`."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {

@@ -359,6 +359,20 @@
           }
         },
         {
+          "id": "u-deeper-local-upstream",
+          "type": "go-deeper",
+          "data": {
+            "title": "The two-number rule: local slope × upstream blame",
+            "blocks": [
+              {
+                "id": "gd-local-upstream-text",
+                "type": "text",
+                "content": "Backpropagation feels mysterious only when you try to hold the whole network in your head at once. In reverse-mode autodiff, **every node is completely local** — it only ever multiplies two numbers:\n\n$$\\text{downstream gradient} = \\underbrace{\\text{upstream gradient}}_{\\text{how much } L \\text{ cares about my output}} \\times \\underbrace{\\text{local derivative}}_{\\text{how much my output cares about my input}}.$$\n\n- An `add` node (`z = a + b`) has local derivatives $1$ and $1$, so it simply **copies** the upstream gradient to both inputs.\n- A `mul` node (`z = a * b`) has local derivatives $b$ and $a$, so it **swaps and scales**: `da += dz * b`, `db += dz * a`.\n- If one variable feeds two branches, nudging it nudges *both* branches simultaneously, so the total effect on $L$ is the **sum** of the two paths — which is why every backward rule uses `+=` instead of `=`."
+              }
+            ]
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {

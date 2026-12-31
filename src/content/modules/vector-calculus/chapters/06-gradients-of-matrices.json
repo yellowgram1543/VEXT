@@ -343,6 +343,20 @@
           }
         },
         {
+          "id": "u-deeper-shape-bridge",
+          "type": "go-deeper",
+          "data": {
+            "title": "Math columns vs. NumPy batches: why transposes flip in code",
+            "blocks": [
+              {
+                "id": "gd-shape-bridge-text",
+                "type": "text",
+                "content": "One of the most common stumbling blocks when moving from math to ML code is a simple layout flip:\n\n- **In math**, a single example is a column vector $\\mathbf{x} \\in \\mathbb{R}^n$, so a dense layer is $\\mathbf{z} = W\\mathbf{x} + \\mathbf{b}$ with $W \\in \\mathbb{R}^{m \\times n}$ and weight gradient $\\frac{\\partial L}{\\partial W} = \\boldsymbol{\\delta}\\mathbf{x}^\\top$ ($m \\times n$).\n- **In NumPy & PyTorch**, a batch of $N$ examples is stacked as **rows** in $X \\in \\mathbb{R}^{N \\times n}$. If weights are stored as $W \\in \\mathbb{R}^{n \\times m}$ (inputs × outputs), the forward pass is `Z = X @ W + b` (`(N, m)`), and the **shape-matching rule** immediately gives `dW = X.T @ dZ` (`(n, N) @ (N, m) = (n, m)`) and `dX = dZ @ W.T` (`(N, m) @ (m, n) = (N, n)`).\n\nYou never have to guess where the transpose goes: **the gradient with respect to any array always has the exact same shape as that array.**"
+              }
+            ]
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {

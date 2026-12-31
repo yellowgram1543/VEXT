@@ -38,6 +38,15 @@
     {
       "term": "uniform distribution",
       "definition": "A finite model in which each listed outcome has equal probability."
+    },
+    {
+      "term": "disjoint",
+      "definition": "Two events with no outcomes in common ($A \\cap B = \\emptyset$): they cannot happen at the same time. Also called mutually exclusive."
+    },
+    {
+      "term": "complement",
+      "definition": "The event $A^c$ consisting of every outcome in $\\Omega$ that is *not* in $A$, so $P(A^c) = 1 - P(A)$.",
+      "latex": "A^c = \\Omega \\setminus A"
     }
   ],
   "stages": {
@@ -55,8 +64,13 @@
           "data": {
             "variant": "definition",
             "label": "Sample space and events",
-            "body": "A **[[sample space]]** $\\Omega$ lists every possible outcome. An **[[event]]** $A$ is any subset of $\\Omega$. For one fair die, $\\Omega=\\{1,2,3,4,5,6\\}$ and “even” is $A=\\{2,4,6\\}$. An event occurs exactly when the observed outcome belongs to it.\n\nWhen the outcomes are finite and **equally likely**, count the outcomes in the event and divide by the total: $P(A)=|A|/|\\Omega|$. This shortcut depends on equal likelihood; it is not the general definition."
+            "body": "A **[[sample space]]** $\\Omega$ lists every possible outcome. An **[[event]]** $A$ is any subset of $\\Omega$. For one fair die, $\\Omega=\\{1,2,3,4,5,6\\}$ and “even” is $A=\\{2,4,6\\}$. An event occurs exactly when the observed outcome belongs to it.\n\nWhen the outcomes are finite and **equally likely** (a **[[uniform distribution]]**), count the outcomes in the event and divide by the total: $P(A)=|A|/|\\Omega|$. This shortcut depends on equal likelihood; it is not the general definition."
           }
+        },
+        {
+          "id": "u-space-intuition",
+          "type": "text",
+          "content": "**Why separate outcomes from events?** Because in real problems you rarely care about one exact raw outcome — you care about a *question* about it.\n\n- On a single die roll, the outcome is one face ($1$ through $6$), while an event might be “even” ($\\{2,4,6\\}$) or “at least 5” ($\\{5,6\\}$).\n- In a spam filter, the outcome is an incoming email, while an event is “contains the word *lottery*” or “actually spam”.\n\nNotice also that two events can either be **[[disjoint]]** (mutually exclusive — like “even” and “odd”, which share no faces) or **overlapping** (like “even” $\\{2,4,6\\}$ and “at least 4” $\\{4,5,6\\}$, which both contain $4$ and $6$). The **[[complement]]** $A^c$ is simply “$A$ did *not* happen”: if $A = \\{5, 6\\}$, then $A^c = \\{1, 2, 3, 4\\}$, so $P(A^c) = 1 - P(A)$."
         },
         {
           "id": "u-axioms",
@@ -111,7 +125,36 @@
           "data": {
             "variant": "key-idea",
             "label": "Two interpretations, one coherent calculus",
-            "body": "**Frequentist:** probability is the limiting long-run proportion across repeated trials under stable conditions. **Bayesian:** probability expresses uncertainty given current information; evidence updates it. They share probability rules, but interpret the number differently. A Bayesian prior is not automatically a “guess”; it is part of a model and should be examined."
+            "body": "**[[frequentist interpretation]]** view: probability is the limiting long-run proportion across repeated trials under stable conditions. **[[Bayesian interpretation]]** view: probability expresses uncertainty given current information; evidence updates it. They share the exact same [[axiom]]s, but interpret the number differently. A Bayesian prior is not automatically a “guess”; it is an explicit modelling assumption that can be inspected and tested."
+          }
+        },
+        {
+          "id": "u-interpret-compare",
+          "type": "comparison",
+          "title": "Frequentist vs. Bayesian in plain English",
+          "data": {
+            "headers": [
+              "Question",
+              "Frequentist view",
+              "Bayesian view"
+            ],
+            "items": [
+              [
+                "What does $P(\\text{six}) = 1/6$ mean?",
+                "Roll this die 10,000 times and the **[[empirical frequency]]** of sixes will settle near $1/6$.",
+                "Given what we know about the die right now, $1/6$ measures our confidence in rolling a six."
+              ],
+              [
+                "Can you talk about $P(\\text{it rains tomorrow})$ or $P(\\text{this patient has flu})$?",
+                "Awkwardly — tomorrow only happens once, so you have to imagine a hypothetical ensemble of similar days.",
+                "Naturally — it's a one-off uncertain event, and new evidence (dark clouds, a lab test) updates the probability."
+              ],
+              [
+                "Where you'll see it in ML",
+                "Confidence intervals, p-values, A/B tests (A5.9–A5.10), maximum likelihood (B1.4).",
+                "Naive Bayes (B3.2), MAP & regularization (B1.4), uncertainty estimates."
+              ]
+            ]
           }
         },
         {
@@ -353,6 +396,11 @@
           }
         },
         {
+          "id": "u-rv-intuition",
+          "type": "text",
+          "content": "**Why the name is slightly misleading.** In algebra, a variable $x$ is one unknown number you solve for. In probability, a **[[random variable]]** $X$ is actually a **measurement rule** (a function $X : \\Omega \\to \\mathbb{R}$) that turns whatever happened into a number so we can do arithmetic on it — take averages, compute variances, or plug it into a loss function.\n\nOn the *exact same* 36 two-dice outcomes above, you can define many different random variables:\n\n- $S(i, j) = i + j$ (the sum, taking values $2, 3, \\dots, 12$)\n- $M(i, j) = \\max(i, j)$ (the larger face, taking values $1, \\dots, 6$)\n- $D(i, j) = 1$ if $i = j$ else $0$ (an *indicator* for rolling doubles)\n\nWhen we write $P(S = 7) = 6/36$, that is shorthand for the probability of the event $\\{\\omega \\in \\Omega : S(\\omega) = 7\\}$ — all outcomes whose measurement equals 7. Capital letters ($X, S$) denote the rule; lowercase letters ($x, s$) denote a specific value it might take."
+        },
+        {
           "id": "u-fill",
           "type": "fill-step",
           "data": {
@@ -412,6 +460,20 @@
           "meta": {
             "misconception": "A spinner has four sectors, so each one has probability 1/4.",
             "correction": "The formula $|A|/|\\Omega|$ needs **equally likely** outcomes. If the sectors have different sizes, counting labels gives the wrong probability; use each sector's share of the circle."
+          }
+        },
+        {
+          "id": "u-deeper-overlap",
+          "type": "go-deeper",
+          "data": {
+            "title": "What if two events overlap? (The general addition rule)",
+            "blocks": [
+              {
+                "id": "gd-overlap-text",
+                "type": "text",
+                "content": "Axiom 3 says $P(A \\cup B) = P(A) + P(B)$ **only when $A$ and $B$ are [[disjoint]]**. What if they share outcomes?\n\nTake one fair die with $A = \\text{even} = \\{2, 4, 6\\}$ ($P(A) = 3/6$) and $B = \\text{at least 4} = \\{4, 5, 6\\}$ ($P(B) = 3/6$). If you naively add $3/6 + 3/6 = 6/6 = 1$, you counted $4$ and $6$ **twice** — and missed that $1$ and $3$ are in neither event!\n\nSubtracting the overlap once fixes it:\n\n$$P(A \\cup B) = P(A) + P(B) - P(A \\cap B).$$\n\nHere $A \\cap B = \\{4, 6\\}$ has probability $2/6$, so $P(A \\cup B) = 3/6 + 3/6 - 2/6 = 4/6 = 2/3$, which matches counting $\\{2, 4, 5, 6\\}$ directly. When $A$ and $B$ are disjoint, $P(A \\cap B) = 0$ and the formula reduces back to Axiom 3."
+              }
+            ]
           }
         },
         {

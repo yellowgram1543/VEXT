@@ -2,6 +2,44 @@
   "id": "ag-norms",
   "slug": "01-norms",
   "title": "Norms: Measuring the Size of a Vector",
+  "glossary": [
+    {
+      "term": "norm",
+      "definition": "A function $\\|\\cdot\\|: \\mathbb{R}^n \\to \\mathbb{R}$ that assigns every vector a non-negative length and satisfies positive definiteness, homogeneity, and the triangle inequality.",
+      "latex": "\\|\\mathbf{x}\\|"
+    },
+    {
+      "term": "L1 norm",
+      "definition": "The sum of absolute values $\\|\\mathbf{x}\\|_1 = \\sum_i |x_i|$ (Manhattan / taxicab distance). Its unit ball is a diamond, which promotes sparse weights.",
+      "latex": "\\|\\mathbf{x}\\|_1 = \\sum_{i=1}^n |x_i|"
+    },
+    {
+      "term": "L2 norm",
+      "definition": "The straight-line Euclidean length $\\|\\mathbf{x}\\|_2 = \\sqrt{\\sum_i x_i^2}$. Its unit ball is a circle/sphere.",
+      "latex": "\\|\\mathbf{x}\\|_2 = \\sqrt{\\sum_{i=1}^n x_i^2}"
+    },
+    {
+      "term": "L-infinity norm",
+      "definition": "The largest absolute coordinate $\\|\\mathbf{x}\\|_\\infty = \\max_i |x_i|$ (max norm). Its unit ball is a square/cube.",
+      "latex": "\\|\\mathbf{x}\\|_\\infty = \\max_i |x_i|"
+    },
+    {
+      "term": "unit ball",
+      "definition": "The set of all vectors with norm at most 1: $\\{\\mathbf{x} : \\|\\mathbf{x}\\| \\le 1\\}$. Its shape reveals how the norm treats different directions."
+    },
+    {
+      "term": "triangle inequality",
+      "definition": "The rule $\\|\\mathbf{x} + \\mathbf{y}\\| \\le \\|\\mathbf{x}\\| + \\|\\mathbf{y}\\|$: going directly from A to C is never longer than detouring through B."
+    },
+    {
+      "term": "homogeneity",
+      "definition": "The scaling rule $\\|\\lambda\\mathbf{x}\\| = |\\lambda|\\,\\|\\mathbf{x}\\|$: scaling a vector by $\\lambda$ scales its length by $|\\lambda|$."
+    },
+    {
+      "term": "regularization",
+      "definition": "Adding a penalty on the norm of a model's weights (like $\\lambda\\|\\mathbf{w}\\|_2^2$ in Ridge or $\\lambda\\|\\mathbf{w}\\|_1$ in Lasso) to discourage overfitting."
+    }
+  ],
   "stages": {
     "understand": {
       "blocks": [
@@ -9,7 +47,7 @@
           "id": "story-two-distances",
           "type": "story",
           "title": "Two Ways to Get to College",
-          "content": "You are 3 blocks east and 4 blocks north of your college. A drone flies straight there: 5 blocks. An auto-rickshaw has to follow the roads: 3 + 4 = 7 blocks. Same start, same end, two different answers to 'how far?'. Neither is wrong. They use different rules for measuring size. In maths, each rule is called a norm."
+          "content": "You are 3 blocks east and 4 blocks north of your college. A drone flies straight there: 5 blocks. An auto-rickshaw has to follow the roads: 3 + 4 = 7 blocks. Same start, same end, two different answers to 'how far?'. Neither is wrong. They use different rules for measuring size. In maths, each rule is called a [[norm]]."
         },
         {
           "id": "intro-text",
@@ -221,7 +259,7 @@
           "meta": {
             "anchor": "Diamond, Circle, Square"
           },
-          "content": "Draw every vector whose length is exactly 1. Under L1 you get a diamond (orange), under L2 a circle (purple), under L-infinity a square (blue). The shape of this 'unit ball' is the personality of the norm. The diamond's sharp corners sit on the axes, and that single fact is why L1 regularization pushes weights to exactly zero."
+          "content": "Draw every vector whose length is exactly 1. Under [[L1 norm]] you get a diamond (orange), under [[L2 norm]] a circle (purple), under [[L-infinity norm]] a square (blue). The shape of this [[unit ball]] is the personality of the norm. The diamond's sharp corners sit on the axes, and that single fact is why L1 [[regularization]] pushes weights to exactly zero."
         },
         {
           "id": "pitfall-squared",
@@ -268,6 +306,20 @@
           "type": "case-study",
           "title": "Where You Will Meet Norms Again: Regularization",
           "content": "When a model has too many weights, we add a penalty for large weights to the loss. Ridge regression adds $\\lambda\\|\\mathbf{w}\\|_2^2$ and shrinks all weights a little. Lasso adds $\\lambda\\|\\mathbf{w}\\|_1$ and sets many weights to exactly zero, which removes features. The diamond-shaped L1 unit ball you saw above is the geometric reason. You will see this properly in Linear Models, chapter 4."
+        },
+        {
+          "id": "go-deeper-p-norms",
+          "type": "go-deeper",
+          "data": {
+            "title": "One family behind all three: $\\ell_p$ norms and why $p < 1$ breaks the rules",
+            "blocks": [
+              {
+                "id": "gd-p-norm-text",
+                "type": "text",
+                "content": "L1, L2, and L-infinity are not three unrelated formulas — they are all members of the **$\\ell_p$ norm** family:\n\n$$\\|\\mathbf{x}\\|_p = \\left(\\sum_{i=1}^{n} |x_i|^p\\right)^{1/p} \\qquad (p \\ge 1).$$\n\n- Set $p = 1$: you get the [[L1 norm]] $\\sum |x_i|$.\n- Set $p = 2$: you get the [[L2 norm]] $\\sqrt{\\sum x_i^2}$.\n- Let $p \\to \\infty$: the largest $|x_i|$ dominates the sum, and taking the $p$-th root leaves $\\max_i |x_i|$, the [[L-infinity norm]].\n\n**Why must $p \\ge 1$?** Try $p = 0.5$ in the Unit Ball slider above: the shape caves *inward* like a four-pointed star instead of bulging outward (it is no longer convex). For $\\mathbf{x} = (1, 0)$ and $\\mathbf{y} = (0, 1)$, $\\|\\mathbf{x}\\|_{0.5} = 1$ and $\\|\\mathbf{y}\\|_{0.5} = 1$, yet $\\|\\mathbf{x} + \\mathbf{y}\\|_{0.5} = (1^{0.5} + 1^{0.5})^2 = 4 > 1 + 1$. That breaks the [[triangle inequality]], so $p < 1$ is not a true norm."
+              }
+            ]
+          }
         },
         {
           "id": "pipeline-where-norms",
