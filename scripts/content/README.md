@@ -35,13 +35,14 @@ scripts/content/
     b5_3_pca.py                      # generates chapters/03-principal-component-analysis.json
     b5_4_tsne.py                     # generates chapters/04-t-sne-and-umap.json (uses the digits of b5_3_pca.py)
     b5_5_anomaly.py                  # generates chapters/05-anomaly-detection.json
+    b5_6_dbscan.py                   # generates chapters/06-dbscan-and-hierarchical-clustering.json (needs scikit-learn and scipy)
     solutions/
       01-k-means.apply.py
       02-gaussian-mixtures-em.apply.py
       03-principal-component-analysis.apply.py
       04-t-sne-and-umap.apply.py
       05-anomaly-detection.apply.py
-      06-dbscan-and-hierarchical-clustering.apply.py   # this chapter has no generator: edit its JSON
+      06-dbscan-and-hierarchical-clustering.apply.py
   neural-networks/
     c1_1_perceptron.py               # generates chapters/01-perceptron.json
     c1_2_mlp.py                      # generates chapters/02-multilayer-perceptron.json

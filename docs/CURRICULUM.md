@@ -206,7 +206,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 | 3 | `un-pca` / `03-principal-component-analysis` | Variance maximization · PCA through eigendecomposition/SVD · explained variance · reconstruction | `function-plot` | PCA from scratch on digits |
 | 4 | `un-manifold` / `04-t-sne-and-umap` | Nonlinear structure · t-SNE & UMAP intuition · pitfalls of reading the plots | `function-plot` | Compare PCA vs t-SNE embeddings |
 | 5 | `un-anomaly` / `05-anomaly-detection` | Density-based detection · isolation forest · thresholds · false alarms | `function-plot`, `threshold-slider` | Detect outliers in sensor data |
-| 6 | `un-dbscan-hierarchical` / `06-dbscan-and-hierarchical-clustering` | DBSCAN (core/border/noise, eps elbow) · Agglomerative clustering · linkage rules (single/complete/average/Ward) · dendrograms · HDBSCAN | `geometry`, `boundary-painter` | DBSCAN & first agglomerative merge from scratch in NumPy |
+| 6 | `un-dbscan-hierarchical` / `06-dbscan-and-hierarchical-clustering` | DBSCAN as spreading news: core, border, noise · choosing ε with the k-distance curve · agglomerative clustering, dendrograms and where to cut · single, complete, average and Ward linkage · a fair test of six methods, and the silhouette trap · HDBSCAN | `geometry`, `simulation`, `playground`, `comparator` | Roles and k-distances, DBSCAN, and agglomerative clustering with three linkages from scratch |
 
 ### B6. Practical ML (`practical-ml`)
 
