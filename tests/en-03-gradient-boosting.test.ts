@@ -60,6 +60,10 @@ describe("B4.3 Gradient Boosting", () => {
   it('graded blocks accept their own answers and reject wrong ones', () => {
     expect(checkBlockAnswer(block('u-qc'), '13').correct).toBe(true)
     expect(checkBlockAnswer(block('u-qc'), '15').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-sum'), '25').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-sum'), '30').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-newton'), '2').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-newton'), '1').correct).toBe(false)
     expect(checkBlockAnswer(block('r-spot'), 2).correct).toBe(true)
     expect(checkBlockAnswer(block('r-spot'), 1).correct).toBe(false)
   })

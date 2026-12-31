@@ -61,6 +61,40 @@ assert 16 * 0.5**2 == 4 and (6 + 10) / (2 + 2) == 4 and (6 + 10) / 2 == 8 and cl
 assert close(math.log(4), 1.386) and (10 + 20 + 60) / 3 == 30
 
 
+def left_over(r, k):
+    a, b = sum(r[:k]) / k, sum(r[k:]) / (len(r) - k)
+    return sum((v - a) ** 2 for v in r[:k]) + sum((v - b) ** 2 for v in r[k:])
+
+
+assert [round(left_over(r0, k), 1) for k in (1, 2, 3)] == [138.7, 16, 138.7] and sum(v * v for v in r0) == 272
+r2 = [y - f for y, f in zip(Y4, F2)]
+assert r2 == [-4, 0, 0, 4] and [round(left_over(r2, k), 2) for k in (1, 2, 3)] == [10.67, 16, 10.67]
+F3 = [14 - 0.5 * 4] + [f + 0.5 * 4 / 3 for f in F2[1:]]
+assert [round(f, 2) for f in F3] == [12, 14.67, 26.67, 26.67] and round(mse(F3), 6) == 4 and round(20 + 4 + 2 + 2 / 3, 2) == 26.67
+# the slope of the loss for one day: target 26, prediction 20
+assert 0.5 * 6**2 == 18 and round(0.5 * 5.99**2, 2) == 17.94 and close((0.5 * 5.99**2 - 18) / 0.01, -6, 0.01)
+# three losses, residuals 2, -1, 3000
+assert round((2 - 1 + 3000) / 3, 1) == 1000.3 and round((1 - 1 + 1) / 3, 2) == 0.33 and (2 - 1 + 5) / 3 == 2
+# classification by hand: one coffee drinker, three chai drinkers
+_s = lambda z: 1 / (1 + math.exp(-z))
+_F = math.log(3)
+assert close(_F, 1.0986) and close(_s(_F), 0.75) and close(-0.75 / 0.1875, -4) and close(0.75 / (3 * 0.1875), 4 / 3)
+_l, _rr = _F - 2, _F + 2 / 3
+assert [round(v, 2) for v in (_l, _s(_l), _rr, _s(_rr))] == [-0.90, 0.29, 1.77, 0.85]
+assert round(-(math.log(0.25) + 3 * math.log(0.75)) / 4, 2) == 0.56 and round(-(math.log(1 - _s(_l)) + 3 * math.log(_s(_rr))) / 4, 2) == 0.20
+# the gain of a cut with the penalty 1
+_gain = lambda k: 0.5 * (sum(r0[:k]) ** 2 / (k + 1) + sum(r0[k:]) ** 2 / (4 - k + 1))
+assert [round(_gain(k), 1) for k in (1, 2, 3)] == [37.5, 85.3, 37.5] and round(-16 / 3, 2) == -5.33
+# exercises
+_t = [5, 7, 6, 18]
+_r = [v - 9 for v in _t]
+assert [round(left_over(_r, k), 1) for k in (1, 2, 3)] == [88.7, 74, 2] and sum(v * v for v in _r) / 4 == 27.5
+_p1 = [7.5, 7.5, 7.5, 13.5]
+_p2 = [6.75, 6.75, 6.75, 15.75]
+assert sum((a - b) ** 2 for a, b in zip(_t, _p1)) / 4 == 7.25 and sum((a - b) ** 2 for a, b in zip(_t, _p2)) / 4 == 2.1875
+assert round(_s(0.5), 2) == 0.62 and round((1 - _s(0.5)) / (_s(0.5) * (1 - _s(0.5))), 2) == 1.61 and round(_s(0.5 + 0.25 * 1.61), 2) == 0.71
+
+
 def weather(n, rng):
     """The same data as in the Apply demo: cups sold, depending on 5 of 10 features, with chance (standard deviation 2)."""
     X = rng.random((n, 10))
@@ -84,6 +118,19 @@ def curves(rate, runs=4):
 FAST, SLOW = curves(1.0), curves(0.1)
 print("rate 1  ", FAST, "\nrate 0.1", SLOW)
 assert min(SLOW[1]) < min(FAST[1]) - 0.3
+
+# a real tuning table: 400 days for training, 2,000 new days; best error and the number of trees where it was reached
+from sklearn.ensemble import GradientBoostingRegressor
+_rng = np.random.default_rng(6)
+(_X, _y), (_V, _v) = weather(400, _rng), weather(2000, _rng)
+GRID = {}
+for _d in (1, 2, 3, 6):
+    for _q in (1, 0.3, 0.1, 0.03):
+        _m = GradientBoostingRegressor(n_estimators=1000, learning_rate=_q, max_depth=_d, random_state=0).fit(_X, _y)
+        _e = [float(np.sqrt(np.mean((p - _v) ** 2))) for p in _m.staged_predict(_V)]
+        GRID[_d, _q] = (round(min(_e), 2), int(np.argmin(_e)) + 1)
+print("grid", GRID)
+assert GRID[6, 1] == (3.68, 1) and GRID[3, 0.1] == (2.47, 102) and GRID[3, 0.03] == (2.47, 335) and GRID[1, 0.1][0] == 2.59 and GRID[1, 1][0] == 3.02
 
 TRACE_CODE = """target = [10, 14, 26, 30]
 prediction = [20, 20, 20, 20]
@@ -169,6 +216,28 @@ OUT_HAND, OUT_RATE = run(CODE_HAND), run(CODE_RATE)
 print(OUT_HAND, OUT_RATE, sep="\n")
 _t = [[float(v) for v in line.split()] for line in OUT_RATE.split("\n")[1:]]
 assert max(r[2] for r in _t) - min(r[2] for r in _t) < 0.05 and _t[0][3] > _t[-1][3] + 0.8
+
+CODE_YES = """import math
+chai = [0, 0, 1, 0, 1, 1, 1, 1]              # eight customers, from cool to hot days; one of them is unusual
+sigmoid = lambda z: 1 / (1 + math.exp(-z))
+F = [math.log(5 / 3)] * 8                    # start: the log-odds of 5 to 3
+
+def left_over(r):                            # squared distance from the mean
+    m = sum(r) / len(r)
+    return sum((v - m) ** 2 for v in r)
+
+for round_ in range(1, 31):
+    p = [sigmoid(f) for f in F]
+    r = [y - q for y, q in zip(chai, p)]                                         # what's missing
+    cut = min(range(1, 8), key=lambda k: left_over(r[:k]) + left_over(r[k:]))
+    for side in (range(cut), range(cut, 8)):
+        value = sum(r[i] for i in side) / sum(p[i] * (1 - p[i]) for i in side)   # in log-odds
+        for i in side:
+            F[i] += 0.3 * value
+    if round_ in (1, 2, 3, 30):
+        print(f'round {round_:>2}, cut after customer {cut}:', ' '.join(f'{sigmoid(f):.2f}' for f in F))"""
+OUT_YES = run(CODE_YES)
+print(OUT_YES)
 
 # ---------------------------------------------------------------------------
 # Apply
@@ -311,8 +380,11 @@ chapter = {
             "blocks": [
                 {"id": "u-story", "type": "story", "title": "What's Still Missing?",
                  "content": "How many cups of chai will be sold tomorrow? Meena wants to buy the right amount of milk.\n\n\"On average, it's 20 at this hour,\" says her niece. \"Let's start with that.\"\n\n\"On cool days, that's wrong,\" Meena objects.\n\n\"Then we look at what's *missing* each day.\" She writes: ten too many, six too many, six too few, ten too few. \"On hot days, we're missing about eight. So: hot, add eight. Cool, take away eight.\"\n\n\"Take only half of it,\" says Meena. \"Perhaps it was only chance.\"\n\nThey add four, and look again at what's missing now. A second small correction, then a third. After an hour, there's a whole column of tiny corrections on the page, and the estimate is better than any single rule they've ever had.\n\n**Gradient boosting** does exactly this. No weights on customers as in AdaBoost, just one question, again and again: *what's still missing?*"},
+                {"id": "u-map", "type": "callout",
+                 "data": {"variant": "key-idea", "label": "The most useful method for tables, in five parts",
+                          "body": "If you only learn one method for data in tables really well, take this one. The chapter has five parts:\n\n1. **Learn the leftovers:** three trees built completely by hand.\n2. **Why it's called gradient:** each prediction gets its own slope.\n3. **Yes or no:** the same thing with probabilities.\n4. **The knobs:** small steps, the size of the trees, and a real tuning table.\n5. **In practice:** the libraries, outliers, and limits.\n\nYou need three things from earlier chapters: how a tree chooses its cut (B3.5), what a gradient is (A6.1), and the log-odds (B2.5). A good place for a break is after part 2."}},
                 {"id": "u-idea", "type": "callout",
-                 "data": {"variant": "key-idea", "label": "Learn the leftovers",
+                 "data": {"variant": "key-idea", "label": "Part 1: Learn the leftovers",
                           "body": "The **[[residual]]** is what's still missing: target minus prediction. **[[gradient boosting]]** for numbers:\n\n1. Start with a simple prediction: the mean of all targets.\n2. Compute the residuals.\n3. Train a **small regression tree** (B3.5) that predicts the *residuals*.\n4. Add a part of its prediction to yours: $F \\leftarrow F + \\eta \\cdot \\text{tree}$.\n5. Go back to step 2.\n\nThe number $\\eta$ (\"eta\") is the **[[learning rate]]**, often $0.1$ or less. The final prediction is the start value plus hundreds of small corrections."}},
                 {"id": "u-we", "type": "worked-example", "title": "Four days, two trees",
                  "data": [
@@ -322,6 +394,35 @@ chapter = {
                      {"label": "Half a step", "content": "With $\\eta = 0.5$: $16, 16, 24, 24$. Still missing: $-6, -2, 2, 6$. The error is now 20."},
                      {"label": "Second tree", "content": "Same cut, now $-4$ and $+4$. The new predictions are $14, 14, 26, 26$, and the error is 8."}],
                  "meta": {"insight": "The second tree never sees the cups. Its targets are only the leftovers of the first one."}},
+                {"id": "u-we-cut", "type": "worked-example", "title": "How did the first tree find its cut?",
+                 "data": [
+                     {"label": "The residuals", "content": "From cool to hot: $-10,\\ -6,\\ 6,\\ 10$. Squared and added up: $100 + 36 + 36 + 100 = 272$. We look for the cut that leaves the least."},
+                     {"label": "Cut after day 1", "content": "Left: $-10$. Right: the mean of $-6, 6, 10$ is $3.33$. What's left on the right: $(-9.33)^2 + 2.67^2 + 6.67^2 \\approx 138.7$. On the left: 0."},
+                     {"label": "Cut after day 2", "content": "Left: the mean is $-8$, and $4 + 4 = 8$ is left. Right: the mean is $8$, and again $8$ is left. Together: $16$."},
+                     {"label": "Cut after day 3", "content": "The mirror image of the first one: $138.7$."},
+                     {"label": "Decision", "content": "The cut in the middle wins easily: from 272 down to 16."}],
+                 "meta": {"insight": "This is the ordinary regression tree from B3.5. Nothing about it is new. Only its target is unusual: not the cups, but what's still missing."}},
+                {"id": "u-we-third", "type": "worked-example", "title": "The third tree does something different",
+                 "data": [
+                     {"label": "Where we are", "content": "The predictions are $14, 14, 26, 26$. The residuals are $-4,\\ 0,\\ 0,\\ 4$."},
+                     {"label": "Cut in the middle", "content": "Left: the mean $-2$, right $+2$. What's left: $4 \\cdot 4 = 16$."},
+                     {"label": "Cut after day 1", "content": "Left: $-4$, nothing left over. Right: the mean of $0, 0, 4$ is $1.33$. What's left: $1.78 + 1.78 + 7.11 \\approx 10.67$. That's better! (The cut after day 3 is just as good.)"},
+                     {"label": "Half a step", "content": "Day 1: $14 - 2 = 12$. The others: $+0.67$. New predictions: $12,\\ 14.67,\\ 26.67,\\ 26.67$."},
+                     {"label": "The error", "content": "$68 \\to 20 \\to 8 \\to 4$."},
+                     {"label": "Look at the staircase", "content": "Now there are *three* different levels, although each tree has only one cut."}],
+                 "meta": {"insight": "Each tree asks again: where is the most missing NOW? The first ones found the big difference between cool and hot. The later ones work on the details. The sum of many simple steps can follow any curve."}},
+                {"id": "u-we-new", "type": "worked-example", "title": "And how does the model predict a new day?",
+                 "data": [
+                     {"label": "Tomorrow", "content": "The temperature is like day 3. We don't know the number of cups, of course."},
+                     {"label": "Start", "content": "The mean: $20$."},
+                     {"label": "Ask tree 1", "content": "Warmer than the cut, so $+8$. We take half: $+4$."},
+                     {"label": "Ask tree 2", "content": "Also on the right: $+4$, half of it is $+2$."},
+                     {"label": "Ask tree 3", "content": "Warmer than day 1, so $+1.33$. Half: $+0.67$."},
+                     {"label": "Add up", "content": "$20 + 4 + 2 + 0.67 = 26.67$ cups."}],
+                 "meta": {"insight": "The residuals are only needed in training. For a prediction, the day simply runs through all the trees, and each one adds its small correction."}},
+                {"id": "u-qc-sum", "type": "quick-check",
+                 "data": {"question": "A model starts at 20. For a new day, its three trees say $+8$, $+4$ and $-2$. The learning rate is $0.5$. What's the prediction?",
+                          "format": "numeric", "answer": "25", "tolerance": 0.001, "explanation": "$20 + 0.5 \\cdot (8 + 4 - 2) = 25$."}},
                 {"id": "u-viz-steps", "type": "visualizer", "title": "Add correction after correction",
                  "data": {"lens": "function-plot", "visualizerData": {
                      "x": {"min": 0.5, "max": 4.5, "label": "day, from cool to hot"},
@@ -332,12 +433,52 @@ chapter = {
                      "points": [{"x": str(i + 1), "y": str(v), "label": "sold", "color": ORANGE} for i, v in enumerate(Y4)],
                      "instructions": "Every tree in this picture makes the same cut in the middle. Raise the number of trees step by step: each correction is smaller than the one before, because less is missing. With the rate 1, everything happens in the first step. With $0.1$, you need many trees. (Real trees would later also cut between the first two or the last two days.)"}}},
                 {"id": "u-grad", "type": "callout",
-                 "data": {"variant": "theorem", "label": "Why is it called \"gradient\"?",
+                 "data": {"variant": "theorem", "label": "Part 2: Why is it called \"gradient\"?",
                           "body": "Take the squared error $L = \\frac12 (y - F)^2$ and ask: in which direction should the *prediction* $F$ move, so that the loss falls fastest? By the negative gradient (A6.1):\n\n$$-\\frac{\\partial L}{\\partial F} = y - F.$$\n\nThat's exactly the residual! So each tree is a step of **gradient descent**. But we don't change weights here. We change the *predictions themselves*, and each tree is one step.\n\nThe great thing: this works with **any** loss that has a derivative. Compute the negative gradient for each example, train a tree on it, take a step. AdaBoost (B4.2) is nearly the same thing with the exponential loss.",
                           "proof": "$\\frac{\\partial}{\\partial F}\\frac12(y - F)^2 = -(y - F)$, by the chain rule."}},
+                {"id": "u-we-nudge", "type": "worked-example", "title": "Feel the slope with your fingers",
+                 "data": [
+                     {"label": "One day", "content": "26 cups were sold, and we've predicted $F = 20$. The loss is $\\frac12 \\cdot 6^2 = 18$."},
+                     {"label": "Nudge the prediction", "content": "Raise it just a little, to $20.01$. The loss is now $\\frac12 \\cdot 5.99^2 \\approx 17.94$."},
+                     {"label": "The slope", "content": "$\\frac{17.94 - 18}{0.01} = -6$. For each unit upwards, the loss falls by about 6."},
+                     {"label": "So where to?", "content": "Against the slope: upwards, with the strength $+6$. And $26 - 20 = 6$ is exactly the residual!"},
+                     {"label": "All four days", "content": "Each day has its own prediction, and so its own slope. Together, the four numbers $-10, -6, 6, 10$ are one big arrow: *this* is how the predictions should change."}],
+                 "meta": {"insight": "In linear regression, there were a few weights to turn. Here, we imagine that every single prediction had its own little knob."}},
+                {"id": "u-prediction-knob", "type": "prediction-prompt",
+                 "content": "If every prediction has its own knob, we could simply turn each one until it's perfect. Why do we need trees at all?",
+                 "data": {"options": ["Because turning knobs is too slow", "Because a new day has no knob yet", "Because the gradient is wrong", "Because trees have no error"], "answer": "Because a new day has no knob yet.",
+                          "explanation": "The gradient only says what should change for the days in the training data. For tomorrow, it says nothing. The tree turns the arrow into a *rule*: \"on hot days: up\". This rule also works for days that nobody has seen. That's the learning."}},
+                {"id": "u-viz-slope", "type": "visualizer", "title": "The slope is the residual",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": 0, "max": 40, "label": "prediction F (the truth is 26)"}, "y": {"min": -20, "max": 200, "label": "loss"},
+                     "params": [{"name": "f", "min": 0, "max": 40, "step": 0.5, "value": 14, "label": "your prediction"}, {"name": "r", "min": 0, "max": 1, "step": 0.05, "value": 0.5, "label": "learning rate"}],
+                     "functions": [{"expr": "0.5*(26 - x)^2", "label": "loss", "color": PURPLE}, {"expr": "0.5*(26 - f)^2 - (26 - f)*(x - f)", "label": "slope at your place", "color": GREY, "dashed": True}],
+                     "points": [{"x": "f", "y": "0.5*(26 - f)^2", "label": "you", "color": PURPLE}, {"x": "f + r*(26 - f)", "y": "0.5*(26 - f - r*(26 - f))^2", "label": "after one step", "color": ORANGE}],
+                     "instructions": "The further away you are, the steeper the dashed line, and the larger the step. With the rate 1, you jump straight to the bottom. With $0.5$, you get half of the way. Try to go past 26: the slope turns round, and the step goes back. So it's quite ordinary gradient descent, only that you're moving a prediction and not a weight."}}},
+                {"id": "u-we-losses", "type": "worked-example", "title": "Change the loss, change the leftovers",
+                 "data": [
+                     {"label": "Three days in one leaf", "content": "Their residuals are $2$, $-1$ and $3000$. The last one is a typing error."},
+                     {"label": "Squared error", "content": "The tree sees the residuals as they are. The leaf value is $\\frac{2 - 1 + 3000}{3} \\approx 1000$. For the two normal days, that's a disaster."},
+                     {"label": "Absolute error", "content": "The slope of $\\lvert y - F\\rvert$ is always $\\pm 1$. The tree sees $1, -1, 1$, with the mean $0.33$. The typing error counts no more than anybody else."},
+                     {"label": "Huber with the limit 5", "content": "The tree sees $2, -1, 5$. The leaf value is $2$. Small differences count exactly, and huge ones are cut off."}],
+                 "meta": {"insight": "This is the strength of the word \"gradient\" in the name: you only replace one line, the loss. The trees, the sum and the learning rate stay the same."}},
                 {"id": "u-class", "type": "callout",
-                 "data": {"variant": "definition", "label": "Classification: the same trick",
+                 "data": {"variant": "definition", "label": "Part 3: Classification, the same trick",
                           "body": "For two classes, let $F$ be the log-odds, as in logistic regression (B2.5): $p = \\sigma(F)$. With the cross-entropy, the negative gradient is\n\n$$-\\frac{\\partial L}{\\partial F} = y - p.$$\n\nTruth minus probability! It's the same error signal as in B2.5 and B2.6.\n\n- A chai drinker ($y = 1$) with $p = 0.3$: missing $0.7$.\n- A coffee drinker ($y = 0$) with $p = 0.3$: missing $-0.3$.\n\nStart with the log-odds of the class share. For 80% chai, that's $\\ln\\frac{0.8}{0.2} \\approx 1.39$. And note: even for classification, the trees are *regression* trees, because they predict residuals."}},
+                {"id": "u-we-class", "type": "worked-example", "title": "One round with yes and no",
+                 "data": [
+                     {"label": "Four customers", "content": "From cool to hot days: one coffee drinker (0) and three chai drinkers (1, 1, 1)."},
+                     {"label": "Start", "content": "The share of chai is $\\frac34$, so the log-odds are $\\ln 3 \\approx 1.10$ for everybody. That's $p = 0.75$."},
+                     {"label": "What's missing", "content": "$y - p$: $-0.75$ for the first one, and $0.25$ for each of the other three."},
+                     {"label": "The tree", "content": "It cuts after the first customer. The sums of the residuals are $-0.75$ on the left, and $0.75$ on the right."},
+                     {"label": "A new problem", "content": "The residuals are *probabilities*, but we add to *log-odds*. These are different units! So we have to convert: divide by the sum of $p(1 - p)$."},
+                     {"label": "Leaf values", "content": "$p(1 - p) = 0.1875$. Left: $\\frac{-0.75}{0.1875} = -4$. Right: $\\frac{0.75}{3 \\cdot 0.1875} \\approx 1.33$."},
+                     {"label": "Half a step", "content": "Left: $1.10 - 2 = -0.90$, so $p \\approx 0.29$. Right: $1.10 + 0.67 = 1.77$, so $p \\approx 0.85$."},
+                     {"label": "The loss", "content": "The average log-loss falls from $0.56$ to $0.20$. All four are now on the right side."}],
+                 "meta": {"insight": "$p(1 - p)$ is the slope of the sigmoid (B2.5): it says how much the probability moves if the log-odds move by 1. Where the curve is flat, you have to go further in the log-odds for the same effect. Libraries do this conversion automatically."}},
+                {"id": "u-qc-newton", "type": "quick-check",
+                 "data": {"question": "A leaf holds two customers with $p = 0.5$ and the residuals $0.5$ and $0.5$. What's its value in log-odds? (Sum of the residuals, divided by the sum of $p(1 - p)$.)",
+                          "format": "numeric", "answer": "2", "tolerance": 0.001, "explanation": "$\\frac{0.5 + 0.5}{0.25 + 0.25} = 2$."}},
                 {"id": "u-fill", "type": "fill-step", "title": "Your turn: one small step",
                  "data": {"steps": [
                      {"content": "A day with 50 cups. The current prediction is 30."},
@@ -347,7 +488,7 @@ chapter = {
                      {"blank": True, "prompt": "The next tree sees the residual $\\;?$", "format": "numeric", "answer": "18", "tolerance": 0.001}],
                      "explanation": "$30 + 0.1 \\cdot 20 = 32$. In each round, 10% of the leftovers disappear."}},
                 {"id": "u-rate", "type": "callout",
-                 "data": {"variant": "key-idea", "label": "Small steps, many trees",
+                 "data": {"variant": "key-idea", "label": "Part 4: Small steps, many trees",
                           "body": "Why not go the whole way at once, with $\\eta = 1$? Because each tree also learns some chance. If you only take a small part, later trees can correct its mistakes, and a single coincidence has little influence.\n\nThe price: you need more trees. If $\\eta$ is ten times smaller, you need roughly ten times as many.\n\nA good recipe:\n\n1. Choose $\\eta$ between $0.03$ and $0.1$.\n2. Allow far too many trees, for example 5,000.\n3. Let **[[early stopping]]** find the right number: stop when the validation error hasn't improved for, say, 50 rounds."}},
                 {"id": "u-prediction", "type": "prediction-prompt",
                  "content": "Same data, same trees (depth 3). One model uses the learning rate 1, and the other $0.1$. Each may stop at its best moment. Which one is better on new data?",
@@ -361,6 +502,34 @@ chapter = {
                 {"id": "u-knobs", "type": "callout",
                  "data": {"variant": "definition", "label": "The knobs that matter",
                           "body": "Gradient boosting has many settings. These are the important ones, roughly in this order:\n\n- **Number of trees and learning rate:** as above, with early stopping.\n- **Size of the trees:** depth 3 to 8. The depth decides how many features can work together. Stumps can't learn interactions.\n- **Minimum per leaf:** larger values make it calmer.\n- **Random parts:** each tree sees only, for example, 80% of the rows and columns. As in the forest (B4.1), this makes the trees less similar.\n- **Penalty on the leaves:** like ridge (B2.4), it pulls the leaf values towards 0.\n\nWith the residuals 6 and 10 in a leaf, the plain value is 8. With the penalty $\\lambda = 1$, it's only $\\frac{16}{2 + 1} \\approx 5.3$. Leaves with few examples are held back the most."}},
+                {"id": "u-we-gain", "type": "worked-example", "title": "How XGBoost judges a cut",
+                 "data": [
+                     {"label": "The idea", "content": "Each leaf gets a score: $\\frac{(\\text{sum of the residuals})^2}{n + \\lambda}$. A leaf is good if its residuals all point in the same direction, because then the sum is large."},
+                     {"label": "Before the cut", "content": "The four days $-10, -6, 6, 10$ add up to 0. The score is 0: one common correction would be useless."},
+                     {"label": "Cut in the middle", "content": "Left: the sum is $-16$. With $\\lambda = 1$: $\\frac{256}{3} \\approx 85.3$. The same on the right."},
+                     {"label": "The gain", "content": "$\\frac12 (85.3 + 85.3 - 0) = 85.3$."},
+                     {"label": "Cut after day 1", "content": "Left: $\\frac{100}{2} = 50$. Right: $\\frac{10^2}{4} = 25$. The gain is only $\\frac12 (50 + 25) = 37.5$."},
+                     {"label": "The leaf values", "content": "Left: $\\frac{-16}{3} \\approx -5.33$, and not $-8$. The penalty holds back."},
+                     {"label": "Is it worth it at all?", "content": "You can demand a minimum gain (`gamma`). If the best cut brings less than that, the leaf stays whole."}],
+                 "meta": {"insight": "It's the same decision as with \"how much error is left\", only written differently, and with a brake built in. A leaf with a single day is held back by half, and one with a hundred days hardly at all."}},
+                {"id": "u-viz-trust", "type": "visualizer", "title": "How much do we believe a leaf?",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": 1, "max": 50, "label": "number of examples in the leaf"}, "y": {"min": 0, "max": 8.5, "label": "leaf value (the mean residual is 8)"},
+                     "params": [{"name": "l", "min": 0, "max": 20, "step": 0.5, "value": 1, "label": "penalty λ"}, {"name": "n", "min": 1, "max": 50, "step": 1, "value": 2, "label": "your leaf"}],
+                     "functions": [{"expr": "8", "label": "without a penalty", "color": GREY, "dashed": True}, {"expr": "8*x/(x + l)", "label": "with the penalty", "color": PURPLE}],
+                     "points": [{"x": "n", "y": "8*n/(n + l)", "label": "you", "color": ORANGE}],
+                     "instructions": "In every leaf, about 8 cups are missing on average. But an average of 2 days can be a coincidence. With $\\lambda = 1$, a leaf with 2 days gets $5.3$, and one with 50 days $7.8$. Raise the penalty to 20: now even 20 days are only believed by half."}}},
+                {"id": "u-grid", "type": "comparison", "title": "A real tuning table: best error on new days (and the number of trees needed)",
+                 "data": {"headers": ["", "rate 1", "rate 0.3", "rate 0.1", "rate 0.03"],
+                          "items": [[f"depth {d}"] + [f"{GRID[d, q][0]} ({GRID[d, q][1]})" for q in (1, 0.3, 0.1, 0.03)] for d in (1, 2, 3, 6)]}},
+                {"id": "u-we-grid", "type": "worked-example", "title": "What the table tells you",
+                 "data": [
+                     {"label": "The data", "content": "400 days for training, with 10 features, of which 5 matter. The noise is 2 cups, so nobody gets below 2."},
+                     {"label": "Read the first column", "content": "With the rate 1, all depths are bad (3.0 to 3.7). With depth 6, the very first tree is the best, and everything after it does harm!"},
+                     {"label": "Read a row", "content": "Depth 3: $3.50 \\to 2.55 \\to 2.47 \\to 2.47$. From $0.1$ to $0.03$, nothing is gained any more, but it takes three times as many trees."},
+                     {"label": "Read a column", "content": "Rate $0.1$: depth 1 gives $2.59$, depth 3 gives $2.47$, and depth 6 only $2.76$. Stumps can't see that two features work together. Deep trees learn too much chance."},
+                     {"label": "The choice", "content": "Rate $0.1$ and depth 3: about 100 trees. Good, and quick."}],
+                 "meta": {"insight": "Notice that all the settings with a rate of $0.1$ or less and a small depth lie between $2.47$ and $2.60$. Gradient boosting is quite good-natured, as long as you stay away from the extremes."}},
                 {"id": "u-viz-rate", "type": "visualizer", "title": "How fast do the leftovers disappear?",
                  "data": {"lens": "function-plot", "visualizerData": {
                      "x": {"min": 0, "max": 100, "label": "number of trees"},
@@ -371,7 +540,7 @@ chapter = {
                      "points": [{"x": "n", "y": "(1 - r)^n", "label": "you", "color": ORANGE}],
                      "instructions": "Simplified: every tree hits the residuals exactly. With the rate $0.1$, about 10% are left after 22 trees. Set the rate to $0.03$, and find out how many you need now. What about $0.01$? Halving the rate means about twice as many trees."}}},
                 {"id": "u-libs", "type": "callout",
-                 "data": {"variant": "definition", "label": "In practice: XGBoost, LightGBM and friends",
+                 "data": {"variant": "definition", "label": "Part 5: In practice, XGBoost, LightGBM and friends",
                           "body": "Nobody writes the trees by hand. The best-known libraries:\n\n- **[[XGBoost]]** (2014): regularized and very widespread. Defaults: rate $0.3$, depth 6, $\\lambda = 1$.\n- **LightGBM**: especially fast on large data. It always splits the leaf with the largest gain. The main knob is `num_leaves` (default 31), and the rate is $0.1$.\n- **CatBoost**: handles categories (city, brand) especially well.\n- **scikit-learn**: `HistGradientBoostingRegressor` and `...Classifier`. It's quick, and needs no extra installation.\n\nTheir speed comes from **[[histogram trees]]**: each feature is sorted into at most about 255 bins. Then the search for a split only has to look at 255 places, instead of a million. All four also deal with missing values by themselves: at each split, they learn to which side the gaps should go."}},
                 {"id": "u-counter", "type": "counterexample", "title": "One wrong number spoils many trees",
                  "meta": {"misconception": "Gradient boosting has no weights on the examples, so it isn't sensitive to outliers.",
@@ -435,6 +604,8 @@ chapter = {
                  "data": {"code": CODE_HAND, "editable": True, "packages": [], "expectedOutput": OUT_HAND}},
                 {"id": "r-code-rate", "type": "runnable-code", "title": "Four learning rates in a race",
                  "data": {"code": CODE_RATE, "editable": True, "packages": [], "expectedOutput": OUT_RATE}},
+                {"id": "r-code-yes", "type": "runnable-code", "title": "Boosting with yes and no, in 25 lines",
+                 "data": {"code": CODE_YES, "editable": True, "packages": [], "expectedOutput": OUT_YES}},
                 {"id": "r-spot", "type": "spot-the-error", "title": "Find the flaw",
                  "data": {"mode": "math",
                           "lines": ["The current prediction for a customer is $F = 30$, and the target is $y = 50$.",
@@ -473,6 +644,12 @@ chapter = {
                 {"id": "r-p3", "iconName": "calculator",
                  "instruction": "Leaf A holds 2 examples with the residual 8 each, and leaf B 200 examples with the residual 8 each. Compute both leaf values with $\\lambda = 2$. What's the idea behind it?",
                  "solution": "A: $\\frac{16}{2 + 2} = 4$. B: $\\frac{1600}{200 + 2} \\approx 7.92$. The mean is 8 in both, but the penalty halves the small leaf, and hardly touches the large one. Two examples could be a coincidence, while 200 can't. That's the same behaviour as in ridge regression and in MAP estimation (B1.4): with little data, stay close to 0, and with a lot, believe the data."},
+                {"id": "r-p4", "iconName": "calculator",
+                 "instruction": "Four days, from cool to hot, with 5, 7, 6 and 18 cups. Do two complete rounds by hand with stumps and $\\eta = 0.5$. This time, find the best cut yourself. What does the model say about a day like day 2? How does the error change?",
+                 "solution": "**Start:** the mean is 9. Residuals: $-4, -2, -3, 9$. The error is $\\frac{16 + 4 + 9 + 81}{4} = 27.5$.\n\n**Which cut?** After day 1: $88.7$ is left. After day 2: $2 + 72 = 74$. After day 3: left has the mean $-3$ and $1 + 1 + 0 = 2$ left, and right 0. Together 2, so this is the best one.\n\n**Tree 1:** left $-3$, right $+9$. Half a step: $7.5, 7.5, 7.5, 13.5$. Residuals: $-2.5, -0.5, -1.5, 4.5$. The error is $7.25$.\n\n**Tree 2:** the same cut again, with the means $-1.5$ and $4.5$. Predictions: $6.75, 6.75, 6.75, 15.75$. The error is $2.19$.\n\n**A day like day 2:** $9 - 1.5 - 0.75 = 6.75$ cups. The hot day pulled the mean up to 9 at the beginning, and the trees repair this step by step."},
+                {"id": "r-p5", "iconName": "calculator",
+                 "instruction": "Four customers: 1, 1, 0, 0. Start with the log-odds 0. The tree always cuts in the middle, and $\\eta = 0.25$. Calculate two rounds for the *left* side, with the conversion by $p(1 - p)$. Does the probability grow by the same amount both times? Why, or why not?",
+                 "solution": "**Round 1:** $p = 0.5$, and the residuals are $0.5$ and $0.5$. The leaf value is $\\frac{1}{0.5} = 2$. The log-odds: $0 + 0.25 \\cdot 2 = 0.5$, so $p \\approx 0.62$.\n\n**Round 2:** the residuals are now $0.38$ each, and $p(1 - p) \\approx 0.235$. The leaf value is $\\frac{0.38}{0.235} \\approx 1.61$. The log-odds: $0.5 + 0.40 = 0.90$, so $p \\approx 0.71$.\n\nThe probability grew by 12 points first, and then only by 9. Less is missing, so the correction is smaller. Without early stopping, it would creep on towards 1 for ever, because these four customers can be separated perfectly (B2.5)."},
             ],
         },
         # =====================================================================
@@ -494,6 +671,18 @@ chapter = {
                     {"id": "pm-5", "type": "math-numerical",
                      "question": "80% of the examples have the class 1. With which log-odds does the boosting start? (2 or 3 decimals)",
                      "answer": "1.386", "tolerance": 0.005, "hint": "$\\ln\\frac{0.8}{0.2}$"},
+                    {"id": "pm-6", "type": "math-numerical",
+                     "question": "The residuals of four days are $-3, -1, 2, 10$. You cut after the second day. What's the value of the right leaf (without a penalty)?",
+                     "answer": "6", "tolerance": 0.001, "hint": "The mean of 2 and 10."},
+                    {"id": "pm-7", "type": "math-numerical",
+                     "question": "The same cut: which sum of squares is left on both sides together?",
+                     "answer": "34", "tolerance": 0.001, "hint": "Left: the mean is $-2$, so $1 + 1$. Right: the mean is 6, so $16 + 16$."},
+                    {"id": "pm-8", "type": "math-numerical",
+                     "question": "A leaf holds the residuals 2, 3 and 40. The Huber loss has the limit 5. What's the leaf value (without a penalty)? (3 decimals)",
+                     "answer": "3.333", "tolerance": 0.001, "hint": "The 40 only counts as 5."},
+                    {"id": "pm-9", "type": "math-numerical",
+                     "question": "A leaf holds 3 examples, and their residuals add up to 12. What's its score $\\frac{(\\text{sum})^2}{n + \\lambda}$ for $\\lambda = 1$?",
+                     "answer": "36", "tolerance": 0.001, "hint": "$\\frac{144}{4}$"},
                 ]},
                 "coding": {"questions": [
                     {"id": "pc-1", "type": "code-completion",
@@ -510,6 +699,13 @@ chapter = {
                      "expected": "4.0 3.0",
                      "tests": "assert leaf_value([6, 10], 2, 100) == 4\nassert leaf_value([1, 2, 3000], 0, 6) == 3, 'the typing error counts only as 6'\nassert leaf_value([-50, 5], 0, 10) == -2.5, 'limit negative values too'\nassert leaf_value([8] * 200, 2, 10) == 7.921",
                      "hints": ["`max(-limit, min(limit, r))` limits a number on both sides."]},
+                    {"id": "pc-3", "type": "code-completion",
+                     "instruction": "Write `best_cut(residuals)`: where should the stump cut? Try every position `k` from 1 to `n - 1` (the first `k` go to the left). Return the `k` for which the sum of the squared distances from the two means is the smallest.",
+                     "initialCode": "def best_cut(residuals):\n    # TODO\n    pass\n\nprint(best_cut([-10, -6, 6, 10]), best_cut([-4, -2, -3, 9]))",
+                     "solution": "def best_cut(residuals):\n    def left_over(part):\n        mean = sum(part) / len(part)\n        return sum((v - mean) ** 2 for v in part)\n    return min(range(1, len(residuals)), key=lambda k: left_over(residuals[:k]) + left_over(residuals[k:]))\n\nprint(best_cut([-10, -6, 6, 10]), best_cut([-4, -2, -3, 9]))",
+                     "expected": "2 3",
+                     "tests": "assert best_cut([-10, -6, 6, 10]) == 2\nassert best_cut([-4, -2, -3, 9]) == 3\nassert best_cut([8, 0, 0, 1, 0]) == 1\nassert best_cut([5, 1]) == 1\nassert best_cut([1, 1, 1, 1, 9, 9]) == 4, 'the sides can have different sizes'",
+                     "hints": ["Write a small helper first: mean, and then the sum of the squared distances from it.", "`min(range(1, n), key=...)` returns the position with the smallest value."]},
                 ]},
                 "concept": {"questions": [
                     {"id": "pcon-1", "question": "Your model uses the rate $0.1$, and early stopping chose 300 trees. You now set the rate to $0.05$. How many trees do you expect?",
