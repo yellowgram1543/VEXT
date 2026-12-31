@@ -6,6 +6,10 @@ Every real chapter is **generated** by a Python script, so every number in the l
 scripts/content/
   verify_chapter.py                  # correctness checks for any chapter (run it on every chapter)
   chapter_kit.py                     # shared helpers for the generators, used from B7 on
+  math-for-ai/
+    a7_1_tensors.py                  # generates chapters/01-tensors-and-einsum.json
+    solutions/
+      01-tensors-and-einsum.apply.py
   classification/
     b3_1_knn.py                      # generates chapters/01-k-nearest-neighbors.json
     b3_2_naive_bayes.py              # generates chapters/02-naive-bayes.json

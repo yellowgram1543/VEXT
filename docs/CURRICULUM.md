@@ -14,11 +14,11 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 
 | Part | Modules | Chapters | Main sources |
 |------|---------|----------|--------------|
-| **A. Math for ML** | A1–A6 | 44 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
+| **A. Math for ML** | A1–A7 | 52 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
 | **B. Classical ML** | B1–B7 | 43 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
 | **C. Deep Learning Foundations** | C1–C3 | 20 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
 | **D. Advanced Architectures** | D1–D3 | 16 | Later chapters of Géron and Goodfellow, key papers |
-| **Total** | **19 modules** | **123 chapters** | |
+| **Total** | **20 modules** | **131 chapters** | |
 
 **Suggested first release (MVP):** Part A, modules A1–A4 (28 chapters). Ship and test those with real learners before writing Part B.
 
@@ -136,6 +136,21 @@ Inside a module, chapters unlock in order (build task T10). Across modules, the 
 | 3 | `op-sgd` / `03-stochastic-gradient-descent` | Mini-batches · noisy gradients · batch size trade-offs · noise floor & falling rate | `function-plot`, `optimizer-race` | SGD vs full-batch on linear regression |
 | 4 | `op-constrained` / `04-constrained-optimization-lagrange` | Constraints · Lagrange multipliers · geometric picture · shadow price · KKT (inequalities) · projection | `constraint-plot`, `function-plot` | Maximize area with a fixed perimeter |
 | 5 | `op-convex` / `05-convex-optimization` | Convex sets & functions · why convex means "one minimum" · Newton's method with the Hessian (A4.8, brief) · linear/quadratic programs (brief) | `function-plot` | Check convexity numerically on a grid |
+
+### A7. Math for AI (`math-for-ai`)
+
+**Src:** Higham, *Accuracy and Stability of Numerical Algorithms* · Bishop, *PRML* Ch. 11 · Wasserman, *All of Statistics* · Strang, *Linear Algebra and Learning from Data* · Newman, *Networks*. The mathematics behind today's AI systems that A1–A6 don't cover.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `ma-tensors` / `01-tensors-and-einsum` | Axes and shapes · strides, reshape and transpose · broadcasting and its silent bugs · einsum · cost and order of a contraction | `grid`, `tensor-shape`, `function-plot` | Broadcasting and einsum from scratch |
+| 2 | `ma-numerics` / `02-numerical-stability` | Floating-point numbers · rounding and cancellation · overflow, log-sum-exp · conditioning · half precision and loss scaling | `function-plot`, `grid` | Stable softmax, variance and solver checks |
+| 3 | `ma-sampling` / `03-sampling-methods` | Monte Carlo · inverse CDF and rejection · importance sampling · Markov chains, Metropolis and Gibbs · temperature, top-k, top-p | `function-plot`, `distribution` | A sampler for a language model, and Metropolis |
+| 4 | `ma-stats-tests` / `04-statistical-tests` | t-tests, paired and unpaired · chi-squared · ANOVA · rank tests · power and sample size · multiple comparisons | `function-plot`, `distribution` | A test toolbox that compares two models |
+| 5 | `ma-complex` / `05-complex-numbers` | Arithmetic with i · polar form and Euler's formula · multiplication as rotation · roots of unity · rotary position embeddings | `geometry`, `function-plot` | Rotations and RoPE with complex numbers |
+| 6 | `ma-fourier` / `06-fourier-transform` | Signals as sums of waves · DFT and FFT · spectrum, aliasing and leakage · convolution theorem · positional encodings | `function-plot`, `distribution` | An FFT from scratch that finds rhythms |
+| 7 | `ma-graphs` / `07-graphs` | Nodes, edges, adjacency matrix · walks and paths · PageRank · Laplacian and spectral clustering · message passing | `graph`, `grid` | PageRank and a first graph neural network layer |
+| 8 | `ma-random-processes` / `08-random-processes` | Random walks and Brownian motion · Markov chains and stationary distributions · mixing time · the forward process of diffusion models | `function-plot`, `distribution` | A Markov text generator and a noise schedule |
 
 ---
 
@@ -380,6 +395,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A4 Vector Calculus | 8 | 8 draft (`01-functions-and-derivatives`, `02-chain-rule-and-taylor`, `03-integrals`, `04-partial-derivatives-gradients`, `05-gradients-of-vector-functions`, `06-gradients-of-matrices`, `07-backpropagation-autodiff`, `08-hessian-multivariate-taylor`). Module content complete (expanded from 6: derivatives split, integrals added) |
 | A5 Probability & Statistics | 11 | 11 draft (`01-probability-foundations`, `02-sum-product-bayes`, `03-discrete-distributions`, `04-continuous-distributions`, `05-expectation-and-variance`, `06-covariance-correlation-independence`, `07-gaussian-distribution`, `08-law-of-large-numbers-and-clt`, `09-estimation-and-confidence-intervals`, `10-hypothesis-testing-and-ab-tests`, `11-entropy-cross-entropy-kl`). Module content complete (expanded from 6: expectation, LLN/CLT, estimation, testing, information theory) |
 | A6 Optimization | 5 | 5 draft (`01-gradient-descent`, `02-step-size-and-momentum`, `03-stochastic-gradient-descent`, `04-constrained-optimization-lagrange`, `05-convex-optimization`). Module content complete |
+| A7 Math for AI | 8 | 1 draft (`01-tensors-and-einsum`), 7 todo |
 | B1 ML Foundations | 7 | 7 draft (`01-what-is-machine-learning`, `02-train-validation-test`, `03-bias-variance-tradeoff`, `04-mle-and-map`, `05-regression-metrics`, `06-classification-metrics`, `07-cross-validation`). Module content complete |
 | B2 Linear Models | 6 | 6 draft (`01-linear-regression`, `02-regression-with-gradient-descent`, `03-polynomial-features`, `04-ridge-lasso`, `05-logistic-regression`, `06-softmax-multiclass`). Module content complete |
 | B3 Classification | 7 | 7 draft (`01-k-nearest-neighbors`, `02-naive-bayes`, `03-svm-maximum-margin`, `04-soft-margin-and-kernels`, `05-decision-trees`, `06-generative-vs-discriminative-lda`, `07-fast-neighbour-search`). Module content complete |
