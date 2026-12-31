@@ -1,0 +1,1687 @@
+{
+  "id": "ap-time-series",
+  "slug": "03-time-series",
+  "title": "Time Series",
+  "glossary": [
+    {
+      "term": "time series",
+      "definition": "Measurements with a fixed order in time, for example cups per day."
+    },
+    {
+      "term": "trend",
+      "definition": "The slow, long movement of a series."
+    },
+    {
+      "term": "seasonality",
+      "definition": "A pattern that repeats with a fixed period, for example every week or every year."
+    },
+    {
+      "term": "moving average",
+      "definition": "The mean of a window that moves along the series. Over exactly one period, it removes the season."
+    },
+    {
+      "term": "autocorrelation",
+      "definition": "The correlation of a series with itself, shifted by k steps.",
+      "latex": "r_k = \\tfrac{\\sum (y_t - \\bar y)(y_{t-k} - \\bar y)}{\\sum (y_t - \\bar y)^2}"
+    },
+    {
+      "term": "lag",
+      "definition": "The number of steps that you look back."
+    },
+    {
+      "term": "stationary",
+      "definition": "Mean, spread and memory of the series don't change over time."
+    },
+    {
+      "term": "differencing",
+      "definition": "Looking at changes instead of values. Lag 1 removes a trend, and lag 7 a weekly pattern.",
+      "latex": "y_t - y_{t-k}"
+    },
+    {
+      "term": "lag features",
+      "definition": "Earlier values of the series (or means of them) as columns of an ordinary table."
+    },
+    {
+      "term": "walk-forward validation",
+      "definition": "Always learn from the past, test with the time after it, and then move on."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Perfect Prophet",
+          "content": "The helper bursts in with a sheet of paper. \"I can see the future! I've trained a model on last year's cups. Only the date goes in. The average error is 8 cups!\"\n\nThe niece whistles. \"Not bad. How did you test it?\"\n\n\"By the book! I shuffled all the days, put a fifth of them aside, and trained with the rest.\"\n\n\"So when you predicted the 14th of March, your model already knew the 13th *and* the 15th?\"\n\n\"Of course. They were in the training data.\"\n\n\"And tomorrow, when you want to predict tomorrow, will you know the day *after* tomorrow?\"\n\nThe helper opens his mouth and closes it again.\n\nMeena pushes a glass of chai across the counter to him. \"You haven't predicted anything, my dear. You've filled in a gap. Any child can do that: you look left, you look right, and you write down something in the middle.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Until now, the order of the rows didn't matter. You could shuffle them, and nothing changed. If your data come from a calendar, that's over. Five parts:\n\n1. **Three layers:** trend, season and rest.\n2. **Memory:** how strongly does today depend on yesterday?\n3. **Standing still:** why two series that have nothing to do with each other look related.\n4. **Lags:** how to turn a series into an ordinary table, without looking into the future.\n5. **Walk forward:** how to test honestly.\n\nYou need the correlation (A5.6), leakage (B1.2), and cross-validation (B1.7). The next chapter, B7.4, is then about the forecasts themselves. A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-layers",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: Three layers",
+            "body": "A **[[time series]]** is a list of measurements with a fixed order: cups per day, temperature per hour, heartbeats, share prices.\n\nNearly every series is made of three layers:\n\n- **[[Trend]]:** the slow, long movement. The stall is becoming better known.\n- **[[Seasonality]]:** a pattern that repeats with a *fixed* period. Every Saturday is strong. Every December is cold. (The word is also used for the week and the day!)\n- **Rest:** everything else. Rain, a broken stove, chance.\n\n$$y_t = T_t + S_t + R_t$$\n\nThe small $t$ is the number of the day. To take a series apart like this is called *decomposition*."
+          }
+        },
+        {
+          "id": "u-viz-bars",
+          "type": "visualizer",
+          "title": "Four weeks at the stall: cups per day",
+          "data": {
+            "lens": "distribution",
+            "visualizerData": {
+              "labels": [
+                "Mo",
+                "Tu",
+                "We",
+                "Th",
+                "Fr",
+                "SAT",
+                "Su",
+                "Mo",
+                "Tu",
+                "We",
+                "Th",
+                "Fr",
+                "SAT",
+                "Su",
+                "Mo",
+                "Tu",
+                "We",
+                "Th",
+                "Fr",
+                "SAT",
+                "Su",
+                "Mo",
+                "Tu",
+                "We",
+                "Th",
+                "Fr",
+                "SAT",
+                "Su"
+              ],
+              "values": [
+                120,
+                113,
+                116,
+                127,
+                134,
+                149,
+                93,
+                132,
+                128,
+                120,
+                115,
+                122,
+                146,
+                70,
+                107,
+                95,
+                101,
+                110,
+                121,
+                149,
+                99,
+                126,
+                128,
+                122,
+                130,
+                143,
+                160,
+                92
+              ],
+              "xAxisLabel": "day",
+              "yAxisLabel": "cups"
+            }
+          }
+        },
+        {
+          "id": "u-viz-layers",
+          "type": "visualizer",
+          "title": "Build a series yourself",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 42,
+                "label": "day"
+              },
+              "y": {
+                "min": 60,
+                "max": 220,
+                "label": "cups"
+              },
+              "params": [
+                {
+                  "name": "g",
+                  "min": -1,
+                  "max": 2,
+                  "step": 0.1,
+                  "value": 0.8,
+                  "label": "growth per day"
+                },
+                {
+                  "name": "s",
+                  "min": 0,
+                  "max": 40,
+                  "step": 1,
+                  "value": 20,
+                  "label": "strength of the week"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "120+g*x+s*sin(2*pi*x/7)",
+                  "label": "trend + season",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "120+g*x",
+                  "label": "trend only",
+                  "color": "#E07A5F",
+                  "dashed": true
+                }
+              ],
+              "instructions": "First set the strength of the week to 0: only the trend remains. Then set the growth to 0: only the season remains, and it always swings around the same height. Real weeks aren't such smooth waves, but the idea is the same."
+            }
+          }
+        },
+        {
+          "id": "u-how",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "How do you separate the layers?",
+            "body": "The trick is an average over *exactly one period*:\n\n1. **Trend:** for each day, take the mean of the 7 days around it (3 before, the day itself, 3 after). Every weekday is in it exactly once, so the weekly pattern cancels out. This is the **[[moving average]]**.\n2. **Season:** subtract the trend. Then take the mean of all Mondays, all Tuesdays, and so on.\n3. **Rest:** subtract both.\n\nIf the period is even (12 months), the window has no middle. Then you take 13 values, and count the first and the last one only half."
+          }
+        },
+        {
+          "id": "u-we-parts",
+          "type": "worked-example",
+          "title": "Taking a small series apart by hand",
+          "data": [
+            {
+              "label": "The data",
+              "content": "A mini-week with only 3 days, three times: $10, 20, 12 \\mid 13, 23, 15 \\mid 16, 26, 18$."
+            },
+            {
+              "label": "The trend",
+              "content": "Always the mean of 3: $\\frac{10 + 20 + 12}{3} = 14$, $\\frac{20 + 12 + 13}{3} = 15$, then $16, 17, 18, 19, 20$. A perfect line: one cup more per day."
+            },
+            {
+              "label": "Without the trend",
+              "content": "$20 - 14 = 6$, $12 - 15 = -3$, $13 - 16 = -3$, $23 - 17 = 6$, and so on."
+            },
+            {
+              "label": "The season",
+              "content": "First day: $-3$. Second day: $+6$. Third day: $-3$. Together: 0, as it should be."
+            },
+            {
+              "label": "The rest",
+              "content": "$0$ everywhere. Our example was that tidy. In real life, this is where the surprises are."
+            }
+          ],
+          "meta": {
+            "insight": "The first and the last day have no trend value, because a neighbour is missing. That isn't a mistake, but the price of looking to both sides."
+          }
+        },
+        {
+          "id": "u-we-log",
+          "type": "worked-example",
+          "title": "When the waves grow with the sea",
+          "data": [
+            {
+              "label": "The situation",
+              "content": "In the first year, 100 cups on a normal day, and 120 at a festival. Two years later: 200 and 240."
+            },
+            {
+              "label": "Subtract",
+              "content": "The festival brings 20 cups, and later 40. The season isn't constant!"
+            },
+            {
+              "label": "Divide",
+              "content": "$\\frac{120}{100} = 1.2$ and $\\frac{240}{200} = 1.2$. In *percent*, it's constant: $+20\\%$."
+            },
+            {
+              "label": "The model for this",
+              "content": "$y_t = T_t \\cdot S_t \\cdot R_t$. *Multiplicative* instead of additive."
+            },
+            {
+              "label": "The trick",
+              "content": "Take the logarithm: $\\ln y_t = \\ln T_t + \\ln S_t + \\ln R_t$. Now it's additive again! The festival is always $+\\ln 1.2 \\approx 0.18$."
+            }
+          ],
+          "meta": {
+            "insight": "Sales, visitors and prices are nearly always multiplicative. If the ups and downs in the picture grow together with the level, take the logarithm first."
+          }
+        },
+        {
+          "id": "u-memory",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: How much does today remember?",
+            "body": "You know the correlation between two columns. Now we take *the same* column twice, but shifted: today against yesterday. That's the **[[autocorrelation]]** with **[[lag]]** 1. With lag 7: today against the same weekday last week.\n\n$$r_k = \\frac{\\sum_{t=k+1}^{n} (y_t - \\bar y)(y_{t-k} - \\bar y)}{\\sum_{t=1}^{n} (y_t - \\bar y)^2}$$\n\n- $r_1$ large: whoever knows yesterday knows a lot about today.\n- $r_7$ large: there's a weekly pattern.\n- All of them near 0: the series has no memory. No model that only knows the past can make anything out of it. (*White noise*.)\n\nFor chance, there's a rule of thumb: values between $-\\frac{2}{\\sqrt n}$ and $\\frac{2}{\\sqrt n}$ mean nothing."
+          }
+        },
+        {
+          "id": "u-we-acf",
+          "type": "worked-example",
+          "title": "Autocorrelation by hand",
+          "data": [
+            {
+              "label": "The data",
+              "content": "The helper cleans the stove every second day. Bad mood, good mood: $1, 3, 1, 3, 1, 3, 1, 3$."
+            },
+            {
+              "label": "Distances from the mean",
+              "content": "The mean is 2: $-1, 1, -1, 1, -1, 1, -1, 1$."
+            },
+            {
+              "label": "Below the line",
+              "content": "The sum of the squares: $8$."
+            },
+            {
+              "label": "Lag 1",
+              "content": "Each with its predecessor: 7 products, each of them $-1$. $r_1 = \\frac{-7}{8} \\approx -0.88$. If yesterday was good, today is bad."
+            },
+            {
+              "label": "Lag 2",
+              "content": "6 products, each of them $+1$. $r_2 = \\frac68 = 0.75$. Like the day before yesterday!"
+            }
+          ],
+          "meta": {
+            "insight": "Why not exactly -1 and 1? At the edge, there are fewer pairs, but below the line, there are always all 8 squares. With long series, you don't notice this any more."
+          }
+        },
+        {
+          "id": "u-viz-acf",
+          "type": "visualizer",
+          "title": "Autocorrelation of one year at the stall",
+          "data": {
+            "lens": "distribution",
+            "visualizerData": {
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "14",
+                "15",
+                "16",
+                "17",
+                "18",
+                "19",
+                "20",
+                "21"
+              ],
+              "values": [
+                0.31,
+                0.39,
+                0.28,
+                0.26,
+                0.34,
+                0.2,
+                0.8,
+                0.19,
+                0.29,
+                0.2,
+                0.19,
+                0.28,
+                0.15,
+                0.75,
+                0.17,
+                0.27,
+                0.18,
+                0.18,
+                0.26,
+                0.13,
+                0.72
+              ],
+              "xAxisLabel": "lag in days",
+              "yAxisLabel": "autocorrelation"
+            }
+          }
+        },
+        {
+          "id": "u-prediction-acf",
+          "type": "prediction-prompt",
+          "content": "Look at the bars: the values at 7, 14 and 21 stick out. But all the others are above 0, too, and never really fall to 0. Where does that come from?",
+          "data": {
+            "options": [
+              "From a second season of 3 days",
+              "From the trend: days that are close to each other lie on the same side of the mean",
+              "From rounding",
+              "From too few data"
+            ],
+            "answer": "From the trend: days that are close to each other lie on the same side of the mean.",
+            "explanation": "In spring, all the days are below the yearly mean, and in autumn, all are above it. So neighbours have the same sign, even without any real memory. A trend makes *all* the autocorrelations large. So take it away first, and only then look for patterns."
+          }
+        },
+        {
+          "id": "u-we-eff",
+          "type": "worked-example",
+          "title": "365 days aren't 365 examples",
+          "data": [
+            {
+              "label": "The question",
+              "content": "What's the mean of the rest, and how exactly do we know it? Its spread is $8$, and there are $364$ days."
+            },
+            {
+              "label": "If all the days were independent",
+              "content": "Standard error: $\\frac{8}{\\sqrt{364}} \\approx 0.42$ (A5.8)."
+            },
+            {
+              "label": "But they aren't",
+              "content": "Today resembles yesterday, with $r_1 = 0.6$. A rainy week isn't 7 independent pieces of evidence for bad business, but rather one or two."
+            },
+            {
+              "label": "The effective number",
+              "content": "For a memory that fades evenly: $n \\cdot \\frac{1 - r_1}{1 + r_1} = 364 \\cdot \\frac{0.4}{1.6} = 91$."
+            },
+            {
+              "label": "The honest uncertainty",
+              "content": "$\\frac{8}{\\sqrt{91}} \\approx 0.84$. Twice as large!"
+            }
+          ],
+          "meta": {
+            "insight": "Every formula with a square root of n assumes independent examples. With a time series, it's far too optimistic. That also holds for A/B tests over several days."
+          }
+        },
+        {
+          "id": "u-viz-fade",
+          "type": "visualizer",
+          "title": "How quickly is a shock forgotten?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 21,
+                "label": "days later"
+              },
+              "y": {
+                "min": 0,
+                "max": 1.05,
+                "label": "what is left of it"
+              },
+              "params": [
+                {
+                  "name": "r",
+                  "min": 0.05,
+                  "max": 0.99,
+                  "step": 0.01,
+                  "value": 0.6,
+                  "label": "memory from day to day"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "r^x",
+                  "label": "remaining share",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "7",
+                  "y": "r^7",
+                  "label": "after a week",
+                  "color": "#E07A5F"
+                }
+              ],
+              "instructions": "With a memory of 0.6, only 3% of a bad day is left after a week. So for a forecast two weeks ahead, yesterday is of hardly any use. At 0.9, it's still 48%. And at 0.99, the series nearly never forgets: this is almost a random walk, which you'll meet in the next part."
+            }
+          }
+        },
+        {
+          "id": "u-stationary",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Standing still",
+            "body": "A model learns rules from the past, and hopes that they'll also hold tomorrow. For this, the series has to stay the same kind of thing: the same mean, the same spread, the same memory, no matter whether you look at March or at October. Such a series is called **[[stationary]]**.\n\nA series with a trend isn't stationary: its mean wanders. With a season, neither: Saturdays are different.\n\nThe remedy is surprisingly simple. Instead of the values, look at the *changes*. That's called **[[differencing]]**:\n\n- $y_t - y_{t-1}$ removes a straight trend.\n- $y_t - y_{t-7}$ removes a weekly pattern (and a straight trend becomes a constant).\n\nBoth together are possible, too. But no more than necessary: each unnecessary difference adds new noise."
+          }
+        },
+        {
+          "id": "u-we-diff",
+          "type": "worked-example",
+          "title": "Differences by hand",
+          "data": [
+            {
+              "label": "Straight trend",
+              "content": "$10, 12, 14, 16 \\to 2, 2, 2$. The trend is gone. What's left is the speed."
+            },
+            {
+              "label": "The mini-week, lag 1",
+              "content": "$10, 20, 12, 13, 23, 15 \\to 10, -8, 1, 10, -8$. The trend is gone, but the season is still there."
+            },
+            {
+              "label": "The mini-week, lag 3",
+              "content": "$13 - 10 = 3$, $23 - 20 = 3$, $15 - 12 = 3$, always 3. *Everything* is gone except the growth per period."
+            },
+            {
+              "label": "And back again",
+              "content": "The last known value plus the predicted change. If the last three days were $16, 26, 18$, the next ones are $19, 29, 21$."
+            }
+          ],
+          "meta": {
+            "insight": "You predict the change, and then add it to what you already know. That's also the trick that makes trees able to follow a trend. We'll come to that in part 4."
+          }
+        },
+        {
+          "id": "u-spurious",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Two drunks and their secret friendship",
+            "body": "A *random walk*: each day, you go one step from where you were yesterday, in a random direction. Share prices behave nearly like this.\n\nWe've created 1,000 *pairs* of random walks with 200 days each. The two walks of a pair have nothing to do with each other: different dice. Then we measured their correlation (without the sign)."
+          }
+        },
+        {
+          "id": "u-table-walks",
+          "type": "comparison",
+          "title": "1,000 pairs of independent random walks",
+          "data": {
+            "headers": [
+              "Measured with",
+              "Mean correlation",
+              "Above 0.5"
+            ],
+            "items": [
+              [
+                "the values themselves",
+                "0.41",
+                "37%"
+              ],
+              [
+                "the daily changes",
+                "0.05",
+                "0%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-spurious2",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Why does this happen?",
+            "body": "More than a third of the pairs have a correlation above 0.5, although there's nothing there! A wandering series spends long periods above its mean, and long ones below it. Two such series only have to be on the same side for a long time by chance, and the correlation is large. In truth, you haven't got 200 independent examples, but only a handful.\n\nThis is the reason for the famous nonsense correlations: for ten years, the consumption of margarine and the number of divorces fell side by side. Neither caused the other. Both simply went down.\n\n**The rule:** never compare the *levels* of two wandering series, but their *changes*. If the changes are related as well (0.05 would be chance here), it becomes interesting."
+          }
+        },
+        {
+          "id": "u-qc-diff",
+          "type": "quick-check",
+          "data": {
+            "question": "A series grows by 2 cups per day, and has a perfect weekly pattern. What do you get for $y_t - y_{t-7}$, every day?",
+            "format": "numeric",
+            "answer": "14",
+            "tolerance": 0.001,
+            "explanation": "The weekly pattern cancels out. What's left is the growth in 7 days: $7 \\cdot 2 = 14$."
+          }
+        },
+        {
+          "id": "u-lags",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: From a series to a table",
+            "body": "Now comes the most practical idea of the chapter. A model like ridge or a random forest wants a table with rows and columns. So we build one: **each day becomes a row, and its past becomes the columns.** These are **[[lag features]]**:\n\n- the value 1 day ago, 7 days ago, 14 days ago\n- the mean of the last 7 days, their spread, their maximum\n- the calendar: weekday, month, holiday, days until the festival\n- things that you know *in advance*: a planned advertisement, the weather *forecast*\n\nAfter that, everything you know from Part B works again. In many forecasting competitions, exactly this has won: gradient boosting (B4.3) with well-made lag features.\n\nThere's only one iron rule: **in the row for day $t$, there may only be things that you'll really know when you make the forecast.**"
+          }
+        },
+        {
+          "id": "u-we-table",
+          "type": "worked-example",
+          "title": "Building the table by hand",
+          "data": [
+            {
+              "label": "The series",
+              "content": "Monday to Friday: $100, 110, 105, 120, 130$ cups."
+            },
+            {
+              "label": "The row for Wednesday",
+              "content": "Yesterday: $110$. The day before: $100$. Mean of the last two: $105$. Target: $105$."
+            },
+            {
+              "label": "The row for Thursday",
+              "content": "Yesterday: $105$. The day before: $110$. Mean: $107.5$. Target: $120$."
+            },
+            {
+              "label": "The row for Friday",
+              "content": "$120$, $105$, mean $112.5$. Target: $130$."
+            },
+            {
+              "label": "Monday and Tuesday",
+              "content": "They have no complete past. These rows drop out."
+            },
+            {
+              "label": "The classic mistake",
+              "content": "A mean *including today*: on Thursday, $\\frac{105 + 120}{2} = 112.5$. The target is hidden inside! The model calculates it back: $2 \\cdot 112.5 - 105 = 120$. Error 0, and totally useless."
+            }
+          ],
+          "meta": {
+            "insight": "In pandas: first shift, then the mean. Never the other way round."
+          }
+        },
+        {
+          "id": "u-we-horizon",
+          "type": "worked-example",
+          "title": "How far ahead do you want to see?",
+          "data": [
+            {
+              "label": "The situation",
+              "content": "The milk has to be ordered a week in advance. So Meena wants to know *today* how many cups she'll sell in 7 days. This distance is called the **horizon**."
+            },
+            {
+              "label": "May I use the value of the day before?",
+              "content": "For next Friday, that would be next Thursday. Nobody knows it yet. No!"
+            },
+            {
+              "label": "The smallest permitted lag",
+              "content": "$7$, exactly the horizon. So lag 7, 8, 14, and so on. And for means: the 7 days that end with *today*."
+            },
+            {
+              "label": "What does it cost?",
+              "content": "In our experiment: with yesterday's value, the average error is $6.7$ cups. Without it: $8.4$."
+            },
+            {
+              "label": "The conclusion",
+              "content": "The larger error is the *honest* one. Whoever promises the smaller one for a forecast a week ahead has made a mistake."
+            }
+          ],
+          "meta": {
+            "insight": "First ask: when is the decision made, and what's known at that moment? Only then build features."
+          }
+        },
+        {
+          "id": "u-trees",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Trees can't climb",
+            "body": "A decision tree (B3.5) always answers with a mean of training targets. So a random forest that has seen at most 180 cups will *never* predict 190, no matter how clearly the trend goes upwards. The same holds for gradient boosting and kNN.\n\nTwo remedies:\n\n1. **Predict the change** instead of the value: *how much more than on the same day last week?* The changes stay in the same range, even if the level climbs.\n2. Remove the trend with a simple model, and let the forest learn the rest.\n\nA linear model can go on climbing. But it does so for ever, and that's dangerous, too: no stall sells a million cups."
+          }
+        },
+        {
+          "id": "u-walk",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: Walk forward",
+            "body": "Back to the helper. He shuffled the days. So his model knew the neighbours of each test day, on both sides, and only had to fill in the gap between them.\n\nThe honest test imitates real life: **always learn from the past, and test with the future.** Then move on a little, and do it again. This is called **[[walk-forward validation]]** (or *backtesting*):\n\n1. Learn with weeks 1 to 4, and test with week 5.\n2. Learn with weeks 1 to 5, and test with week 6.\n3. And so on. At the end: the mean of the errors.\n\nIf your horizon is 7 days, leave a *gap* between learning and testing as well, if your features or targets reach into it."
+          }
+        },
+        {
+          "id": "u-viz-split",
+          "type": "visualizer",
+          "title": "Four rounds of walking forward",
+          "data": {
+            "lens": "grid",
+            "visualizerData": {
+              "rows": 5,
+              "cols": 9,
+              "showLabels": true,
+              "colorScale": {
+                "min": 0,
+                "max": 2,
+                "startColor": "#ffffff",
+                "endColor": "#D9A5E8"
+              },
+              "cells": [
+                [
+                  {
+                    "value": 0,
+                    "label": "round"
+                  },
+                  {
+                    "value": 0,
+                    "label": "wk 1"
+                  },
+                  {
+                    "value": 0,
+                    "label": "wk 2"
+                  },
+                  {
+                    "value": 0,
+                    "label": "wk 3"
+                  },
+                  {
+                    "value": 0,
+                    "label": "wk 4"
+                  },
+                  {
+                    "value": 0,
+                    "label": "wk 5"
+                  },
+                  {
+                    "value": 0,
+                    "label": "wk 6"
+                  },
+                  {
+                    "value": 0,
+                    "label": "wk 7"
+                  },
+                  {
+                    "value": 0,
+                    "label": "wk 8"
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "1"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 2,
+                    "label": "test",
+                    "highlight": true
+                  },
+                  {
+                    "value": 0,
+                    "label": "·"
+                  },
+                  {
+                    "value": 0,
+                    "label": "·"
+                  },
+                  {
+                    "value": 0,
+                    "label": "·"
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "2"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 2,
+                    "label": "test",
+                    "highlight": true
+                  },
+                  {
+                    "value": 0,
+                    "label": "·"
+                  },
+                  {
+                    "value": 0,
+                    "label": "·"
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "3"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 2,
+                    "label": "test",
+                    "highlight": true
+                  },
+                  {
+                    "value": 0,
+                    "label": "·"
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "4"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 1,
+                    "label": "learn"
+                  },
+                  {
+                    "value": 2,
+                    "label": "test",
+                    "highlight": true
+                  }
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-table-honest",
+          "type": "comparison",
+          "title": "The same data, 10 repetitions: average error in cups",
+          "data": {
+            "headers": [
+              "Model",
+              "Test",
+              "Error"
+            ],
+            "items": [
+              [
+                "Forest with the date",
+                "shuffled",
+                "7.9"
+              ],
+              [
+                "Forest with the date",
+                "walk-forward",
+                "10.3"
+              ],
+              [
+                "Same day last week (no model)",
+                "walk-forward",
+                "10.9"
+              ],
+              [
+                "Ridge with lags of 7 and more",
+                "walk-forward",
+                "8.4"
+              ],
+              [
+                "Ridge, also with yesterday",
+                "walk-forward",
+                "6.7"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-honest",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "The dream",
+              "content": "$7.9$ cups. That's the helper's number."
+            },
+            {
+              "label": "The truth",
+              "content": "$10.3$ cups. Same model, same data, only an honest test. The error is 30% larger."
+            },
+            {
+              "label": "The comparison",
+              "content": "Simply copying last week gives $10.9$. So the forest is hardly better than a model without any learning!"
+            },
+            {
+              "label": "The simple model",
+              "content": "Ridge with the right columns: $8.4$. Clearly better than the forest, because it can follow the trend."
+            },
+            {
+              "label": "The danger",
+              "content": "Judged by the shuffled test, the forest would have looked better than the honest ridge. You'd have chosen the wrong model."
+            }
+          ],
+          "meta": {
+            "insight": "A wrong test doesn't only give a wrong number. It also makes you choose the wrong model."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "More data are always better",
+          "meta": {
+            "misconception": "For the forecast for next week, I train with all the 12 years that we have. The more, the better.",
+            "correction": "Only if the world has stayed the same. 12 years ago, the stall had other prices, other neighbours, and no delivery service. Old data teach the model rules that no longer hold. So test it: once with everything (a growing window), and once with only the last year (a sliding window of fixed length). The walk-forward test tells you which one is better. A compromise: keep everything, but give old examples less weight."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: a mini-week with 3 days",
+          "data": {
+            "explanation": "The trend rises by 1 per day, so by 3 per mini-week. The next first day is $11 + 3 = 14$.",
+            "steps": [
+              {
+                "content": "The series: $5, 11, 8, 8, 14, 11, 11, 17, 14$."
+              },
+              {
+                "blank": true,
+                "prompt": "The first value of the moving average over 3 days: $\\frac{5 + 11 + 8}{3} = \\;?$",
+                "format": "numeric",
+                "answer": "8"
+              },
+              {
+                "blank": true,
+                "prompt": "The second one: $\\frac{11 + 8 + 8}{3} = \\;?$",
+                "format": "numeric",
+                "answer": "9"
+              },
+              {
+                "blank": true,
+                "prompt": "So the second day of the mini-week lies above the trend by $11 - 8 = \\;?$",
+                "format": "numeric",
+                "answer": "3"
+              },
+              {
+                "blank": true,
+                "prompt": "All the differences with lag 3 are equal to $\\;?$",
+                "format": "numeric",
+                "answer": "3"
+              },
+              {
+                "blank": true,
+                "prompt": "So what will the next value be, after $11, 17, 14$?",
+                "format": "numeric",
+                "answer": "14"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-table",
+          "type": "comparison",
+          "title": "Everything at a glance",
+          "data": {
+            "headers": [
+              "Problem",
+              "How you see it",
+              "What helps"
+            ],
+            "items": [
+              [
+                "Trend",
+                "the mean wanders, all lags are large",
+                "difference with lag 1, or a line"
+              ],
+              [
+                "Season",
+                "peaks at 7, 14, 21",
+                "difference with lag 7, or the weekday as a feature"
+              ],
+              [
+                "Growing waves",
+                "the spread grows with the level",
+                "logarithm"
+              ],
+              [
+                "Peeking",
+                "suspiciously small error",
+                "shift first, respect the horizon"
+              ],
+              [
+                "Shuffled test",
+                "neighbours in the training data",
+                "walk-forward"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-pitfall-scale",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I scale the whole series first (mean 0, spread 1), and then I split it into past and future.",
+            "correction": "Then the mean and the spread of the *future* are already in there. If the stall doubles its sales in autumn, the scaled numbers from spring already whisper: \"it'll go up, you're far below the mean\". Calculate the mean and the spread only from the past, in each round anew. A pipeline (B6.3) with `TimeSeriesSplit` does this for you. The same holds for filling gaps: only fill them with *earlier* values, never by interpolating between before and after."
+          }
+        },
+        {
+          "id": "u-pitfall-centered",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I use the centred moving average from part 1 as a feature.",
+            "correction": "It looks 3 days into the future! It's right for *understanding* the past, where the future of each day is already known. As a *feature* for a forecast, only means are allowed that end before the forecast. The same tool, two purposes, and only one of them is honest."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Partial autocorrelation, tests for stationarity, and several seasons",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Who remembers whom?** If each day depends only on the day before, with 0.6, then $r_2 = 0.36$ and $r_3 = 0.216$, although the day before yesterday has no *direct* influence at all. The **partial autocorrelation** asks: what does lag 2 still explain, if lag 1 is already known? Here: 0. You calculate it as the last weight of a regression on $y_{t-1}, \\dots, y_{t-k}$. It tells you how many lags are really needed.\n\n**Is it a random walk?** In $y_t = \\phi\\, y_{t-1} + \\varepsilon_t$, everything depends on $\\phi$. For $|\\phi| < 1$, each shock fades away ($\\phi^k$), and the variance stays at $\\frac{\\sigma^2}{1 - \\phi^2}$. For $\\phi = 1$, nothing is ever forgotten, and the variance grows without limit as $t \\sigma^2$. The *Dickey–Fuller test* checks whether $\\phi = 1$ can be ruled out. Be careful: the usual t-table doesn't hold here, exactly because the series wanders. Its counterpart, *KPSS*, begins with the opposite assumption. If the two contradict each other, you probably have too few data.\n\n**Cointegration.** Two random walks can really belong together: a drunk and his dog on a lead. Each of them wanders, but their *distance* remains stationary. If you find such a combination, a regression of the levels is allowed again. (Clive Granger got the Nobel Prize for this idea in 2003.)\n\n**Several seasons at once.** Electricity has a daily, a weekly and a yearly pattern. A lag of 365 costs you a whole year of data. More elegant are a few sine and cosine waves as features: $\\sin\\frac{2\\pi k t}{365}$ and $\\cos\\frac{2\\pi k t}{365}$ for $k = 1, 2, 3$. They describe a smooth yearly curve with 6 numbers. The mathematics behind it (Fourier) is a subject of its own in module A7.\n\n**STL.** The moving average reacts badly to outliers, and assumes that the season never changes. STL (Cleveland and others, 1990) uses local regressions instead, lets the season change slowly, and gives outliers less weight. For looking at real data, it's today's standard."
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Why this matters in machine learning",
+          "content": "**Google Flu Trends.** From 2008 on, Google estimated the number of flu cases from search queries. 50 million search terms were compared with the course of the flu, and the best ones were kept. Among the best hits were terms that simply also have their season in winter, such as basketball at school. They had to be thrown out by hand. In the season of 2012/13, the estimate was about twice as high as the real number. Researchers later showed that a simple model with the *lagged* official numbers would have been better. Trend, season, lag, the best of many: everything from the last two chapters.\n\n**Sensors and machines.** A sensor that measures 100 times per second produces neighbours that are nearly identical. Whoever shuffles them has practically the same row in the training data and in the test data. The accuracy is 99%, and in the next factory, it's 60%.\n\n**Finance.** Nowhere is it easier to fool yourself. Whoever tests 1,000 strategies with the same past will find a brilliant one. And whoever today selects the companies in the index and looks at their past has thrown out all those that went bankrupt.\n\n**In deep learning,** the same ideas come back: recurrent networks and transformers get the last values as input, and learn for themselves which lags matter. But their targets are often still differences or logarithms, their tests still walk forward, and \"same day last week\" is still the opponent that has to be beaten first."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A series consists of trend, season and rest. A mean over exactly one period separates them.",
+              "If the ups and downs grow with the level, take the logarithm.",
+              "Autocorrelation measures how strongly a series resembles its own past. Peaks at 7, 14, 21 mean: a week.",
+              "Dependent days count less than independent ones.",
+              "Two wandering series often look related by pure chance. Compare changes, not levels.",
+              "Lag features turn a series into a table. Only what's known at the time of the forecast is allowed.",
+              "Trees can't predict anything beyond the training range. Let them predict changes.",
+              "Test by walking forward, never shuffled, and always against \"same day last week\"."
+            ],
+            "formulas": [
+              "y_t = T_t + S_t + R_t",
+              "r_k = \\tfrac{\\sum (y_t - \\bar y)(y_{t-k} - \\bar y)}{\\sum (y_t - \\bar y)^2}",
+              "n_{\\text{eff}} \\approx n \\cdot \\tfrac{1 - r_1}{1 + r_1}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Two means, and one of them cheats",
+          "data": {
+            "code": "cups = [100, 110, 105, 120, 130]\nt = 3\nlag1 = cups[t - 1]\nmean_right = sum(cups[t-2:t]) / 2\nmean_leak = sum(cups[t-1:t+1]) / 2",
+            "trace": [
+              {
+                "line": 1,
+                "note": "Five days of cups.",
+                "vars": {
+                  "cups": [
+                    100,
+                    110,
+                    105,
+                    120,
+                    130
+                  ]
+                }
+              },
+              {
+                "line": 2,
+                "note": "We build the row for day 3 (Thursday, 120 cups).",
+                "vars": {
+                  "cups": [
+                    100,
+                    110,
+                    105,
+                    120,
+                    130
+                  ],
+                  "t": 3
+                }
+              },
+              {
+                "line": 3,
+                "note": "Yesterday's value: allowed.",
+                "vars": {
+                  "cups": [
+                    100,
+                    110,
+                    105,
+                    120,
+                    130
+                  ],
+                  "t": 3,
+                  "lag1": 105
+                }
+              },
+              {
+                "line": 4,
+                "note": "The mean of the two days before: allowed.",
+                "vars": {
+                  "cups": [
+                    100,
+                    110,
+                    105,
+                    120,
+                    130
+                  ],
+                  "t": 3,
+                  "lag1": 105,
+                  "mean_right": 107.5
+                }
+              },
+              {
+                "line": 5,
+                "note": "This mean includes today, so the target is hidden inside.",
+                "vars": {
+                  "cups": [
+                    100,
+                    110,
+                    105,
+                    120,
+                    130
+                  ],
+                  "t": 3,
+                  "lag1": 105,
+                  "mean_right": 107.5,
+                  "mean_leak": 112.5
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "lag1",
+                "answer": "105"
+              },
+              {
+                "atStep": 3,
+                "variable": "mean_right",
+                "answer": "107.5"
+              },
+              {
+                "atStep": 4,
+                "variable": "mean_leak",
+                "answer": "112.5"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-parts",
+          "type": "runnable-code",
+          "title": "Take 20 weeks apart",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(1)\nn, week = 140, np.array([0, -8, -4, 2, 10, 30, -30])\ncups = 120 + 0.3 * np.arange(n) + week[np.arange(n) % 7] + 4 * rng.normal(size=n)\n\ntrend = np.convolve(cups, np.ones(7) / 7, 'valid')            # mean of 7 days: every weekday is in it once\nrest = cups[3:-3] - trend                                     # the first and the last 3 days have no trend\nweekday = np.arange(3, n - 3) % 7\npattern = np.array([rest[weekday == d].mean() for d in range(7)])\nnoise = rest - pattern[weekday]\n\nprint('trend at the start and at the end:', trend[0].round(1), trend[-1].round(1))\nprint('slope per day:', round((trend[-1] - trend[0]) / (len(trend) - 1), 2), ' (true: 0.3)')\nprint('weekday   found   true')\nfor d, name in enumerate(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']):\n    print(f'{name:<8} {pattern[d]:>6.1f} {week[d]:>6}')\nprint(f'spread: everything {cups.std():.1f}, what is left {noise.std():.1f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "trend at the start and at the end: 121.5 159.0\nslope per day: 0.28  (true: 0.3)\nweekday   found   true\nMon         0.4      0\nTue        -6.8     -8\nWed        -5.4     -4\nThu         1.8      2\nFri         9.6     10\nSat        30.8     30\nSun       -30.5    -30\nspread: everything 21.1, what is left 3.5"
+          }
+        },
+        {
+          "id": "r-code-walk",
+          "type": "runnable-code",
+          "title": "Friends by chance: random walks",
+          "data": {
+            "code": "import numpy as np\n\ndef correlation(a, b):\n    return abs(np.corrcoef(a, b)[0, 1])\n\nlevels, steps = [], []\nfor seed in range(500):\n    rng = np.random.default_rng(seed)\n    a, b = rng.normal(size=(2, 200))                          # two series that have NOTHING to do with each other\n    levels.append(correlation(a.cumsum(), b.cumsum()))        # as random walks: yesterday plus a coin toss\n    steps.append(correlation(np.diff(a.cumsum()), np.diff(b.cumsum())))\nlevels, steps = np.array(levels), np.array(steps)\nprint(f'random walks:       mean |correlation| {levels.mean():.2f}, above 0.5 in {np.mean(levels > 0.5):.0%} of the cases')\nprint(f'their differences:  mean |correlation| {steps.mean():.2f}, above 0.5 in {np.mean(steps > 0.5):.0%} of the cases')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "random walks:       mean |correlation| 0.41, above 0.5 in 37% of the cases\ntheir differences:  mean |correlation| 0.05, above 0.5 in 0% of the cases"
+          }
+        },
+        {
+          "id": "r-code-lib",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: pandas and TimeSeriesSplit",
+          "data": {
+            "code": "import numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.linear_model import RidgeCV\nfrom sklearn.model_selection import KFold, TimeSeriesSplit, cross_val_score\n\nrng = np.random.default_rng(0)\ndays = pd.date_range('2025-01-06', periods=364)\nrest = np.zeros(364)\nfor i in range(1, 364):\n    rest[i] = 0.6 * rest[i - 1] + 8 * rng.normal()\ntable = pd.DataFrame({'cups': 120 + 0.15 * np.arange(364) + np.array([0, -8, -4, 2, 10, 30, -30])[days.weekday] + rest}, index=days)\n\ntable['same day last week'] = table['cups'].shift(7)          # shift: every value moves DOWN by 7 rows\ntable['mean of last 7'] = table['cups'].shift(1).rolling(7).mean()     # first shift, and only then the mean!\ntable['weekday'] = table.index.weekday\nprint(table.iloc[7:10].round(1).to_string())\n\ntable['day'] = np.arange(364)\ntable = table.dropna()                                        # the first rows have no past\nX = pd.get_dummies(table.drop(columns='cups'), columns=['weekday'], dtype=float)\nforest = RandomForestRegressor(50, random_state=0)            # only knows the date\nfor name, model, columns in (('forest, date', forest, ['day'] + [c for c in X.columns if 'weekday' in c]), ('ridge with lags', RidgeCV(), list(X.columns))):\n    for how, cv in (('shuffled', KFold(5, shuffle=True, random_state=0)), ('walk-forward', TimeSeriesSplit(5, test_size=28))):\n        e = -cross_val_score(model, X[columns], table['cups'], cv=cv, scoring='neg_mean_absolute_error').mean()\n        print(f'{name:<16} {how:<13} error {e:5.1f}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "pandas",
+              "scikit-learn"
+            ],
+            "expectedOutput": "             cups  same day last week  mean of last 7  weekday\n2025-01-13  132.5               120.0           121.7        0\n2025-01-14  127.6               113.2           123.5        1\n2025-01-15  120.4               115.8           125.6        2\nforest, date     shuffled      error   8.3\nforest, date     walk-forward  error  10.5\nridge with lags  shuffled      error   7.7\nridge with lags  walk-forward  error   8.0"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "We want to predict tomorrow's sales, today at closing time.",
+              "The features are: the weekday, today's sales, and the mean of the last 7 days including today.",
+              "The weather column contains the temperature measured tomorrow at noon, taken from last year's weather archive.",
+              "The model is tested with walk-forward validation."
+            ],
+            "errorLine": 2,
+            "explanation": "Tonight, nobody knows tomorrow's *measured* temperature, but only the forecast. In the archive, both exist, and it's easy to take the wrong one. The model then works brilliantly in the test, and worse in reality. (The mean including *today* is fine here: we predict tomorrow, so today is already the past.)"
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What does the picture tell you?",
+          "data": {
+            "left": [
+              "Autocorrelation with peaks at 12, 24, 36 (monthly data)",
+              "All autocorrelations large, falling very slowly",
+              "All autocorrelations near 0",
+              "The waves get higher and higher as the level rises",
+              "The error is tiny in the shuffled test and large in the walk-forward test"
+            ],
+            "right": [
+              "A yearly season",
+              "A trend or a random walk",
+              "No memory: white noise",
+              "Take the logarithm",
+              "The neighbours had given it away"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "First draw the series, then its autocorrelation. Only then think about models."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "Which three layers does a time series have?",
+                "back": "Trend, season and rest."
+              },
+              {
+                "front": "What does autocorrelation with lag 7 measure?",
+                "back": "How similar each day is to the same weekday one week earlier."
+              },
+              {
+                "front": "What does stationary mean?",
+                "back": "Mean, spread and memory stay the same over time."
+              },
+              {
+                "front": "How do you remove a weekly pattern?",
+                "back": "Subtract the value from 7 days ago."
+              },
+              {
+                "front": "What's a lag feature?",
+                "back": "An earlier value of the series as a column of the table."
+              },
+              {
+                "front": "Forecast 7 days ahead: what's the smallest permitted lag?",
+                "back": "7."
+              },
+              {
+                "front": "Why can't a forest follow a trend?",
+                "back": "Its answers are means of training targets, so they never leave the range that it has seen."
+              },
+              {
+                "front": "What does walk-forward validation do?",
+                "back": "It always learns from the past and tests with the time after it."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why you mustn't shuffle the days when you test a forecast.",
+            "minChars": 100,
+            "modelAnswer": "If I shuffle the days, the neighbours of each test day are in the training data. Neighbouring days are similar, so the model only has to fill in a gap between two known days. In reality, I'm standing at the edge: I know the past, but not the day after tomorrow. So the test makes the error look too small, and it may even prefer the wrong model. That's why I always train with the past, test with the time after it, and then move forward step by step.",
+            "rubric": [
+              "Neighbouring days are similar",
+              "With shuffling, the model knows both neighbours",
+              "In reality, only the past is known",
+              "Train on the past, test on the time after it"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "Decompose this series with a period of 3 days: $8, 15, 7, 14, 21, 13, 20, 27, 19$. Calculate the trend, the season, and the rest. What will the next three values probably be?",
+          "solution": "**Trend** (always 3 values): $\\frac{8 + 15 + 7}{3} = 10$, $\\frac{15 + 7 + 14}{3} = 12$, $\\frac{7 + 14 + 21}{3} = 14$, $\\frac{14 + 21 + 13}{3} = 16$, $18$, $20$, $22$. It rises by 2 per day.\n\n**Without the trend** (from the second day on): $15 - 10 = 5$, $7 - 12 = -5$, $14 - 14 = 0$, $21 - 16 = 5$, $13 - 18 = -5$, $20 - 20 = 0$, $27 - 22 = 5$.\n\n**Season:** first day $0$, second day $+5$, third day $-5$. Sum: 0.\n\n**Rest:** 0 everywhere.\n\n**Forecast.** The last trend value is 22 (day 8). So day 10 has the trend $26$, day 11 has $28$, and day 12 has $30$. With the season: $26$, $33$, $25$.\n\n**Check** with the difference of lag 3: always $6$. $20 + 6 = 26$, $27 + 6 = 33$, $19 + 6 = 25$. ✓"
+        },
+        {
+          "id": "r-p2",
+          "iconName": "calculator",
+          "instruction": "A forecast for tomorrow has the average error 6 cups in a shuffled test, and 11 in a walk-forward test. \"Same day last week\" gives 12, and \"same as yesterday\" 19. A colleague suggests training on the shuffled version, since it's more accurate. Answer him with numbers. What share of the naive error has the model really removed? And what would the shuffled test have claimed?",
+          "solution": "**The answer:** shuffling doesn't make the model more accurate, but only the *exam* easier. The model is the same.\n\n**Really removed**, compared with the best naive method (12): $\\frac{12 - 11}{12} \\approx 8\\%$.\n\n**Claimed by the shuffled test:** $\\frac{12 - 6}{12} = 50\\%$.\n\nSo instead of half of the error, only one twelfth has gone. With 8%, you'd ask: is it worth running and maintaining a model for this? Perhaps not yet. It's better to look for new information first: the weather forecast, holidays, football matches.\n\nCompare with the *best* naive method, too, and not with the worst one. Against \"same as yesterday\", the model would look wonderful: $\\frac{19 - 11}{19} = 42\\%$. That comparison would be a trick."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "The mayor says: \"Since we've had the new cycle path, the number of cyclists has risen by 40%, from March to June!\" What does a person with knowledge of time series say? What data would you need, and what would you compare?",
+          "solution": "**The objection:** from March to June, it gets warmer. The number of cyclists rises *every* year at this time. That's the season, not the path.\n\n**What you need:** the same months from the years before. If it was +35% from March to June last year too, the path explains hardly anything.\n\n**A better comparison:** June this year against June last year (difference with lag 12). But there may also be a trend: perhaps cycling has been growing by 5% per year anyway, in the whole city.\n\n**Even better:** a second street without a new path. Compare the *changes* of both: if the new street has grown by 25% since last June, and the comparison street by 8%, then about 17 percentage points remain. (This idea is called *difference in differences*.)\n\n**And weather:** if this June was unusually dry, both streets profit from it, so the comparison removes this, too.\n\nStill open: perhaps the cyclists have only moved over from the neighbouring street. So count there as well!"
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "You're to predict the electricity consumption of a town for each hour of the next day. The forecast has to be ready at 10 in the morning. Which lag features are allowed for the hour from 18:00 to 19:00 tomorrow? Which ones for 5:00 to 6:00? Which other information would you use? And how do you test?",
+          "solution": "**What's known at 10:00 today?** Everything up to 10:00 today (perhaps a little less, if the measurements arrive late: ask!).\n\n**For tomorrow, 18:00:** the value from today, 18:00 (24 hours earlier) isn't known yet! The smallest useful lag is 48 hours (yesterday, 18:00). Then 168 hours (a week ago). \n\n**For tomorrow, 5:00:** today at 5:00 is known, so a lag of 24 hours is allowed.\n\nSo the permitted lags depend on the hour. A simple and safe solution: for all of them, only use lags of 48 hours and more, plus a few values such as \"consumption today from 6 to 10 compared with the same hours yesterday\". Or one model per hour.\n\n**Other information:** weekday, holiday, bridge day, school holidays, the weather *forecast* for tomorrow (temperature, and clouds because of the solar power), sunset. For the training, you need the *archived forecasts*, and not the measured weather!\n\n**Testing:** walk forward day by day, always with the situation at 10:00. At least one whole year, so that all the seasons occur. Compare with \"same hour last week\". Report the error for each hour separately, too, and for holidays: averages hide the evening peak, and this is exactly the hour that matters."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** The municipal hospital wants to know how many patients will come to the emergency department next week, for each day, so that it can plan the shifts. You get 6 years of daily numbers. In these years, there was a pandemic, a second hospital opened in the neighbourhood, and the counting method was changed once. Make a plan. How do you treat the breaks? What do you use as features? How do you test? How do you find out in operation that the world has changed again?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Look first.** Draw the series, and mark the three events. A break in the counting method is a jump on one day: find out *what* changed. Perhaps you can recalculate the old numbers. The new hospital is a jump, too, but a real one: the level drops, while the weekly pattern probably stays the same.\n\n**2. Use the breaks, don't hide them.** Three possibilities, and you test which one is best: use only the data since the last break; give older data less weight; or keep everything, with columns such as \"second hospital open: yes/no\". For the pandemic: a separate column, or leave this period out. But don't delete it silently, and write it down.\n\n**3. Differences instead of levels.** \"How many more than on the same day in the last four weeks?\" is much more robust against jumps: after four weeks, it has adapted by itself.\n\n**4. Features:** weekday, holidays, the day after a holiday, school holidays, the temperature forecast, big events, reported flu cases (with their delay!), means of the last 7 and 28 days, *ending 7 days before*.\n\n**5. Testing:** walk-forward, week by week, over at least one year after the last break. Against \"mean of the same weekday in the last four weeks\". That's a strong opponent.\n\n**6. The target isn't the mean.** Too few nurses are worse than too many. So don't predict one number, but a range, and plan, for example, for the value that isn't exceeded on 9 of 10 days (the quantile, B1.5 and the next chapter).\n\n**7. In operation:** compare the forecast with reality every week. If the error is always on the *same side* for three weeks, something has changed. Then inform a human, and retrain with a shorter window. (B7.6 is about exactly this.)\n\nThe most important part is 2 together with 6. Whoever simply throws six years into a model has predicted the pandemic of the year after next."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "The values are $12, 18, 15$ on three days in a row. What's the moving average over 3 days for the day in the middle?",
+              "answer": "15",
+              "tolerance": 0.001,
+              "hint": "$\\frac{45}{3}$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "A series has 100 days. You calculate a centred moving average over 7 days. For how many days do you get a value?",
+              "answer": "94",
+              "tolerance": 0.001,
+              "hint": "3 are missing on each side."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "$5, 9, 14, 20$: what's the last one of the differences with lag 1?",
+              "answer": "6",
+              "tolerance": 0.001,
+              "hint": "$20 - 14$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "The distances from the mean are $2, -1, 1, -2$. What's $r_1$?",
+              "answer": "-0.5",
+              "tolerance": 0.001,
+              "hint": "Above: $2 \\cdot (-1) + (-1) \\cdot 1 + 1 \\cdot (-2) = -5$. Below: $4 + 1 + 1 + 4$."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "200 days with $r_1 = 0.5$ (evenly fading memory). What's the effective number? (nearest whole number)",
+              "answer": "67",
+              "tolerance": 0.5,
+              "hint": "$200 \\cdot \\frac{0.5}{1.5}$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "For $n = 400$: from which absolute value on does an autocorrelation mean more than chance? (rule of thumb)",
+              "answer": "0.1",
+              "tolerance": 0.0005,
+              "hint": "$\\frac{2}{\\sqrt{400}}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "30 days, lags 1, 2 and 7. How many complete rows does the table have?",
+              "answer": "23",
+              "tolerance": 0.001,
+              "hint": "The first 7 days have no complete past."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "100 days. The first training set has 70 days, and each test has 10 days. How many rounds does the walk-forward test have?",
+              "answer": "3",
+              "tolerance": 0.001,
+              "hint": "70, 80, 90."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Last Saturday: 160 cups. The model predicts a change of $+5\\%$ compared with last week. What's the forecast?",
+              "answer": "168",
+              "tolerance": 0.001,
+              "hint": "$160 \\cdot 1.05$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `autocorrelation(x, lag)`, rounded to 3 decimals. Below the line, there are always all the squares.",
+              "initialCode": "def autocorrelation(x, lag):\n    # TODO\n    pass\n\nprint(autocorrelation([1, 3, 1, 3, 1, 3, 1, 3], 1))",
+              "solution": "def autocorrelation(x, lag):\n    m = sum(x) / len(x)\n    d = [v - m for v in x]\n    above = sum(d[t] * d[t - lag] for t in range(lag, len(d)))\n    return round(above / sum(v * v for v in d), 3)\n\nprint(autocorrelation([1, 3, 1, 3, 1, 3, 1, 3], 1))",
+              "expected": "-0.875",
+              "tests": "_x = [1, 3, 1, 3, 1, 3, 1, 3]\nassert autocorrelation(_x, 1) is not None, 'nothing is returned yet'\nassert autocorrelation(_x, 1) == -0.875\nassert autocorrelation(_x, 2) == 0.75\nassert autocorrelation(_x, 0) == 1\nassert autocorrelation([2, 4, 9, 5, 10], 1) == -0.109\nassert autocorrelation([1, 2, 3, 4, 5, 6], 1) == 0.5, 'use the mean of the whole series'",
+              "hints": [
+                "First subtract the mean from all the values.",
+                "Start the sum at `t = lag`, so that `t - lag` exists."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `make_table(x, lags, horizon)`: for each day $t$ with a complete past, one row `[x[t - k] for k in lags]` and the target `x[t]`. Return `(rows, targets)`. If a lag is smaller than the horizon, raise a `ValueError`.",
+              "initialCode": "def make_table(x, lags, horizon=1):\n    # TODO\n    pass\n\nprint(make_table([100, 110, 105, 120, 130], [1, 2]))",
+              "solution": "def make_table(x, lags, horizon=1):\n    if min(lags) < horizon:\n        raise ValueError('this value is not known yet')\n    days = range(max(lags), len(x))\n    return [[x[t - k] for k in lags] for t in days], [x[t] for t in days]\n\nprint(make_table([100, 110, 105, 120, 130], [1, 2]))",
+              "expected": "([[110, 100], [105, 110], [120, 105]], [105, 120, 130])",
+              "tests": "_r = make_table([100, 110, 105, 120, 130], [1, 2])\nassert _r is not None, 'nothing is returned yet'\nassert _r == ([[110, 100], [105, 110], [120, 105]], [105, 120, 130])\nassert make_table([1, 2, 3, 4], [3]) == ([[1]], [4])\nassert make_table([1, 2, 3, 4], [3, 2], 2) == ([[2, 1][::-1]], [4]), 'keep the order of the lags'\ntry:\n    make_table([1, 2, 3, 4, 5], [1, 3], 2)\n    _ok = False\nexcept ValueError:\n    _ok = True\nassert _ok, 'lag 1 is not known if you look 2 days ahead'",
+              "hints": [
+                "The first possible day is `max(lags)`.",
+                "Check `min(lags) < horizon` first."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `walk_forward(n, first, step, window=None)`: a list of `(train_start, train_end, test_end)`. The training goes from `train_start` to `train_end` (exclusive), and the test from there to `test_end` (exclusive). The first training ends at `first`. The window grows if `window` is `None`. Otherwise, the training contains at most the last `window` days. Leave out incomplete tests.",
+              "initialCode": "def walk_forward(n, first, step, window=None):\n    # TODO\n    pass\n\nprint(walk_forward(100, 70, 10))",
+              "solution": "def walk_forward(n, first, step, window=None):\n    result = []\n    end = first\n    while end + step <= n:\n        start = 0 if window is None else max(0, end - window)\n        result.append((start, end, end + step))\n        end += step\n    return result\n\nprint(walk_forward(100, 70, 10))",
+              "expected": "[(0, 70, 80), (0, 80, 90), (0, 90, 100)]",
+              "tests": "assert walk_forward(100, 70, 10) is not None, 'nothing is returned yet'\nassert walk_forward(100, 70, 10) == [(0, 70, 80), (0, 80, 90), (0, 90, 100)]\nassert walk_forward(105, 70, 10) == [(0, 70, 80), (0, 80, 90), (0, 90, 100)], 'no half tests'\nassert walk_forward(100, 70, 10, 50) == [(20, 70, 80), (30, 80, 90), (40, 90, 100)]\nassert walk_forward(30, 10, 10, 15) == [(0, 10, 20), (5, 20, 30)], 'never start before 0'\nassert walk_forward(10, 8, 5) == []",
+              "hints": [
+                "A `while` loop: as long as `end + step <= n`.",
+                "The sliding window begins at `max(0, end - window)`."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "The number of ice creams sold and the number of swimming accidents are strongly correlated over 10 years. What's the most probable reason?",
+              "options": [
+                "Ice cream makes swimmers careless",
+                "It's a calculation mistake",
+                "Both have the same season: summer",
+                "The correlation doesn't exist"
+              ],
+              "correctAnswer": 2,
+              "explanation": "A common season (or a common trend) makes nearly everything correlated. Compare what's left after you've removed the season."
+            },
+            {
+              "id": "pcon-2",
+              "question": "A random forest is to predict sales that grow by 30% per year. In the next year, it's always too low. What's the best remedy?",
+              "options": [
+                "Predict the change compared with last week or last year",
+                "Use more trees",
+                "Shuffle the training data",
+                "Use deeper trees"
+              ],
+              "correctAnswer": 0,
+              "explanation": "No forest can go beyond the values that it has seen. The *changes* stay in the same range."
+            },
+            {
+              "id": "pcon-3",
+              "question": "Your autocorrelation has a large value at lag 1, and is near 0 everywhere else after you've removed the trend and the season. You want to predict 14 days ahead. What do you expect?",
+              "options": [
+                "A very accurate forecast, because lag 1 is large",
+                "Lag 1 can be used as a feature",
+                "The forecast oscillates",
+                "The memory is of hardly any use: trend and season are all you have"
+              ],
+              "correctAnswer": 3,
+              "explanation": "After 14 days, a short memory has long faded away. And yesterday's value from the point of view of day 14 isn't known yet."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements are true? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            4
+          ],
+          "explanation": "A random walk isn't stationary, because its spread grows and grows. And a difference with lag 1 removes the trend, but not the weekly pattern.",
+          "options": [
+            "A moving average over 7 days removes a weekly pattern",
+            "A random walk is stationary",
+            "Autocorrelation peaks at 7, 14 and 21 point to a weekly pattern",
+            "Differencing with lag 1 removes any weekly pattern",
+            "In a table with lag features, the first rows drop out"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Cups on four Saturdays: 150, 156, 162, 168. The weekly pattern is stable. What do you get for the difference with lag 7 on Saturdays?",
+          "correctAnswer": "6",
+          "explanation": "$156 - 150 = 6$, and so on.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If two time series have a correlation of 0.8 over 200 days, they surely have something to do with each other.",
+          "correctAnswer": 1,
+          "explanation": "False: independent random walks reach large values all the time. Compare the changes.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "The distances from the mean are $1, 1, -1, -1$. What's the autocorrelation with lag 1?",
+          "correctAnswer": "0.25",
+          "explanation": "$\\frac{1 \\cdot 1 + 1 \\cdot (-1) + (-1) \\cdot (-1)}{4} = \\frac14$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Intuition",
+          "question": "Why does the moving average for a weekly pattern use exactly 7 days?",
+          "correctAnswer": 3,
+          "explanation": "Each window contains every weekday exactly once, so their effects add up to 0. With 5 days, the Saturday would be in some windows and not in others.",
+          "options": [
+            "Because 7 is odd",
+            "Because more days would be too slow",
+            "Because the sum must be divisible by 7",
+            "Because then every weekday is in each window exactly once"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "50 days, lags 7 and 14, horizon 7. How many complete rows does the table have?",
+          "correctAnswer": "36",
+          "explanation": "$50 - 14 = 36$: the largest lag decides.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "The model predicts today's cups from the columns of the same row. What's wrong with this feature?",
+          "correctAnswer": 1,
+          "explanation": "`rolling(7).mean()` includes the current row, so the target is hidden in it. Right: `df['cups'].shift(1).rolling(7).mean()`.",
+          "code": "df['mean7'] = df['cups'].rolling(7).mean()\nX = df[['mean7', 'weekday']]\ny = df['cups']",
+          "options": [
+            "The mean needs 8 days",
+            "The mean contains today's value, so it gives away the target",
+            "The weekday mustn't be used",
+            "The window is too short"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "Shuffled test: error 4. Walk-forward test: error 9. \"Same day last week\": error 8. What do you do?",
+          "correctAnswer": 2,
+          "explanation": "The honest comparison is 9 against 8. The number 4 is worthless.",
+          "options": [
+            "Use the model: 4 is much better than 8",
+            "Take the mean of 4 and 9",
+            "Don't use the model yet: it's worse than copying last week",
+            "Shuffle again with another seed"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Order the steps for a forecasting project.",
+          "correctAnswer": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "explanation": "First clarify what's known and when. Then look at the data, build features, and test honestly.",
+          "items": [
+            "Draw the series and its autocorrelation: trend, season, breaks?",
+            "Test by walking forward, against \"same day last week\"",
+            "Clarify: how far ahead, when is the forecast made, and what's known at that time?",
+            "Build lag and calendar features that respect the horizon"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"How would you turn a sales forecast into a normal machine learning problem, and what can go wrong?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "One row per day (and product), with lag features, rolling means and calendar features. The target is the value at the horizon, or its change",
+            "Leakage: only information that's available when the forecast is made. Shift before rolling, weather forecasts instead of measurements, scaling only with the past",
+            "Validation: walk-forward instead of shuffled folds, compared with a seasonal naive forecast. And trees can't extrapolate a trend"
+          ],
+          "explanation": "A good sentence: \"Before I build a feature, I ask at what moment the forecast is made.\""
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**One year of cups.** Take the series apart, measure its memory, and build an honest forecast for next week.\n\n1. `moving_average` and `decompose`: trend, season and rest.\n2. `autocorrelation` and `difference`: what's left of the pattern when you subtract last week?\n3. `lag_table`, `walk_forward` and `backtest`: from a series to a table, and an honest exam.\n\nThen read the output. After the difference with lag 7, there's a *negative* value at lag 7. Where does it come from? (Think of a day with an unusually large value: in which two differences does it occur, and with which sign?) Compare the three errors at the end. Why is the smallest one of no use to Meena if she has to order the milk a week in advance?",
+      "initialCode": "import numpy as np\n\n\ndef moving_average(x, k):\n    # TODO: centred moving average with an odd k. Where a neighbour is missing, write np.nan. The result is as long as x.\n    pass\n\n\ndef decompose(x, period):\n    # TODO: (trend, season, rest), each as long as x, for an odd period.\n    # season: for each position in the period, the mean of x - trend (ignore the nan values: np.nanmean).\n    # Then shift the pattern so that its sum is 0. rest = x - trend - season\n    pass\n\n\ndef autocorrelation(x, lag):\n    # TODO: below the line, always all the squares\n    pass\n\n\ndef difference(x, lag=1):\n    # TODO: each value minus the one \"lag\" days before it. The result is shorter by lag\n    pass\n\n\ndef lag_table(x, lags, horizon):\n    # TODO: (X, y). One column per lag, in this order, and one row for each day with a complete past.\n    # If a lag is smaller than the horizon: raise ValueError\n    pass\n\n\ndef walk_forward(n, first, step):\n    # TODO: list of (train, test) with row numbers as arrays. The training always begins at 0, and first contains \"first\" rows.\n    # Each test contains the next \"step\" rows. Leave out incomplete tests.\n    pass\n\n\ndef backtest(X, y, first, step):\n    # TODO: for each round of walk_forward: linear regression (with an intercept) on the training part,\n    # mean absolute error on the test part. Return the mean over the rounds.\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(0)\nn, week = 364, np.array([0, -8, -4, 2, 10, 30, -30])\nrest = np.zeros(n)\nfor i in range(1, n):\n    rest[i] = 0.6 * rest[i - 1] + 8 * rng.normal()\ncups = 120 + 0.15 * np.arange(n) + week[np.arange(n) % 7] + rest\n\nif decompose(cups, 7) is not None:\n    trend, season, left = decompose(cups, 7)\n    print(\"weekly pattern:\", season[:7].round(1), \" true:\", week)\n    print(\"trend from\", trend[3].round(1), \"to\", trend[-4].round(1))\nif autocorrelation(cups, 1) is not None and difference(cups, 7) is not None:\n    print(\"lag                 1     2     3     7    14\")\n    for name, s in ((\"cups\", cups), (\"difference (7)\", difference(cups, 7))):\n        print(f\"{name:<16}\", \"\".join(f\"{autocorrelation(s, k):6.2f}\" for k in (1, 2, 3, 7, 14)))\nif lag_table(cups, [7], 7) is not None and backtest(np.zeros((40, 1)), np.arange(40.0), 20, 10) is not None:\n    print(\"error in cups, looking 7 days ahead:\")\n    X, y = lag_table(cups, [7, 14, 21, 28], 7)\n    print(\"  same day last week  \", np.mean([np.abs(y[b] - X[b, 0]).mean() for a, b in walk_forward(len(y), 196, 28)]).round(1))\n    print(\"  four lags           \", round(backtest(X, y, 196, 28), 1))\n    print(\"  tomorrow, with lag 1\", round(backtest(*lag_table(cups, [1, 7, 14, 21, 28], 1), 196, 28), 1))\n",
+      "tests": "import numpy as np\n_x = np.array([10, 20, 12, 13, 23, 15, 16, 26, 18])\n_m = moving_average(_x, 3)\nassert _m is not None, 'moving_average returns nothing yet'\nassert len(_m) == 9 and np.isnan(_m[0]) and np.isnan(_m[-1]), 'nan at the edges'\nassert np.allclose(_m[1:-1], [14, 15, 16, 17, 18, 19, 20])\nassert np.isnan(moving_average(np.arange(10), 5)).sum() == 4\n_d = decompose(_x, 3)\nassert _d is not None, 'decompose returns nothing yet'\nassert np.allclose(_d[1], [-3, 6, -3] * 3) and np.allclose(_d[2][1:-1], 0)\n_r = np.random.default_rng(0)\n_y = np.arange(70) * 0.5 + np.tile([1, 5, -2, 0, 3, -4, -3], 10) + _r.normal(size=70)\n_t, _s, _e = decompose(_y, 7)\nassert abs(_s[:7].sum()) < 1e-9, 'the season has the sum 0'\nassert np.allclose(_s[:63], _s[7:]) and np.allclose((_t + _s + _e)[3:-3], _y[3:-3])\nassert np.abs(_s[:7] - [1, 5, -2, 0, 3, -4, -3]).max() < 1.2\nimport numpy as np\n_x = np.array([1, 3, 1, 3, 1, 3, 1, 3])\n_a = autocorrelation(_x, 1)\nassert _a is not None, 'autocorrelation returns nothing yet'\nassert np.isclose(_a, -0.875) and np.isclose(autocorrelation(_x, 2), 0.75) and np.isclose(autocorrelation(_x, 0), 1)\nassert np.isclose(autocorrelation(np.array([2, 4, 9, 5, 10]), 1), -5 / 46), 'the mean of the whole series'\n_d = difference(np.array([10, 20, 12, 13, 23, 15]), 3)\nassert _d is not None, 'difference returns nothing yet'\nassert list(_d) == [3, 3, 3] and list(difference(np.array([5, 9, 14, 20]))) == [4, 5, 6]\nimport numpy as np\n_t = lag_table(np.array([100, 110, 105, 120, 130]), [1, 2], 1)\nassert _t is not None, 'lag_table returns nothing yet'\nassert _t[0].tolist() == [[110, 100], [105, 110], [120, 105]] and list(_t[1]) == [105, 120, 130]\nassert lag_table(np.arange(10), [5, 3], 3)[0].tolist() == [[t - 5, t - 3] for t in range(5, 10)], 'keep the order of the lags'\n_ok = False\ntry:\n    lag_table(np.arange(30), [14, 6], 7)\nexcept ValueError:\n    _ok = True\nassert _ok, 'with a horizon of 7 days, lag 6 is not known yet'\nassert len(lag_table(np.arange(30), [7], 7)[1]) == 23, 'a lag that equals the horizon is allowed'\n_w = walk_forward(25, 10, 5)\nassert _w is not None, 'walk_forward returns nothing yet'\nassert [(list(a), list(b)) for a, b in _w] == [(list(range(e)), list(range(e, e + 5))) for e in (10, 15, 20)]\nassert len(walk_forward(24, 10, 5)) == 2, 'no half tests'\n_r = np.random.default_rng(0)\n_X = _r.normal(size=(60, 2))\n_y = 5 + _X @ [2.0, -1.0]\n_b = backtest(_X, _y, 30, 10)\nassert _b is not None, 'backtest returns nothing yet'\nassert _b < 1e-9, 'an exact linear rule with an intercept'\n_z = np.r_[np.zeros(30), np.ones(30) * 10]\nassert np.isclose(backtest(np.zeros((60, 1)), _z, 30, 10), np.mean([10, 7.5, 6])), 'learn only from the past: 0, then 2.5, then 4'\n_u = np.r_[np.zeros(30), np.tile([0.0, 4.0], 15)]\nassert np.isclose(backtest(np.zeros((60, 1)), _u, 30, 30), 2), 'the absolute error, not the squared one'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Three layers",
+          "description": "Trend, season and rest.",
+          "tests": "import numpy as np\n_x = np.array([10, 20, 12, 13, 23, 15, 16, 26, 18])\n_m = moving_average(_x, 3)\nassert _m is not None, 'moving_average returns nothing yet'\nassert len(_m) == 9 and np.isnan(_m[0]) and np.isnan(_m[-1]), 'nan at the edges'\nassert np.allclose(_m[1:-1], [14, 15, 16, 17, 18, 19, 20])\nassert np.isnan(moving_average(np.arange(10), 5)).sum() == 4\n_d = decompose(_x, 3)\nassert _d is not None, 'decompose returns nothing yet'\nassert np.allclose(_d[1], [-3, 6, -3] * 3) and np.allclose(_d[2][1:-1], 0)\n_r = np.random.default_rng(0)\n_y = np.arange(70) * 0.5 + np.tile([1, 5, -2, 0, 3, -4, -3], 10) + _r.normal(size=70)\n_t, _s, _e = decompose(_y, 7)\nassert abs(_s[:7].sum()) < 1e-9, 'the season has the sum 0'\nassert np.allclose(_s[:63], _s[7:]) and np.allclose((_t + _s + _e)[3:-3], _y[3:-3])\nassert np.abs(_s[:7] - [1, 5, -2, 0, 3, -4, -3]).max() < 1.2"
+        },
+        {
+          "id": "m2",
+          "title": "Memory",
+          "description": "Autocorrelation and differences.",
+          "tests": "import numpy as np\n_x = np.array([1, 3, 1, 3, 1, 3, 1, 3])\n_a = autocorrelation(_x, 1)\nassert _a is not None, 'autocorrelation returns nothing yet'\nassert np.isclose(_a, -0.875) and np.isclose(autocorrelation(_x, 2), 0.75) and np.isclose(autocorrelation(_x, 0), 1)\nassert np.isclose(autocorrelation(np.array([2, 4, 9, 5, 10]), 1), -5 / 46), 'the mean of the whole series'\n_d = difference(np.array([10, 20, 12, 13, 23, 15]), 3)\nassert _d is not None, 'difference returns nothing yet'\nassert list(_d) == [3, 3, 3] and list(difference(np.array([5, 9, 14, 20]))) == [4, 5, 6]"
+        },
+        {
+          "id": "m3",
+          "title": "Into the future, honestly",
+          "description": "Lags, horizon and walking forward.",
+          "tests": "import numpy as np\n_t = lag_table(np.array([100, 110, 105, 120, 130]), [1, 2], 1)\nassert _t is not None, 'lag_table returns nothing yet'\nassert _t[0].tolist() == [[110, 100], [105, 110], [120, 105]] and list(_t[1]) == [105, 120, 130]\nassert lag_table(np.arange(10), [5, 3], 3)[0].tolist() == [[t - 5, t - 3] for t in range(5, 10)], 'keep the order of the lags'\n_ok = False\ntry:\n    lag_table(np.arange(30), [14, 6], 7)\nexcept ValueError:\n    _ok = True\nassert _ok, 'with a horizon of 7 days, lag 6 is not known yet'\nassert len(lag_table(np.arange(30), [7], 7)[1]) == 23, 'a lag that equals the horizon is allowed'\n_w = walk_forward(25, 10, 5)\nassert _w is not None, 'walk_forward returns nothing yet'\nassert [(list(a), list(b)) for a, b in _w] == [(list(range(e)), list(range(e, e + 5))) for e in (10, 15, 20)]\nassert len(walk_forward(24, 10, 5)) == 2, 'no half tests'\n_r = np.random.default_rng(0)\n_X = _r.normal(size=(60, 2))\n_y = 5 + _X @ [2.0, -1.0]\n_b = backtest(_X, _y, 30, 10)\nassert _b is not None, 'backtest returns nothing yet'\nassert _b < 1e-9, 'an exact linear rule with an intercept'\n_z = np.r_[np.zeros(30), np.ones(30) * 10]\nassert np.isclose(backtest(np.zeros((60, 1)), _z, 30, 10), np.mean([10, 7.5, 6])), 'learn only from the past: 0, then 2.5, then 4'\n_u = np.r_[np.zeros(30), np.tile([0.0, 4.0], 15)]\nassert np.isclose(backtest(np.zeros((60, 1)), _u, 30, 30), 2), 'the absolute error, not the squared one'"
+        }
+      ]
+    }
+  }
+}
