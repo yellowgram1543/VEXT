@@ -50,6 +50,15 @@
           "content": "Meena's kitchen is behind a curtain, so she sends the orders by bell: *ding* for 0, *dong* for 1. There are four drinks: chai (50% of orders), coffee (25%), lassi (12.5%) and soda (12.5%).\n\nThe simple code uses two rings for every drink: 00, 01, 10, 11. But half of the orders are chai. Why not give chai **one** ring, and longer codes to the rare drinks?\n\nHow short can the average message get? The answer is a number called **entropy**. It measures uncertainty, and with two close relatives, **cross-entropy** and **KL divergence**, it explains the loss function that trains almost every classifier and language model."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "You'll meet the number from this chapter every day, as soon as you train networks: it's *the loss* that's shown on the screen. Five parts:\n\n1. **Surprise and entropy:** how much news is in a message?\n2. **Cross-entropy and KL:** what does a wrong belief cost?\n3. **The loss of a classifier,** calculated by hand, with its gradient.\n4. **KL has a direction:** bells, two hills, and what this means for generative models.\n5. **At work:** temperature, label smoothing, mutual information, watching for drift.\n\nYou need logarithms and expected values (A5.5). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-surprise",
           "type": "callout",
           "data": {
@@ -80,6 +89,77 @@
             "variant": "definition",
             "label": "Entropy: the average surprise",
             "body": "The **[[entropy]]** of a distribution is its expected surprise (A5.5):\n\n$$H(p) = -\\sum_x p(x)\\log p(x).$$\n\nFor Meena's drinks it's exactly $1.75$ bits. And that's the limit: Shannon proved in 1948 that **no** code can use fewer bits per order on average than the entropy.\n\n- Everything certain: $H = 0$.\n- All $K$ outcomes equally likely: $H = \\log K$, the largest possible value. For four drinks that would be 2 bits.\n\nEntropy measures how *unpredictable* something is. (By convention, $0 \\log 0 = 0$.)"
+          }
+        },
+        {
+          "id": "u-we-code",
+          "type": "worked-example",
+          "title": "Build the best code yourself",
+          "data": [
+            {
+              "label": "Five signs",
+              "content": "With the probabilities $0.4, \\; 0.2, \\; 0.2, \\; 0.1, \\; 0.1$. We're looking for codes of 0 and 1 that are as short as possible on average."
+            },
+            {
+              "label": "The rule (Huffman, 1952)",
+              "content": "Join the two rarest again and again, until only one is left."
+            },
+            {
+              "label": "Do it",
+              "content": "$0.1 + 0.1 = 0.2$. Then $0.2 + 0.2 = 0.4$. Then $0.2 + 0.4 = 0.6$. Then $0.6 + 0.4 = 1$."
+            },
+            {
+              "label": "The average length",
+              "content": "Each joining costs everybody below it one more sign. So simply add up the sums: $0.2 + 0.4 + 0.6 + 1 = 2.2$."
+            },
+            {
+              "label": "Compare with the entropy",
+              "content": "$H = 2.12$ bits. The code needs $2.2$. A little more, because lengths have to be whole numbers."
+            },
+            {
+              "label": "No code can do it better than H",
+              "content": "That's Shannon's theorem of 1948. The entropy is the limit for *every* compression program."
+            }
+          ],
+          "meta": {
+            "insight": "Entropy is no strange formula. It's the answer to the question: how short can it get?"
+          }
+        },
+        {
+          "id": "u-table-few",
+          "type": "comparison",
+          "title": "Eight equally probable outcomes (true entropy: 3 bits), estimated from a sample",
+          "data": {
+            "headers": [
+              "Number of observations",
+              "Estimated entropy, on average"
+            ],
+            "items": [
+              [
+                "5",
+                "1.87"
+              ],
+              [
+                "10",
+                "2.40"
+              ],
+              [
+                "50",
+                "2.90"
+              ],
+              [
+                "1,000",
+                "2.99"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-pitfall-few",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I count the outcomes, put the shares into the formula, and get the entropy.",
+            "correction": "With few observations, the result is **always too low** on average: 1.87 instead of 3 bits with 5 observations. Outcomes that simply haven't come up yet are missing. The same happens to mutual information in the other direction: it comes out *too high*, and you find connections that don't exist. A decision tree that splits by the customer number falls into exactly this trap (B3.5)."
           }
         },
         {
@@ -248,12 +328,116 @@
           }
         },
         {
+          "id": "u-we-gauss",
+          "type": "worked-example",
+          "title": "KL between two bell curves",
+          "data": [
+            {
+              "label": "The formula",
+              "content": "For $p = \\mathcal N(\\mu_1, \\sigma_1^2)$ and $q = \\mathcal N(\\mu_2, \\sigma_2^2)$: $\\; D_{KL}(p\\|q) = \\ln\\frac{\\sigma_2}{\\sigma_1} + \\frac{\\sigma_1^2 + (\\mu_1 - \\mu_2)^2}{2\\sigma_2^2} - \\frac12$."
+            },
+            {
+              "label": "Same width, shifted by 1",
+              "content": "$0 + \\frac{1 + 1}{2} - \\frac12 = 0.5$. In general, half the squared distance."
+            },
+            {
+              "label": "Same centre, p half as wide",
+              "content": "$\\ln 2 + \\frac{0.25}{2} - \\frac12 = 0.32$."
+            },
+            {
+              "label": "Turn it round: q half as wide",
+              "content": "$\\ln 0.5 + \\frac{1}{2 \\cdot 0.25} - \\frac12 = 0.81$. Much more expensive!"
+            },
+            {
+              "label": "Why?",
+              "content": "A belief that's too narrow is caught out again and again by values that it had thought practically impossible. Too wide only costs a bit of sharpness."
+            },
+            {
+              "label": "Where you'll need this",
+              "content": "This formula (with $\\mu_2 = 0, \\sigma_2 = 1$) is one half of the loss of every variational autoencoder."
+            }
+          ],
+          "meta": {
+            "insight": "Being too sure costs more than being too careful."
+          }
+        },
+        {
+          "id": "u-table-fit",
+          "type": "comparison",
+          "title": "One bell q has to describe two hills p (at −3 with 60%, at 3 with 40%)",
+          "data": {
+            "headers": [
+              "What's minimised",
+              "Centre",
+              "Spread",
+              "Result"
+            ],
+            "items": [
+              [
+                "$D_{KL}(p \\| q)$: cover everything",
+                "−0.6",
+                "3.1",
+                "wide, and highest where hardly anything is"
+              ],
+              [
+                "$D_{KL}(q \\| p)$: be right where you are",
+                "−3.0",
+                "1.0",
+                "exactly one hill, and the other is ignored"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-direction",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Which direction do you want?",
+            "body": "**$D_{KL}(p\\|q)$, averaged over the *truth*:** wherever something really happens, $q$ mustn't be near 0. So $q$ spreads over everything. That's what you minimise when you train with the cross-entropy, so for classifiers and language models. The danger: something in between that doesn't exist at all.\n\n**$D_{KL}(q\\|p)$, averaged over your *own belief*:** wherever *you* put something, it has to be true. So $q$ settles on one hill and leaves the rest out. The danger: missing variety (*mode collapse*).\n\nFor a language model that suggests *one good answer*, the second behaviour can be exactly right. For one that's supposed to show *everything that's possible*, it's wrong. The same symbol, turned round, is a different goal.\n\nIf you need something symmetric, take the mean of both (or the Jensen–Shannon divergence, which compares each one with the average of the two, and never becomes infinite)."
+          }
+        },
+        {
           "id": "u-loss",
           "type": "callout",
           "data": {
             "variant": "key-idea",
             "label": "The loss function of classification",
             "body": "A classifier looks at a photo and outputs probabilities $q$ over the classes. The true label is a **[[one-hot vector]]** $p$: probability 1 for the correct class, 0 for the rest. So all terms but one disappear:\n\n$$H(p, q) = -\\log q(\\text{correct class}).$$\n\nThis is the **cross-entropy loss**. ML uses natural logarithms, so the unit is the **[[nat]]**. If the model gives the correct class 70%, the loss is $-\\ln 0.7 \\approx 0.36$. At 1%, it's $4.61$.\n\n**Why this loss?** The entropy of the data doesn't depend on the model. So minimising the cross-entropy is the same as minimising the KL divergence from the data to the model, and also the same as maximising the likelihood (B1.4)."
+          }
+        },
+        {
+          "id": "u-we-softmax",
+          "type": "worked-example",
+          "title": "One example through the loss, there and back",
+          "data": [
+            {
+              "label": "The scores of the network",
+              "content": "Cat $2$, dog $1$, bird $0$. The picture shows a **dog**."
+            },
+            {
+              "label": "Softmax",
+              "content": "$e^2 = 7.39, \\; e^1 = 2.72, \\; e^0 = 1$. Sum $11.11$. Probabilities: $0.665, \\; 0.245, \\; 0.090$."
+            },
+            {
+              "label": "The loss",
+              "content": "$-\\ln 0.245 = 1.41$. Only the entry of the right class counts."
+            },
+            {
+              "label": "The gradient for the scores",
+              "content": "$q - p = (0.665, \\; 0.245 - 1, \\; 0.090) = (0.665, \\; -0.755, \\; 0.090)$. Sum: 0."
+            },
+            {
+              "label": "What does it say?",
+              "content": "Lower the cat a lot, raise the dog a lot, lower the bird a bit. Although the loss only looks at the dog, all three learn something."
+            },
+            {
+              "label": "For comparison",
+              "content": "By guessing, the loss would be $\\ln 3 = 1.10$. So this network is *worse* than guessing here: sure, and wrong."
+            }
+          ],
+          "meta": {
+            "insight": "Compare the first loss of every training run with ln K. If it's far above, something's wrong with the start."
           }
         },
         {
@@ -367,6 +551,66 @@
           }
         },
         {
+          "id": "u-table-temp",
+          "type": "comparison",
+          "title": "Scores 2, 1, 0, divided by a temperature T before the softmax",
+          "data": {
+            "headers": [
+              "T",
+              "First",
+              "Second",
+              "Third",
+              "Entropy (bits)"
+            ],
+            "items": [
+              [
+                "0.25",
+                "0.98",
+                "0.02",
+                "0.00",
+                "0.13"
+              ],
+              [
+                "0.5",
+                "0.87",
+                "0.12",
+                "0.02",
+                "0.64"
+              ],
+              [
+                "1",
+                "0.67",
+                "0.24",
+                "0.09",
+                "1.20"
+              ],
+              [
+                "2",
+                "0.51",
+                "0.31",
+                "0.19",
+                "1.47"
+              ],
+              [
+                "10",
+                "0.37",
+                "0.33",
+                "0.30",
+                "1.58"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-knobs",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Part 5: Four tools that you'll meet at work",
+            "body": "**Temperature.** $T < 1$ makes the distribution sharper, $T > 1$ flatter. The order never changes. You know this from chatbots: a low temperature for facts, a higher one for ideas. The same knob repairs probabilities that are too sure (B1.6), and it makes a large model's answers softer when a small one is to learn from them (*distillation*: the loss is a KL between the two).\n\n**Label smoothing.** Instead of $(1, 0, 0, 0)$, you train with $(0.925, \\; 0.025, \\; 0.025, \\; 0.025)$. A network that's $99.97\\%$ sure now pays *more* (0.69) than one that says $92.5\\%$ (0.35). So it no longer pays to make the scores endlessly large. But careful: the loss can't fall to 0 any more, only to 0.35. Don't compare it with a run without smoothing!\n\n**The entropy of the prediction** tells you how undecided a model is. You can send the 100 most undecided cases to a human first. That's called *active learning*, and it can save a lot of labelling.\n\n**Drift.** Compare each feature today with the training data: KL in both directions, added up (the *population stability index*, PSI). A common rule of thumb: above $0.1$, keep an eye on it. Above $0.25$, look at it. The second program below does this, and also shows its weak point: with only 30 new values, it raises a false alarm, because small samples *always* look different."
+          }
+        },
+        {
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Two directions of KL, and continuous variables",
@@ -392,7 +636,11 @@
               "Cross-entropy = entropy + KL. KL is never negative, is 0 only for $q = p$, and isn't symmetric.",
               "With a one-hot label, the cross-entropy loss is $-\\log q(\\text{correct class})$. It punishes confident mistakes hard.",
               "Perplexity is $e^{\\text{loss}}$: the equivalent number of equally likely options.",
-              "Mutual information is how much one variable reduces the uncertainty about another."
+              "Mutual information is how much one variable reduces the uncertainty about another.",
+              "No code can beat the entropy, and too few observations make it look too small.",
+              "The gradient of the softmax loss is $q - p$: the right class goes up, all the others go down.",
+              "$D_{KL}(p\\|q)$ covers everything, $D_{KL}(q\\|p)$ settles on one hill.",
+              "Temperature, label smoothing and drift checks are everyday uses of these formulas."
             ],
             "formulas": [
               "H(p) = -\\sum_x p(x)\\log p(x)",
@@ -557,6 +805,17 @@
           }
         },
         {
+          "id": "r-code-huffman",
+          "type": "runnable-code",
+          "title": "Entropy is the limit: build a real compression",
+          "data": {
+            "code": "import heapq, math\n\ndef codes(freq):                                              # Huffman: always join the two rarest\n    heap = [(f, i, {name: ''}) for i, (name, f) in enumerate(freq.items())]\n    heapq.heapify(heap)\n    n = len(heap)\n    while len(heap) > 1:\n        fa, _, a = heapq.heappop(heap)\n        fb, _, b = heapq.heappop(heap)\n        joined = {k: '0' + v for k, v in a.items()} | {k: '1' + v for k, v in b.items()}\n        heapq.heappush(heap, (fa + fb, n, joined))\n        n += 1\n    return heap[0][2]\n\ntext = 'one masala chai and one ginger chai and one samosa please'\nfreq = {ch: text.count(ch) / len(text) for ch in sorted(set(text))}\ncode = codes(freq)\nentropy = -sum(f * math.log2(f) for f in freq.values())\naverage = sum(freq[ch] * len(code[ch]) for ch in freq)\nfor ch in sorted(freq, key=freq.get, reverse=True)[:4] + ['t', 'r']:\n    if ch in freq:\n        print(repr(ch), f'{freq[ch]:.3f}  surprise {-math.log2(freq[ch]):.2f} bits   code {code[ch]}')\nprint(f'entropy {entropy:.3f} <= average code length {average:.3f} < {entropy + 1:.3f} bits per letter')\nprint(f'{len(text)} letters: {8 * len(text)} bits as usual, {sum(len(code[ch]) for ch in text)} with the code')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "' ' 0.175  surprise 2.51 bits   code 111\n'a' 0.175  surprise 2.51 bits   code 00\n'e' 0.105  surprise 3.25 bits   code 010\n'n' 0.105  surprise 3.25 bits   code 011\n'r' 0.018  surprise 5.83 bits   code 110101\nentropy 3.548 <= average code length 3.596 < 4.548 bits per letter\n57 letters: 456 bits as usual, 205 with the code"
+          }
+        },
+        {
           "id": "r-code-loss",
           "type": "runnable-code",
           "title": "Loss, squared error and perplexity",
@@ -565,6 +824,19 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "probability of the true class   cross-entropy   squared error\n      0.99                          0.01            0.00\n       0.9                          0.11            0.01\n       0.5                          0.69            0.25\n       0.1                          2.30            0.81\n      0.01                          4.61            0.98\n    0.0001                          9.21            1.00\naverage loss 1.213, perplexity 3.36\nan untrained 10-class model should start near 2.303"
+          }
+        },
+        {
+          "id": "r-code-drift",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: has the data changed since the training?",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\n\ndef shares(values, edges):\n    counts = np.histogram(np.clip(values, edges[0], edges[-1]), edges)[0]\n    return (counts + 0.5) / (counts.sum() + 0.5 * len(counts))            # never exactly 0!\n\ndef psi(old, new, bins=10):                                   # population stability index\n    edges = np.quantile(old, np.linspace(0, 1, bins + 1))     # ten equally full bins of the OLD data\n    p, q = shares(old, edges), shares(new, edges)\n    return float(np.sum((p - q) * np.log(p / q)))             # = KL(p||q) + KL(q||p)\n\ntraining = rng.normal(50, 10, 5000)                           # the feature when the model was trained\nweeks = {'week 1: nothing new': rng.normal(50, 10, 1000), 'week 2: a bit higher': rng.normal(52, 10, 1000),\n         'week 3: much higher': rng.normal(58, 10, 1000), 'week 4: a broken sensor': np.where(rng.random(1000) < 0.3, 0.0, rng.normal(50, 10, 1000)),\n         'only 30 values, nothing new': rng.normal(50, 10, 30)}\nfor name, values in weeks.items():\n    v = psi(training, values)\n    print(f'{name:<28} {v:.3f}  ' + ('look at it!' if v > 0.25 else 'keep an eye on it' if v > 0.1 else 'fine'))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "week 1: nothing new          0.010  fine\nweek 2: a bit higher         0.053  fine\nweek 3: much higher          0.589  look at it!\nweek 4: a broken sensor      0.444  look at it!\nonly 30 values, nothing new  0.371  look at it!"
           }
         },
         {
@@ -699,6 +971,18 @@
           "iconName": "calculator",
           "instruction": "Weather app A says 90% rain on a day when it rains. App B says 60%. On the next day both say the same, but it stays dry. Compare the total loss of the two apps.",
           "solution": "A: $-\\ln 0.9 - \\ln 0.1 \\approx 0.11 + 2.30 = 2.41$. B: $-\\ln 0.6 - \\ln 0.4 \\approx 0.51 + 0.92 = 1.43$. Over these two days B is better: A's one confident mistake costs more than it gained by being bold."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "In truth, three outcomes have the probabilities $p = (0.5, \\; 0.3, \\; 0.2)$. Model A says $(0.6, \\; 0.3, \\; 0.1)$ and model B says $(0.4, \\; 0.3, \\; 0.3)$. Both are wrong by $0.1$ twice. Which one gets the lower loss, and by how much? (Natural logarithm.) Does the answer change if you turn the KL divergence round? Explain the difference in one sentence that a shopkeeper would understand.",
+          "solution": "**$D_{KL}(p\\|q)$:**\n\n- A: $0.5 \\ln\\frac{0.5}{0.6} + 0 + 0.2\\ln\\frac{0.2}{0.1} = -0.091 + 0.139 = 0.047$.\n- B: $0.5 \\ln\\frac{0.5}{0.4} + 0 + 0.2\\ln\\frac{0.2}{0.3} = 0.112 - 0.081 = 0.030$.\n\nB is better, by $0.017$. (The cross-entropies are both higher by $H(p)$. The difference is the same.)\n\n**Turned round, $D_{KL}(q\\|p)$:** A $0.6\\ln 1.2 + 0.1 \\ln 0.5 = 0.109 - 0.069 = 0.040$. B $0.4 \\ln 0.8 + 0.3 \\ln 1.5 = -0.089 + 0.122 = 0.032$. B is still better, but the gap is much smaller.\n\n**Why?** What counts is the *ratio*, not the difference. From $0.2$ to $0.1$ is half. From $0.5$ to $0.6$ is only a fifth more.\n\n**For the shopkeeper:** *\\\"Being wrong by ten customers hurts more if you'd expected twenty than if you'd expected fifty, and it's worst if you hadn't expected them at all.\\\"*\n\n**In practice**, this means: classifiers are punished most for rare classes that they nearly rule out."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A tea shop has 40 kinds of tea. A chatbot is supposed to find the right one for a customer with as few questions as possible. You have the list of the teas with properties (colour, with caffeine, sweet, price, country ...) and 5,000 old sales. How many yes/no questions are needed at least? Which question should come first, and how would you find it out? And why will the *mathematically best* first question perhaps not be the best one for the shop?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. The limit.** If all the teas were equally popular: $\\log_2 40 \\approx 5.3$ bits, so 5 to 6 yes/no questions. But they aren't. Calculate the entropy of the 5,000 sales. If five kinds make up most of it, it's perhaps 3.5 bits. So 3 to 4 good questions *on average*, and more for the rare ones.\n\n**2. Which question first?** The one that lowers the entropy the most, so with the largest *information gain*: a question whose answers are as close to 50:50 as possible, *weighted with the sales* and not with the number of the kinds. For each question, group the sales by the answer, calculate the entropy within the groups, average them. That's one line of pandas, and exactly what a decision tree does (B3.5).\n\n**3. Questions with three or four answers** can bring more than one bit ($\\log_2 3 \\approx 1.6$). *\"Green, black or herbal?\"* is one question for the customer, and worth more than one yes/no question.\n\n**4. Why the best question isn't always the best one:**\n- *The customer has to be able to answer it.* \"Has it been fermented for more than 40%?\" may split perfectly. Nobody knows.\n- *People make mistakes.* If $10\\%$ answer wrongly, a yes/no question brings only $1 - H(0.1) = 0.53$ bits instead of 1. And never throw kinds out completely: make them less probable instead (Bayes, A5.2, never use 0).\n- *It has to feel natural.* First \"For whom is it?\" and not first the price.\n- *The goal isn't to know the tea.* Often the customer doesn't know it himself. Three suggestions after three questions are better than one after six.\n\n**5. The trap in the data.** The 5,000 sales show what people bought *so far*, with the shelf as it is. A tea that's standing at the bottom behind the door sells badly, so your bot will never recommend it, so it sells even worse. Therefore: show something unexpected from time to time.\n\n**6. How do you know whether it's good?** Test with old customers first: how many questions until the tea they bought is among the first three? Then half of the customers with the bot and half without (A5.10). What counts is: do they buy, and do they come back? Not the bits.\n\nIf you've found the $5.3$ and the idea of the 50:50 question, you've understood the chapter. If you also wondered whether the customer can answer, you've understood the job."
         }
       ]
     },
@@ -743,6 +1027,38 @@
               "answer": "8",
               "tolerance": 0.001,
               "hint": "It's as unsure as with 8 equally likely options."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Huffman for the probabilities $0.5, \\; 0.3, \\; 0.1, \\; 0.1$. What's the average code length?",
+              "answer": "1.7",
+              "tolerance": 0.001,
+              "hint": "Joinings: $0.2 + 0.5 + 1$."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "The softmax gives $(0.7, 0.2, 0.1)$ and the third class is right. What's the gradient for the third score?",
+              "answer": "-0.9",
+              "tolerance": 0.001,
+              "hint": "$q - p = 0.1 - 1$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "$D_{KL}$ between $\\mathcal N(3, 1)$ and $\\mathcal N(0, 1)$?",
+              "answer": "4.5",
+              "tolerance": 0.001,
+              "hint": "Half the squared distance."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "The average loss of a language model is $3$ nats per token. What's the perplexity? (Round to a whole number.)",
+              "answer": "20",
+              "tolerance": 0.5,
+              "hint": "$e^3 = 20.1$"
             }
           ]
         },
@@ -772,6 +1088,19 @@
               "hints": [
                 "Average the surprises first.",
                 "`math.exp` undoes the natural logarithm."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `cross_entropy_and_grad(scores, right)`: the softmax cross-entropy for one example (a list of scores and the index of the right class), and the gradient for the scores as a list. It mustn't break for scores like `[1000, 0]`.",
+              "initialCode": "import math\n\ndef cross_entropy_and_grad(scores, right):\n    # TODO: return loss, gradient\n    pass\n\nprint(cross_entropy_and_grad([2, 1, 0], 1))",
+              "solution": "import math\n\ndef cross_entropy_and_grad(scores, right):\n    top = max(scores)\n    weights = [math.exp(s - top) for s in scores]\n    total = sum(weights)\n    loss = math.log(total) - (scores[right] - top)\n    grad = [w / total for w in weights]\n    grad[right] -= 1\n    return loss, grad\n\nprint(cross_entropy_and_grad([2, 1, 0], 1))",
+              "expected": "(1.4076059644443804, [0.6652409557748218, -0.7552715289452023, 0.09003057317038046])",
+              "tests": "import math\n_r = cross_entropy_and_grad([2, 1, 0], 1)\nassert _r is not None, 'nothing is returned yet'\nassert abs(_r[0] - 1.407606) < 1e-5\nassert all(abs(a - b) < 1e-4 for a, b in zip(_r[1], [0.66524, -0.75527, 0.09003]))\nassert abs(cross_entropy_and_grad([0, 0, 0, 0], 2)[0] - math.log(4)) < 1e-12\n_l, _g = cross_entropy_and_grad([1000, 0], 1)\nassert abs(_l - 1000) < 1e-6, 'take the logarithm of the sum, and not of a probability that was rounded to 0'\nassert abs(_g[0] - 1) < 1e-9 and abs(_g[1] + 1) < 1e-9",
+              "hints": [
+                "Subtract the largest score first.",
+                "The loss is `log(sum) - (scores[right] - top)`, without a division."
               ]
             }
           ]
