@@ -44,6 +44,15 @@
           "content": "Meena's new chai machine has two knobs: water temperature $x$ and brewing time $y$. It reports two things about each cup: strength and sweetness-perception. So the machine is a function with **two inputs and two outputs**.\n\nShe wants to know: if I nudge the temperature a little, how do *both* readings move? And if I nudge the time? That's four rates of change, one for every (output, input) pair. Arranged in a grid, they form the **Jacobian matrix**.\n\nEvery layer of a neural network is a machine like this, with hundreds of inputs and outputs. Backpropagation (A4.7) passes gradients through the network by multiplying these grids together."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "A function with many inputs *and* many outputs has a whole table of slopes. With this table, you can work as with an ordinary slope. Five parts:\n\n1. **The table:** which output reacts to which input?\n2. **Chains:** Jacobians are multiplied. In which order?\n3. **Areas:** the determinant.\n4. **How errors travel** through a calculation.\n5. **Solving equations** with several unknowns.\n\nYou need gradients (A4.4) and matrix multiplication (A1.2). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-def",
           "type": "callout",
           "data": {
@@ -95,6 +104,75 @@
             "format": "numeric",
             "answer": "-5",
             "explanation": "$J = \\begin{bmatrix} 3 & 2 \\\\ 1 & -1 \\end{bmatrix}$ (it's linear, so $J$ is its matrix), $\\det J = -3 - 2 = -5$."
+          }
+        },
+        {
+          "id": "u-chain",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Part 2: The chain rule for tables",
+            "body": "First $\\mathbf u = g(\\mathbf x)$, then $\\mathbf y = f(\\mathbf u)$. Then the Jacobian of the whole chain is the *product* of the two:\n\n$$J_{f \\circ g}(\\mathbf x) = J_f(\\mathbf u) \\cdot J_g(\\mathbf x)$$\n\nThe last function stands on the left. As with an ordinary chain rule: *outer slope at the inner place, times inner slope.* Only now, they're matrices, so the order matters."
+          }
+        },
+        {
+          "id": "u-we-chain",
+          "type": "worked-example",
+          "title": "A chain with two tables",
+          "data": [
+            {
+              "label": "The functions",
+              "content": "$g(x, y) = (xy, \\; x + y)$, then $f(u, v) = (u^2, \\; u - v)$. At $(x, y) = (2, 3)$."
+            },
+            {
+              "label": "The place in the middle",
+              "content": "$u = 6, \\; v = 5$."
+            },
+            {
+              "label": "Both Jacobians",
+              "content": "$J_g = \\begin{pmatrix} y & x \\\\ 1 & 1 \\end{pmatrix} = \\begin{pmatrix} 3&2\\\\1&1 \\end{pmatrix}$, $\\; J_f = \\begin{pmatrix} 2u & 0 \\\\ 1 & -1 \\end{pmatrix} = \\begin{pmatrix} 12&0\\\\1&-1 \\end{pmatrix}$."
+            },
+            {
+              "label": "Multiply",
+              "content": "$\\begin{pmatrix} 12&0\\\\1&-1 \\end{pmatrix}\\begin{pmatrix} 3&2\\\\1&1 \\end{pmatrix} = \\begin{pmatrix} 36&24\\\\2&1 \\end{pmatrix}$."
+            },
+            {
+              "label": "Check directly",
+              "content": "The first output is $(xy)^2$. Its slope with respect to $x$: $2xy \\cdot y = 36$ ✓. The second one is $xy - x - y$: $y - 1 = 2$ ✓."
+            }
+          ],
+          "meta": {
+            "insight": "Each entry adds up all the paths: from x through u to the output, plus from x through v to the output."
+          }
+        },
+        {
+          "id": "u-we-order",
+          "type": "worked-example",
+          "title": "From the back or from the front? A question of money",
+          "data": [
+            {
+              "label": "A small network",
+              "content": "1,000 inputs → 300 → 200 → 1 loss. Three Jacobians: $J_3$ (1 × 200), $J_2$ (200 × 300), $J_1$ (300 × 1000)."
+            },
+            {
+              "label": "From the back",
+              "content": "$(J_3 J_2)$: $1 \\cdot 200 \\cdot 300 = 60{,}000$. Times $J_1$: $1 \\cdot 300 \\cdot 1000 = 300{,}000$. Together **360,000**."
+            },
+            {
+              "label": "From the front",
+              "content": "$(J_2 J_1)$: $200 \\cdot 300 \\cdot 1000 = 60$ million. Then $200{,}000$. Together **60.2 million**."
+            },
+            {
+              "label": "Why?",
+              "content": "From the back, there's always only *one row* on the way. That's backpropagation (A4.7)."
+            },
+            {
+              "label": "When is the front better?",
+              "content": "With *one* input and many outputs: *how does the whole picture change if I turn this one knob?*"
+            }
+          ],
+          "meta": {
+            "insight": "The result is the same. The price differs by a factor of 167. All of deep learning lives on this difference."
           }
         },
         {
@@ -557,6 +635,49 @@
           }
         },
         {
+          "id": "u-errors",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 4: How errors travel through a calculation",
+            "body": "You measure two numbers, each with a small uncertainty, and calculate a third one from them. How uncertain is the result?\n\nNear the measured point, the function is nearly linear: $f(\\mathbf x + \\boldsymbol\\delta) \\approx f(\\mathbf x) + J\\boldsymbol\\delta$. And for linear maps, we know how a covariance changes (A5.7):\n\n$$\\Sigma_{\\text{output}} \\approx J \\; \\Sigma_{\\text{input}} \\; J^\\top$$\n\nEngineers call this *propagation of uncertainty*. Robots, GPS receivers and self-driving cars calculate it many times per second."
+          }
+        },
+        {
+          "id": "u-we-errors",
+          "type": "worked-example",
+          "title": "Where's the boat?",
+          "data": [
+            {
+              "label": "The measurement",
+              "content": "A radar measures the distance $r = 10 \\pm 0.1$ km and the angle $\\theta = 30° \\pm 1.15°$ (that's $0.02$ in radians)."
+            },
+            {
+              "label": "The map",
+              "content": "$x = r\\cos\\theta = 8.66, \\; y = r \\sin\\theta = 5$. The Jacobian from above: $\\begin{pmatrix} 0.866 & -5 \\\\ 0.5 & 8.66 \\end{pmatrix}$."
+            },
+            {
+              "label": "The variance of x",
+              "content": "$0.866^2 \\cdot 0.01 + 5^2 \\cdot 0.0004 = 0.0075 + 0.01 = 0.0175$. So $\\pm 0.13$ km."
+            },
+            {
+              "label": "The variance of y",
+              "content": "$0.5^2 \\cdot 0.01 + 8.66^2 \\cdot 0.0004 = 0.0025 + 0.03 = 0.0325$. So $\\pm 0.18$ km."
+            },
+            {
+              "label": "What dominates?",
+              "content": "The angle! At 10 km, one degree already makes 175 metres to the side. A better distance measurement would bring almost nothing."
+            },
+            {
+              "label": "Checked",
+              "content": "With 400,000 simulated measurements, the same variances come out: $0.0175$ and $0.0325$ ✓."
+            }
+          ],
+          "meta": {
+            "insight": "The Jacobian shows which measurement you should improve first."
+          }
+        },
+        {
           "id": "u-prediction",
           "type": "prediction-prompt",
           "content": "A layer applies the sigmoid to each of its 3 inputs separately: $(z_1, z_2, z_3) \\mapsto (\\sigma(z_1), \\sigma(z_2), \\sigma(z_3))$. What does its $3 \\times 3$ Jacobian look like?",
@@ -572,10 +693,122 @@
           }
         },
         {
+          "id": "u-we-softmax",
+          "type": "worked-example",
+          "title": "The most frequent Jacobian that isn't diagonal: softmax",
+          "data": [
+            {
+              "label": "The situation",
+              "content": "Three scores become probabilities $p = (0.7, \\; 0.2, \\; 0.1)$. They depend on *each other*, because they must add up to 1."
+            },
+            {
+              "label": "The formula",
+              "content": "$\\frac{\\partial p_i}{\\partial z_i} = p_i(1 - p_i)$, and for $i \\ne j$: $\\frac{\\partial p_i}{\\partial z_j} = -p_i p_j$. In one line: $J = \\text{diag}(p) - p p^\\top$."
+            },
+            {
+              "label": "The table",
+              "content": "$J = \\begin{pmatrix} 0.21&-0.14&-0.07\\\\-0.14&0.16&-0.02\\\\-0.07&-0.02&0.09 \\end{pmatrix}$."
+            },
+            {
+              "label": "Read the first column",
+              "content": "If I raise the first score by a little: the first probability rises ($0.21$), and the other two pay for it ($-0.14$ and $-0.07$)."
+            },
+            {
+              "label": "Every column adds up to 0",
+              "content": "Of course: the sum of the probabilities always stays 1."
+            },
+            {
+              "label": "And if one is nearly certain?",
+              "content": "$p = (0.99, 0.01, 0)$: all entries are below $0.01$. Hardly anything reacts any more: *saturated*."
+            }
+          ],
+          "meta": {
+            "insight": "Behind it stands the cross-entropy, and together they become p − y again (A4.6). That's why the two are always used together."
+          }
+        },
+        {
           "id": "u-ml",
           "type": "case-study",
           "title": "Jacobians in machine learning",
           "content": "**Layers.** A dense layer $z = Wx + b$ has Jacobian $W$ with respect to $x$; an elementwise activation has a diagonal Jacobian. Backprop (A4.7) multiplies these, layer after layer, which is the chain rule for vector functions: $J_{g \\circ f} = J_g\\,J_f$.\n\n**Densities.** If $y = g(x)$ is invertible and $x$ has density $p_x$, then $p_y(y) = p_x(x)\\,/\\,|\\det J_g(x)|$: stretching spreads probability thinner. **[[normalizing flow]]** models generate images this way, keeping a running sum of $\\log|\\det J|$; they're designed so that $\\det J$ is cheap (triangular Jacobians).\n\n**Robustness.** A large Jacobian of a classifier's output with respect to the input pixels means a tiny change to the image can swing the prediction: the idea behind adversarial examples."
+        },
+        {
+          "id": "u-newton",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: Several equations, several unknowns",
+            "body": "In A4.2, you followed the tangent to the zero. With several unknowns, the Jacobian takes the place of the slope. We're looking for $F(\\mathbf x) = \\mathbf 0$:\n\n$$\\mathbf x_{\\text{new}} = \\mathbf x - J^{-1} F(\\mathbf x)$$\n\n(In the computer, never invert: solve $J \\boldsymbol\\delta = -F(\\mathbf x)$, and add $\\boldsymbol\\delta$.)\n\nIf there are *more equations than unknowns* (10 measurements, 2 coordinates), there's usually no exact solution. Then solve each linearized step with least squares: the **Gauss–Newton method**. This is how a GPS receiver finds your position."
+          }
+        },
+        {
+          "id": "u-table-newton",
+          "type": "comparison",
+          "title": "The point on the circle x² + y² = 4 with x·y = 1, starting at (2, 1)",
+          "data": {
+            "headers": [
+              "Step",
+              "(x, y)",
+              "What's missing from zero"
+            ],
+            "items": [
+              [
+                "0",
+                "(2.000000, 1.000000)",
+                "(1.0e+00, 1.0e+00)"
+              ],
+              [
+                "1",
+                "(2.000000, 0.500000)",
+                "(2.5e-01, 0.0e+00)"
+              ],
+              [
+                "2",
+                "(1.933333, 0.516667)",
+                "(4.7e-03, -1.1e-03)"
+              ],
+              [
+                "3",
+                "(1.931853, 0.517637)",
+                "(3.1e-06, -1.4e-06)"
+              ],
+              [
+                "4",
+                "(1.931852, 0.517638)",
+                "(2.3e-12, -1.1e-12)"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-newton2",
+          "type": "worked-example",
+          "title": "The first step by hand",
+          "data": [
+            {
+              "label": "What's missing",
+              "content": "$F(2, 1) = (4 + 1 - 4, \\; 2 - 1) = (1, 1)$."
+            },
+            {
+              "label": "The Jacobian",
+              "content": "$\\begin{pmatrix} 2x & 2y \\\\ y & x \\end{pmatrix} = \\begin{pmatrix} 4 & 2 \\\\ 1 & 2 \\end{pmatrix}$, determinant $6$."
+            },
+            {
+              "label": "Solve",
+              "content": "$4a + 2b = -1$ and $a + 2b = -1$. Subtract: $3a = 0$, so $a = 0$ and $b = -0.5$."
+            },
+            {
+              "label": "The new place",
+              "content": "$(2, 0.5)$. Check: $4.25$ instead of 4, and $1$ ✓. Much closer already."
+            },
+            {
+              "label": "After four steps",
+              "content": "All digits are right. As with one unknown, their number doubles each time."
+            }
+          ],
+          "meta": {
+            "insight": "Near the goal, unbeatable. For a network with a million weights, the Jacobian (or Hessian) would be far too large: that's why we stay with gradient descent there."
+          }
         },
         {
           "id": "u-counter",
@@ -619,7 +852,10 @@
               "$|\\det J|$ is the local area/volume scaling (sign = orientation); it varies from point to point.",
               "Polar coordinates: $\\det J = r$, so $dx\\,dy = r\\,dr\\,d\\theta$.",
               "Elementwise activations have diagonal Jacobians; densities transform with $1/|\\det J|$.",
-              "Chain rule for vector functions: Jacobians multiply (A4.7)."
+              "Chain rule for vector functions: Jacobians multiply (A4.7).",
+              "Chains: multiply the Jacobians, the last function on the left. From the back, it's far cheaper if there's only one output.",
+              "Uncertainties travel with $J \\Sigma J^\\top$.",
+              "Newton with several unknowns: solve a linear system with the Jacobian in each step."
             ],
             "formulas": [
               "J = \\left[\\frac{\\partial f_i}{\\partial x_j}\\right] \\in \\mathbb{R}^{m \\times n}",
@@ -722,6 +958,19 @@
           }
         },
         {
+          "id": "r-code-jvp",
+          "type": "runnable-code",
+          "title": "Three Jacobians in a row: what does the order cost?",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nW1, W2, W3 = rng.normal(size=(300, 1000)), rng.normal(size=(200, 300)), rng.normal(size=(1, 200))\n\ndef forward(x):\n    a = np.tanh(W1 @ x); b = np.tanh(W2 @ a)\n    return a, b, (W3 @ b)[0]\n\nx = rng.normal(size=1000) / 30\na, b, y = forward(x)\nJ1, J2, J3 = (1 - a ** 2)[:, None] * W1, (1 - b ** 2)[:, None] * W2, W3       # three Jacobians: 300x1000, 200x300, 1x200\n\ncost = lambda *shapes: sum(m * k * n for (m, k), (_, n) in shapes)\nprint('multiply from the back  :', f\"{cost(((1, 200), (200, 300)), ((1, 300), (300, 1000))):>12,} multiplications\")\nprint('multiply from the front :', f\"{cost(((200, 300), (300, 1000)), ((1, 200), (200, 1000))):>12,} multiplications\")\nback = (J3 @ J2) @ J1\nfront = J3 @ (J2 @ J1)\nprint('the same result:', np.allclose(back, front))\n\nv = rng.normal(size=1000)                                     # J times v without ever building J: just walk a tiny step\nh = 1e-6\nprint('J v from a tiny step:', round((forward(x + h * v)[2] - forward(x - h * v)[2]) / (2 * h), 2), '| exactly:', round(float((back @ v)[0]), 2))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "multiply from the back  :      360,000 multiplications\nmultiply from the front :   60,200,000 multiplications\nthe same result: True\nJ v from a tiny step: -65.56 | exactly: -65.56"
+          }
+        },
+        {
           "id": "r-code-area",
           "type": "runnable-code",
           "title": "Watch |det J| appear as squares shrink",
@@ -730,6 +979,19 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "square of side 0.4: area grows x5.1056\nsquare of side 0.1: area grows x5.0066\nsquare of side 0.01: area grows x5.0001\ndet J at (1, 0.5) = 4(x² + y²) = 5.0"
+          }
+        },
+        {
+          "id": "r-code-newton",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: find your position from three towers",
+          "data": {
+            "code": "import numpy as np\n\ntowers = np.array([[0.0, 0.0], [10.0, 0.0], [0.0, 10.0]])     # three radio towers (km)\ntruth = np.array([3.0, 4.0])\nmeasured = np.linalg.norm(truth - towers, axis=1) + np.array([0.02, -0.01, 0.01])      # distances with small errors\n\nplace = np.array([8.0, 9.0])                                  # a bad first guess\nfor k in range(6):\n    away = place - towers\n    d = np.linalg.norm(away, axis=1)\n    miss = measured - d\n    print(f'{k}: ({place[0]:.4f}, {place[1]:.4f})   sum of the squared errors {miss @ miss:.6f}')\n    J = away / d[:, None]                                     # row i: how does distance i change if I walk east or north?\n    place = place + np.linalg.lstsq(J, miss, rcond=None)[0]   # Gauss-Newton: solve the linearized problem\n\nJ = (place - towers) / np.linalg.norm(place - towers, axis=1)[:, None]\nspread = np.sqrt(np.diag(np.linalg.inv(J.T @ J))) * 0.015\nprint('the position is exact to about', (1000 * spread).round(0), 'metres (east, north)')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "0: (8.0000, 9.0000)   sum of the squared errors 52.471829\n1: (4.5063, 5.2960)   sum of the squared errors 3.958653\n2: (3.0410, 3.9895)   sum of the squared errors 0.001280\n3: (3.0207, 4.0056)   sum of the squared errors 0.000069\n4: (3.0206, 4.0055)   sum of the squared errors 0.000069\n5: (3.0206, 4.0055)   sum of the squared errors 0.000069\nthe position is exact to about [13. 12.] metres (east, north)"
           }
         },
         {
@@ -946,6 +1208,18 @@
           "iconName": "help",
           "instruction": "$x$ is standard normal and $y = 2x + 1$. What is the density of $y$ at $y = 1$, in terms of $p_x$?",
           "solution": "$x = (y - 1)/2 = 0$ and $|\\det J| = 2$, so $p_y(1) = p_x(0)/2 \\approx 0.3989/2 \\approx 0.1995$: stretching by 2 spreads the probability over twice the width, halving the height."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "You measure the two sides of a rectangular field: $a = 40 \\pm 0.5$ m and $b = 100 \\pm 0.5$ m. Calculate the uncertainty of the area and of the perimeter. Which side should you measure more exactly, if only the area counts? Then: a colleague says that the errors of area and perimeter are independent of each other. Is he right?",
+          "solution": "**The function:** $(A, P) = (ab, \\; 2a + 2b)$. The Jacobian: $J = \\begin{pmatrix} b & a \\\\ 2 & 2 \\end{pmatrix} = \\begin{pmatrix} 100 & 40 \\\\ 2 & 2 \\end{pmatrix}$.\n\n**The input:** variances $0.25$ and $0.25$.\n\n**The area:** $100^2 \\cdot 0.25 + 40^2 \\cdot 0.25 = 2500 + 400 = 2900$. So $4000 \\pm 54$ m².\n\n**The perimeter:** $4 \\cdot 0.25 + 4 \\cdot 0.25 = 2$. So $280 \\pm 1.4$ m.\n\n**Which side?** The *short* one! Its error is multiplied by 100, that of the long one only by 40. $2500$ of the $2900$ come from it. (Many people intuitively say the long side.)\n\n**Independent?** The entry beside the diagonal of $J \\Sigma J^\\top$: $100 \\cdot 2 \\cdot 0.25 + 40 \\cdot 2 \\cdot 0.25 = 50 + 20 = 70$. Not 0. The correlation: $\\frac{70}{\\sqrt{2900 \\cdot 2}} = 0.92$. They're nearly the same error! Of course: if $a$ was measured too long, *both* results become too large. So the colleague is wrong."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A cheap robot arm with 5 joints is to pick strawberries. For every position of the joints, you can calculate where the hand is (a formula with many sines and cosines). A camera says where the strawberry is, to within 5 mm. The motors have play: each joint is only accurate to 0.5 degrees. How does the arm find the joint angles for a given strawberry? What does the Jacobian tell you about where the arm is accurate and where it isn't? And what do you do at the places where it fails?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Finding the angles.** We have $\\text{hand} = f(\\text{angles})$, 3 equations (x, y, z) and 5 unknowns. There's no formula for the way back, but there's Gauss–Newton: *How far is the hand from the strawberry? Which small change of the angles would bring it closer?* Solve $J \\boldsymbol\\delta = \\text{difference}$, turn a bit, calculate again. A few dozen steps take less than a millisecond.\n\n**2. More unknowns than equations.** There are infinitely many solutions. Use this freedom: take the *smallest* movement (the pseudo-inverse gives you exactly this, A3.5), or the one that stays furthest away from the ends of the joints and from the leaves.\n\n**3. How accurate is the hand?** $\\Sigma_{\\text{hand}} = J \\Sigma_{\\text{joints}} J^\\top$. With the arm stretched out by 60 cm, half a degree at the shoulder makes about 5 mm at the hand, and half a degree at the wrist only 1 mm. So: *the shoulder needs the good motor.* That's an answer worth money.\n\n**4. Places where it fails.** If the arm is completely stretched, no joint can bring the hand *further out*. The Jacobian loses rank there: a *singular position*. Shortly before it, tiny movements of the hand demand huge turns of the joints ($\\frac1\\sigma$ with a tiny $\\sigma$). The arm flails about.\n\n- Damp: $J^\\top(JJ^\\top + \\lambda I)^{-1}$ instead of the pseudo-inverse. A little inexact, but calm.\n- Better: avoid such places. Calculate the smallest singular value for the whole working area, and place the robot so that the strawberries hang in the good zone.\n\n**5. Together: camera 5 mm, joints perhaps 6 mm.** A strawberry is 30 mm wide, the gripper opens 40 mm. That's just enough. But don't rely on the formula alone: put a second small camera on the hand, and correct during the last 10 cm (*visual servoing*). Then the errors of the model hardly matter any more, because it looks while it moves.\n\n**6. Test:** 200 strawberries at all heights. Draw a map: where does it miss? Compare it with the map that the Jacobian predicts. If they agree, you've understood your robot. If not, there's play somewhere that you don't know about.\n\n**7. And the plant?** Leaves hide the fruit, and the stem swings. This will cost you ten times as much time as the mathematics. Ask the pickers how they do it: they lift the leaf with the left hand."
         }
       ]
     },
@@ -987,6 +1261,38 @@
               "question": "For $f(x, y) = (x^2y,\\; 5x + \\sin y)$, what is the entry $\\frac{\\partial f_2}{\\partial x}$ of $J$ at $(1, 0)$?",
               "answer": "5",
               "hint": "Row 2, column 1."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "$J_f = \\begin{pmatrix} 2 & 1 \\end{pmatrix}$ and $J_g = \\begin{pmatrix} 1 & 4 \\\\ 3 & 0 \\end{pmatrix}$. What's the *first* entry of $J_{f \\circ g}$?",
+              "answer": "5",
+              "tolerance": 0.001,
+              "hint": "$2 \\cdot 1 + 1 \\cdot 3$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Softmax gives $p = (0.6, 0.4)$. By how much does the *second* probability change per unit of the *first* score?",
+              "answer": "-0.24",
+              "tolerance": 0.001,
+              "hint": "$-p_1 p_2$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "$z = 3x - 4y$, with $x$ and $y$ each uncertain by $\\pm 0.1$ (independent). How uncertain is $z$?",
+              "answer": "0.5",
+              "tolerance": 0.001,
+              "hint": "$\\sqrt{9 \\cdot 0.01 + 16 \\cdot 0.01}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A chain with the Jacobians $1 \\times 50$, $50 \\times 100$, $100 \\times 10$. How many multiplications does it take from the back (from the left)?",
+              "answer": "6000",
+              "tolerance": 0.5,
+              "hint": "$1 \\cdot 50 \\cdot 100 + 1 \\cdot 100 \\cdot 10$"
             }
           ]
         },
@@ -1016,6 +1322,19 @@
               "hints": [
                 "Start from an $n \\times n$ matrix of zeros.",
                 "Only the diagonal gets $\\sigma(z_i)(1 - \\sigma(z_i))$."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `softmax_jacobian(z)`: the matrix $\\text{diag}(p) - pp^\\top$ for the scores `z` (a list), as a list of rows, rounded to 4 decimals. Subtract the largest score first, so that huge scores don't cause an overflow.",
+              "initialCode": "import math\n\ndef softmax_jacobian(z):\n    # TODO\n    pass\n\nprint(softmax_jacobian([0, 0]))",
+              "solution": "import math\n\ndef softmax_jacobian(z):\n    e = [math.exp(v - max(z)) for v in z]\n    p = [v / sum(e) for v in e]\n    n = len(p)\n    return [[round(p[i] * ((i == j) - p[j]), 4) + 0 for j in range(n)] for i in range(n)]\n\nprint(softmax_jacobian([0, 0]))",
+              "expected": "[[0.25, -0.25], [-0.25, 0.25]]",
+              "tests": "import math\nassert softmax_jacobian([0, 0]) is not None, 'nothing is returned yet'\nassert softmax_jacobian([0, 0]) == [[0.25, -0.25], [-0.25, 0.25]]\n_j = softmax_jacobian([math.log(7), math.log(2), 0])\nassert _j == [[0.21, -0.14, -0.07], [-0.14, 0.16, -0.02], [-0.07, -0.02, 0.09]]\nassert softmax_jacobian([1000, 1000]) == [[0.25, -0.25], [-0.25, 0.25]], 'huge scores must not crash'",
+              "hints": [
+                "First the probabilities p.",
+                "On the diagonal p_i (1 − p_i), otherwise −p_i p_j."
               ]
             }
           ]
