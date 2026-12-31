@@ -42,12 +42,123 @@
           "content": "Will a new customer become a regular? Meena's niece has data: visits in the first month, and whether the person was still coming after a year. Yes = 1, no = 0.\n\nShe does what she knows best and fits a line. For someone with 12 visits, it says $1.3$. \"I'm 130 percent sure that he'll come back,\" she announces proudly. For someone with a single visit, she's *minus* 20 percent sure.\n\nMeena raises an eyebrow. \"And what does minus 20 percent sure look like?\"\n\nA probability must lie between 0 and 1. A line doesn't know that. We need a small extra part that bends the line gently between 0 and 1. The result is **logistic regression**. In spite of its name, it's a method for *classification*, and the most widely used one of all."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Five parts, no hurry",
+            "body": "Logistic regression is the bridge to neural networks: a single neuron is exactly this. So it's worth understanding every line. The chapter has five parts:\n\n1. **From a line to a probability:** why the line fails, and where the sigmoid comes from.\n2. **What the weights say:** odds, with numbers.\n3. **The loss and its gradient:** the chain rule, slowly.\n4. **Training:** several steps with a pencil, and what can go wrong.\n5. **The decision boundary:** which side, and how far away?\n\nTake a calculator with you for $e^x$ and $\\ln$. A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-we-line",
+          "type": "worked-example",
+          "title": "Part 1: How the straight line fails",
+          "data": [
+            {
+              "label": "Four customers",
+              "content": "They came 1, 2, 3 and 4 times in the first month. The first two stayed away (0), and the other two came back (1)."
+            },
+            {
+              "label": "Fit a line",
+              "content": "Least squares gives $\\hat y = 0.4x - 0.5$. We say \"yes\" from $0.5$ on, so the border is at $x = 2.5$. All four are right. Not bad!"
+            },
+            {
+              "label": "First problem",
+              "content": "For 5 visits, the line says $1.5$, and for 0 visits $-0.5$. These aren't probabilities."
+            },
+            {
+              "label": "A fan joins",
+              "content": "A fifth customer came 15 times, and of course he came back. An easy case. It shouldn't change anything."
+            },
+            {
+              "label": "Fit again",
+              "content": "Now the slope is only $\\frac{7}{130} \\approx 0.054$, and the border moves to $x \\approx 3.14$."
+            },
+            {
+              "label": "Second problem",
+              "content": "The customer with 3 visits now gets $0.49$: \"no\". That's wrong, and only because an *easy* case was added."
+            }
+          ],
+          "meta": {
+            "insight": "The line wants to hit exactly 1 for the fan. With the old slope, it would be at 5.5 there, and the squared error punishes that heavily. We need a curve that may say \"almost 1\" and then leaves such cases in peace."
+          }
+        },
+        {
           "id": "u-model",
           "type": "callout",
           "data": {
             "variant": "definition",
             "label": "The model in two steps",
             "body": "**[[logistic regression]]** works like this:\n\n1. **[[score]]:** a weighted sum, as always: $z = \\mathbf{w}^T\\mathbf{x} + b$. It can be any number.\n2. **[[sigmoid]]:** squeeze it between 0 and 1:\n\n$$p = \\sigma(z) = \\frac{1}{1 + e^{-z}}.$$\n\n$p$ is the probability of class 1.\n\n- $z = 0$ gives $p = 0.5$: undecided.\n- $z = 2$ gives $p \\approx 0.88$, and $z = -2$ gives $0.12$.\n- Large scores come close to 1, and very negative ones close to 0, but they never get there."
+          }
+        },
+        {
+          "id": "u-we-odds",
+          "type": "worked-example",
+          "title": "Where does this strange formula come from?",
+          "data": [
+            {
+              "label": "The problem",
+              "content": "The score can be any number, from $-\\infty$ to $\\infty$. A probability lies between 0 and 1. We need a bridge between the two."
+            },
+            {
+              "label": "First step: odds",
+              "content": "Divide \"yes\" by \"no\": $\\frac{p}{1 - p}$. For $p = 0.5$, that's $1$. For $p = 0.8$, it's $4$. For $p = 0.99$, it's $99$. So the upper limit is gone!"
+            },
+            {
+              "label": "The lower half",
+              "content": "For $p = 0.2$, the odds are $\\frac{0.2}{0.8} = 0.25$. Everything below one half is squeezed between 0 and 1. That's not symmetric yet."
+            },
+            {
+              "label": "Second step: logarithm",
+              "content": "$\\ln 1 = 0$, $\\ln 4 \\approx 1.39$ and $\\ln 0.25 \\approx -1.39$. Now it is symmetric, and there's no lower limit any more either."
+            },
+            {
+              "label": "The idea",
+              "content": "So we can set $\\ln\\frac{p}{1 - p} = z$ without any trouble: both sides can be any number."
+            }
+          ],
+          "meta": {
+            "insight": "Nobody invented the sigmoid to get a nice curve. It's what you get when you ask: which probability belongs to a given score? You'll see that in the next example."
+          }
+        },
+        {
+          "id": "u-we-invert",
+          "type": "worked-example",
+          "title": "Turn it round, one line at a time",
+          "data": [
+            {
+              "label": "Start",
+              "content": "$\\ln\\frac{p}{1 - p} = z$. We're looking for $p$."
+            },
+            {
+              "label": "Remove the logarithm",
+              "content": "Take $e$ to the power of both sides: $\\frac{p}{1 - p} = e^z$."
+            },
+            {
+              "label": "Remove the fraction",
+              "content": "Multiply by $1 - p$: $p = e^z(1 - p) = e^z - p\\,e^z$."
+            },
+            {
+              "label": "Collect the p",
+              "content": "$p + p\\,e^z = e^z$, so $p\\,(1 + e^z) = e^z$."
+            },
+            {
+              "label": "Divide",
+              "content": "$p = \\frac{e^z}{1 + e^z}$."
+            },
+            {
+              "label": "Tidy up",
+              "content": "Divide the top and the bottom by $e^z$: $p = \\frac{1}{e^{-z} + 1}$. There's the sigmoid!"
+            },
+            {
+              "label": "Check",
+              "content": "For $z = 1.39$: $e^{1.39} \\approx 4$, so $p = \\frac{4}{5} = 0.8$. That's exactly where we started."
+            }
+          ],
+          "meta": {
+            "insight": "The two directions belong together. The sigmoid goes from a score to a probability, and the logarithm of the odds goes back."
           }
         },
         {
@@ -175,9 +286,118 @@
           "type": "callout",
           "data": {
             "variant": "theorem",
-            "label": "What the weights mean: odds",
+            "label": "Part 2: What the weights mean",
             "body": "The **[[odds]]** compare \"yes\" with \"no\": $\\frac{p}{1 - p}$. For $p = 0.8$, they are $\\frac{0.8}{0.2} = 4$, \"four to one\". In logistic regression,\n\n$$\\ln\\frac{p}{1 - p} = z = \\mathbf{w}^T\\mathbf{x} + b.$$\n\nSo the score is the **logarithm of the odds**. If a feature grows by 1 (and the others stay the same), the odds are multiplied by $e^{w}$.\n\nExample: $w = 0.69$ means $e^{0.69} \\approx 2$, so the odds double. From $p = 0.5$ (1 to 1) you get to $0.67$ (2 to 1). From $p = 0.9$ (9 to 1), you only get to $0.95$ (18 to 1). The same weight changes the *probability* by a different amount each time.",
             "proof": "From $p = \\frac{1}{1 + e^{-z}}$ it follows that $1 - p = \\frac{e^{-z}}{1 + e^{-z}}$. The ratio is $\\frac{p}{1 - p} = e^{z}$. Take the logarithm. If $x_j$ grows by 1, then $z$ grows by $w_j$, and $e^z$ is multiplied by $e^{w_j}$."
+          }
+        },
+        {
+          "id": "u-we-card",
+          "type": "worked-example",
+          "title": "What is a loyalty card worth?",
+          "data": [
+            {
+              "label": "The model",
+              "content": "$z = -2 + 0.5 \\cdot \\text{visits} + 1.1 \\cdot \\text{card}$, where the card is 1 (yes) or 0 (no)."
+            },
+            {
+              "label": "Ravi: 2 visits, no card",
+              "content": "$z = -2 + 1 + 0 = -1$. So $p \\approx 0.27$, and the odds are $e^{-1} \\approx 0.37$."
+            },
+            {
+              "label": "Ravi with a card",
+              "content": "$z = -1 + 1.1 = 0.1$. So $p \\approx 0.52$, and the odds are $e^{0.1} \\approx 1.11$."
+            },
+            {
+              "label": "What has changed?",
+              "content": "The odds: $\\frac{1.11}{0.37} \\approx 3$, exactly $e^{1.1}$. The probability has grown by 25 points."
+            },
+            {
+              "label": "Lata: 10 visits, no card",
+              "content": "$z = -2 + 5 = 3$, so $p \\approx 0.95$."
+            },
+            {
+              "label": "Lata with a card",
+              "content": "$z = 4.1$, so $p \\approx 0.98$. The odds are three times as large here, too. But the probability has only grown by 3 points."
+            }
+          ],
+          "meta": {
+            "insight": "The factor for the odds is the same for everybody. The change in the probability isn't: it's largest for people who are undecided. That's sensible. A card can't convince Lata much more, because she's coming anyway."
+          }
+        },
+        {
+          "id": "u-viz-odds",
+          "type": "visualizer",
+          "title": "The same push, a different effect",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 1,
+                "label": "probability before"
+              },
+              "y": {
+                "min": 0,
+                "max": 1,
+                "label": "probability after"
+              },
+              "params": [
+                {
+                  "name": "w",
+                  "min": -3,
+                  "max": 3,
+                  "step": 0.1,
+                  "value": 1.1,
+                  "label": "weight of the feature"
+                },
+                {
+                  "name": "p",
+                  "min": 0.01,
+                  "max": 0.99,
+                  "step": 0.01,
+                  "value": 0.27,
+                  "label": "probability before"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "x*exp(w)/(1 - x + x*exp(w))",
+                  "label": "after",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "x",
+                  "label": "no change",
+                  "color": "#94A3B8",
+                  "dashed": true
+                }
+              ],
+              "points": [
+                {
+                  "x": "p",
+                  "y": "p*exp(w)/(1 - p + p*exp(w))",
+                  "label": "you",
+                  "color": "#E07A5F"
+                }
+              ],
+              "instructions": "The distance between the two lines is what the feature brings. It's large in the middle and nearly zero at both ends. Move the point to $0.95$: hardly any effect. Set the weight to 0: nothing changes for anybody. With a negative weight, the curve lies below the dashed line."
+            }
+          }
+        },
+        {
+          "id": "u-prediction-odds",
+          "type": "prediction-prompt",
+          "content": "A feature has the weight $w = 1.1$, so it multiplies the odds by 3. Somebody has the probability 0.5. What does it become?",
+          "data": {
+            "options": [
+              "1.5",
+              "0.75",
+              "0.65",
+              "It can't be said"
+            ],
+            "answer": "0.75.",
+            "explanation": "The odds are 1 to 1. Multiplied by 3, they're 3 to 1. So $p = \\frac{3}{4} = 0.75$. Always take the way through the odds, and never multiply the probability itself."
           }
         },
         {
@@ -209,6 +429,44 @@
               }
             ],
             "explanation": "From odds $o$ to a probability: $p = \\frac{o}{1 + o}$."
+          }
+        },
+        {
+          "id": "u-we-like",
+          "type": "worked-example",
+          "title": "Part 3: Which of two models is better?",
+          "data": [
+            {
+              "label": "Three customers",
+              "content": "Two came back (1, 1), and the third didn't (0)."
+            },
+            {
+              "label": "Model A says",
+              "content": "$0.9,\\ 0.8,\\ 0.3$ for \"comes back\". So it gives the third one a chance of $0.7$ to stay away, which is what happened."
+            },
+            {
+              "label": "All together",
+              "content": "How probable did model A think exactly these three results were? $0.9 \\cdot 0.8 \\cdot 0.7 = 0.504$."
+            },
+            {
+              "label": "Model B says",
+              "content": "$0.6,\\ 0.6,\\ 0.5$. So $0.6 \\cdot 0.6 \\cdot 0.5 = 0.18$. Model A is better: it was less surprised by what really happened."
+            },
+            {
+              "label": "Why the logarithm?",
+              "content": "With 1,000 customers, the product would have hundreds of zeros after the point, and a computer would round it to 0. The logarithm turns the product into a sum."
+            },
+            {
+              "label": "Model A again",
+              "content": "$-\\ln 0.9 - \\ln 0.8 - \\ln 0.7 \\approx 0.11 + 0.22 + 0.36 = 0.69$. Divided by 3: $0.23$."
+            },
+            {
+              "label": "Model B again",
+              "content": "$0.51 + 0.51 + 0.69 = 1.71$. Divided by 3: $0.57$. The larger loss belongs to the worse model."
+            }
+          ],
+          "meta": {
+            "insight": "Notice the third customer: his answer was \"no\", so the chance of \"no\" counts, which is $1 - p$. The minus sign is only there because logarithms of numbers below 1 are negative, and we want a loss that's positive."
           }
         },
         {
@@ -277,6 +535,17 @@
           }
         },
         {
+          "id": "u-qc-loss",
+          "type": "quick-check",
+          "data": {
+            "question": "The customer did **not** come back ($y = 0$), and the model had said $p = 0.8$. Which probability goes into the logarithm?",
+            "format": "numeric",
+            "answer": "0.2",
+            "tolerance": 0.001,
+            "explanation": "$1 - p = 0.2$, the chance that the model gave to what really happened. The loss is $-\\ln 0.2 \\approx 1.61$."
+          }
+        },
+        {
           "id": "u-prediction",
           "type": "prediction-prompt",
           "content": "For linear regression, the gradient was \"(prediction − truth) × input, averaged\". What does it look like for logistic regression with the log-loss?",
@@ -292,6 +561,74 @@
           }
         },
         {
+          "id": "u-we-chain",
+          "type": "worked-example",
+          "title": "The chain rule, slowly",
+          "data": [
+            {
+              "label": "The question",
+              "content": "The truth is $y = 1$, and the model says $p = 0.8$. If the score $z$ rises a little, how does the loss change?"
+            },
+            {
+              "label": "First link: loss and p",
+              "content": "$\\ell = -\\ln p$, so the derivative is $-\\frac{1}{p} = -\\frac{1}{0.8} = -1.25$."
+            },
+            {
+              "label": "Second link: p and z",
+              "content": "The slope of the sigmoid is $p(1 - p)$ (A4.1). Here: $0.8 \\cdot 0.2 = 0.16$."
+            },
+            {
+              "label": "Multiply",
+              "content": "$-1.25 \\cdot 0.16 = -0.2$."
+            },
+            {
+              "label": "Now with letters",
+              "content": "$-\\frac{1}{p} \\cdot p(1 - p) = -(1 - p) = p - 1$. The $p$ cancels! And $0.8 - 1 = -0.2$ ✓."
+            },
+            {
+              "label": "The other case",
+              "content": "For $y = 0$: $\\ell = -\\ln(1 - p)$, with the derivative $\\frac{1}{1 - p}$. Times $p(1 - p)$, that's $p$, which is $p - 0$."
+            },
+            {
+              "label": "Together",
+              "content": "In both cases, it's $p - y$: prediction minus truth."
+            },
+            {
+              "label": "Third link: z and the weight",
+              "content": "$z = wx + b$, so $z$ grows by $x$ if $w$ grows by 1. In total: $(p - y) \\cdot x$."
+            }
+          ],
+          "meta": {
+            "insight": "Backpropagation in neural networks is nothing but this: links of a chain, multiplied one after the other (Part C)."
+          }
+        },
+        {
+          "id": "u-we-mse",
+          "type": "worked-example",
+          "title": "Why not simply take the squared error?",
+          "data": [
+            {
+              "label": "A terrible prediction",
+              "content": "The truth is $1$, and the model says $p = 0.01$. This is where it should learn the most."
+            },
+            {
+              "label": "With the log-loss",
+              "content": "The gradient is $p - y = -0.99$. A strong push."
+            },
+            {
+              "label": "With the squared error",
+              "content": "$\\ell = (p - 1)^2$. The first link is $2(p - 1) = -1.98$, and the second is $p(1 - p) = 0.0099$. Together: about $-0.02$."
+            },
+            {
+              "label": "Compare",
+              "content": "The push is about 50 times weaker. The model is completely wrong and still hardly moves."
+            }
+          ],
+          "meta": {
+            "insight": "The flat end of the sigmoid swallows the gradient. The logarithm has just the right steepness to make up for it. In deep networks, this swallowing is a famous problem (Part C)."
+          }
+        },
+        {
           "id": "u-grad",
           "type": "callout",
           "data": {
@@ -304,7 +641,7 @@
         {
           "id": "u-we-step",
           "type": "worked-example",
-          "title": "One training step",
+          "title": "Part 4: One training step",
           "data": [
             {
               "label": "Data",
@@ -328,12 +665,177 @@
           }
         },
         {
+          "id": "u-we-train",
+          "type": "worked-example",
+          "title": "Now with contradictions in the data",
+          "data": [
+            {
+              "label": "Four customers",
+              "content": "Scaled visits: $-2, -1, 1, 2$. Came back: $0, 1, 0, 1$. The two in the middle don't fit the pattern. We leave $b = 0$, and start with $w = 0$."
+            },
+            {
+              "label": "Step 1: errors",
+              "content": "All probabilities are $0.5$. The errors $p - y$ are $0.5,\\ -0.5,\\ 0.5,\\ -0.5$."
+            },
+            {
+              "label": "Step 1: gradient",
+              "content": "Error times input: $-1,\\ 0.5,\\ 0.5,\\ -1$. The average is $\\frac{-1}{4} = -0.25$. With the learning rate 1: $w = 0.25$."
+            },
+            {
+              "label": "Step 2: probabilities",
+              "content": "The scores are $-0.5, -0.25, 0.25, 0.5$, and so $p \\approx 0.38,\\ 0.44,\\ 0.56,\\ 0.62$."
+            },
+            {
+              "label": "Step 2: errors",
+              "content": "$0.38,\\ -0.56,\\ 0.56,\\ -0.38$. The outer two are already better. The inner two have become *worse*!"
+            },
+            {
+              "label": "Step 2: gradient",
+              "content": "$\\frac{-0.76 + 0.56 + 0.56 - 0.76}{4} \\approx -0.10$. So $w \\approx 0.35$. The steps get smaller."
+            },
+            {
+              "label": "And then?",
+              "content": "The next one gives $0.39$, and in the end $w$ stops near $0.42$. There, the outer customers pull to the right exactly as strongly as the inner ones pull to the left."
+            }
+          ],
+          "meta": {
+            "insight": "Training is a tug of war. Each example pulls with the force \"error times input\". At the end, all the forces are in balance. This isn't a perfect model, but the best compromise."
+          }
+        },
+        {
+          "id": "u-viz-tug",
+          "type": "visualizer",
+          "title": "Two valleys: one with a floor, and one without",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": -1,
+                "max": 6,
+                "label": "weight w"
+              },
+              "y": {
+                "min": 0,
+                "max": 2,
+                "label": "average loss"
+              },
+              "params": [
+                {
+                  "name": "w",
+                  "min": -1,
+                  "max": 6,
+                  "step": 0.05,
+                  "value": 0.25,
+                  "label": "your weight"
+                },
+                {
+                  "name": "a",
+                  "min": 0,
+                  "max": 0.2,
+                  "step": 0.01,
+                  "value": 0,
+                  "label": "ridge penalty"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "(2*log(1 + exp(-2*x)) + 2*log(1 + exp(x)))/4 + a*x^2",
+                  "label": "with contradictions (0, 1, 0, 1)",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "(2*log(1 + exp(-2*x)) + 2*log(1 + exp(-x)))/4 + a*x^2",
+                  "label": "perfectly separated (0, 0, 1, 1)",
+                  "color": "#E07A5F"
+                }
+              ],
+              "points": [
+                {
+                  "x": "w",
+                  "y": "(2*log(1 + exp(-2*w)) + 2*log(1 + exp(w)))/4 + a*w^2",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "w",
+                  "y": "(2*log(1 + exp(-2*w)) + 2*log(1 + exp(-w)))/4 + a*w^2",
+                  "color": "#E07A5F"
+                }
+              ],
+              "instructions": "The purple valley has a lowest point near $0.4$: too large a weight is punished by the two customers who don't fit. The orange one falls for ever: each larger weight makes the loss a little smaller. So here gradient descent never arrives. Now raise the ridge penalty: the orange valley suddenly gets a floor, too. That's why nearly every library switches the penalty on."
+            }
+          }
+        },
+        {
+          "id": "u-prediction-pull",
+          "type": "prediction-prompt",
+          "content": "The training is nearly done. Which customer still pulls on the weights the most?",
+          "data": {
+            "options": [
+              "The one the model is sure about, and right",
+              "The one the model is sure about, but wrong",
+              "The one with $p = 0.5$",
+              "All pull equally"
+            ],
+            "answer": "The one the model is sure about, but wrong.",
+            "explanation": "The force is $p - y$. For \"sure and right\", it's nearly 0. For $p = 0.5$, it's $0.5$. For \"sure and wrong\", it's nearly 1. That's why wrong labels in the data do so much harm: they pull with full force."
+          }
+        },
+        {
           "id": "u-bound",
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "The decision boundary is a straight line",
+            "label": "Part 5: The decision boundary is a straight line",
             "body": "If we say \"yes\" from $p \\ge 0.5$ on, the border lies where $z = 0$:\n\n$$\\mathbf{w}^T\\mathbf{x} + b = 0.$$\n\nWith two features, that's a **line**, and with more, a plane. This is the **[[decision boundary]]**. The vector $\\mathbf{w}$ is perpendicular to it and points towards class 1.\n\nExample: $2x_1 + x_2 - 6 = 0$. For $x_1 = 1$, the border is at $x_2 = 4$.\n\nWith another threshold (B1.6), the line moves parallel to itself. The sigmoid is curved, but the border isn't: logistic regression is a *linear* classifier."
+          }
+        },
+        {
+          "id": "u-we-bound",
+          "type": "worked-example",
+          "title": "Which side, and how far away?",
+          "data": [
+            {
+              "label": "The model",
+              "content": "$z = 2x_1 + x_2 - 6$. The border is where $z = 0$."
+            },
+            {
+              "label": "Draw it",
+              "content": "Two points are enough. For $x_1 = 0$, $x_2 = 6$. For $x_2 = 0$, $x_1 = 3$. Connect them."
+            },
+            {
+              "label": "Point (3, 2)",
+              "content": "$z = 6 + 2 - 6 = 2$. Positive, so \"yes\", with $p \\approx 0.88$."
+            },
+            {
+              "label": "Point (1, 1)",
+              "content": "$z = 2 + 1 - 6 = -3$. Negative, so \"no\", with $p \\approx 0.05$."
+            },
+            {
+              "label": "Point (1, 4)",
+              "content": "$z = 2 + 4 - 6 = 0$. Exactly on the border: $p = 0.5$."
+            },
+            {
+              "label": "Real distance",
+              "content": "Divide the score by the length of $\\mathbf{w}$: $\\lVert\\mathbf{w}\\rVert = \\sqrt{2^2 + 1^2} = \\sqrt{5}$. So (3, 2) is $\\frac{2}{\\sqrt 5} \\approx 0.89$ away from the border."
+            },
+            {
+              "label": "Another threshold",
+              "content": "We only say \"yes\" from $p = 0.8$ on. Then we need $z \\ge \\ln 4 \\approx 1.39$, so the border becomes $2x_1 + x_2 = 7.39$. The same direction, only moved."
+            }
+          ],
+          "meta": {
+            "insight": "Double all the weights and $b$: the border stays exactly where it was, but all the scores double, and the model becomes more certain. So the direction of the weights says *where* the border is, and their size says *how sharp* it is."
+          }
+        },
+        {
+          "id": "u-qc-dist",
+          "type": "quick-check",
+          "data": {
+            "question": "The model is $z = 3x_1 + 4x_2 - 1$. How far is the point $(1, 2)$ from the border?",
+            "format": "numeric",
+            "answer": "2",
+            "tolerance": 0.001,
+            "explanation": "$z = 3 + 8 - 1 = 10$, and $\\lVert\\mathbf{w}\\rVert = \\sqrt{9 + 16} = 5$. So the distance is $\\frac{10}{5} = 2$."
           }
         },
         {
@@ -640,6 +1142,17 @@
           }
         },
         {
+          "id": "r-code-tug",
+          "type": "runnable-code",
+          "title": "The tug of war, step by step",
+          "data": {
+            "code": "import math\nX, Y = [-2, -1, 1, 2], [0, 1, 0, 1]          # the two in the middle don't fit\nsigmoid = lambda z: 1 / (1 + math.exp(-z))\n\nw = 0.0\nfor step in range(1, 13):\n    pulls = [-(sigmoid(w * x) - y) * x for x, y in zip(X, Y)]      # how strongly each one pulls to the right\n    if step in (1, 2, 3, 12):\n        print(f'step {step:>2}: w = {w:.3f}   pulls:', '  '.join(f'{p:+.2f}' for p in pulls), f'  sum {sum(pulls):+.3f}')\n    w += sum(pulls) / len(X)\n\nprint('try it: change the second label to 0 and the third one to 1, and look at w after 1000 steps')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "step  1: w = 0.000   pulls: +1.00  -0.50  -0.50  +1.00   sum +1.000\nstep  2: w = 0.250   pulls: +0.76  -0.56  -0.56  +0.76   sum +0.386\nstep  3: w = 0.346   pulls: +0.67  -0.59  -0.59  +0.67   sum +0.162\nstep 12: w = 0.420   pulls: +0.60  -0.60  -0.60  +0.60   sum +0.000\ntry it: change the second label to 0 and the third one to 1, and look at w after 1000 steps"
+          }
+        },
+        {
           "id": "r-spot",
           "type": "spot-the-error",
           "title": "Find the flaw",
@@ -771,6 +1284,18 @@
           "iconName": "calculator",
           "instruction": "A newspaper writes: \"The habit doubles the odds of the illness.\" Among people without the habit, 1 in 1,000 falls ill. How many are ill among 1,000 people with the habit? And how many if the illness affected 50% of people without the habit?",
           "solution": "Rare: the odds are $\\frac{1}{999}$. Doubled, that's $\\frac{2}{999}$, so $p \\approx 0.002$: about 2 in 1,000. For rare events, doubling the odds nearly doubles the probability. Common: the odds are 1. Doubled, 2, so $p = \\frac23$: 667 instead of 500 in 1,000. That's far from twice as many."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "One complete training step with two features. Two customers: $\\mathbf{x} = (1, 2)$ with $y = 1$, and $\\mathbf{x} = (3, -2)$ with $y = 0$. Start with $\\mathbf{w} = (0, 0)$, $b = 0$ and the learning rate 1. Calculate the new weights, the new scores of both customers, and say whether the model has improved.",
+          "solution": "**Probabilities:** both scores are 0, so both are $0.5$.\n\n**Errors:** $0.5 - 1 = -0.5$ and $0.5 - 0 = 0.5$.\n\n**Gradient for $w_1$:** $\\frac{-0.5 \\cdot 1 + 0.5 \\cdot 3}{2} = 0.5$.\n\n**Gradient for $w_2$:** $\\frac{-0.5 \\cdot 2 + 0.5 \\cdot (-2)}{2} = -1$.\n\n**Gradient for $b$:** $\\frac{-0.5 + 0.5}{2} = 0$.\n\n**Step** (against the gradient): $\\mathbf{w} = (-0.5,\\ 1)$, $b = 0$.\n\n**New scores:** customer 1: $-0.5 + 2 = 1.5$, so $p \\approx 0.82$. Customer 2: $-1.5 - 2 = -3.5$, so $p \\approx 0.03$. Both are now on the right side, and quite clearly."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "Two banks use the same data. Bank A finds the model $z = 2x_1 - 4x_2 + 1$, and bank B finds $z = 0.2x_1 - 0.4x_2 + 0.1$. Who decides differently with the threshold 0.5? Who gives other probabilities? What could be the reason for the difference?",
+          "solution": "All the numbers of B are a tenth of A's. So the border is exactly the same, and with the threshold 0.5, both decide the same for every customer. But the probabilities are different. For a customer with $z = 3$ at bank A ($p \\approx 0.95$), bank B only has $z = 0.3$ ($p \\approx 0.57$). A is ten times more certain. A probable reason: B uses a strong ridge penalty, or stopped the training early. If the bank only wants yes or no, it doesn't matter. If the interest rate depends on the probability, it matters a lot. A calibration check (how many of the \"95%\" cases really paid back?) shows who's right."
         }
       ]
     },
@@ -817,6 +1342,38 @@
               "answer": "4",
               "tolerance": 0.001,
               "hint": "Solve for $x_2$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "The truth is $y = 0$, and the model says $p = 0.7$ for an example with $x = 2$. What is the gradient of the loss for the weight $w$?",
+              "answer": "1.4",
+              "tolerance": 0.001,
+              "hint": "$(p - y) \\cdot x$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "A model gives two customers the probabilities $0.8$ and $0.5$. The first came back, and the second didn't. How probable did the model think exactly this result was?",
+              "answer": "0.4",
+              "tolerance": 0.001,
+              "hint": "$0.8 \\cdot (1 - 0.5)$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "You say \"yes\" only if the odds are at least 9 to 1. From which probability is that?",
+              "answer": "0.9",
+              "tolerance": 0.001,
+              "hint": "$\\frac{9}{9 + 1}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "The model is $z = 6x_1 + 8x_2 - 5$. How far is the point $(1, 3)$ from the border?",
+              "answer": "2.5",
+              "tolerance": 0.001,
+              "hint": "$z = 25$, and $\\lVert\\mathbf{w}\\rVert = 10$."
             }
           ]
         },
@@ -844,6 +1401,19 @@
               "tests": "import math\nassert new_probability(0.6, math.log(2)) == 0.75\nassert new_probability(0.5, math.log(2)) == 0.667\nassert new_probability(0.9, math.log(2)) == 0.947\nassert new_probability(0.3, 0) == 0.3, 'weight 0: nothing changes'\nassert new_probability(0.5, -math.log(3)) == 0.25",
               "hints": [
                 "odds = p / (1 − p), times $e^w$, and back with odds / (1 + odds)."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `one_step(w, b, X, Y, rate)`: one step of gradient descent for a model with one feature. Return the new `(w, b)`, both rounded to 3 decimals. Calculate all the errors with the *old* weights.",
+              "initialCode": "import math\n\ndef one_step(w, b, X, Y, rate):\n    # TODO\n    pass\n\nprint(one_step(0, 0, [-2, -1, 1, 2], [0, 1, 0, 1], 1))\nprint(one_step(0, 0, [1, 3], [1, 1], 1))",
+              "solution": "import math\n\ndef one_step(w, b, X, Y, rate):\n    errors = [1 / (1 + math.exp(-(w * x + b))) - y for x, y in zip(X, Y)]\n    dw = sum(e * x for e, x in zip(errors, X)) / len(X)\n    db = sum(errors) / len(X)\n    return round(w - rate * dw, 3), round(b - rate * db, 3)\n\nprint(one_step(0, 0, [-2, -1, 1, 2], [0, 1, 0, 1], 1))\nprint(one_step(0, 0, [1, 3], [1, 1], 1))",
+              "expected": "(0.25, 0.0)\n(1.0, 0.5)",
+              "tests": "assert tuple(one_step(0, 0, [-2, -1, 1, 2], [0, 1, 0, 1], 1)) == (0.25, 0), 'the first step from the lesson'\nassert tuple(one_step(0, 0, [1, 3], [1, 1], 1)) == (1, 0.5)\nassert tuple(one_step(0.25, 0, [-2, -1, 1, 2], [0, 1, 0, 1], 1)) == (0.346, 0), 'the second step from the lesson'\nassert tuple(one_step(0, 0, [1, 3], [1, 1], 0.1)) == (0.1, 0.05), 'use the learning rate'\nassert tuple(one_step(1, 1, [1], [1], 1)) == (1.119, 1.119)",
+              "hints": [
+                "error = sigmoid(w * x + b) - y",
+                "For `w`: the average of error times input. For `b`: the average of the errors."
               ]
             }
           ]

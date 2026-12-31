@@ -60,6 +60,10 @@ describe("B2.5 Logistic Regression", () => {
   it('graded blocks accept their own answers and reject wrong ones', () => {
     expect(checkBlockAnswer(block('u-qc'), '4').correct).toBe(true)
     expect(checkBlockAnswer(block('u-qc'), '0.25').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-loss'), '0.2').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-loss'), '0.8').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-dist'), '2').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-dist'), '10').correct).toBe(false)
     expect(checkBlockAnswer(block('r-spot'), 2).correct).toBe(true)
     expect(checkBlockAnswer(block('r-spot'), 1).correct).toBe(false)
   })
