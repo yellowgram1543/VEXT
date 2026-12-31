@@ -302,7 +302,7 @@
         {
           "id": "u-we-batch",
           "type": "worked-example",
-          "title": "What the table tells you",
+          "title": "Reading the batch-size table: why small batches often reach lower loss per epoch",
           "data": [
             {
               "label": "Read a column",
@@ -323,7 +323,8 @@
           ],
           "meta": {
             "insight": "This isn't quite fair to the large batches: with less noise, they'd tolerate a larger learning rate. If you make the batch larger, try to raise the rate as well."
-          }
+          },
+          "content": "Compare loss after the same number of epochs across batch sizes to see the trade-off between update frequency and gradient noise."
         },
         {
           "id": "u-xor",
@@ -909,7 +910,7 @@
         {
           "id": "u-we-rate",
           "type": "worked-example",
-          "title": "The most important setting",
+          "title": "Choosing the learning rate: too small vs. just right vs. exploding",
           "data": [
             {
               "label": "0.001",
@@ -934,7 +935,8 @@
           ],
           "meta": {
             "insight": "Notice how close paradise and catastrophe are: 0.5 is excellent, and 2 is the end. If you can only try out *one* setting, take this one."
-          }
+          },
+          "content": "Compare training trajectories at learning rates `0.001`, `0.1`, and too-large values to diagnose each failure mode."
         },
         {
           "id": "u-prediction-small",
@@ -1100,7 +1102,7 @@
         {
           "id": "u-we-blunders",
           "type": "worked-example",
-          "title": "Recognize them by their symptoms",
+          "title": "Diagnosing common training bugs from their loss & accuracy symptoms",
           "data": [
             {
               "label": "Exactly 10%",
@@ -1125,7 +1127,8 @@
           ],
           "meta": {
             "insight": "None of these runs stopped with an error message. The only alarm bell was the comparison with a run that works. So always write down what a simple, correct version achieves!"
-          }
+          },
+          "content": "Match flat 10% accuracy, `NaN` loss, and stuck plateaus directly to the underlying code bug."
         },
         {
           "id": "u-counter",
@@ -1547,7 +1550,7 @@
               "question": "2,500 examples, a batch size of 100. How many steps per epoch?",
               "answer": "25",
               "tolerance": 0.001,
-              "hint": "$2500 : 100$"
+              "hint": "Divide the total number of training examples by the batch size."
             },
             {
               "id": "pm-2",
@@ -1555,7 +1558,7 @@
               "question": "The same data with a batch size of 64, and the rest forms a smaller batch. How many steps per epoch?",
               "answer": "40",
               "tolerance": 0.001,
-              "hint": "$39 \\cdot 64 = 2496$"
+              "hint": "Divide $N$ by the batch size and round up (`ceil(N / B)`) so the leftover examples form a final mini-batch."
             },
             {
               "id": "pm-3",
@@ -1563,7 +1566,7 @@
               "question": "A weight is $0.3$, its slope is $1.5$, and the learning rate is $0.02$. What's the new weight?",
               "answer": "0.27",
               "tolerance": 0.0001,
-              "hint": "$0.3 - 0.02 \\cdot 1.5$"
+              "hint": "Apply one gradient-descent update: $w_{\\text{new}} = w - \\eta \\cdot \\text{slope}$."
             },
             {
               "id": "pm-4",
@@ -1579,7 +1582,7 @@
               "question": "Which loss do you expect from a new network with 4 classes at the start? (2 decimals)",
               "answer": "1.39",
               "tolerance": 0.006,
-              "hint": "$\\ln 4$"
+              "hint": "An untrained network predicts roughly $1/K$ for each of $K$ classes, giving cross-entropy $\\approx \\ln K$."
             },
             {
               "id": "pm-6",
@@ -1587,7 +1590,7 @@
               "question": "A network $64 \\to 20 \\to 10$: how many numbers does it have to learn?",
               "answer": "1510",
               "tolerance": 0.001,
-              "hint": "$64 \\cdot 20 + 20 + 20 \\cdot 10 + 10$"
+              "hint": "Add $(n_{\\text{in}} + 1) \\times n_{\\text{out}}$ for each layer."
             },
             {
               "id": "pm-7",
@@ -1595,7 +1598,7 @@
               "question": "Of 250 validation images, 235 are right. What's the accuracy, as a number between 0 and 1?",
               "answer": "0.94",
               "tolerance": 0.0005,
-              "hint": "$\\frac{235}{250}$"
+              "hint": "Divide the number of correct predictions by the total number of validation images."
             },
             {
               "id": "pm-8",
@@ -1611,7 +1614,7 @@
               "question": "By mistake, you use the *sum* of the slopes with a batch of 50. By which factor are your steps too large?",
               "answer": "50",
               "tolerance": 0.001,
-              "hint": "Mean = sum : 50"
+              "hint": "Summing gradients instead of averaging omits dividing by the batch size $B$."
             }
           ]
         },

@@ -551,7 +551,7 @@
               "cells": [
                 [
                   {
-                    "value": 1.0,
+                    "value": 1,
                     "label": "-12",
                     "highlight": true
                   },
@@ -704,7 +704,7 @@
         {
           "id": "u-we-cost",
           "type": "worked-example",
-          "title": "Check the first row",
+          "title": "Counting parameters and multiply-adds in a 64 → 32 → 10 network",
           "data": [
             {
               "label": "Numbers to learn",
@@ -729,7 +729,8 @@
           ],
           "meta": {
             "insight": "In the third row, it's $2.7$ against eleven *million*. If the training takes ten minutes with backpropagation, it would take more than 70 years by feeling."
-          }
+          },
+          "content": "Walk through the exact parameter count and forward/backward FLOPs of the first row of the cost table."
         },
         {
           "id": "u-viz-cost",
@@ -791,7 +792,7 @@
         {
           "id": "u-we-memory",
           "type": "worked-example",
-          "title": "And the memory?",
+          "title": "How much activation memory does a 784 → 256 → 128 → 10 batch need?",
           "data": [
             {
               "label": "The second network",
@@ -812,7 +813,8 @@
           ],
           "meta": {
             "insight": "If you need a large batch but only have a small memory, calculate the slopes for several small batches, *add them up*, and take one step at the end. Since slopes are sums over the examples, the result is the same (*gradient accumulation*)."
-          }
+          },
+          "content": "Compute the memory required to cache activations across a 64-image mini-batch for backpropagation."
         },
         {
           "id": "u-fast",
@@ -1414,7 +1416,7 @@
               "question": "The blames of a neuron for three examples are $(1, -2, 4)$, and one of its inputs was $(3, 1, 0)$. What's the slope of this weight, as a sum?",
               "answer": "1",
               "tolerance": 0.001,
-              "hint": "$1 \\cdot 3 - 2 \\cdot 1 + 4 \\cdot 0$"
+              "hint": "Take the dot product of the neuron's blames across the batch with that input's values across the batch."
             },
             {
               "id": "pm-4",
@@ -1422,7 +1424,7 @@
               "question": "What's the slope of this neuron's bias, as a *mean*?",
               "answer": "1",
               "tolerance": 0.001,
-              "hint": "$\\frac{1 - 2 + 4}{3}$"
+              "hint": "Average the neuron's blames across all examples in the batch."
             },
             {
               "id": "pm-5",
@@ -1430,7 +1432,7 @@
               "question": "An example has the blames $(2, -1)$ in a layer. The weights from one hidden neuron to these two neurons are $4$ and $3$. Which message does the hidden neuron get?",
               "answer": "5",
               "tolerance": 0.001,
-              "hint": "$2 \\cdot 4 - 1 \\cdot 3$"
+              "hint": "Sum `downstream_blame × connecting_weight` across the two receiving neurons."
             },
             {
               "id": "pm-6",
@@ -1438,7 +1440,7 @@
               "question": "How many multiplications does the way there need for a layer with 100 inputs, 50 neurons and 20 examples?",
               "answer": "100000",
               "tolerance": 0.001,
-              "hint": "$20 \\cdot 100 \\cdot 50$"
+              "hint": "Matrix multiplication `(B, n_in) @ (n_in, n_out)` performs $B \\cdot n_{\\text{in}} \\cdot n_{\\text{out}}$ multiplications."
             },
             {
               "id": "pm-7",
@@ -1462,7 +1464,7 @@
               "question": "A network $50 \\to 20 \\to 5$ runs with a batch of 8. How many values are kept, inputs and outputs included?",
               "answer": "600",
               "tolerance": 0.001,
-              "hint": "$8 \\cdot (50 + 20 + 5)$"
+              "hint": "Sum the neuron counts across every layer (including input and output), then multiply by the batch size."
             }
           ]
         },

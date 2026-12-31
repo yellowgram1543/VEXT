@@ -96,7 +96,7 @@
         {
           "id": "u-we-gates",
           "type": "worked-example",
-          "title": "Three little decision makers",
+          "title": "How one perceptron builds AND, OR, and NOT logic gates",
           "data": [
             {
               "label": "AND: only if both",
@@ -121,7 +121,8 @@
           ],
           "meta": {
             "insight": "Every computer is built from such small decisions. So in principle, you could build a computer from neurons. In 1943, McCulloch and Pitts started from exactly this thought. But their neurons couldn't *learn*: somebody had to set the weights."
-          }
+          },
+          "content": "Choose weights $\\mathbf{w}$ and bias $b$ so a single threshold neuron implements AND, OR, and NOT."
         },
         {
           "id": "u-qc-gate",
@@ -277,7 +278,7 @@
         {
           "id": "u-we-why",
           "type": "worked-example",
-          "title": "Why does adding the example help?",
+          "title": "Why does adding a misclassified example $\\mathbf{x}$ fix the perceptron score?",
           "data": [
             {
               "label": "A mistake",
@@ -302,7 +303,8 @@
           ],
           "meta": {
             "insight": "In the picture: $\\mathbf{w}$ is an arrow that points to the side where the neuron fires. After a missed example, the arrow turns *towards* it. After a false alarm, it turns *away*."
-          }
+          },
+          "content": "Watch how updating $\\mathbf{w} \\leftarrow \\mathbf{w} + y\\mathbf{x}$ strictly raises the score on the missed example."
         },
         {
           "id": "u-viz-turn",
@@ -609,7 +611,7 @@
         {
           "id": "u-we-xor",
           "type": "worked-example",
-          "title": "Why it's impossible",
+          "title": "Why is XOR mathematically impossible for a single perceptron?",
           "data": [
             {
               "label": "Suppose it worked",
@@ -638,7 +640,8 @@
           ],
           "meta": {
             "insight": "In words: if each of the two reasons is enough on its own, then both together are certainly enough. A neuron that only adds can't express \"too much of a good thing\"."
-          }
+          },
+          "content": "Write the four linear inequalities a single neuron would need for XOR and derive a direct contradiction."
         },
         {
           "id": "u-xor-table",
@@ -854,7 +857,7 @@
         {
           "id": "u-we-stuck",
           "type": "worked-example",
-          "title": "Then why did it take so long?",
+          "title": "If two layers solve XOR, why did training them stall for decades?",
           "data": [
             {
               "label": "Setting by hand is easy",
@@ -879,7 +882,8 @@
           ],
           "meta": {
             "insight": "This question, \"who's to blame?\", is called the *credit assignment problem*. The answer is backpropagation, and it needs smooth functions. That's what the next chapters lead up to."
-          }
+          },
+          "content": "See why a hard step function has zero slope everywhere, leaving gradient-based learning with no signal."
         },
         {
           "id": "u-viz-dimmer",
@@ -1405,7 +1409,7 @@
               "question": "$\\mathbf{w} = (2, -1)$ and $b = 1$. What's the score for $\\mathbf{x} = (3, 4)$?",
               "answer": "3",
               "tolerance": 0.001,
-              "hint": "$6 - 4 + 1$"
+              "hint": "Compute the linear score $z = \\mathbf{w} \\cdot \\mathbf{x} + b$."
             },
             {
               "id": "pm-2",
@@ -1413,7 +1417,7 @@
               "question": "The same neuron. Does it fire for $\\mathbf{x} = (1, 3)$? (Answer 1 for yes, 0 for no.)",
               "answer": "0",
               "tolerance": 0.001,
-              "hint": "The score is $2 - 3 + 1 = 0$. That isn't above 0."
+              "hint": "Compute $z = \\mathbf{w} \\cdot \\mathbf{x} + b$ first, then check whether $z > 0$ strictly."
             },
             {
               "id": "pm-3",
@@ -1437,7 +1441,7 @@
               "question": "By how much does the score of the example $(2, 3)$ rise when it's added to the weights and 1 to the bias?",
               "answer": "14",
               "tolerance": 0.001,
-              "hint": "$4 + 9 + 1$"
+              "hint": "Under $\\mathbf{w}' = \\mathbf{w} + \\mathbf{x}$ and $b' = b + 1$, the score increases by $\\|\\mathbf{x}\\|_2^2 + 1$."
             },
             {
               "id": "pm-6",
@@ -1445,7 +1449,7 @@
               "question": "All five weights of a neuron are 1. It should fire if at least four of the five inputs are 1. The score for exactly four ones should be $0.5$. What's the bias?",
               "answer": "-3.5",
               "tolerance": 0.001,
-              "hint": "$4 + b = 0.5$"
+              "hint": "Set the sum of the active weights plus $b$ equal to the target score and solve for $b$."
             },
             {
               "id": "pm-7",
@@ -1453,7 +1457,7 @@
               "question": "$R = 5$ and $\\gamma = 0.5$. How many corrections are there at most?",
               "answer": "100",
               "tolerance": 0.5,
-              "hint": "$\\left(\\frac{5}{0.5}\\right)^2$"
+              "hint": "Apply the perceptron mistake bound: at most $(R / \\gamma)^2$ updates."
             },
             {
               "id": "pm-8",
@@ -1469,7 +1473,7 @@
               "question": "The border of a neuron is $3x_1 + 4x_2 - 5 = 0$. How far is the point $(3, 4)$ from it?",
               "answer": "4",
               "tolerance": 0.001,
-              "hint": "The score is 20, and $\\lVert\\mathbf{w}\\rVert = 5$ (B3.3)."
+              "hint": "Signed distance from a hyperplane is $\\frac{|\\mathbf{w} \\cdot \\mathbf{x} + b|}{\\|\\mathbf{w}\\|_2}$."
             }
           ]
         },

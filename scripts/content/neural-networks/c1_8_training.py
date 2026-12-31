@@ -553,15 +553,15 @@ chapter = {
         },
         "practice": {"tabs": {
             "math": {"questions": [
-                {"id": "pm-1", "type": "math-numerical", "question": "2,500 examples, a batch size of 100. How many steps per epoch?", "answer": "25", "tolerance": 0.001, "hint": "$2500 : 100$"},
-                {"id": "pm-2", "type": "math-numerical", "question": "The same data with a batch size of 64, and the rest forms a smaller batch. How many steps per epoch?", "answer": "40", "tolerance": 0.001, "hint": "$39 \\cdot 64 = 2496$"},
-                {"id": "pm-3", "type": "math-numerical", "question": "A weight is $0.3$, its slope is $1.5$, and the learning rate is $0.02$. What's the new weight?", "answer": "0.27", "tolerance": 0.0001, "hint": "$0.3 - 0.02 \\cdot 1.5$"},
+                {"id": "pm-1", "type": "math-numerical", "question": "2,500 examples, a batch size of 100. How many steps per epoch?", "answer": "25", "tolerance": 0.001, "hint": r"Divide the total number of training examples by the batch size."},
+                {"id": "pm-2", "type": "math-numerical", "question": "The same data with a batch size of 64, and the rest forms a smaller batch. How many steps per epoch?", "answer": "40", "tolerance": 0.001, "hint": r"Divide $N$ by the batch size and round up (`ceil(N / B)`) so the leftover examples form a final mini-batch."},
+                {"id": "pm-3", "type": "math-numerical", "question": "A weight is $0.3$, its slope is $1.5$, and the learning rate is $0.02$. What's the new weight?", "answer": "0.27", "tolerance": 0.0001, "hint": r"Apply one gradient-descent update: $w_{\text{new}} = w - \eta \cdot \text{slope}$."},
                 {"id": "pm-4", "type": "math-numerical", "question": "By which factor do you have to enlarge the batch to halve the noise?", "answer": "4", "tolerance": 0.001, "hint": "Square-root law."},
-                {"id": "pm-5", "type": "math-numerical", "question": "Which loss do you expect from a new network with 4 classes at the start? (2 decimals)", "answer": "1.39", "tolerance": 0.006, "hint": "$\\ln 4$"},
-                {"id": "pm-6", "type": "math-numerical", "question": "A network $64 \\to 20 \\to 10$: how many numbers does it have to learn?", "answer": "1510", "tolerance": 0.001, "hint": "$64 \\cdot 20 + 20 + 20 \\cdot 10 + 10$"},
-                {"id": "pm-7", "type": "math-numerical", "question": "Of 250 validation images, 235 are right. What's the accuracy, as a number between 0 and 1?", "answer": "0.94", "tolerance": 0.0005, "hint": "$\\frac{235}{250}$"},
+                {"id": "pm-5", "type": "math-numerical", "question": "Which loss do you expect from a new network with 4 classes at the start? (2 decimals)", "answer": "1.39", "tolerance": 0.006, "hint": r"An untrained network predicts roughly $1/K$ for each of $K$ classes, giving cross-entropy $\approx \ln K$."},
+                {"id": "pm-6", "type": "math-numerical", "question": "A network $64 \\to 20 \\to 10$: how many numbers does it have to learn?", "answer": "1510", "tolerance": 0.001, "hint": r"Add $(n_{\text{in}} + 1) \times n_{\text{out}}$ for each layer."},
+                {"id": "pm-7", "type": "math-numerical", "question": "Of 250 validation images, 235 are right. What's the accuracy, as a number between 0 and 1?", "answer": "0.94", "tolerance": 0.0005, "hint": r"Divide the number of correct predictions by the total number of validation images."},
                 {"id": "pm-8", "type": "math-numerical", "question": "The validation losses after the epochs 1 to 6 are $0.9, 0.6, 0.5, 0.52, 0.55, 0.6$. From which epoch does early stopping take the weights?", "answer": "3", "tolerance": 0.001, "hint": "The smallest value."},
-                {"id": "pm-9", "type": "math-numerical", "question": "By mistake, you use the *sum* of the slopes with a batch of 50. By which factor are your steps too large?", "answer": "50", "tolerance": 0.001, "hint": "Mean = sum : 50"},
+                {"id": "pm-9", "type": "math-numerical", "question": "By mistake, you use the *sum* of the slopes with a batch of 50. By which factor are your steps too large?", "answer": "50", "tolerance": 0.001, "hint": r"Summing gradients instead of averaging omits dividing by the batch size $B$."},
             ]},
             "coding": {"questions": [
                 {"id": "pc-1", "type": "code-completion", "instruction": "Write `steps(n, batch, epochs)`: how many steps does a training run have in total? The rest of each epoch forms a smaller batch.",

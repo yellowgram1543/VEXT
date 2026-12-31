@@ -704,7 +704,7 @@
         {
           "id": "u-we-memory",
           "type": "worked-example",
-          "title": "And what has to be remembered on the way?",
+          "title": "What must a network remember during forward vs. backward passes?",
           "data": [
             {
               "label": "For a prediction",
@@ -725,7 +725,8 @@
           ],
           "meta": {
             "insight": "If a program stops with \"out of memory\" during training, the quickest remedy is a smaller batch. Now you know why."
-          }
+          },
+          "content": "Compare inference memory (discard intermediate activations) against training memory (keep activations for backprop)."
         },
         {
           "id": "u-qc-count",
@@ -750,7 +751,7 @@
         {
           "id": "u-we-collapse",
           "type": "worked-example",
-          "title": "What happens if you forget the bend?",
+          "title": "What happens if you leave out the nonlinear activation (ReLU)?",
           "data": [
             {
               "label": "Leave out the ReLU",
@@ -775,7 +776,8 @@
           ],
           "meta": {
             "insight": "This holds for 100 layers, too: a chain of weighted sums is one weighted sum. All the strength of a network lies in the little bends between them. The next chapter is only about these."
-          }
+          },
+          "content": "Multiply two linear layers together to see why stacking linear layers without a bend collapses into a single linear layer."
         },
         {
           "id": "u-we-twins",
@@ -1321,7 +1323,7 @@
               "question": "A neuron has the weights $(1, 2)$ and the bias $-3$. What does it pass on for $(4, 1)$ with ReLU?",
               "answer": "3",
               "tolerance": 0.001,
-              "hint": "$4 + 2 - 3$"
+              "hint": "Compute the pre-activation $z = \\mathbf{w} \\cdot \\mathbf{x} + b$, then apply $\\max(0, z)$."
             },
             {
               "id": "pm-2",
@@ -1329,7 +1331,7 @@
               "question": "The hidden values are $(2, 0, 1)$, the output weights $(3, 7, -2)$, and the output bias is 1. What's the output?",
               "answer": "5",
               "tolerance": 0.001,
-              "hint": "$6 + 0 - 2 + 1$"
+              "hint": "Take the dot product of the hidden activations with the output weights, then add the output bias."
             },
             {
               "id": "pm-3",
@@ -1337,7 +1339,7 @@
               "question": "The network of the lesson: what's the output for $(1, 1)$? (Scores: $1$, $0$, $1$.)",
               "answer": "12",
               "tolerance": 0.001,
-              "hint": "$3 \\cdot 1 - 0 + 5 \\cdot 1 + 4$"
+              "hint": "Apply ReLU to each hidden score first, then combine with the output weights and bias."
             },
             {
               "id": "pm-4",
@@ -1345,7 +1347,7 @@
               "question": "A layer has 5 neurons and 3 inputs. How many parameters does it have?",
               "answer": "20",
               "tolerance": 0.001,
-              "hint": "$(3 + 1) \\cdot 5$"
+              "hint": "Each neuron has one weight per input plus one bias: $(n_{\\text{in}} + 1) \\times n_{\\text{out}}$."
             },
             {
               "id": "pm-5",
@@ -1353,7 +1355,7 @@
               "question": "A network goes $3 \\to 5 \\to 2$. How many parameters does it have in total?",
               "answer": "32",
               "tolerance": 0.001,
-              "hint": "$20 + (5 + 1) \\cdot 2$"
+              "hint": "Add $(n_{\\text{in}} + 1) \\times n_{\\text{out}}$ across both layers."
             },
             {
               "id": "pm-6",
@@ -1361,7 +1363,7 @@
               "question": "A batch of 64 examples with 10 features goes through a layer with 30 neurons. How many numbers come out?",
               "answer": "1920",
               "tolerance": 0.5,
-              "hint": "The shape is $64 \\times 30$."
+              "hint": "Multiply the batch size by the number of neurons in the layer."
             },
             {
               "id": "pm-7",
@@ -1369,7 +1371,7 @@
               "question": "Two layers without a bend: $y = 2h + 1$ and $h = 3x - 4$. They're the same as a single layer $y = wx + b$. What's $b$?",
               "answer": "-7",
               "tolerance": 0.001,
-              "hint": "$2 \\cdot (3x - 4) + 1$"
+              "hint": "Substitute the expression for $h$ into $y$ and collect the constant term."
             },
             {
               "id": "pm-8",
@@ -1377,7 +1379,7 @@
               "question": "A network has 100 inputs, a hidden layer with 50 neurons, and one output. How many multiplications does one prediction need?",
               "answer": "5050",
               "tolerance": 0.5,
-              "hint": "One per weight: $100 \\cdot 50 + 50 \\cdot 1$"
+              "hint": "Count one multiplication per weight across all layers (biases are additions, not multiplications)."
             },
             {
               "id": "pm-9",
@@ -1385,7 +1387,7 @@
               "question": "In how many orders can you arrange 4 hidden neurons without changing the function of the network?",
               "answer": "24",
               "tolerance": 0.001,
-              "hint": "$4 \\cdot 3 \\cdot 2 \\cdot 1$"
+              "hint": "Permuting $k$ hidden neurons (along with their incoming and outgoing weights) gives $k!$ equivalent networks."
             }
           ]
         },

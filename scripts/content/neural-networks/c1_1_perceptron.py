@@ -473,15 +473,15 @@ chapter = {
         },
         "practice": {"tabs": {
             "math": {"questions": [
-                {"id": "pm-1", "type": "math-numerical", "question": "$\\mathbf{w} = (2, -1)$ and $b = 1$. What's the score for $\\mathbf{x} = (3, 4)$?", "answer": "3", "tolerance": 0.001, "hint": "$6 - 4 + 1$"},
-                {"id": "pm-2", "type": "math-numerical", "question": "The same neuron. Does it fire for $\\mathbf{x} = (1, 3)$? (Answer 1 for yes, 0 for no.)", "answer": "0", "tolerance": 0.001, "hint": "The score is $2 - 3 + 1 = 0$. That isn't above 0."},
+                {"id": "pm-1", "type": "math-numerical", "question": "$\\mathbf{w} = (2, -1)$ and $b = 1$. What's the score for $\\mathbf{x} = (3, 4)$?", "answer": "3", "tolerance": 0.001, "hint": r"Compute the linear score $z = \mathbf{w} \cdot \mathbf{x} + b$."},
+                {"id": "pm-2", "type": "math-numerical", "question": "The same neuron. Does it fire for $\\mathbf{x} = (1, 3)$? (Answer 1 for yes, 0 for no.)", "answer": "0", "tolerance": 0.001, "hint": r"Compute $z = \mathbf{w} \cdot \mathbf{x} + b$ first, then check whether $z > 0$ strictly."},
                 {"id": "pm-3", "type": "math-numerical", "question": "$\\mathbf{w} = (1, 0)$. The example $(2, 5)$ should have fired, but didn't. What's the new $w_2$?", "answer": "5", "tolerance": 0.001, "hint": "Add the example."},
                 {"id": "pm-4", "type": "math-numerical", "question": "$b = 3$. A false alarm is corrected. What's the new $b$?", "answer": "2", "tolerance": 0.001, "hint": "The error is $-1$."},
-                {"id": "pm-5", "type": "math-numerical", "question": "By how much does the score of the example $(2, 3)$ rise when it's added to the weights and 1 to the bias?", "answer": "14", "tolerance": 0.001, "hint": "$4 + 9 + 1$"},
-                {"id": "pm-6", "type": "math-numerical", "question": "All five weights of a neuron are 1. It should fire if at least four of the five inputs are 1. The score for exactly four ones should be $0.5$. What's the bias?", "answer": "-3.5", "tolerance": 0.001, "hint": "$4 + b = 0.5$"},
-                {"id": "pm-7", "type": "math-numerical", "question": "$R = 5$ and $\\gamma = 0.5$. How many corrections are there at most?", "answer": "100", "tolerance": 0.5, "hint": "$\\left(\\frac{5}{0.5}\\right)^2$"},
+                {"id": "pm-5", "type": "math-numerical", "question": "By how much does the score of the example $(2, 3)$ rise when it's added to the weights and 1 to the bias?", "answer": "14", "tolerance": 0.001, "hint": r"Under $\mathbf{w}' = \mathbf{w} + \mathbf{x}$ and $b' = b + 1$, the score increases by $\|\mathbf{x}\|_2^2 + 1$."},
+                {"id": "pm-6", "type": "math-numerical", "question": "All five weights of a neuron are 1. It should fire if at least four of the five inputs are 1. The score for exactly four ones should be $0.5$. What's the bias?", "answer": "-3.5", "tolerance": 0.001, "hint": r"Set the sum of the active weights plus $b$ equal to the target score and solve for $b$."},
+                {"id": "pm-7", "type": "math-numerical", "question": "$R = 5$ and $\\gamma = 0.5$. How many corrections are there at most?", "answer": "100", "tolerance": 0.5, "hint": r"Apply the perceptron mistake bound: at most $(R / \gamma)^2$ updates."},
                 {"id": "pm-8", "type": "math-numerical", "question": "In the XOR network from the lesson, the output neuron calculates $h_1 + h_2 - 1.5$. What's its score for the input $(1, 1)$?", "answer": "-0.5", "tolerance": 0.001, "hint": "OR says 1, and NAND says 0."},
-                {"id": "pm-9", "type": "math-numerical", "question": "The border of a neuron is $3x_1 + 4x_2 - 5 = 0$. How far is the point $(3, 4)$ from it?", "answer": "4", "tolerance": 0.001, "hint": "The score is 20, and $\\lVert\\mathbf{w}\\rVert = 5$ (B3.3)."},
+                {"id": "pm-9", "type": "math-numerical", "question": "The border of a neuron is $3x_1 + 4x_2 - 5 = 0$. How far is the point $(3, 4)$ from it?", "answer": "4", "tolerance": 0.001, "hint": r"Signed distance from a hyperplane is $\frac{|\mathbf{w} \cdot \mathbf{x} + b|}{\|\mathbf{w}\|_2}$."},
             ]},
             "coding": {"questions": [
                 {"id": "pc-1", "type": "code-completion", "instruction": "Write `neuron(weights, b, inputs)`: 1 if the weighted sum plus `b` is above 0, otherwise 0.",

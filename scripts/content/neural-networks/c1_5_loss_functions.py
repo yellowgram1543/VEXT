@@ -505,15 +505,15 @@ chapter = {
         },
         "practice": {"tabs": {
             "math": {"questions": [
-                {"id": "pm-1", "type": "math-numerical", "question": "The errors are $2$, $-4$ and $0$. What's the mean squared error? (2 decimals)", "answer": "6.67", "tolerance": 0.006, "hint": "$\\frac{4 + 16 + 0}{3}$"},
-                {"id": "pm-2", "type": "math-numerical", "question": "A network gives the right class the probability $0.25$. What's the cross-entropy? (2 decimals)", "answer": "1.39", "tolerance": 0.006, "hint": "$-\\ln 0.25$"},
-                {"id": "pm-3", "type": "math-numerical", "question": "Which loss do you expect from a clueless network with 100 classes? (2 decimals)", "answer": "4.61", "tolerance": 0.006, "hint": "$\\ln 100$"},
+                {"id": "pm-1", "type": "math-numerical", "question": "The errors are $2$, $-4$ and $0$. What's the mean squared error? (2 decimals)", "answer": "6.67", "tolerance": 0.006, "hint": r"Square each residual $(y_i - \hat{y}_i)$, then average across all examples."},
+                {"id": "pm-2", "type": "math-numerical", "question": "A network gives the right class the probability $0.25$. What's the cross-entropy? (2 decimals)", "answer": "1.39", "tolerance": 0.006, "hint": r"For a single correct class with predicted probability $p$, cross-entropy loss is $-\ln p$."},
+                {"id": "pm-3", "type": "math-numerical", "question": "Which loss do you expect from a clueless network with 100 classes? (2 decimals)", "answer": "4.61", "tolerance": 0.006, "hint": r"A uniform guess over $K$ classes assigns probability $1/K$ to the right class, so loss is $-\ln(1/K) = \ln K$."},
                 {"id": "pm-4", "type": "math-numerical", "question": "The right class has the probability $0.85$. What's the slope of the loss with respect to its score?", "answer": "-0.15", "tolerance": 0.001, "hint": "$p - 1$"},
-                {"id": "pm-5", "type": "math-numerical", "question": "The Huber loss with the limit $d = 2$. What's the loss for the error 6?", "answer": "10", "tolerance": 0.001, "hint": "$d(|e| - \\frac d2) = 2 \\cdot (6 - 1)$"},
+                {"id": "pm-5", "type": "math-numerical", "question": "The Huber loss with the limit $d = 2$. What's the loss for the error 6?", "answer": "10", "tolerance": 0.001, "hint": r"When $|e| > \delta$, Huber loss switches to the linear tail $\delta(|e| - \delta / 2)$."},
                 {"id": "pm-6", "type": "math-numerical", "question": "Which constant prediction has the smallest *absolute* error for 3, 4, 5, 9, 100?", "answer": "5", "tolerance": 0.001, "hint": "The median."},
-                {"id": "pm-7", "type": "math-numerical", "question": "The mean cross-entropy is $0.693$. Which probability does the right class typically get?", "answer": "0.5", "tolerance": 0.002, "hint": "$e^{-0.693}$"},
+                {"id": "pm-7", "type": "math-numerical", "question": "The mean cross-entropy is $0.693$. Which probability does the right class typically get?", "answer": "0.5", "tolerance": 0.002, "hint": r"Invert $L = -\ln p$ to get the typical probability $p = e^{-L}$."},
                 {"id": "pm-8", "type": "math-numerical", "question": "Softmax with the scores $(7, 7, 7, 7)$. What's the probability of the first class?", "answer": "0.25", "tolerance": 0.001, "hint": "All the scores are equal."},
-                {"id": "pm-9", "type": "math-numerical", "question": "A sigmoid neuron says $p = 0.9$, and the truth is 0. What's the slope of the squared error $p^2$ with respect to the *score*?", "answer": "0.162", "tolerance": 0.001, "hint": "$2p \\cdot p(1 - p)$"},
+                {"id": "pm-9", "type": "math-numerical", "question": "A sigmoid neuron says $p = 0.9$, and the truth is 0. What's the slope of the squared error $p^2$ with respect to the *score*?", "answer": "0.162", "tolerance": 0.001, "hint": r"Apply the chain rule: $\frac{d(p^2)}{dz} = \frac{d(p^2)}{dp} \cdot \frac{dp}{dz}$, using $\sigma'(z) = p(1 - p)$."},
             ]},
             "coding": {"questions": [
                 {"id": "pc-1", "type": "code-completion", "instruction": "Write `cross_entropy(P, right)`: the mean loss. `P` is a list of rows with probabilities, and `right` holds the number of the right class for each row. Round to 3 decimals.",

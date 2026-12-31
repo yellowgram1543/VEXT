@@ -481,14 +481,14 @@ chapter = {
         "practice": {"tabs": {
             "math": {"questions": [
                 {"id": "pm-1", "type": "math-numerical", "question": "What's the largest slope of the sigmoid?", "answer": "0.25", "tolerance": 0.001, "hint": "At $z = 0$, where $\\sigma = 0.5$."},
-                {"id": "pm-2", "type": "math-numerical", "question": "A tanh neuron has the value $h = 0.8$. What's its slope?", "answer": "0.36", "tolerance": 0.001, "hint": "$1 - 0.8^2$"},
-                {"id": "pm-3", "type": "math-numerical", "question": "Leaky ReLU with the leak $0.01$. What's the output for $z = -5$?", "answer": "-0.05", "tolerance": 0.0001, "hint": "$0.01 \\cdot (-5)$"},
-                {"id": "pm-4", "type": "math-numerical", "question": "Two sigmoid layers with the weights 1, both in the middle ($\\sigma = 0.5$). How much of the message is left?", "answer": "0.0625", "tolerance": 0.0001, "hint": "$0.25 \\cdot 0.25$"},
+                {"id": "pm-2", "type": "math-numerical", "question": "A tanh neuron has the value $h = 0.8$. What's its slope?", "answer": "0.36", "tolerance": 0.001, "hint": r"Use the tanh derivative identity: $\tanh'(z) = 1 - \tanh^2(z) = 1 - h^2$."},
+                {"id": "pm-3", "type": "math-numerical", "question": "Leaky ReLU with the leak $0.01$. What's the output for $z = -5$?", "answer": "-0.05", "tolerance": 0.0001, "hint": r"For negative inputs $z < 0$, Leaky ReLU outputs $\alpha \cdot z$."},
+                {"id": "pm-4", "type": "math-numerical", "question": "Two sigmoid layers with the weights 1, both in the middle ($\\sigma = 0.5$). How much of the message is left?", "answer": "0.0625", "tolerance": 0.0001, "hint": r"Multiply the sigmoid derivative $\sigma(1 - \sigma)$ across each layer."},
                 {"id": "pm-5", "type": "math-numerical", "question": "The slope of a layer is $0.25$. How large would its weight have to be, so that nothing gets lost?", "answer": "4", "tolerance": 0.001, "hint": "Weight times slope should be 1."},
                 {"id": "pm-6", "type": "math-numerical", "question": "Three ReLU layers with the weights $2$, $0.5$ and $3$, all with positive scores. How strongly does the output react to the input?", "answer": "3", "tolerance": 0.001, "hint": "All the slopes are 1, so multiply the weights."},
-                {"id": "pm-7", "type": "math-numerical", "question": "A ReLU neuron has $w = 2$ and $b = -5$. For which input $x$ does it start to speak?", "answer": "2.5", "tolerance": 0.001, "hint": "$2x - 5 = 0$"},
+                {"id": "pm-7", "type": "math-numerical", "question": "A ReLU neuron has $w = 2$ and $b = -5$. For which input $x$ does it start to speak?", "answer": "2.5", "tolerance": 0.001, "hint": r"Find the input $x$ where the pre-activation $wx + b$ crosses $0$."},
                 {"id": "pm-8", "type": "math-numerical", "question": "The outputs of 4 neurons for 3 examples: $(0, 2, 0, 1)$, $(0, 0, 0, 3)$, $(0, 5, 0, 0)$. How many neurons are dead (for this data)?", "answer": "2", "tolerance": 0.001, "hint": "Look at the columns."},
-                {"id": "pm-9", "type": "math-numerical", "question": "SiLU is $z \\cdot \\sigma(z)$. What's its value at $z = 2$? ($\\sigma(2) \\approx 0.881$; 2 decimals)", "answer": "1.76", "tolerance": 0.006, "hint": "$2 \\cdot 0.881$"},
+                {"id": "pm-9", "type": "math-numerical", "question": "SiLU is $z \\cdot \\sigma(z)$. What's its value at $z = 2$? ($\\sigma(2) \\approx 0.881$; 2 decimals)", "answer": "1.76", "tolerance": 0.006, "hint": r"Multiply $z$ by the given value of $\sigma(z)$."},
             ]},
             "coding": {"questions": [
                 {"id": "pc-1", "type": "code-completion", "instruction": "Write `slope_from_value(name, h)`: the slope of an activation function, if you only know its *output* `h`. `name` is `'sigmoid'`, `'tanh'` or `'relu'`.",

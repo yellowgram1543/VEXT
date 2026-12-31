@@ -162,7 +162,7 @@
         {
           "id": "u-we-zigzag",
           "type": "worked-example",
-          "title": "Why is it good to lie around 0?",
+          "title": "Why do zero-centred activations (like tanh) train cleaner than sigmoid?",
           "data": [
             {
               "label": "A neuron in the second layer",
@@ -183,7 +183,8 @@
           ],
           "meta": {
             "insight": "It's the same reason for which you standardize the features (B2.2): learning is easier if the values lie around 0. The hidden values are features as well, only home-made ones."
-          }
+          },
+          "content": "See why all-positive outputs from sigmoid force every weight in the next layer to move in the same sign, causing zig-zagging."
         },
         {
           "id": "u-viz-two",
@@ -638,7 +639,7 @@
         {
           "id": "u-we-digits",
           "type": "worked-example",
-          "title": "What the table tells you",
+          "title": "Reading the activation table: sigmoid vs. tanh vs. ReLU as depth grows",
           "data": [
             {
               "label": "One hidden layer",
@@ -663,7 +664,8 @@
           ],
           "meta": {
             "insight": "Deeper isn't automatically better. With the wrong bend, each additional layer made things worse. That's exactly what people experienced in the 1990s, and they concluded that deep networks were a bad idea."
-          }
+          },
+          "content": "Compare test accuracy across 1-layer and deeper networks to see where sigmoid stalls while ReLU keeps learning."
         },
         {
           "id": "u-fill",
@@ -883,7 +885,7 @@
                   "s": 0.8807970779778823,
                   "slope": 0.10499358540350662,
                   "one_layer": 0.105,
-                  "five_layers": 1.3e-05
+                  "five_layers": 0.000013
                 },
                 "note": "Five such layers: practically nothing arrives."
               },
@@ -894,7 +896,7 @@
                   "s": 0.8807970779778823,
                   "slope": 0.10499358540350662,
                   "one_layer": 0.105,
-                  "five_layers": 1.3e-05,
+                  "five_layers": 0.000013,
                   "relu_slope": 1
                 },
                 "note": "ReLU, for a positive score: slope 1."
@@ -906,7 +908,7 @@
                   "s": 0.8807970779778823,
                   "slope": 0.10499358540350662,
                   "one_layer": 0.105,
-                  "five_layers": 1.3e-05,
+                  "five_layers": 0.000013,
                   "relu_slope": 1,
                   "relu_five": 1
                 },
@@ -1112,7 +1114,7 @@
               "question": "A tanh neuron has the value $h = 0.8$. What's its slope?",
               "answer": "0.36",
               "tolerance": 0.001,
-              "hint": "$1 - 0.8^2$"
+              "hint": "Use the tanh derivative identity: $\\tanh'(z) = 1 - \\tanh^2(z) = 1 - h^2$."
             },
             {
               "id": "pm-3",
@@ -1120,7 +1122,7 @@
               "question": "Leaky ReLU with the leak $0.01$. What's the output for $z = -5$?",
               "answer": "-0.05",
               "tolerance": 0.0001,
-              "hint": "$0.01 \\cdot (-5)$"
+              "hint": "For negative inputs $z < 0$, Leaky ReLU outputs $\\alpha \\cdot z$."
             },
             {
               "id": "pm-4",
@@ -1128,7 +1130,7 @@
               "question": "Two sigmoid layers with the weights 1, both in the middle ($\\sigma = 0.5$). How much of the message is left?",
               "answer": "0.0625",
               "tolerance": 0.0001,
-              "hint": "$0.25 \\cdot 0.25$"
+              "hint": "Multiply the sigmoid derivative $\\sigma(1 - \\sigma)$ across each layer."
             },
             {
               "id": "pm-5",
@@ -1152,7 +1154,7 @@
               "question": "A ReLU neuron has $w = 2$ and $b = -5$. For which input $x$ does it start to speak?",
               "answer": "2.5",
               "tolerance": 0.001,
-              "hint": "$2x - 5 = 0$"
+              "hint": "Find the input $x$ where the pre-activation $wx + b$ crosses $0$."
             },
             {
               "id": "pm-8",
@@ -1168,7 +1170,7 @@
               "question": "SiLU is $z \\cdot \\sigma(z)$. What's its value at $z = 2$? ($\\sigma(2) \\approx 0.881$; 2 decimals)",
               "answer": "1.76",
               "tolerance": 0.006,
-              "hint": "$2 \\cdot 0.881$"
+              "hint": "Multiply $z$ by the given value of $\\sigma(z)$."
             }
           ]
         },

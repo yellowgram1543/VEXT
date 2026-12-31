@@ -118,7 +118,7 @@
         {
           "id": "u-we-nudge",
           "type": "worked-example",
-          "title": "Is it true? Let's try it out",
+          "title": "Checking backprop by nudging one weight by 0.01",
           "data": [
             {
               "label": "Turn the weight a little",
@@ -139,7 +139,8 @@
           ],
           "meta": {
             "insight": "You can check *every* slope in this way, without understanding anything about it. In part 5, this becomes the best safety net you'll ever have."
-          }
+          },
+          "content": "Verify our analytic backprop slope by perturbing $w$ from $3$ to $3.01$ and measuring $\\Delta L / \\Delta w$."
         },
         {
           "id": "u-viz-neuron",
@@ -1032,7 +1033,7 @@
         {
           "id": "u-we-bugs",
           "type": "worked-example",
-          "title": "The scary thing about this table",
+          "title": "Reading the backprop-bug table: why buggy gradients still drop the loss",
           "data": [
             {
               "label": "Everything right",
@@ -1057,7 +1058,8 @@
           ],
           "meta": {
             "insight": "Networks are forgiving: they learn as long as the direction is *roughly* right. That's wonderful in everyday life, and terrible when you're looking for mistakes."
-          }
+          },
+          "content": "See how silent backprop mistakes (wrong sign, missing factor, stale cache) still make the loss decrease — and why gradient checking catches them."
         },
         {
           "id": "u-counter",
@@ -1304,7 +1306,7 @@
                   "truth": 3,
                   "z": 5,
                   "h": 5,
-                  "loss": 2.0
+                  "loss": 2
                 },
                 "note": "Forwards: half the squared error."
               },
@@ -1317,7 +1319,7 @@
                   "truth": 3,
                   "z": 5,
                   "h": 5,
-                  "loss": 2.0,
+                  "loss": 2,
                   "blame_h": 2
                 },
                 "note": "Backwards: the prediction is 2 too high."
@@ -1331,7 +1333,7 @@
                   "truth": 3,
                   "z": 5,
                   "h": 5,
-                  "loss": 2.0,
+                  "loss": 2,
                   "blame_h": 2,
                   "blame_z": 2
                 },
@@ -1346,7 +1348,7 @@
                   "truth": 3,
                   "z": 5,
                   "h": 5,
-                  "loss": 2.0,
+                  "loss": 2,
                   "blame_h": 2,
                   "blame_z": 2,
                   "slope_w": 4
@@ -1362,7 +1364,7 @@
                   "truth": 3,
                   "z": 5,
                   "h": 5,
-                  "loss": 2.0,
+                  "loss": 2,
                   "blame_h": 2,
                   "blame_z": 2,
                   "slope_w": 4,
@@ -1579,7 +1581,7 @@
               "question": "The output has the blame $5$ and listens to an active hidden ReLU neuron with the weight $-2$. What's the blame of the hidden neuron?",
               "answer": "-10",
               "tolerance": 0.001,
-              "hint": "$5 \\cdot (-2) \\cdot 1$"
+              "hint": "Multiply the upstream blame by the connecting weight and the active ReLU local slope ($1$)."
             },
             {
               "id": "pm-4",
@@ -1595,7 +1597,7 @@
               "question": "A hidden tanh neuron has the output $h = 0.5$. The message that arrives is $4$. What's its blame?",
               "answer": "3",
               "tolerance": 0.001,
-              "hint": "$4 \\cdot (1 - 0.5^2)$"
+              "hint": "Multiply the incoming message by the tanh local derivative $(1 - h^2)$."
             },
             {
               "id": "pm-6",
@@ -1603,7 +1605,7 @@
               "question": "A hidden neuron feeds three neurons with the weights $1, 2, -1$. Their blames are $3, -1, 2$. What's the sum of the messages?",
               "answer": "-1",
               "tolerance": 0.001,
-              "hint": "$3 - 2 - 2$"
+              "hint": "When a neuron fans out to multiple downstream neurons, sum `weight × downstream_blame` across all branches."
             },
             {
               "id": "pm-7",
@@ -1611,7 +1613,7 @@
               "question": "A weight is $0.8$, its slope is $-5$, and the rate is $0.02$. What's the new weight?",
               "answer": "0.9",
               "tolerance": 0.0001,
-              "hint": "$0.8 - 0.02 \\cdot (-5)$"
+              "hint": "Apply one gradient-descent step: $w_{\\text{new}} = w - \\eta \\cdot \\text{slope}$."
             },
             {
               "id": "pm-8",
@@ -1627,7 +1629,7 @@
               "question": "The loss is $0.5201$ for $w + 0.001$ and $0.5197$ for $w - 0.001$. What's the felt slope?",
               "answer": "0.2",
               "tolerance": 0.001,
-              "hint": "$\\frac{0.0004}{0.002}$"
+              "hint": "Use the centred finite difference: $\\frac{L(w + h) - L(w - h)}{2h}$."
             }
           ]
         },
