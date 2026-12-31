@@ -39,6 +39,10 @@ scripts/content/
       03-principal-component-analysis.apply.py
       04-t-sne-and-umap.apply.py
       05-anomaly-detection.apply.py
+  practical-ml/
+    b6_1_features.py                 # generates chapters/01-feature-engineering-scaling.json
+    solutions/
+      01-feature-engineering-scaling.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json

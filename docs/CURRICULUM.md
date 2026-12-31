@@ -212,7 +212,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
-| 1 | `pm-feature-engineering` / `01-feature-engineering-scaling` | Scaling (standard/min-max) · encoding categoricals · feature creation | pipeline | Prepare a messy table |
+| 1 | `pm-feature-engineering` / `01-feature-engineering-scaling` | Scaling (standard/min-max) · encoding categoricals · feature creation · target encoding | `function-plot`, `pipeline` | Prepare a messy table |
 | 2 | `pm-missing-data` / `02-missing-data` | Missingness types · imputation strategies · indicator features | grid | Compare imputers |
 | 3 | `pm-pipelines` / `03-sklearn-pipelines` | `Pipeline`, `ColumnTransformer` · avoiding leakage · reproducibility | pipeline | Build a full sklearn pipeline |
 | 4 | `pm-imbalanced` / `04-imbalanced-data` | Why accuracy lies · class weights · resampling · threshold moving | `threshold-slider` | Fix a fraud classifier |
@@ -365,7 +365,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B3 Classification | 5 | 5 draft (`01-k-nearest-neighbors`, `02-naive-bayes`, `03-svm-maximum-margin`, `04-soft-margin-and-kernels`, `05-decision-trees`). Module content complete |
 | B4 Ensembles | 4 | 4 draft (`01-bagging-random-forests`, `02-adaboost-and-boosting`, `03-gradient-boosting`, `04-voting-and-stacking`). Module content complete |
 | B5 Unsupervised | 5 | 5 draft (`01-k-means`, `02-gaussian-mixtures-em`, `03-principal-component-analysis`, `04-t-sne-and-umap`, `05-anomaly-detection`). Module content complete |
-| B6 Practical ML | 6 | todo |
+| B6 Practical ML | 6 | 1 draft (`01-feature-engineering-scaling`), 5 todo |
 | C1 Neural Networks | 5 | todo |
 | C2 Training Deep Nets | 6 | todo |
 | C3 PyTorch | 6 | todo |
