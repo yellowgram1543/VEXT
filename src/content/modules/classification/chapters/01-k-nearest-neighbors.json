@@ -30,6 +30,18 @@
     {
       "term": "non-parametric",
       "definition": "Without a fixed number of parameters: the model grows with the data."
+    },
+    {
+      "term": "edit distance",
+      "definition": "The smallest number of letters to insert, delete or replace to turn one word into another."
+    },
+    {
+      "term": "haversine distance",
+      "definition": "The distance between two places along the surface of the globe, from latitude and longitude."
+    },
+    {
+      "term": "Wasserstein distance",
+      "definition": "How much must be carried how far to turn one histogram into another. Also called the earth mover's distance."
     }
   ],
   "stages": {
@@ -42,21 +54,21 @@
           "content": "A new customer walks in: about thirty, tired eyes, laptop bag. Before he can open his mouth, Meena has the ginger chai ready. He's amazed.\n\n\"How did you know?\" whispers her niece.\n\n\"He reminds me of Arun, of Priya, and of the one from the bank. All three drink ginger chai.\"\n\nNo formula, no weights, no training. Meena looks for the most similar customers she knows and assumes that the new one is like them. That's **k-nearest neighbours**, the simplest of all learning methods. It has no idea *why* people drink ginger chai. And yet, it's often astonishingly good."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "*Tell me who your neighbours are, and I'll tell you who you are.* This is the simplest model there is, and at the same time the heart of modern search engines. Five parts:\n\n1. **The method:** ask the k most similar ones.\n2. **What does \"similar\" mean?** A distance for numbers, words, places, daily rhythms and mixed tables.\n3. **How many neighbours?** And do all of them count the same?\n4. **Two dangers:** units, and too many features.\n5. **When do you take it?**\n\nYou need lengths and distances (A2.3). A good place for a break is after part 2."
+          }
+        },
+        {
           "id": "u-alg",
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "The method in three steps",
+            "label": "Part 1: The method in three steps",
             "body": "To predict for a new example, **[[k-nearest neighbours]]** does this:\n\n1. Compute the **[[distance]]** to every known example.\n2. Take the $k$ nearest ones.\n3. **Classification:** take a [[majority vote]]. **Regression:** take the mean of their targets.\n\nWhat happens in training? Nothing! The data is only stored. This is called **[[lazy learning]]**: all the work happens at prediction time. The share of the votes also gives a rough probability: 3 of 5 for chai means 60%."
-          }
-        },
-        {
-          "id": "u-note-lazy-learning",
-          "type": "callout",
-          "data": {
-            "variant": "note",
-            "label": "Lazy learning: instant to train, slow to predict",
-            "body": "Unlike linear models that compress training data into weights, kNN is a **lazy learner**:\n\n- **Training cost:** essentially $O(1)$ — it just stores the training table.\n- **Prediction cost:** $O(N \\cdot d)$ per query point, because brute-force kNN computes the distance to all $N$ training rows.\n- **Speeding it up in practice:** in low dimensions ($d \\lesssim 20$), spatial trees (**KD-trees** and **Ball trees**) skip far-away regions; in high-dimensional embeddings ($d = 768+$), search engines use **approximate nearest neighbours (ANN)** libraries like FAISS or HNSW to trade a tiny drop in exactness for $100\\times$–$1000\\times$ faster queries."
           }
         },
         {
@@ -64,7 +76,7 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "What does \"near\" mean?",
+            "label": "Part 2: What does \"near\" mean?",
             "body": "The usual choice is the **[[Euclidean distance]]** (A2.3), the straight line:\n\n$$d(\\mathbf{a}, \\mathbf{b}) = \\sqrt{\\sum_j (a_j - b_j)^2}.$$\n\nFrom $(1, 2)$ to $(4, 6)$, it's $\\sqrt{9 + 16} = 5$.\n\nOther distances suit other data. The *Manhattan distance* $\\sum_j \\lvert a_j - b_j\\rvert$ reacts less to a single large difference. The *cosine* compares only the direction, which is good for texts, where a long and a short article about the same topic should be similar.\n\nThe distance is the only place where the method can use knowledge about your problem. Choosing it well is the real art."
           }
         },
@@ -96,6 +108,544 @@
           "content": "Classify a new customer using the nearest 1 neighbour versus the nearest 3 neighbours among 4 known customers."
         },
         {
+          "id": "u-we-three",
+          "type": "worked-example",
+          "title": "The same two points, three distances",
+          "data": [
+            {
+              "label": "The points",
+              "content": "$(1, 2)$ and $(4, 6)$. The differences: 3 and 4."
+            },
+            {
+              "label": "Manhattan",
+              "content": "$3 + 4 = 7$. Like a taxi in a city with right-angled streets."
+            },
+            {
+              "label": "Euclidean",
+              "content": "$\\sqrt{9 + 16} = 5$. As the crow flies."
+            },
+            {
+              "label": "Chebyshev",
+              "content": "$\\max(3, 4) = 4$. Only the largest difference counts. (A king on a chessboard needs 4 moves.)"
+            },
+            {
+              "label": "Does it make a difference?",
+              "content": "Yes! Compare $(5, 0)$ and $(3, 3)$ with the origin. Euclid: $5$ against $4.24$, so $(3, 3)$ is nearer. Manhattan: $5$ against $6$, so $(5, 0)$ is nearer. Another neighbour, another prediction."
+            }
+          ],
+          "meta": {
+            "insight": "Manhattan forgives one large outlier. Euclid punishes it with its square. With many features, Manhattan is often a bit better."
+          }
+        },
+        {
+          "id": "u-edit",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Words: the edit distance",
+            "body": "How far is *lasi* from *lassi*? There are no numbers to subtract. The **[[edit distance]]** (Levenshtein) counts: how many times must I *insert, delete or replace* one letter until one word becomes the other?\n\nYou calculate it with a table. The cell in row $i$ and column $j$ says how much the first $i$ letters of the one word cost to become the first $j$ letters of the other. Each cell looks at its three neighbours, and takes the cheapest way:\n\n$$D_{ij} = \\min \\begin{cases} D_{i-1,\\,j} + 1 & \\text{delete} \\\\ D_{i,\\,j-1} + 1 & \\text{insert} \\\\ D_{i-1,\\,j-1} + (0 \\text{ or } 1) & \\text{same letter, or replace} \\end{cases}$$\n\nThis way of solving a large problem through a table of small ones is called *dynamic programming*. You'll meet it again and again."
+          }
+        },
+        {
+          "id": "u-viz-edit",
+          "type": "visualizer",
+          "title": "From masala to mesla: the coloured way costs 2",
+          "data": {
+            "lens": "grid",
+            "visualizerData": {
+              "rows": 8,
+              "cols": 7,
+              "showLabels": true,
+              "colorScale": {
+                "min": 0,
+                "max": 2,
+                "startColor": "#ffffff",
+                "endColor": "#D9A5E8"
+              },
+              "cells": [
+                [
+                  {
+                    "value": 0,
+                    "label": " ",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": " ",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "m",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "e",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "s",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "l",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "a",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": " ",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "0",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "4",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "5",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "m",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "0",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "4",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "a",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "s",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "a",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "4",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "2",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "l",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "5",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "4",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "4",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "a",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "6",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "5",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "5",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "4",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  }
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-we-edit",
+          "type": "worked-example",
+          "title": "Read the table",
+          "data": [
+            {
+              "label": "The edge",
+              "content": "From the empty word to *mes*: insert 3 letters, so 3. That's how the first row and the first column are filled."
+            },
+            {
+              "label": "m and m",
+              "content": "The same letter: take the 0 from diagonally above, and pay nothing."
+            },
+            {
+              "label": "a and e",
+              "content": "Three ways: from above $1 + 1$, from the left $1 + 1$, diagonally $0 + 1$. The cheapest: 1 (*replace a by e*)."
+            },
+            {
+              "label": "Bottom right",
+              "content": "The answer: **2**. Replace the first *a* by *e*, and delete the second one: m**a**s**a**la → mesla."
+            },
+            {
+              "label": "Compare fairly",
+              "content": "2 mistakes in *tea* are a lot, and 2 in *Bhubaneswar* are few. So often you divide by the length of the longer word: $\\frac26 = 0.33$."
+            }
+          ],
+          "meta": {
+            "insight": "Every spell checker, and every comparison of two DNA strands, is based on this table."
+          }
+        },
+        {
+          "id": "u-more-dist",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Places, daily rhythms, and mixed tables",
+            "body": "**Places.** Degrees aren't kilometres! At the equator, one degree of longitude is 111 km, but in Oslo (60° north), only 56 km. The **[[haversine distance]]** measures along the surface of the globe. From Patna to Bengaluru: 1,609 km.\n\n**Daily rhythms, histograms.** Shop A sells everything at 7 o'clock, B at 8, and C at 20 o'clock. For Euclid, B and C are *equally far* from A, because none of the hours overlap. But everybody can see that A and B are nearly the same. The **[[Wasserstein distance]]** asks: imagine each histogram as a heap of sand. *How much sand must I carry how far*, to turn the one heap into the other? From A to B: 1 hour. From A to C: 13 hours.\n\n**Sets** (which products has she bought?): *Jaccard distance* $1 - \\frac{\\text{in both}}{\\text{in at least one}}$ (B7.1).\n\n**Mixed tables** (age, city, yes/no): the *Gower distance*. For each column, a number between 0 and 1: for numbers the difference divided by the range, and for categories 0 if equal, 1 if not. Then take the mean."
+          }
+        },
+        {
+          "id": "u-we-wasser",
+          "type": "worked-example",
+          "title": "Carrying sand, and a mixed customer",
+          "data": [
+            {
+              "label": "Two histograms",
+              "content": "Morning, noon, evening: $P = (0.5, 0.3, 0.2)$ and $Q = (0.2, 0.3, 0.5)$."
+            },
+            {
+              "label": "Add up from the left",
+              "content": "$P$: $0.5, \\; 0.8, \\; 1$. $\\; Q$: $0.2, \\; 0.5, \\; 1$."
+            },
+            {
+              "label": "The differences",
+              "content": "$0.3 + 0.3 + 0 = 0.6$. That's the Wasserstein distance: $0.3$ of the sand has to be carried two places."
+            },
+            {
+              "label": "Why does this work?",
+              "content": "The difference of the sums after a place is exactly the sand that must be carried *across* the border to the next one."
+            },
+            {
+              "label": "Gower: two customers",
+              "content": "Age 30 and 40 (range 60): $\\frac{10}{60} = 0.17$. Income: half of the range apart: $0.5$. Different city: $1$. Both have a card: $0$."
+            },
+            {
+              "label": "Together",
+              "content": "$\\frac{0.17 + 0.5 + 1 + 0}{4} = 0.42$."
+            }
+          ],
+          "meta": {
+            "insight": "kNN needs nothing but a distance. No vectors, no gradients. That's why it works for words, melodies and molecules."
+          }
+        },
+        {
+          "id": "u-table-shops",
+          "type": "comparison",
+          "title": "Early or late shop? 12 sales each, 3 neighbours, 40 repetitions",
+          "data": {
+            "headers": [
+              "Known shops",
+              "Euclidean distance",
+              "Wasserstein distance"
+            ],
+            "items": [
+              [
+                "10",
+                "80%",
+                "95%"
+              ],
+              [
+                "20",
+                "90%",
+                "94%"
+              ],
+              [
+                "40",
+                "94%",
+                "95%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-shops",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "The task",
+              "content": "Two kinds of shops: a busy hour around 7 or around 14. But each shop is shifted by an hour or two."
+            },
+            {
+              "label": "With 10 known shops",
+              "content": "Euclid: 80%, Wasserstein: 95%. If no known shop has sales in exactly the same hours, all are equally far away for Euclid, and it has to guess."
+            },
+            {
+              "label": "With 40",
+              "content": "94% against 95%. With enough data, there's nearly always a shop with the same hours, and the advantage melts away."
+            },
+            {
+              "label": "The lesson",
+              "content": "A good distance is *knowledge*: here, that 7 o'clock lies next to 8. The less data you have, the more this knowledge is worth."
+            }
+          ],
+          "meta": {
+            "insight": "Before you collect ten times as many examples, think for ten minutes about the distance."
+          }
+        },
+        {
+          "id": "u-table-dist",
+          "type": "comparison",
+          "title": "Which distance for what?",
+          "data": {
+            "headers": [
+              "Your data",
+              "Distance",
+              "In Python"
+            ],
+            "items": [
+              [
+                "measurements with units",
+                "Euclidean or Manhattan, after scaling",
+                "metric='euclidean'"
+              ],
+              [
+                "embeddings, word counts",
+                "cosine",
+                "metric='cosine'"
+              ],
+              [
+                "features that depend on each other",
+                "Mahalanobis (B3.6)",
+                "metric='mahalanobis'"
+              ],
+              [
+                "words, codes, DNA",
+                "edit distance",
+                "rapidfuzz"
+              ],
+              [
+                "latitude and longitude",
+                "haversine",
+                "metric='haversine' (in radians!)"
+              ],
+              [
+                "histograms, daily rhythms",
+                "Wasserstein",
+                "scipy.stats.wasserstein_distance"
+              ],
+              [
+                "sets",
+                "Jaccard",
+                "metric='jaccard'"
+              ],
+              [
+                "mixed columns",
+                "Gower",
+                "the package gower"
+              ]
+            ]
+          }
+        },
+        {
           "id": "u-viz-moons",
           "type": "visualizer",
           "title": "Borders of any shape",
@@ -123,7 +673,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "k is the brake",
+            "label": "Part 3: k is the brake",
             "body": "You know this balance from B1.3:\n\n- **Small $k$:** very flexible. A single wrong label decides. Low bias, high variance.\n- **Large $k$:** smooth and calm, but distant examples also have a say. High bias, low variance.\n- **$k = N$:** everybody votes, always. The model predicts the most frequent class every time.\n\nChoose $k$ by cross-validation. For two classes, take odd numbers so that there are no ties. A common starting point is $k \\approx \\sqrt{N}$, but that's only a rough rule of thumb."
           }
         },
@@ -223,7 +773,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Without scaling, the largest numbers decide",
+            "label": "Part 4: Without scaling, the largest numbers decide",
             "body": "You're 25 years old and earn 50,000. Who's more similar to you?\n\n- A: 60 years old, with 50,100. Distance about 106.\n- B: 26 years old, with 51,000. Distance about 1,000.\n\nAccording to the raw numbers, it's the 60-year-old! 35 years count less than 100 rupees, only because income has large numbers.\n\nSo **standardize** every feature first (B2.2), with the mean and the standard deviation of the training data. Then a difference of one standard deviation counts the same everywhere. If you know that a feature is especially important, you can multiply it by a factor afterwards."
           }
         },
@@ -256,6 +806,36 @@
             "variant": "theorem",
             "label": "Closer neighbours count more",
             "body": "Instead of giving everybody one vote, you can weight the votes with $\\frac1d$. In the example above:\n\n- Coffee: $\\frac11 = 1$.\n- Chai: $\\frac12 + \\frac{1}{2.24} \\approx 0.95$.\n\nNow coffee wins again, by a hair! The one very close neighbour outweighs the two that are further away.\n\nWith weights, the choice of $k$ matters less, because distant neighbours hardly count. In scikit-learn, it's `weights='distance'`."
+          }
+        },
+        {
+          "id": "u-we-reg",
+          "type": "worked-example",
+          "title": "kNN for numbers, with and without weights",
+          "data": [
+            {
+              "label": "The three neighbours",
+              "content": "At the distances 1, 2 and 4, with the targets 10, 20 and 60."
+            },
+            {
+              "label": "Simple mean",
+              "content": "$\\frac{10 + 20 + 60}{3} = 30$."
+            },
+            {
+              "label": "With weights",
+              "content": "$\\frac{10 \\cdot 1 + 20 \\cdot \\frac12 + 60 \\cdot \\frac14}{1 + \\frac12 + \\frac14} = \\frac{35}{1.75} = 20$. The distant 60 counts less."
+            },
+            {
+              "label": "At the edge",
+              "content": "Beyond the last known example, all the neighbours lie on *one side*. So the prediction is always the mean of the edge. If the values are rising there, it's too low. Weights don't help much against this."
+            },
+            {
+              "label": "How sure is it?",
+              "content": "Look at the spread of the neighbours. $10, 11, 12$ and $1, 11, 21$ both give 11. But only one of the two is worth something."
+            }
+          ],
+          "meta": {
+            "insight": "Always return the neighbours together with the prediction. No other model explains itself so easily."
           }
         },
         {
@@ -329,6 +909,80 @@
           }
         },
         {
+          "id": "u-table-curse",
+          "type": "comparison",
+          "title": "1,000 random points in a cube. How far away are they from one other point?",
+          "data": {
+            "headers": [
+              "Number of features",
+              "Nearest",
+              "Mean",
+              "Farthest",
+              "Nearest as a share of the mean"
+            ],
+            "items": [
+              [
+                "2",
+                "0.02",
+                "0.54",
+                "1.08",
+                "3%"
+              ],
+              [
+                "10",
+                "0.50",
+                "1.28",
+                "1.93",
+                "39%"
+              ],
+              [
+                "100",
+                "3.32",
+                "4.07",
+                "4.78",
+                "82%"
+              ],
+              [
+                "1,000",
+                "12.19",
+                "12.91",
+                "13.63",
+                "94%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-curse",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "With 2 features",
+              "content": "The nearest point is at 0.02, and the mean at 0.54. *Near* really means something."
+            },
+            {
+              "label": "With 1,000",
+              "content": "The nearest one: 12.19. The farthest one: 13.63. They're all practically equally far away! The *most similar* customer is hardly more similar than any other."
+            },
+            {
+              "label": "Why?",
+              "content": "The squared distance is a sum of 1,000 small random numbers. By the law of large numbers (A5.8), such a sum is nearly the same for everybody."
+            },
+            {
+              "label": "So why does it work with embeddings of 768 numbers?",
+              "content": "Because they don't fill the space. Real texts and pictures lie on a thin, curved surface in it, with perhaps 10 to 50 real directions. What counts is this *inner* dimension."
+            },
+            {
+              "label": "What can you do?",
+              "content": "Throw out useless features (B7.2), use PCA (B5.3), or learn an embedding in which *similar* really means similar."
+            }
+          ],
+          "meta": {
+            "insight": "The curse concerns features that contain nothing but noise. Additional features that say the same thing do no harm."
+          }
+        },
+        {
           "id": "u-qc",
           "type": "quick-check",
           "data": {
@@ -346,6 +1000,15 @@
           "meta": {
             "misconception": "Every additional feature gives the method more information, so it can only get better.",
             "correction": "Linear regression can give a useless feature a weight near 0. kNN can't: *every* feature enters the distance with full strength. One useful feature among 100 useless ones is drowned out by noise. In the code of the next stage, the accuracy falls from nearly 100% to hardly better than guessing, only because noise features are added. So choose the features carefully for kNN, or first reduce them, for example with PCA (B5.3)."
+          }
+        },
+        {
+          "id": "u-note-lazy-learning",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Part 5: Instant to train, slow to predict",
+            "body": "Unlike linear models that compress training data into weights, kNN is a **lazy learner**:\n\n- **Training cost:** essentially $O(1)$ — it just stores the training table.\n- **Prediction cost:** $O(N \\cdot d)$ per query point, because brute-force kNN computes the distance to all $N$ training rows.\n- **Speeding it up in practice:** in low dimensions ($d \\lesssim 20$), spatial trees (**KD-trees** and **Ball trees**) skip far-away regions; in high-dimensional embeddings ($d = 768+$), search engines use **approximate nearest neighbours (ANN)** libraries like FAISS or HNSW to trade a tiny drop in exactness for $100\\times$–$1000\\times$ faster queries."
           }
         },
         {
@@ -433,6 +1096,7 @@
               "Small k: flexible and nervous. Large k: calm and coarse. Choose it by cross-validation.",
               "Standardize the features, or the largest numbers decide alone.",
               "The distance is where your knowledge comes in.",
+              "There's a suitable distance for every kind of data: edit distance for words, haversine for places, Wasserstein for histograms.",
               "With many features, nothing is near any more. Useless features do real harm.",
               "On embeddings, kNN is one of the most widely used methods today."
             ],
@@ -585,6 +1249,17 @@
           }
         },
         {
+          "id": "r-code-edit",
+          "type": "runnable-code",
+          "title": "A menu that forgives typing errors",
+          "data": {
+            "code": "def edit_distance(a, b):\n    row = list(range(len(b) + 1))                             # from the empty word: insert every letter\n    for i, x in enumerate(a, 1):\n        new = [i]\n        for j, y in enumerate(b, 1):\n            new.append(min(row[j] + 1,                        # delete x\n                           new[j - 1] + 1,                    # insert y\n                           row[j - 1] + (x != y)))            # keep it or replace it\n        row = new\n    return row[-1]\n\ndef by_words(typed, name):                                    # every typed word looks for its best partner\n    return sum(min(edit_distance(w, v) for v in name.split()) for w in typed.split())\n\nmenu = ['masala chai', 'ginger chai', 'lemon tea', 'mango lassi', 'sweet lassi', 'filter coffee']\nprint('typed         whole text            word by word')\nfor typed in ('masla chay', 'mengo lasi', 'cofee', 'tea lemon'):\n    a = min(menu, key=lambda name: edit_distance(typed, name))\n    b = min(menu, key=lambda name: by_words(typed, name))\n    print(f'{typed:<13} {a:<14} ({edit_distance(typed, a)})    {b:<14} ({by_words(typed, b)})')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "typed         whole text            word by word\nmasla chay    masala chai    (2)    masala chai    (2)\nmengo lasi    mango lassi    (2)    mango lassi    (2)\ncofee         lemon tea      (7)    filter coffee  (1)\ntea lemon     lemon tea      (8)    lemon tea      (0)"
+          }
+        },
+        {
           "id": "r-code-curse",
           "type": "runnable-code",
           "title": "Watch the neighbourhood dissolve",
@@ -593,6 +1268,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "features   nearest   farthest   ratio     accuracy with 1 useful feature\n       1      0.00       0.89    0.00                            100%\n       2      0.04       1.08    0.04                             96%\n      10      0.71       2.13    0.33                             89%\n     100      3.36       4.69    0.72                             73%\n     500      8.58       9.70    0.88                             55%"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: digits and cities",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import GridSearchCV, train_test_split\nfrom sklearn.neighbors import BallTree, KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_digits(return_X_y=True)                           # 1,797 handwritten digits, 64 pixels each\nX, X_test, y, y_test = train_test_split(X, y, test_size=0.4, stratify=y, random_state=0)\ngrid = {'n_neighbors': [1, 3, 5, 9, 15], 'weights': ['uniform', 'distance'], 'metric': ['euclidean', 'manhattan', 'cosine']}\nsearch = GridSearchCV(KNeighborsClassifier(), grid, cv=5).fit(X, y)\nprint('best settings:', search.best_params_)\nprint(f'on new digits: {search.score(X_test, y_test):.1%}')\nscaled = make_pipeline(StandardScaler(), KNeighborsClassifier(3)).fit(X, y)\nprint(f'with scaling : {scaled.score(X_test, y_test):.1%}  (all pixels already have the same unit, so scaling does not help here)')\n\nplaces = {'Patna': (25.59, 85.14), 'Delhi': (28.61, 77.21), 'Kolkata': (22.57, 88.36), 'Mumbai': (19.08, 72.88), 'Bengaluru': (12.97, 77.59), 'Chennai': (13.08, 80.27)}\nnames = list(places)\ntree = BallTree(np.radians(list(places.values())), metric='haversine')\nkm, who = tree.query(np.radians([places['Bengaluru']]), k=3)\nprint('nearest to Bengaluru:', [(names[i], round(float(d) * 6371)) for d, i in zip(km[0], who[0])])",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "best settings: {'metric': 'euclidean', 'n_neighbors': 3, 'weights': 'distance'}\non new digits: 98.7%\nwith scaling : 97.2%  (all pixels already have the same unit, so scaling does not help here)\nnearest to Bengaluru: [('Bengaluru', 0), ('Chennai', 291), ('Mumbai', 845)]"
           }
         },
         {
@@ -727,6 +1416,18 @@
           "iconName": "calculator",
           "instruction": "In a cube with $d$ features, how large is the share of the points that lie within 5% of the side length from some face? Compute it for $d = 2$ and $d = 50$. What does this mean for predictions?",
           "solution": "The inner cube has the side length $0.9$, and so the volume $0.9^d$. The rest is $1 - 0.9^d$: 19% for $d = 2$ and 99.5% for $d = 50$. With many features, nearly every point is extreme in at least one of them. So nearly every prediction is an extrapolation, and not a mean between neighbours on all sides."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "Fill in the table for the edit distance from *tea* to *late* by hand. Then find the cheapest way. A colleague suggests another distance: *the number of different letters at the same position*. What does it say for *tea/eat* and for *chai/chaai*? Why is it worse for typing errors?",
+          "solution": "**The table** (rows: –, t, e, a; columns: –, l, a, t, e):\n\n- Row *–*: $0, 1, 2, 3, 4$\n- Row *t*: $1, 1, 2, 2, 3$\n- Row *e*: $2, 2, 2, 3, 2$\n- Row *a*: $3, 3, 2, 3, 3$\n\nThe distance is **3**. The way: insert *l*, insert *a* (that's *latea*), delete the *a* at the end.\n\n**The colleague's distance** (it's called the *Hamming distance*):\n\n- *tea / eat*: all three positions are different: 3. The edit distance: 2 (delete the t at the front, insert it at the back).\n- *chai / chaai*: it isn't even defined, because the lengths are different! If you count the missing position as well: c, h, a are equal, then *i* against *a*, and nothing against *i*: 2. The edit distance: 1.\n\n**Why it's worse:** a single letter that's missing or doubled at the beginning shifts everything after it, and then *every* position is wrong. *assala* and *masala* would have hardly anything in common. The edit distance understands that only one thing went wrong.\n\nFor codes with a fixed length (barcodes, DNA positions without gaps), Hamming is right, and much faster."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** An organization helps people who've lost each other in a flood. In 40 camps, volunteers write down on paper: name, age (estimated), village, languages, who's travelling with them, sometimes a photo. 90,000 entries, in three scripts, with many spelling mistakes. Relatives give the same information about the person they're looking for. You're to suggest the 10 most probable entries for each search. Which distance do you build? How do you combine it, and how do you find out whether it's good? And what must never happen?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. One distance per column, not one for everything.**\n\n- *Name:* first bring all three scripts to one form (transliteration). Then not only the edit distance: *Sunita* and *Suneeta* sound the same but differ in 2 letters. Use a phonetic code as well. First names and surnames may have changed places: compare the parts in any order. Nicknames need a list.\n- *Age:* estimates are off by 5 to 10 years for adults, but only by 1 to 2 for small children. So divide the difference by the *typical error at that age*.\n- *Village:* the name (edit distance) *and* the place (kilometres). A neighbouring village is a good sign.\n- *Travelling with:* the best clue of all! If two names from the same family match, that's nearly a proof.\n\n**2. Rare things count for more.** *Kumar* tells you nothing, but a name that occurs only 3 times tells you a lot (IDF, B7.1). The same goes for villages.\n\n**3. Missing is not different.** If the age is missing, this column must not count as *far away*. Take the mean over the columns that both have, and show how many there were.\n\n**4. The weights.** Begin with common sense. After the first 300 families have been found, you've got real pairs: learn the weights with a logistic regression (*same person: yes/no*) from the distances of the columns.\n\n**5. Is it good?** Not accuracy, but: *in how many cases is the right person among the first 10?* Test it with the pairs already found. But be careful: these were the *easy* ones. Also write down searches where a volunteer found the person by hand, although the system hadn't shown them.\n\n**6. Speed.** 90,000 × every search is no problem. Only search by exact village first? Better not: that's exactly the column with the mistakes.\n\n**7. What must never happen.**\n\n- The system says *\\\"found\\\"*. It may only *suggest*. A person checks, asks a question that only the real relative can answer, and then calls.\n- Showing the whole list to anybody who asks. Somebody may be looking for a child or a woman who's fleeing from them! So show no location. Contact goes through the organization, and only if *the person found* agrees.\n- *No match* must not sound like *dead*. New lists arrive every day: search again automatically, and say so.\n\nPoint 7 is more important than all the mathematics before it."
         }
       ]
     },
@@ -773,6 +1474,38 @@
               "answer": "100000",
               "tolerance": 0.5,
               "hint": "Each new example is compared with all the stored ones."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "What's the Chebyshev distance between $(2, 9)$ and $(7, 6)$?",
+              "answer": "5",
+              "tolerance": 0.001,
+              "hint": "$\\max(5, 3)$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "What's the edit distance between *coffee* and *cofe*?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "Two letters are missing."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "Two histograms over four hours: $(1, 0, 0, 0)$ and $(0, 0, 0.5, 0.5)$. What's the Wasserstein distance (in hours)?",
+              "answer": "2.5",
+              "tolerance": 0.001,
+              "hint": "Half of it 2 hours, half of it 3 hours."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Neighbours at the distances 1 and 3 have the targets 8 and 16. What does weighted kNN (weights $\\frac1d$) predict?",
+              "answer": "10",
+              "tolerance": 0.001,
+              "hint": "$\\frac{8 + 16/3}{1 + 1/3}$"
             }
           ]
         },
@@ -800,6 +1533,19 @@
               "tests": "assert weighted_mean([1, 2], [30, 60]) == 40, 'weights 1 and 0.5'\nassert weighted_mean([3, 3, 3], [1, 2, 6]) == 3, 'equal distances: the ordinary mean'\nassert weighted_mean([2, 0, 5], [10, 77, 20]) == 77, 'distance 0: exactly this example is known'\nassert weighted_mean([1, 4], [0, 10]) == 2",
               "hints": [
                 "Divide the weighted sum by the sum of the weights."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `wasserstein(p, q)`: the Wasserstein distance between two histograms over the same places (lists of the same length). They may contain counts: first divide each one by its sum. Round to 3 decimals.",
+              "initialCode": "def wasserstein(p, q):\n    # TODO\n    pass\n\nprint(wasserstein([5, 3, 2], [2, 3, 5]))",
+              "solution": "def wasserstein(p, q):\n    carry, total = 0, 0\n    for a, b in zip(p, q):\n        carry += a / sum(p) - b / sum(q)\n        total += abs(carry)\n    return round(total, 3)\n\nprint(wasserstein([5, 3, 2], [2, 3, 5]))",
+              "expected": "0.6",
+              "tests": "assert wasserstein([1, 0], [1, 0]) is not None, 'nothing is returned yet'\nassert wasserstein([5, 3, 2], [2, 3, 5]) == 0.6\nassert wasserstein([6, 0, 0, 0], [0, 6, 0, 0]) == 1 and wasserstein([6, 0, 0, 0], [0, 0, 0, 6]) == 3, 'further away costs more'\nassert wasserstein([1, 1], [10, 10]) == 0, 'only the shares count'\nassert wasserstein([0, 1, 0], [1, 0, 1]) == 1, 'do not let left and right cancel out'",
+              "hints": [
+                "Go from left to right, and remember how much sand you're still carrying.",
+                "Add up the absolute value of the load after each place."
               ]
             }
           ]
