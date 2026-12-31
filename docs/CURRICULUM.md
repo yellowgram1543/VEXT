@@ -202,7 +202,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 |---|---------|-----------|------|-------|
 | 1 | `un-kmeans` / `01-k-means` | Clustering objective · Lloyd's algorithm · choosing *k* (elbow, silhouette) · k-means++ | `cluster-animator`, `function-plot` | k-means from scratch |
 | 2 | `un-gmm-em` / `02-gaussian-mixtures-em` | Soft clustering · GMM · Expectation–Maximization · BIC | `function-plot`, `cluster-animator` | EM for a 1D two-component GMM |
-| 3 | `un-pca` / `03-principal-component-analysis` | Variance maximization · PCA through eigendecomposition/SVD · explained variance · reconstruction | geometry | PCA from scratch on digits |
+| 3 | `un-pca` / `03-principal-component-analysis` | Variance maximization · PCA through eigendecomposition/SVD · explained variance · reconstruction | `function-plot` | PCA from scratch on digits |
 | 4 | `un-manifold` / `04-t-sne-and-umap` | Nonlinear structure · t-SNE & UMAP intuition · pitfalls of reading the plots | comparator | Compare PCA vs t-SNE embeddings |
 | 5 | `un-anomaly` / `05-anomaly-detection` | Density-based detection · isolation forest · thresholds | distribution | Detect outliers in sensor data |
 
@@ -364,7 +364,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B2 Linear Models | 6 | 6 draft (`01-linear-regression`, `02-regression-with-gradient-descent`, `03-polynomial-features`, `04-ridge-lasso`, `05-logistic-regression`, `06-softmax-multiclass`). Module content complete |
 | B3 Classification | 5 | 5 draft (`01-k-nearest-neighbors`, `02-naive-bayes`, `03-svm-maximum-margin`, `04-soft-margin-and-kernels`, `05-decision-trees`). Module content complete |
 | B4 Ensembles | 4 | 4 draft (`01-bagging-random-forests`, `02-adaboost-and-boosting`, `03-gradient-boosting`, `04-voting-and-stacking`). Module content complete |
-| B5 Unsupervised | 5 | 2 draft (`01-k-means`, `02-gaussian-mixtures-em`), 3 todo |
+| B5 Unsupervised | 5 | 3 draft (`01-k-means`, `02-gaussian-mixtures-em`, `03-principal-component-analysis`), 2 todo |
 | B6 Practical ML | 6 | todo |
 | C1 Neural Networks | 5 | todo |
 | C2 Training Deep Nets | 6 | todo |

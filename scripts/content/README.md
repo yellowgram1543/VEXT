@@ -30,9 +30,11 @@ scripts/content/
   unsupervised/
     b5_1_kmeans.py                   # generates chapters/01-k-means.json
     b5_2_gmm.py                      # generates chapters/02-gaussian-mixtures-em.json
+    b5_3_pca.py                      # generates chapters/03-principal-component-analysis.json
     solutions/
       01-k-means.apply.py
       02-gaussian-mixtures-em.apply.py
+      03-principal-component-analysis.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json
