@@ -44,11 +44,13 @@ scripts/content/
     b6_2_missing.py                  # generates chapters/02-missing-data.json
     b6_3_pipelines.py                # generates chapters/03-sklearn-pipelines.json (needs scikit-learn and pandas)
     b6_4_imbalanced.py               # generates chapters/04-imbalanced-data.json (needs scikit-learn)
+    b6_5_tuning.py                   # generates chapters/05-hyperparameter-tuning.json (needs scikit-learn)
     solutions/
       01-feature-engineering-scaling.apply.py
       02-missing-data.apply.py
       03-sklearn-pipelines.apply.py
       04-imbalanced-data.apply.py
+      05-hyperparameter-tuning.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json
