@@ -93,7 +93,7 @@ export default async function RootLayout({
               <Sidebar modules={modules || []} progress={progressData || []} />
               <TopNav />
               <div className="flex-1 flex flex-col min-w-0 md:ml-[var(--sidebar-width)] transition-[margin] duration-300">
-                <main className="flex-1 pt-[var(--topnav-h)] pb-12 overflow-y-auto">
+                <main className="flex-1 pt-[var(--topnav-h)] pb-12">
                   <div className="px-[var(--page-pad)]">
                     <StatusBanners dbUnreachable={dbUnreachable} />
                     {children}
