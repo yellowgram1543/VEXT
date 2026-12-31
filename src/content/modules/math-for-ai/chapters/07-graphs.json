@@ -57,7 +57,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "Friendships, roads, links between websites, atoms in a molecule: here the connections matter more than the things themselves. The tool for this is the graph, and with matrices, you can calculate with it. Five parts:\n\n1. **Nodes and edges,** and how a graph becomes a matrix.\n2. **Walks:** what the powers of this matrix tell you.\n3. **PageRank:** who's important?\n4. **The Laplacian:** where does a network fall into groups?\n5. **Message passing:** how neural networks learn on graphs.\n\nYou need matrix multiplication (A1) and eigenvectors (A3.2). A good place for a break is after part 3."
+            "body": "In social networks, road maps, web links, and molecules, the **connections** between items matter just as much as the items themselves. A **graph** captures those connections, and turning a graph into a matrix lets us compute on it with linear algebra. This chapter has five parts:\n\n1. **Nodes and edges** — how a graph is defined and stored as a matrix.\n2. **Walks & traversals** — what powers of the adjacency matrix count, plus BFS and DFS.\n3. **PageRank** — how to measure which nodes are most important.\n4. **The graph Laplacian** — how eigenvectors split a network into communities.\n5. **Message passing** — how Graph Neural Networks (GNNs) learn from neighbours.\n\nThis builds on matrix multiplication (A1) and eigenvectors (A3.2). After Part 3 is a natural place to take a break."
           }
         },
         {
@@ -66,7 +66,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Nodes and edges",
-            "body": "A **[[graph]]** consists of **nodes** (the things) and **edges** (the connections between them).\n\n- **Undirected:** friendship. If A knows B, then B knows A.\n- **Directed:** a link, a payment, *follows*. It has a direction.\n- **Weighted:** each edge carries a number: kilometres, amount, strength.\n\nThe **[[degree]]** of a node is the number of its edges.\n\nFor calculating, you write the graph as a table: the **[[adjacency matrix]]** $A$. $A_{ij} = 1$ if an edge goes from $i$ to $j$, otherwise 0. For undirected graphs, it's symmetric. The sum of a row is the degree.\n\n**Take care with large graphs:** a network with 3 billion people would have $9 \\cdot 10^{18}$ cells, and nearly all of them 0. So in practice you store only the edges (*sparse matrix*, or a list of friends for each node)."
+            "body": "A **[[graph]]** is made of **nodes** (the entities, also called *vertices*) and **edges** (the connections between them).\n\n- **Undirected:** edges have no direction — if an edge connects $A$ and $B$, you can travel either way ($A \\leftrightarrow B$), like a two-way road or a mutual friendship.\n- **Directed:** each edge points one way, from one node to another ($A \\to B$), without automatically pointing back — like a web link, a payment, or following someone on social media.\n- **Weighted:** each edge also carries a numeric value representing distance, cost, or strength (such as kilometres between cities, a payment amount, or how often two people interact).\n\nThe **[[degree]]** of a node is the number of edges connected to it (in directed graphs, this splits into *in-degree* for incoming edges and *out-degree* for outgoing edges).\n\nTo compute with a graph, we represent it as an **[[adjacency matrix]]** $A$, where $A_{ij} = 1$ if there is an edge from node $i$ to node $j$ (or the edge weight in a weighted graph) and $0$ otherwise. For an undirected graph, $A$ is always symmetric ($A_{ij} = A_{ji}$), and the sum of row $i$ equals the degree of node $i$.\n\n**Memory warning for large graphs:** a full matrix for 3 billion users would require $9 \\times 10^{18}$ entries, almost all of them zero. In practice, we only store the edges that actually exist — using a **sparse matrix** or an **adjacency list** (storing each node's list of neighbours)."
           }
         },
         {
@@ -553,32 +553,33 @@
         {
           "id": "u-we-degree",
           "type": "worked-example",
-          "title": "Reading the matrix",
+          "title": "Reading degrees and the friendship paradox from the adjacency matrix",
           "data": [
             {
-              "label": "The degrees",
-              "content": "The sums of the rows: A 2, B 2, C 3, D 3, E 2, F 3, G 1."
+              "label": "Row sums (degrees)",
+              "content": "Summing each row gives each person's number of friends: A: 2, B: 2, C: 3, D: 3, E: 2, F: 3, G: 1."
             },
             {
-              "label": "The sum",
-              "content": "$2 + 2 + 3 + 3 + 2 + 3 + 1 = 16$. There are 8 edges, and each one is counted at both of its ends: always *twice the number of edges*."
+              "label": "Total degree sum",
+              "content": "$2 + 2 + 3 + 3 + 2 + 3 + 1 = 16$. There are 8 undirected edges, and each edge touches two nodes, so the sum of all degrees is always $2|E|$."
             },
             {
-              "label": "The mean",
+              "label": "Average friends per person",
               "content": "$\\frac{16}{7} \\approx 2.3$ friends per person."
             },
             {
-              "label": "Now ask about the friends",
-              "content": "Go through all 16 ends of the edges, and ask: how many friends does the person at this end have? Somebody with 3 friends is asked 3 times: $\\frac{2^2 + 2^2 + 3^2 + 3^2 + 2^2 + 3^2 + 1^2}{16} = \\frac{40}{16} = 2.5$."
+              "label": "Average friends of a friend",
+              "content": "Visit all 16 edge endpoints and ask how many friends the person at that endpoint has. Someone with 3 friends appears 3 times: $\\frac{2^2 + 2^2 + 3^2 + 3^2 + 2^2 + 3^2 + 1^2}{16} = \\frac{40}{16} = 2.5$."
             },
             {
               "label": "The surprise",
-              "content": "$2.5 > 2.3$: *on average, your friends have more friends than you.* This holds in every network where not everybody has the same number."
+              "content": "$2.5 > 2.3$: **on average, your friends have more friends than you do.** This holds in every network where not everyone has the exact same degree."
             }
           ],
           "meta": {
-            "insight": "It's called the friendship paradox. Anybody who vaccinates or informs randomly chosen friends of random people reaches the well-connected ones, without knowing the network."
-          }
+            "insight": "This is the friendship paradox. Public-health campaigns use it: vaccinating or informing a random friend of a random person naturally targets the best-connected hubs without needing to map the whole network."
+          },
+          "content": "Using the 7-regulars adjacency matrix above, compute each person's degree, the average number of friends, and the average number of friends *their friends* have."
         },
         {
           "id": "u-walks",
@@ -586,7 +587,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Walks",
-            "body": "What does it mean to multiply $A$ by itself?\n\n$$(A^2)_{ij} = \\sum_k A_{ik} A_{kj}$$\n\nA term is only 1 if there's an edge from $i$ to $k$ *and* one from $k$ to $j$. So this counts **the ways from $i$ to $j$ in exactly two steps**. In general, $(A^k)_{ij}$ counts the **[[walks]]** with $k$ steps. (On a walk, you may visit nodes several times. If you don't, it's called a path.)\n\nIf you're looking for the *shortest* path, you don't need any powers, but **[[breadth-first search]]**: first all the friends of the starting point, then all their friends who haven't been visited yet, and so on, ring by ring. (With kilometres on the edges, it becomes *Dijkstra's algorithm*: always continue with the nearest node that's still open.)"
+            "body": "What happens when you multiply the adjacency matrix $A$ by itself?\n\n$$(A^2)_{ij} = \\sum_k A_{ik} A_{kj}$$\n\nEach term $A_{ik} A_{kj}$ equals $1$ only when there is an edge from $i$ to $k$ **and** an edge from $k$ to $j$. Summing over all intermediate nodes $k$ counts **the exact number of 2-step routes from $i$ to $j$**. More generally, $(A^k)_{ij}$ counts all $k$-step **[[walks]]** from $i$ to $j$. (A *walk* is allowed to revisit nodes; a *path* visits each node at most once.)\n\nIf you want the **shortest path** between two nodes, you don't compute matrix powers — you use **[[breadth-first search]]** (BFS), exploring 1-hop neighbours, then 2-hop neighbours, and so on ring by ring. (When edges have positive weights like kilometres, use *Dijkstra's algorithm*, which always expands the closest unvisited node next.)"
           }
         },
         {
@@ -601,32 +602,33 @@
         {
           "id": "u-we-walks",
           "type": "worked-example",
-          "title": "Two steps from Asha",
+          "title": "Counting 2-step walks and triangles from Asha using A² and A³",
           "data": [
             {
-              "label": "The row of A in A²",
-              "content": "$(2, 1, 1, 1, 0, 0, 0)$ for A, B, C, D, E, F, G."
+              "label": "Asha's row in A²",
+              "content": "$(2, 1, 1, 1, 0, 0, 0)$ for nodes A, B, C, D, E, F, G."
             },
             {
-              "label": "To herself: 2",
-              "content": "A–B–A and A–C–A. On the diagonal of $A^2$, you always find the degree."
+              "label": "Back to herself (2)",
+              "content": "A–B–A and A–C–A. The diagonal entry $(A^2)_{ii}$ is always node $i$'s degree (out to any neighbour and right back)."
             },
             {
-              "label": "To Babu: 1",
-              "content": "A–C–B. So A and B have *one common friend*."
+              "label": "To Babu (1)",
+              "content": "A–C–B, meaning Asha and Babu share **one mutual friend** (Chitra)."
             },
             {
-              "label": "To Dev: 1",
-              "content": "A–C–D. They don't know each other yet: \"People you may know\" is, at heart, a large number in $A^2$ with a 0 in $A$."
+              "label": "To Dev (1)",
+              "content": "A–C–D. Asha and Dev aren't connected directly ($A_{AD} = 0$), yet $(A^2)_{AD} = 1$. At its core, *\"People you may know\"* looks for pairs with $A_{ij} = 0$ and a large $(A^2)_{ij}$."
             },
             {
-              "label": "Triangles",
-              "content": "A walk with 3 steps back to yourself is a triangle. The sum of the diagonal of $A^3$ is 12, and each triangle is counted 6 times (3 starting points, 2 directions): $\\frac{12}{6} = 2$. ABC and DEF ✓."
+              "label": "Counting triangles with A³",
+              "content": "A 3-step walk back to yourself traces a triangle. The diagonal sum of $A^3$ is $12$, and each triangle is counted $6$ times ($3$ starting corners $\\times$ $2$ directions), leaving $\\frac{12}{6} = 2$ triangles: ABC and DEF ✓."
             }
           ],
           "meta": {
-            "insight": "Many triangles are a sign of real friendships. Bought followers hardly have any."
-          }
+            "insight": "Real social networks have lots of triangles (friends of friends know each other); fake or bot-follower accounts rarely do."
+          },
+          "content": "Inspect Asha's row in $A^2$ and the diagonal of $A^3$ to find mutual friends, friend recommendations, and triangles."
         },
         {
           "id": "u-qc-walk",
@@ -645,38 +647,39 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: PageRank",
-            "body": "Who's important? Counting the incoming links isn't enough: anybody can create a thousand empty websites that link to his own.\n\nThe idea that made Google large in 1998: *a site is important if important sites link to it.* That sounds like a circle. But imagine somebody who clicks at random:\n\n- With a probability of 85%, they click on one of the links of the page.\n- With 15%, they get bored, and jump to any page at all.\n\n**[[PageRank]]** is the share of time that this wanderer spends on each page:\n\n$$\\text{rank}_j = \\frac{1 - d}{n} + d \\sum_{i \\to j} \\frac{\\text{rank}_i}{\\text{number of links of } i}, \\quad d = 0.85$$\n\nYou start with equal shares, and repeat the formula until nothing changes any more. In the language of A3: you're looking for the *eigenvector* with the eigenvalue 1, and this procedure is the power iteration.\n\n**What's the jump for?** Without it, the wanderer would get stuck in dead ends, and in small groups that only link to each other."
+            "body": "How do you measure which nodes in a directed network are truly important? Simply counting incoming links fails immediately — anyone can spin up a thousand junk websites pointing to their own page.\n\nThe key insight behind Google's original **[[PageRank]]** (1998) is recursive: **a page is important if other important pages link to it.** To turn that into a clean number, imagine a random surfer clicking through the web:\n\n- With probability $d = 0.85$, the surfer clicks a random outgoing link on the current page.\n- With probability $1 - d = 0.15$, the surfer gets bored and teleports to any page uniformly at random.\n\nA page's PageRank is the long-run fraction of time this random surfer spends on it:\n\n$$\\text{rank}_j = \\frac{1 - d}{n} + d \\sum_{i \\to j} \\frac{\\text{rank}_i}{\\text{out-degree}(i)}, \\quad d = 0.85$$\n\nStart with equal rank $1/n$ on every page and repeatedly apply this update until the values converge. In linear algebra terms (A3.2), this is **power iteration** finding the eigenvector with eigenvalue $1$.\n\n**Why include the random jump?** Without teleportation, the surfer would get trapped in dead-end pages (no outgoing links) or isolated link loops."
           }
         },
         {
           "id": "u-we-rank",
           "type": "worked-example",
-          "title": "Three pages by hand, without jumps",
+          "title": "Solving PageRank by hand on three linked pages (no jumps)",
           "data": [
             {
               "label": "The links",
-              "content": "A links to B and C. B links to C. C links to A."
+              "content": "A splits its rank equally between B and C. B sends all of its rank to C. C sends all of its rank to A."
             },
             {
-              "label": "Three equations",
-              "content": "$a = c$ (only C links to A, with all its weight). $b = \\frac a2$. $c = \\frac a2 + b$."
+              "label": "Balance equations",
+              "content": "$a = c$ (only C links to A); $b = \\frac{a}{2}$; $c = \\frac{a}{2} + b$."
             },
             {
-              "label": "Solve",
-              "content": "$c = \\frac a2 + \\frac a2 = a$ ✓. Together, $a + \\frac a2 + a = 1$, so $a = 0.4$."
+              "label": "Solve with total = 1",
+              "content": "Substituting $b = \\frac{a}{2}$ gives $c = a$ ✓. Since ranks sum to $1$, $a + \\frac{a}{2} + a = 1 \\implies a = 0.4$."
             },
             {
-              "label": "The result",
-              "content": "A $0.4$, B $0.2$, C $0.4$."
+              "label": "Final ranks",
+              "content": "A $= 0.4$, B $= 0.2$, C $= 0.4$."
             },
             {
-              "label": "Notice",
-              "content": "A has only *one* incoming link, and C has two. Even so, they're equally important, because A's one link comes from an important page that doesn't share its vote with anybody."
+              "label": "Key takeaway",
+              "content": "A has only **one** incoming link while C has **two**, yet they tie — because A receives the full, undivided vote of an important page (C)."
             }
           ],
           "meta": {
-            "insight": "Every page hands out its whole rank, in equal parts, and gets back what it's given."
-          }
+            "insight": "Every page distributes its full rank equally across its outgoing links and receives whatever its incoming links send it."
+          },
+          "content": "Given 3 pages where A → {B, C}, B → {C}, and C → {A}, solve for each page's steady-state PageRank."
         },
         {
           "id": "u-viz-web",
@@ -809,68 +812,70 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: The Laplacian",
-            "body": "Put a number on each node: a temperature, an opinion, a height. How *calm* is this distribution? Do neighbours have similar values?\n\nThe **[[graph Laplacian]]** answers this: $L = D - A$ ($D$: the degrees on the diagonal).\n\n$$f^\\top L f = \\sum_{\\text{edges } i - j} (f_i - f_j)^2$$\n\nAdd up the squared differences across all edges. That's all. If all the values are equal, you get 0.\n\n**And now comes the trick.** Look for the *calmest* distribution that isn't the same everywhere. It must change somewhere, but each change costs something, for each edge it crosses. So it changes *where there are the fewest edges*: at the bridge between two groups!\n\nThis distribution is the eigenvector of the second-smallest eigenvalue (the *Fiedler vector*). The signs of its entries tell you which group somebody belongs to. (And the number of eigenvalues that are 0 is the number of separate pieces.)"
+            "body": "Suppose you assign a number $f_i$ to every node in a graph (a temperature, an opinion, or a group score). How **smooth** is this assignment — do connected neighbours tend to have similar values?\n\nThe **[[graph Laplacian]]** $L = D - A$ (where $D$ is the diagonal matrix of node degrees) measures total disagreement across all edges:\n\n$$f^\\top L f = \\sum_{\\text{edges } (i, j)} (f_i - f_j)^2$$\n\nIt simply sums the squared difference between endpoints of every edge. If every node has the same value, $f^\\top L f = 0$.\n\n**How this finds communities:** suppose we look for the *smoothest* non-constant assignment of values across the graph. The values must change somewhere, and every edge crossing a change adds to the penalty. To keep the cost as small as possible, the values stay nearly flat inside dense groups and **jump across the bottleneck with the fewest edges**!\n\nThat smoothest non-constant assignment is the eigenvector of the **second-smallest eigenvalue** of $L$ (called the **Fiedler vector**). Splitting nodes by the sign ($+$ vs. $-$) of their Fiedler entry cuts the graph right at its weakest bridge. (And the number of eigenvalues equal to $0$ tells you how many disconnected components the graph has.)"
           }
         },
         {
           "id": "u-we-lap",
           "type": "worked-example",
-          "title": "Three nodes in a row, a – b – c",
+          "title": "Building the Laplacian and its smooth-to-oscillating modes on a 3-node chain",
           "data": [
             {
-              "label": "Matrix",
-              "content": "$L = \\begin{pmatrix} 1 & -1 & 0 \\\\ -1 & 2 & -1 \\\\ 0 & -1 & 1 \\end{pmatrix}$. Each row has the sum 0."
+              "label": "The Laplacian matrix",
+              "content": "$L = \\begin{pmatrix} 1 & -1 & 0 \\\\ -1 & 2 & -1 \\\\ 0 & -1 & 1 \\end{pmatrix}$. Every row sums to $0$."
             },
             {
-              "label": "Unrest",
-              "content": "For $f = (5, 4, 1)$: $(5 - 4)^2 + (4 - 1)^2 = 1 + 9 = 10$."
+              "label": "Smoothness energy",
+              "content": "For $f = (5, 4, 1)$: $f^\\top L f = (5 - 4)^2 + (4 - 1)^2 = 1 + 9 = 10$."
             },
             {
-              "label": "The calmest one",
-              "content": "$(1, 1, 1)$: $L f = 0$. Eigenvalue 0, as always."
+              "label": "Smoothest mode (λ = 0)",
+              "content": "$f = (1, 1, 1)$ gives $Lf = \\mathbf{0}$ — constant across the graph, eigenvalue $0$."
             },
             {
-              "label": "The second-calmest one",
-              "content": "$(1, 0, -1)$: $L f = (1, 0, -1)$. Eigenvalue 1."
+              "label": "Second-smoothest mode (λ = 1)",
+              "content": "$f = (1, 0, -1)$ gives $Lf = 1 \\cdot (1, 0, -1)$ — changes gently from one end to the other."
             },
             {
-              "label": "The most restless one",
-              "content": "$(1, -2, 1)$: $L f = (3, -6, 3)$. Eigenvalue 3."
+              "label": "Most oscillatory mode (λ = 3)",
+              "content": "$f = (1, -2, 1)$ gives $Lf = 3 \\cdot (1, -2, 1)$ — flips sign across every single edge."
             }
           ],
           "meta": {
-            "insight": "Constant, half a swing, a full swing: these are the waves of the graph. On a ring, you'd get exactly the Fourier waves (A7.6)."
-          }
+            "insight": "Constant, half-wave, full-wave: the eigenvectors of L are the natural vibration modes of the graph (on a ring, they are literally the Fourier basis from A7.6)."
+          },
+          "content": "For the simple chain $a - b - c$, write down $L = D - A$, measure smoothness $f^\\top L f$, and inspect all three eigenvectors."
         },
         {
           "id": "u-we-fiedler",
           "type": "worked-example",
-          "title": "Where does the village fall apart?",
+          "title": "Splitting the 7-regulars graph automatically with the Fiedler vector",
           "data": [
             {
-              "label": "The calculation",
-              "content": "The second-smallest eigenvalue of the seven regulars is $0.34$. The vector belonging to it:"
+              "label": "Second-smallest eigenvalue",
+              "content": "For the 7-regulars graph, $\\lambda_2 = 0.34$. Its eigenvector (the Fiedler vector) is:"
             },
             {
-              "label": "The numbers",
-              "content": "A $0.47$, B $0.47$, C $0.31$, D $-0.11$, E $-0.27$, F $-0.34$, G $-0.51$."
+              "label": "Node values",
+              "content": "A: $+0.47$, B: $+0.47$, C: $+0.31$, D: $-0.11$, E: $-0.27$, F: $-0.34$, G: $-0.51$."
             },
             {
-              "label": "The signs",
-              "content": "Plus: A, B, C. Minus: D, E, F, G. The border runs through the edge C–D, and it's only *one* edge."
+              "label": "Split by sign",
+              "content": "Positive: `{A, B, C}`. Negative: `{D, E, F, G}`. The cut slices right across the single bridge edge C–D."
             },
             {
-              "label": "The size",
-              "content": "C and D have the smallest values: they're the mediators. G is furthest away from everything."
+              "label": "Magnitudes",
+              "content": "C and D sit closest to $0$ because they bridge the two groups; G sits farthest out at $-0.51$."
             },
             {
-              "label": "Nobody has told it",
-              "content": "Not a single coordinate, no labels. Only: who knows whom."
+              "label": "Zero coordinates needed",
+              "content": "We gave the algorithm no coordinates and no labels — only who knows whom."
             }
           ],
           "meta": {
-            "insight": "A small second eigenvalue means that there's a bottleneck. If it's 0, the graph is already in two pieces."
-          }
+            "insight": "A small second eigenvalue λ₂ signals a tight bottleneck between communities; λ₂ = 0 means the graph is already split into disconnected pieces."
+          },
+          "content": "Use the second-smallest eigenvector of the Laplacian to see where the 7-regulars network naturally splits into two communities."
         },
         {
           "id": "u-spectral",
@@ -878,7 +883,7 @@
           "data": {
             "variant": "definition",
             "label": "Spectral clustering",
-            "body": "This also works for ordinary data, without any graph! **[[Spectral clustering]]:**\n\n1. *Make a graph out of it:* connect each point with its (say) 8 nearest neighbours.\n2. Calculate the Laplacian, and take the $k$ calmest eigenvectors.\n3. They're the new coordinates of each point. Run k-means on them (B5.1).\n\nThe purpose: k-means is looking for round heaps. The graph, on the other hand, only knows *neighbourhood*. Two points at opposite ends of a ring are far apart in space, but connected by a chain of friends."
+            "body": "You can even use the graph Laplacian on ordinary tabular points that don't come with a graph — that's **[[spectral clustering]]**:\n\n1. **Build a similarity graph:** connect each data point to its $k$ nearest neighbours (e.g. $k = 8$).\n2. **Compute the smoothest eigenvectors:** form the Laplacian $L$ and take the $m$ eigenvectors with the smallest eigenvalues.\n3. **Cluster the new coordinates:** use those eigenvector entries as each point's new features and run *k*-means (B5.1).\n\n**Why it beats plain *k*-means on rings or moons:** *k*-means looks for round, convex blobs in raw space, whereas the similarity graph only cares about **local connectivity** — points on opposite sides of a ring are far apart in Euclidean space, yet linked by a continuous chain of neighbours."
           }
         },
         {
@@ -1822,8 +1827,8 @@
           "type": "counterexample",
           "title": "Two dots on the picture",
           "meta": {
-            "misconception": "If two nodes are drawn close together, they have something to do with each other.",
-            "correction": "A graph has no positions. The picture is only ONE of infinitely many ways to draw it, and a layout programme chooses it according to its own rules. Only the edges count. Before you say in a presentation 'you can see two clusters here', calculate it: how many edges run within the groups, and how many between them? With a random network, some layouts also show pretty clusters."
+            "misconception": "If two nodes are drawn close together in a graph picture, they must be closely related.",
+            "correction": "A graph has no built-in 2D coordinates — a drawing is just one of infinitely many ways a layout algorithm can arrange the nodes. Only the edges matter. Before claiming you see clusters in a plot, check the actual edge density inside vs. between groups; force-directed layouts can make even random graphs look clustered."
           }
         },
         {
@@ -1832,38 +1837,39 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: Message passing",
-            "body": "How do you use the graph for *predictions*? For example: is this account fake? Its own properties say a little. Its neighbours say much more.\n\n**[[Message passing]]**, in each layer:\n\n1. **Collect:** each node gets the vectors of its neighbours (and keeps its own one).\n2. **Combine:** take the mean (or the sum).\n3. **Transform:** multiply by a learned matrix $W$, then ReLU.\n\nAs a formula (GCN, 2017), with $\\tilde A = A + I$ (everybody is also their own friend) and its degrees $\\tilde D$:\n\n$$H' = \\text{ReLU}\\bigl( \\tilde D^{-1/2} \\tilde A \\, \\tilde D^{-1/2} \\, H \\, W \\bigr)$$\n\n$H$ contains one row for each node, and $W$ is *the same for all nodes*. So the network can deal with graphs of any size, and with new nodes too. This is a **graph neural network** (GNN).\n\nAfter one layer, you know your friends. After two, the friends of your friends. After $k$ layers, everything within $k$ steps."
+            "body": "How do you make **predictions** on a graph — for example, flagging fake accounts when each user's profile tells only part of the story and their neighbours tell the rest?\n\nA **Graph Neural Network (GNN)** learns through **[[message passing]]**. In each layer, every node performs three steps:\n\n1. **Collect:** gather feature vectors from all of its neighbours (plus itself).\n2. **Aggregate:** combine those incoming vectors (typically by taking their mean or sum).\n3. **Transform:** multiply by a learned weight matrix $W$ and apply a nonlinearity such as ReLU.\n\nIn a classic **Graph Convolutional Network (GCN, 2017)**, letting $\\tilde A = A + I$ (adding self-loops so each node includes its own features) with degree matrix $\\tilde D$, one layer writes cleanly as:\n\n$$H' = \\text{ReLU}\\bigl( \\tilde D^{-1/2} \\tilde A \\, \\tilde D^{-1/2} \\, H \\, W \\bigr)$$\n\nHere $H$ holds one feature row per node, and the **same weight matrix $W$ is shared across every node** — so a trained GNN works on graphs of any size and generalizes to brand-new nodes.\n\nAfter 1 layer, each node sees its 1-hop neighbours; after 2 layers, its 2-hop neighbourhood; after $k$ layers, everything within $k$ hops."
           }
         },
         {
           "id": "u-we-gnn",
           "type": "worked-example",
-          "title": "Two rounds by hand (with the mean)",
+          "title": "Two rounds of message passing by hand (and why oversmoothing happens)",
           "data": [
             {
-              "label": "The start",
-              "content": "The row a – b – c with the values $6, 0, 0$. Only a knows the news."
+              "label": "Initial values",
+              "content": "Chain $a - b - c$ starts with $(6, 0, 0)$ — only node $a$ holds the signal."
             },
             {
-              "label": "Round 1: a",
-              "content": "The mean of herself and b: $\\frac{6 + 0}{2} = 3$."
+              "label": "Round 1: node a",
+              "content": "Average of $a$ and its neighbour $b$: $\\frac{6 + 0}{2} = 3$."
             },
             {
-              "label": "Round 1: b and c",
-              "content": "b: $\\frac{0 + 6 + 0}{3} = 2$. c: $\\frac{0 + 0}{2} = 0$. The news hasn't reached c yet."
+              "label": "Round 1: nodes b and c",
+              "content": "Node $b$ averages ${a, b, c}$: $\\frac{6 + 0 + 0}{3} = 2$. Node $c$ averages ${b, c}$: $\\frac{0 + 0}{2} = 0$ — the signal hasn't reached $c$ yet."
             },
             {
               "label": "Round 2",
-              "content": "a: $\\frac{3 + 2}{2} = 2.5$. b: $\\frac{2 + 3 + 0}{3} = 1.67$. c: $\\frac{0 + 2}{2} = 1$. Now c has heard of it as well."
+              "content": "$a$: $\\frac{3 + 2}{2} = 2.5$; $b$: $\\frac{3 + 2 + 0}{3} = 1.67$; $c$: $\\frac{2 + 0}{2} = 1.0$. Now the signal has reached $c$ too."
             },
             {
-              "label": "And after 100 rounds?",
-              "content": "All have the same number (about $1.7$). The news has reached everybody, but nobody knows any more *who* it came from."
+              "label": "After 100 rounds?",
+              "content": "Every node converges to nearly the exact same number ($\\approx 1.7$). The signal spread everywhere, but all local distinction has been washed out."
             }
           ],
           "meta": {
-            "insight": "The last line is the most important weakness of these networks. It's called oversmoothing."
-          }
+            "insight": "That last step illustrates oversmoothing — the main reason practical GNNs use 2–3 layers instead of 50."
+          },
+          "content": "Start with values $(6, 0, 0)$ on the 3-node chain $a - b - c$ and average each node with its neighbours (including itself) for two rounds."
         },
         {
           "id": "u-prediction-deep",
@@ -1962,36 +1968,37 @@
         {
           "id": "u-we-hops",
           "type": "worked-example",
-          "title": "Reading the table",
+          "title": "Reading the hop-depth table: why 2–3 GNN layers beat 16 or 32",
           "data": [
             {
-              "label": "Without a graph",
-              "content": "$62\\%$. The clues are weak, and 40 examples aren't much."
+              "label": "0 rounds (features only)",
+              "content": "$62\\%$ accuracy — individual node features are noisy and 40 labelled examples are scarce."
             },
             {
-              "label": "Two rounds",
-              "content": "$81\\%$. The mean over about 11 friends and their friends removes the noise, and most friends are from the same group."
+              "label": "2 rounds (sweet spot)",
+              "content": "Jumps to $81\\%$ — averaging over ~11 nearby friends denoises each node's features because neighbours mostly share the same label."
             },
             {
-              "label": "The first problem: tiny differences",
-              "content": "After 8 rounds, people only differ by $0.007$ instead of $1$. A model that gets these numbers as they are sees nothing any more: $53\\%$, pure guessing."
+              "label": "First issue: shrinking scale",
+              "content": "After 8 rounds, node values only differ by $0.007$ instead of $1$. Without rescaling, logistic regression drops to $53\\%$ (near random guessing)."
             },
             {
-              "label": "A remedy",
-              "content": "Bring each column back to the spread 1. Then even 8 rounds are fine: $85\\%$. The information was still there, only very small. (That's what normalization layers are for, C2.)"
+              "label": "Rescaling recovers 8 rounds",
+              "content": "Standardizing each feature column back to unit variance restores 8 rounds to $85\\%$ — the signal was still there, just tiny (this is why normalization layers matter in C2)."
             },
             {
-              "label": "The second problem: the information itself",
-              "content": "After 16 rounds, it's $70\\%$, and after 32, $50\\%$, in spite of the rescaling. Now all that's left is how many friends somebody has, and this says nothing about the group."
+              "label": "Second issue: true oversmoothing",
+              "content": "By 16 rounds ($70\\%$) and 32 rounds ($50\\%$), even rescaling can't save it: every node's representation has collapsed to a degree-weighted global average."
             },
             {
-              "label": "The consequence",
-              "content": "Most GNNs in practice have only 2 or 3 layers, and not 50 like networks for images. If you want more, you need extra tools: normalization, residual connections (Part C), or adding the original clues again in each round."
+              "label": "Practical takeaway",
+              "content": "Most production GNNs stay at **2 or 3 layers**. Going deeper requires normalization, residual skip connections, or re-injecting the original node features at each layer."
             }
           ],
           "meta": {
-            "insight": "Note that there was no learned matrix here at all: averaging and a logistic regression. This is often a surprisingly strong baseline."
-          }
+            "insight": "Notice there isn't even a learned neural weight matrix here — just neighbour averaging plus logistic regression, which is often a surprisingly strong baseline on graph tasks."
+          },
+          "content": "Trace how node-classification accuracy rises over 2 rounds of neighbour averaging and then collapses as too many rounds wash out the signal."
         },
         {
           "id": "u-table",
@@ -2044,8 +2051,8 @@
           "id": "u-pitfall-alike",
           "type": "pitfall",
           "meta": {
-            "misconception": "We know who's connected with whom, so a graph network is always better.",
-            "correction": "The averaging helps if *neighbours are similar* (homophily). Friends often like the same things. But fraudsters link to honest customers, and in a sentence, an adjective stands next to a noun. There, the mean over the neighbours can even do harm. So always compare with a model that doesn't know the graph. And count: what share of the edges connects nodes with the same label?"
+            "misconception": "If we have a graph of connections, a GNN will always beat a tabular model.",
+            "correction": "Neighbour averaging only helps when connected nodes tend to share the same label (**homophily** — e.g., friends liking similar products). In **heterophilic** graphs (fraudsters linking to honest users, or adjectives standing next to nouns), averaging neighbours can actually *hurt* accuracy. Always benchmark against a graph-free baseline and check what fraction of edges connect same-label nodes."
           }
         },
         {
@@ -2053,7 +2060,14 @@
           "type": "go-deeper",
           "title": "Attention is a graph, and what GNNs can't see",
           "data": {
-            "level": "advanced"
+            "level": "advanced",
+            "blocks": [
+              {
+                "id": "u-deeper-0",
+                "type": "text",
+                "content": "**Transformers are GNNs on complete graphs.** In self-attention (Part D), every token gathers a weighted average of every other token's vector and transforms it — that is literally message passing on a fully connected graph with learned edge weights. Conversely, **Graph Attention Networks (GAT)** bring attention to fixed graphs by learning which neighbours to weight more heavily. This connection also explains why transformers rely on residual connections: without them, deep self-attention suffers from the exact same oversmoothing.\n\n**The Laplacian as a frequency filter.** The eigenvectors $u_k$ of $L$ act as the graph's Fourier waves, and their eigenvalues $\\lambda_k$ act as frequencies. Projecting a signal via $U^\\top f$ is the *graph Fourier transform*. Each GCN smoothing step multiplies frequency $\\lambda$ by roughly $1 - \\lambda$ (a low-pass filter); after $k$ layers, $(1 - \\lambda)^k$ kills every high-frequency detail and leaves only the constant $\\lambda = 0$ component — a one-line proof of oversmoothing.\n\n**What standard message passing cannot distinguish.** Compare a single 6-node hexagon against two disconnected 3-node triangles. Both graphs have 6 nodes, and every node has degree $2$. Starting from identical features, every node receives the exact same multiset of messages on every round, so a standard GNN can *never* tell the two graphs apart (the classic Weisfeiler–Leman limit). In chemistry, ring size is critical — practitioners fix this by adding triangle/cycle counts as node features or using the top Laplacian eigenvectors as **positional encodings**.\n\n**Sum vs. mean aggregation.** Mean pooling cannot tell the difference between 2 identical neighbours and 200 identical neighbours, whereas **sum pooling** (used in Graph Isomorphism Networks, GIN) preserves degree information. Mean pooling is steadier when node degrees vary wildly.\n\n**Scaling to massive graphs.** In a graph where each node has 100 neighbours, a 2-hop neighbourhood touches $10{,}000$ nodes and a 3-hop neighbourhood touches $1{,}000{,}000$ (**neighbour explosion**). **GraphSAGE** solves this by sampling a fixed number of neighbours per layer (e.g., 25 then 10 → at most 250 nodes instead of 10,000)."
+              }
+            ]
           },
           "content": "**A transformer is a GNN.** In self-attention (Part D), each word collects vectors from all the others, weighted, and transforms them. That's message passing on a *complete* graph, where the weights of the edges are recalculated each time. The other way round, *graph attention networks* (GAT) learn weights for the edges of a given graph. This view also explains why transformers need residual connections: otherwise, they'd be smoothed as well.\n\n**The Laplacian as a filter.** The eigenvectors $u_k$ of $L$ are the waves of the graph, and the eigenvalues are their frequencies. $U^\\top f$ is the *graph Fourier transform*. A graph convolution multiplies each frequency by a factor. The layer from above multiplies by about $1 - \\lambda$ each time: a low-pass filter. After $k$ layers, it's $(1 - \\lambda)^k$, and only $\\lambda = 0$ remains. That's the entire proof of oversmoothing.\n\n**What message passing can't see.** Take a hexagon, and next to it, two separate triangles. In both cases, there are 6 nodes, and each has exactly 2 neighbours. If all start with the same value, every node receives the same messages in every round: a GNN can *never* distinguish the two. (Exactly the same limit as the Weisfeiler–Leman test from 1968.) For chemists, that's bad: rings are important! Remedies: count rings or triangles beforehand and add them as a feature, or give each node the first eigenvectors of $L$ as a *positional encoding*. This is the same idea as with the transformer.\n\n**Sum or mean?** The mean can't distinguish between 2 and 200 equal neighbours. The sum can. The *GIN* network uses the sum for this reason. The mean is calmer when the degrees are very different. \n\n**Large graphs.** Two layers with 100 friends each: 10,000 nodes for a single prediction. After three, it's a million. *GraphSAGE* therefore draws only a sample per layer, for example 25 and then 10 neighbours: at most 250 instead of 10,000."
         },
@@ -2061,21 +2075,21 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Arrival times.** Google Maps divides the roads into segments, and connects neighbouring ones. A graph network learns how a traffic jam wanders from one segment to the next. According to DeepMind, this reduced badly wrong arrival times by up to 50% in some cities.\n\n**A new antibiotic.** A molecule *is* a graph: atoms and bonds. In 2020, researchers at MIT trained a network with message passing with about 2,300 molecules, and had it search through collections of existing substances. It found *halicin*, which kills bacteria in an unusual way. No chemist had had it on the list.\n\n**Pinterest** recommends pictures with a graph of 3 billion nodes (pictures and boards) and 18 billion edges. Pictures that are on the same boards become similar vectors, even if they look completely different: a garden fence and a flower bed.\n\n**Fraud.** A single account looks harmless. But 30 accounts that share the same 3 phones and the same bank account? In the table, you never see that. In the graph, it's a star. Many banks begin with quite simple graph features: number of accounts per device, distance to the nearest known fraudster, PageRank starting from known cases. They go into the usual gradient boosting (B4.3). That's often 90% of the benefit, without any graph network."
+          "content": "**Estimated arrival times:** Google Maps splits road networks into connected segments and trains a GNN to predict how congestion propagates across neighbouring roads — cutting large ETA errors significantly in major cities.\n\n**Drug discovery:** every molecule *is* a graph of atoms and chemical bonds. In 2020, MIT researchers trained a message-passing network on ~2,300 molecules to screen chemical libraries and discovered *halicin*, a potent new antibiotic with an unusual mechanism.\n\n**Recommendations at scale:** Pinterest runs graph neural networks (PinSage) over a graph of 3 billion pins and boards with 18 billion edges — pins that co-occur on the same boards get similar embeddings even when their raw images look completely different.\n\n**Fraud detection:** a single account can look completely normal in a table, whereas 30 accounts sharing 3 devices and 1 bank account jump out immediately as a star in a graph. Many banks capture 90% of the value without even training a GNN: they engineer simple graph features (accounts per device, shortest-path distance to known fraud, personalized PageRank) and feed them into gradient boosting (B4.3)."
         },
         {
           "id": "u-summary",
           "type": "summary",
           "data": {
             "points": [
-              "A graph consists of nodes and edges. As a matrix: 1 where there's an edge.",
-              "The powers of the matrix count walks, and breadth-first search finds the shortest ones.",
-              "PageRank: important is what important pages link to. It's the time a random wanderer spends there.",
-              "The Laplacian measures how much neighbours differ. Its second eigenvector finds the bottleneck.",
-              "Spectral clustering: connect neighbours, calculate eigenvectors, then k-means.",
-              "Message passing: collect from the neighbours, average, transform. The same weights for all nodes.",
-              "Too many rounds make everybody the same. Two or three layers are usual.",
-              "Edges only help if neighbours are similar. Always compare with a model without the graph."
+              "A graph consists of nodes and edges; its adjacency matrix $A$ stores $A_{ij} = 1$ (or edge weight) where an edge connects $i$ to $j$, and $0$ otherwise.",
+              "Matrix powers $(A^k)_{ij}$ count $k$-step walks; BFS (queue) finds shortest unweighted paths, while DFS (stack) explores depth-first for components and cycles.",
+              "PageRank scores node importance by the long-run share of time a random surfer (with teleportation $d = 0.85$) spends on each node.",
+              "The graph Laplacian $L = D - A$ measures smoothness $f^\\top L f = \\sum (f_i - f_j)^2$; its second eigenvector (the Fiedler vector) finds the cleanest community cut.",
+              "Spectral clustering builds a k-nearest-neighbour graph, computes the smoothest Laplacian eigenvectors, and runs k-means on those coordinates.",
+              "GNN message passing repeats collect → aggregate → transform with shared weights $W$ across all nodes, expanding each node's receptive field by 1 hop per layer.",
+              "Stacking too many GNN layers causes oversmoothing (all node vectors converge); 2–3 layers is typical.",
+              "Graph structure helps when neighbours share labels (homophily); always compare against a strong graph-free baseline."
             ],
             "formulas": [
               "(A^k)_{ij} = \\text{walks with } k \\text{ steps}",
