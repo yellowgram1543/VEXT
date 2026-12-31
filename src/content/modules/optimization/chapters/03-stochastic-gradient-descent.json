@@ -46,6 +46,15 @@
           "content": "Meena wants to get the sugar right for all of her 1,000 regular customers. Her first plan is very careful: ask all 1,000, average their answers, and then change the recipe **once**. After a month she has made one single change.\n\nHer niece laughs. \"Ask five people, change the recipe a little, then ask the next five.\" Each group of five is a bit wrong. One is full of sweet lovers, and the next hates sugar. But the mistakes point in different directions, and by the time the careful plan makes its first change, the quick one has made 200.\n\nThat's **stochastic gradient descent**. \"Stochastic\" just means \"random\". Almost every modern neural network is trained with some version of it."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Nearly every neural network in the world has been trained with the idea of this chapter: *don't look at everything, look at a few, and take a step.* Five parts:\n\n1. **The idea,** by hand, with every possible batch.\n2. **How noisy is it?** The square-root rule.\n3. **Travelling and landing:** the noise floor, and three ways to get below it.\n4. **How large should a batch be?** Steps, examples and time.\n5. **At work:** order, too little memory, several machines, files that are too large.\n\nYou need A6.1 and A6.2, and the square-root rule (A5.9). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-sum",
           "type": "callout",
           "data": {
@@ -98,6 +107,40 @@
             "label": "Right on average",
             "body": "If every example is equally likely to be in the batch, then\n\n$$\\mathbb{E}[\\mathbf{g}] = \\nabla L(\\mathbf{w}).$$\n\nThe mini-batch gradient is an **[[unbiased estimate]]** of the full gradient.",
             "proof": "Pick one random example. Each $i$ has probability $\\frac1N$, so the expected gradient is $\\sum_i \\frac1N \\nabla \\ell_i = \\nabla L$. By linearity (A5.5), the average of $B$ such picks has the same expected value. Linearity doesn't need independence, so it also holds if no example is picked twice."
+          }
+        },
+        {
+          "id": "u-we-all",
+          "type": "worked-example",
+          "title": "Check it: every batch of two that's possible",
+          "data": [
+            {
+              "label": "Four slopes",
+              "content": "The four customers want $1, 2, 4, 9$. At $w = 4$, their slopes are $6, \\; 4, \\; 0, \\; -10$. The full gradient is $0$: we're already at the minimum."
+            },
+            {
+              "label": "All six pairs",
+              "content": "Averages: $5, \\; 3, \\; -2, \\; 2, \\; -3, \\; -5$."
+            },
+            {
+              "label": "Right on average",
+              "content": "Their sum is $0$. ✓ So the mean over all the batches is the full gradient."
+            },
+            {
+              "label": "But not one of them is 0",
+              "content": "Although we're at the best place, *every* batch pushes us away. That's why SGD never comes to rest."
+            },
+            {
+              "label": "How strong is the noise?",
+              "content": "The variance of a single slope: $\\frac{36 + 16 + 0 + 100}{4} = 38$. Of a pair: $\\frac{25 + 9 + 4 + 4 + 9 + 25}{6} = 12.7$."
+            },
+            {
+              "label": "Shouldn't it be 38 / 2 = 19?",
+              "content": "That holds if you put the customer back after drawing. Without putting back, it's a bit less: $19 \\cdot \\frac{N - B}{N - 1} = 19 \\cdot \\frac23 = 12.7$ ✓. With a million examples, nobody notices the difference."
+            }
+          ],
+          "meta": {
+            "insight": "Unbiased doesn't mean correct. It means: the mistakes cancel out in the long run."
           }
         },
         {
@@ -290,6 +333,79 @@
           }
         },
         {
+          "id": "u-table-how",
+          "type": "comparison",
+          "title": "1,000 examples, batches of 10: how far is the loss above the best possible one?",
+          "data": {
+            "headers": [
+              "Learning rate",
+              "After 1 epoch",
+              "After 20 epochs"
+            ],
+            "items": [
+              [
+                "constant 0.1",
+                "0.0244",
+                "0.0197"
+              ],
+              [
+                "constant 0.01",
+                "0.6888",
+                "0.0001"
+              ],
+              [
+                "falling 0.1 → 0",
+                "0.0227",
+                "0.00008"
+              ],
+              [
+                "constant 0.1, averaged",
+                "0.6917",
+                "0.0003"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-below",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Three ways below the noise floor",
+            "body": "**1. Let the rate fall.** Large steps for travelling, small ones for landing. There's an old rule for when this surely arrives: the sum of all the rates has to be infinite (so that you can get everywhere), but the sum of their squares finite (so that the noise dies out). $\\frac1t$ fulfils this. In practice you use a cosine (A6.2).\n\n**2. Average the weights.** Keep walking with the large rate, but also keep a sliding average of *where you've been*: $\\bar{\\mathbf w} \\leftarrow 0.99\\,\\bar{\\mathbf w} + 0.01\\,\\mathbf w$. You jump around the minimum, and the average lies in the middle. It costs a second copy of the weights and hardly any time. Many image generators use exactly this copy at the end (*EMA weights*).\n\n**3. Larger batches towards the end.** Four times the batch halves the noise, just as a smaller rate does.\n\nAll three have the same goal. What doesn't help is waiting: at a constant rate, 1,000 more epochs change nothing."
+          }
+        },
+        {
+          "id": "u-we-ema",
+          "type": "worked-example",
+          "title": "Averaging, by hand",
+          "data": [
+            {
+              "label": "The walk",
+              "content": "The minimum is at $10$. SGD jumps: $12, \\; 8, \\; 11, \\; 9$."
+            },
+            {
+              "label": "Start",
+              "content": "The average starts at the first value: $12$. We take $0.5$ and $0.5$ here, so that something happens."
+            },
+            {
+              "label": "Step by step",
+              "content": "$\\frac{12 + 8}{2} = 10$. $\\; \\frac{10 + 11}{2} = 10.5$. $\\; \\frac{10.5 + 9}{2} = 9.75$."
+            },
+            {
+              "label": "Compare",
+              "content": "The last position is off by $1$, the average by $0.25$."
+            },
+            {
+              "label": "What to be careful about",
+              "content": "If you're still *travelling*, the average lags behind. After one epoch, it's worse in the table above, too. So only use it at the end."
+            }
+          ],
+          "meta": {
+            "insight": "The average forgets slowly: with 0.99, it remembers about the last 100 steps."
+          }
+        },
+        {
           "id": "u-viz-floor",
           "type": "visualizer",
           "title": "Travel fast, or settle well?",
@@ -368,12 +484,155 @@
           }
         },
         {
+          "id": "u-table-size",
+          "type": "comparison",
+          "title": "20,000 examples: how long until the loss is within 0.02 of the best? (best rate for each batch size)",
+          "data": {
+            "headers": [
+              "Batch",
+              "Best rate",
+              "Steps",
+              "Examples used",
+              "Time, if a step takes 1 ms + 0.01 ms per example"
+            ],
+            "items": [
+              [
+                "1",
+                "0.03",
+                "222",
+                "222",
+                "224 ms"
+              ],
+              [
+                "8",
+                "0.1",
+                "44",
+                "352",
+                "48 ms"
+              ],
+              [
+                "64",
+                "0.6",
+                "6",
+                "384",
+                "10 ms"
+              ],
+              [
+                "512",
+                "1",
+                "2",
+                "1,024",
+                "12 ms"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-size",
+          "type": "worked-example",
+          "title": "Three numbers, three different winners",
+          "data": [
+            {
+              "label": "Fewest examples",
+              "content": "The small batches. Each example is used for a step of its own."
+            },
+            {
+              "label": "Fewest steps",
+              "content": "The large batches. But look: from 64 to 512, *eight times* the work per step saves only a few steps."
+            },
+            {
+              "label": "Least time",
+              "content": "Somewhere in the middle, because every step also has fixed costs."
+            },
+            {
+              "label": "The rule",
+              "content": "Make the batch larger as long as the number of steps still falls about as fast as the batch grows. After that, you're paying for accuracy that nobody needs."
+            },
+            {
+              "label": "In practice",
+              "content": "32 to 256 is a good start for most problems. Then test one size above and one below, each with its *own* rate."
+            }
+          ],
+          "meta": {
+            "insight": "Never compare batch sizes with the same learning rate for all of them. That only tells you which one the rate happened to suit."
+          }
+        },
+        {
           "id": "u-hardware",
           "type": "callout",
           "data": {
             "variant": "key-idea",
             "label": "Why not simply use batches of one?",
             "body": "Per example, a batch of one gives the most steps. But computers are built for matrices. A GPU works on 64 examples in nearly the same time as on one, as long as they fit into its memory. So in **seconds**, a mini-batch usually beats single examples.\n\nBeyond some size, though, time per step grows with $B$ while the noise falls only like $1/\\sqrt{B}$. The best choice lies in between, and 32 to 256 is a common starting point."
+          }
+        },
+        {
+          "id": "u-we-accumulate",
+          "type": "worked-example",
+          "title": "Part 5: Too little memory? Collect gradients",
+          "data": [
+            {
+              "label": "The wish",
+              "content": "A batch of 64. But the graphics card only has room for 16."
+            },
+            {
+              "label": "The trick",
+              "content": "Calculate the gradients of 4 small batches one after the other, *without* taking a step. Add them up. Then take one step."
+            },
+            {
+              "label": "Don't forget to divide",
+              "content": "Each part is already an average over 16. So the sum has to be divided by 4. Otherwise, your learning rate is 4 times as large as you think."
+            },
+            {
+              "label": "If the parts aren't equally large",
+              "content": "Averages: 4 examples give $2$, and 1 example gives $10$. The mean of the two is $6$. The right answer is $\\frac{4 \\cdot 2 + 1 \\cdot 10}{5} = 3.6$. So weight with the number of examples."
+            },
+            {
+              "label": "The price",
+              "content": "Four times as long per step. The result is the same (except for layers that look at the whole batch, such as batch normalization, C2)."
+            }
+          ],
+          "meta": {
+            "insight": "This is called gradient accumulation. The batch size is no longer limited by the memory."
+          }
+        },
+        {
+          "id": "u-we-machines",
+          "type": "worked-example",
+          "title": "Eight machines at once",
+          "data": [
+            {
+              "label": "The set-up",
+              "content": "Each machine has a copy of the weights and gets 32 *different* examples."
+            },
+            {
+              "label": "One step",
+              "content": "Everybody calculates their gradient. Then all of them are averaged, and everybody takes the same step. So the copies stay equal."
+            },
+            {
+              "label": "What is it really?",
+              "content": "One batch of $8 \\cdot 32 = 256$."
+            },
+            {
+              "label": "The learning rate",
+              "content": "With 32 examples, $0.1$ was good. A rule of thumb: 8 times the batch, 8 times the rate: $0.8$. With a warmup, because $0.8$ would be dangerous right at the start."
+            },
+            {
+              "label": "Where the rule ends",
+              "content": "At $\\frac{2}{\\lambda_{max}}$ (A6.2). The noise gets smaller with the batch, but the curvature doesn't. That's why 1,000 machines don't make it 1,000 times faster."
+            }
+          ],
+          "meta": {
+            "insight": "Data-parallel training is mini-batch SGD, with the batch spread over several machines."
+          }
+        },
+        {
+          "id": "u-more",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Order, balance, and files that are too large",
+            "body": "**Shuffle anew every epoch.** This is usually even a bit better than drawing at random each time, because every example comes up exactly once per epoch.\n\n**Too large for the memory?** Then you can't shuffle the whole file. Use a *shuffle buffer*: keep 10,000 examples in memory, give out a random one of them, and put the next one from the file in its place. If the file is sorted, that's not enough. Then first cut it into 1,000 pieces, and read *these* in random order.\n\n**Rare classes.** With $1\\%$ fraud and batches of 32, 72% of the batches contain no fraud at all ($0.99^{32} = 0.72$). Then take care that every batch has some, and take this into account in the loss or the threshold (B6.4).\n\n**Repeatable.** Fix the random start, and save it together with the weights. Otherwise you can't continue an interrupted run properly, and you can never find out why a run went wrong.\n\n**Is the noise good for something?** It helps to leave saddle points (A4.8), where the full gradient is exactly 0. Whether it also leads to solutions that work better on new data is still being discussed by researchers. There are signs for it, but also good results with very large batches."
           }
         },
         {
@@ -427,7 +686,11 @@
               "Many cheap noisy steps usually beat a few exact ones.",
               "With a constant rate, SGD stops at a noise floor. A falling rate lowers it.",
               "Shuffle before every epoch.",
-              "If you change the batch size, check the learning rate again."
+              "If you change the batch size, check the learning rate again.",
+              "Below the noise floor: let the rate fall, average the weights, or make the batches larger.",
+              "A larger batch saves steps only up to a point. Compare sizes with a rate of their own each.",
+              "Too little memory: collect the gradients of several parts, and divide by their number.",
+              "Several machines are simply one large batch."
             ],
             "formulas": [
               "\\mathbf{g} = \\frac1B \\sum_{i \\in \\mathcal{B}} \\nabla \\ell_i(\\mathbf{w})",
@@ -510,6 +773,19 @@
           }
         },
         {
+          "id": "r-code-order",
+          "type": "runnable-code",
+          "title": "Sorted, shuffled, averaged",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nX = np.column_stack([np.ones(600), rng.normal(size=600)])\ny = np.repeat([0.0, 3.0, 9.0], 200) + 2 * X[:, 1] + rng.normal(size=600)       # sorted: three shops, one after another\nbest = np.linalg.lstsq(X, y, rcond=None)[0]\n\ndef train(order, average=False, epochs=20, batch=10, rate=0.1):\n    w, mean, ends = np.zeros(2), np.zeros(2), []\n    for e in range(epochs):\n        idx = {'as in the file': np.arange(600), 'shuffled every epoch': rng.permutation(600)}[order]\n        for i in range(0, 600, batch):\n            b = idx[i:i + batch]\n            w = w - rate * X[b].T @ (X[b] @ w - y[b]) / batch\n            mean = 0.98 * mean + 0.02 * w                     # a sliding average of the weights\n        ends.append(np.abs((mean if average else w) - best).max())\n    return np.mean(ends[-10:])                                # the error at the end of the last 10 epochs\n\nprint('best answer:', best.round(2))\nfor order in ('as in the file', 'shuffled every epoch'):\n    print(f'{order:<22} error {train(order):.3f}   with averaged weights {train(order, True):.3f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "best answer: [3.96 2.07]\nas in the file         error 4.315   with averaged weights 0.517\nshuffled every epoch   error 0.237   with averaged weights 0.028"
+          }
+        },
+        {
           "id": "r-code-noise",
           "type": "runnable-code",
           "title": "Measuring the square-root rule",
@@ -518,6 +794,19 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "full gradient for the slope: -2.14\nbatch   measured noise   one-example noise / sqrt(B)\n    1             3.08                          3.15\n    4             1.52                          1.58\n   16             0.76                          0.79\n   64             0.37                          0.39"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: a shuffle buffer and collected gradients",
+          "data": {
+            "code": "import numpy as np, random\nrandom.seed(0)\n\ndef stream(n):                                                # a huge sorted file that never fits into memory\n    for i in range(n): yield i\n\ndef shuffled(source, size):                                   # a shuffle buffer: memory for 'size' examples only\n    buffer = []\n    for x in source:\n        if len(buffer) < size:\n            buffer.append(x)\n            continue\n        k = random.randrange(size)\n        yield buffer[k]\n        buffer[k] = x\n    random.shuffle(buffer)\n    yield from buffer\n\nfor size in (1, 100, 1000, 5000):\n    out = list(shuffled(stream(10_000), size))\n    assert sorted(out) == list(range(10_000))                 # nothing lost, nothing twice\n    first = out[:100]\n    print(f'buffer {size:>5}: the first 100 examples come from places {min(first):>4} to {max(first):>4} of 10,000')\n\nrng = np.random.default_rng(0)                                # accumulation: four small batches = one large one\nX, y, w = rng.normal(size=(64, 3)), rng.normal(size=64), np.ones(3)\ngrad = lambda X, y: X.T @ (X @ w - y) / len(y)\ntotal = np.zeros(3)\nfor i in range(0, 64, 16):\n    total += grad(X[i:i + 16], y[i:i + 16]) / 4               # divide by the number of parts!\nprint('the same gradient:', np.allclose(total, grad(X, y)))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "buffer     1: the first 100 examples come from places    0 to   99 of 10,000\nbuffer   100: the first 100 examples come from places    0 to  191 of 10,000\nbuffer  1000: the first 100 examples come from places    0 to 1065 of 10,000\nbuffer  5000: the first 100 examples come from places   70 to 4965 of 10,000\nthe same gradient: True"
           }
         },
         {
@@ -652,6 +941,18 @@
           "iconName": "help",
           "instruction": "The data are sorted by date, and business doubled over the years. Someone trains without shuffling and finds that the model always ends up fitting the latest year best. Explain why.",
           "solution": "The last batches of every epoch contain only recent data, and each step pulls the weights towards the batch it has just seen. After the last steps, the weights are tuned to the latest year. Shuffling mixes all years into every batch. (To *test* a forecast you must still keep the later data apart, see B1.)"
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "$N = 50{,}000$ examples. Your card has room for 32 at a time, but you want batches of 128. (a) How many small batches do you collect per step, and how many steps does one epoch have (without the incomplete last one)? (b) The colleague before you trained with 32 and the rate $0.02$. Which rate do you start with? (c) How does the noise compare with his? (d) After 5 epochs, how many steps has he taken, and how many have you? (e) You've forgotten to divide by the number of parts. What do you notice?",
+          "solution": "**(a)** $\\frac{128}{32} = 4$ parts per step. $\\frac{50{,}000}{128} = 390.6$, so 390 steps per epoch.\n\n**(b)** 4 times the batch, so 4 times the rate as a starting point: $0.08$. With a short warmup, and then check with half and double.\n\n**(c)** The noise of the *gradient* is half his: $\\frac{1}{\\sqrt4}$. But your steps are 4 times as long, so *each step* shakes twice as much. He takes 4 steps in the same time, and their random parts add up to $\\sqrt4 = 2$. So over the same number of examples, it's the same. That's exactly the reason for the rule in (b)!\n\n**(d)** He: $\\lfloor\\frac{50{,}000}{32}\\rfloor \\cdot 5 = 1562 \\cdot 5 = 7{,}810$. You: $390 \\cdot 5 = 1{,}950$.\n\n**(e)** The gradient is 4 times too large, so the rate is really $0.32$ instead of $0.08$. Perhaps it explodes, perhaps it's only restless. Nothing tells you what's wrong, and that's the nasty thing about it. The test: compare the gradient of 4 collected parts with that of one whole batch, once, on a small network."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** An app has 2 million orders in one file of 30 GB, sorted by date. You're to train a model that predicts how long a delivery takes. Your laptop has 8 GB of memory, and reading the whole file takes 10 minutes. How do you organise the training? Think about: the order, the test data, the batch size, interruptions, and how you notice early that something's wrong.",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. First of all, the test data, and by date!** The model will predict the *future*. So: the last 4 weeks for the test, the 4 weeks before for validation, everything earlier for the training. If you shuffled first and then divided, the model would know the traffic jam of 12 May from other orders of the same day (B1.7).\n\n**2. Do you need everything?** Start with $1\\%$ (20,000 orders, 300 MB, fits easily). Then $10\\%$. If the error hardly falls from $1\\%$ to $10\\%$ (learning curve, B1.3), you've saved yourself the whole effort with the 30 GB. That's the cheapest idea in the entire plan.\n\n**3. If you do need everything: rearrange once.** Convert the file into 500 pieces with a compact format and only the columns that you need. Perhaps 3 GB remain of the 30. While doing this, put each order into a *random* piece. Then every piece is a mixture of the whole time, and the sorting is gone for good.\n\n**4. In every epoch:** read the pieces in a new random order, with a shuffle buffer of 20,000 orders on top. One process reads ahead while another calculates. Otherwise, the training mostly waits for the disk.\n\n**5. Batch size:** 256 to start with. The orders are small, so the fixed costs per step dominate, and one of 1,024 is worth trying. The rate gets its own test for each size.\n\n**6. Interruptions.** Every 10 minutes, save: weights, velocity, step number, random state, *and which pieces have already been read*. Without the last one, you start again at the beginning, and the first pieces are seen more often than the rest.\n\n**7. Notice early what's wrong:**\n- *Before the training:* the error if you always predict the median. Whoever doesn't beat this has learned nothing.\n- *After 1 minute:* can the model learn 100 orders by heart?\n- *During the training:* the smoothed training loss, and the validation loss every 1,000 steps (not every epoch, because an epoch is far too long here).\n- *Jumps in waves* with the rhythm of the pieces? Then the mixing hasn't worked.\n\n**8. Think of the thing itself.** The orders are from two years. Has a new city been added in the meantime, or a new kind of courier? Then perhaps the last six months alone are better than everything. Try it out: that's one run with a quarter of the data.\n\nPoints 1 and 2 are worth more than all the technology in 3 to 6. Beginners start with the buffer, experienced people start with $1\\%$."
         }
       ]
     },
@@ -698,6 +999,38 @@
               "answer": "0.2",
               "tolerance": 0.001,
               "hint": "The denominator is 3."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "The four slopes are $6, 4, 0, -10$. A batch contains the first and the last one. What's its gradient?",
+              "answer": "-2",
+              "tolerance": 0.001,
+              "hint": "$\\frac{6 - 10}{2}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "You collect 8 parts of 16 examples. Which batch size does this correspond to?",
+              "answer": "128",
+              "tolerance": 0.001,
+              "hint": "$8 \\cdot 16$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "Batch 64 with the rate $0.05$ works well. Which rate do you try first with batch 256, by the rule of thumb?",
+              "answer": "0.2",
+              "tolerance": 0.001,
+              "hint": "4 times the batch, 4 times the rate."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Average of 30 examples: gradient $2$. Average of 10 further examples: gradient $6$. What's the gradient of all 40?",
+              "answer": "3",
+              "tolerance": 0.001,
+              "hint": "$\\frac{30 \\cdot 2 + 10 \\cdot 6}{40}$"
             }
           ]
         },
@@ -726,6 +1059,19 @@
               "tests": "assert smooth([8, 4, 6, 2], 2) == [8, 6, 5, 4]\nassert smooth([8, 4, 6, 2], 1) == [8, 4, 6, 2], 'window 1 changes nothing'\nassert smooth([8, 4, 6, 2], 10) == [8, 6, 6, 5], 'at the start, average only the values you have'\nassert smooth([3, 3, 3], 2) == [3, 3, 3]",
               "hints": [
                 "The start of the slice must not become negative: `max(0, i - window + 1)`."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `sgd_averaged(grads, w, rate, beta)`. `grads` is a list of functions: in step `i`, `grads[i](w)` gives the slope of the batch at the place `w`. Take a normal step each time, and keep a sliding average that starts at the *start value* `w`: `mean = beta * mean + (1 - beta) * w` (with the new `w`). Return `(w, mean)`.",
+              "initialCode": "def sgd_averaged(grads, w, rate, beta):\n    # TODO\n    pass\n\npull = lambda t: (lambda w: 2 * (w - t))\nprint(sgd_averaged([pull(1), pull(9), pull(2), pull(4)], 4.0, 0.25, 0.5))",
+              "solution": "def sgd_averaged(grads, w, rate, beta):\n    mean = w\n    for g in grads:\n        w = w - rate * g(w)\n        mean = beta * mean + (1 - beta) * w\n    return w, mean\n\npull = lambda t: (lambda w: 2 * (w - t))\nprint(sgd_averaged([pull(1), pull(9), pull(2), pull(4)], 4.0, 0.25, 0.5))",
+              "expected": "(3.9375, 4.0625)",
+              "tests": "_p = lambda t: (lambda w: 2 * (w - t))\n_r = sgd_averaged([_p(1), _p(9), _p(2), _p(4)], 4.0, 0.25, 0.5)\nassert _r is not None, 'nothing is returned yet'\nassert abs(_r[0] - 3.9375) < 1e-12, 'the normal walk must not use the average'\nassert abs(_r[1] - 4.0625) < 1e-12\nassert sgd_averaged([], 3.0, 0.1, 0.9) == (3.0, 3.0), 'no step: nothing changes'\n_w, _m = sgd_averaged([_p(0)], 1.0, 0.5, 0.9)\nassert abs(_w) < 1e-12 and abs(_m - 0.9) < 1e-12, 'the average starts at the start value and uses the NEW w'",
+              "hints": [
+                "Two variables: `w` walks, `mean` only watches.",
+                "The gradient is always calculated at `w`, never at `mean`."
               ]
             }
           ]
