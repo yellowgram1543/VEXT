@@ -410,15 +410,15 @@ Points 1 and 2 decide everything. In published studies, exactly this is one of t
 ]))
 
 PRACTICE = (maths([
-    (r"History (time → value): $1 \to 5$, $4 \to 8$, $10 \to 2$. What's the value for a training row at the time $9$?", "8", 0.001, "The last one before or at 9."),
-    (r"The same history, but each value only becomes known $6$ time units later. The value for the time $9$ is ...?", "5", 0.001, r"Search up to $9 - 6 = 3$."),
-    (r"Payments at minute $3, 8, 12, 13, 20$. How many were made at most 10 minutes before minute $18$ (and not after it)?", "3", 0.001, "From minute 8 to 18."),
-    (r"In training: mean $40$, spread $8$. The app has the value $52$. What must the model get?", "1.5", 0.001, r"$\frac{52 - 40}{8}$"),
-    (r"The app wrongly uses the mean $50$ and the spread $4$. By how much is its number too small, compared with the right one, for the value $52$?", "1", 0.001, r"$\frac{52 - 50}{4} = 0.5$ instead of $1.5$"),
-    (r"You compare 2,000 rows. In 70 of them, the feature is different. What's the share, in percent?", "3.5", 0.001, r"$\frac{70}{2000}$"),
-    (r"5 million customers, 40 features, 8 bytes each. How large is the online store, in gigabytes? (1 GB = $10^9$ bytes)", "1.6", 0.001, r"$5 \cdot 10^6 \cdot 40 \cdot 8$"),
-    (r"The same with a daily copy for 2 years ($730$ days). How many *terabytes* does the offline store need? (1 TB = 1,000 GB, 2 decimals)", "1.17", 0.006, r"$1.6 \cdot 730 = 1168$ GB"),
-    (r"One request needs 20 features. If they're fetched one after the other, each takes 5 ms. How many ms does it save to fetch them all at once in 6 ms?", "94", 0.001, r"$100 - 6$"),
+    (r"History (time → value): $1 \to 5$, $4 \to 8$, $10 \to 2$. What's the value for a training row at the time $9$?", "8", 0.001, r"In a point-in-time (as-of) join, pick the most recent entry whose timestamp is $\le$ the query time."),
+    (r"The same history, but each value only becomes known $6$ time units later. The value for the time $9$ is ...?", "5", 0.001, r"Subtract the arrival delay from the query time to find the latest event timestamp that would already be visible."),
+    (r"Payments at minute $3, 8, 12, 13, 20$. How many were made at most 10 minutes before minute $18$ (and not after it)?", "3", 0.001, r"Include only timestamps inside the backward-looking closed window $[t - w,\; t]$ (nothing strictly after $t$)."),
+    (r"In training: mean $40$, spread $8$. The app has the value $52$. What must the model get?", "1.5", 0.001, r"Standardize with the **training** statistics: $z = \frac{x - \mu_{\text{train}}}{\sigma_{\text{train}}}$."),
+    (r"The app wrongly uses the mean $50$ and the spread $4$. By how much is its number too small, compared with the right one, for the value $52$?", "1", 0.001, r"Compute the standardized value under the wrong serving statistics, then subtract it from the correct standardized value."),
+    (r"You compare 2,000 rows. In 70 of them, the feature is different. What's the share, in percent?", "3.5", 0.001, r"Divide the number of mismatched rows by the total rows compared, then multiply by $100$ for percent."),
+    (r"5 million customers, 40 features, 8 bytes each. How large is the online store, in gigabytes? (1 GB = $10^9$ bytes)", "1.6", 0.001, r"Multiply customers $\times$ features $\times$ bytes per value, then divide by $10^9$ to convert bytes to GB."),
+    (r"The same with a daily copy for 2 years ($730$ days). How many *terabytes* does the offline store need? (1 TB = 1,000 GB, 2 decimals)", "1.17", 0.006, r"Multiply one daily snapshot's size (in GB) by the number of days, then divide by $1{,}000$ to convert GB to TB."),
+    (r"One request needs 20 features. If they're fetched one after the other, each takes 5 ms. How many ms does it save to fetch them all at once in 6 ms?", "94", 0.001, r"Compute the total sequential latency (features $\times$ per-feature latency), then subtract the single batched fetch latency."),
 ]), coding([
     ("Write `as_of(history, moment, delay=0)`: `history` is a list of `(time, value)`, sorted by time. Return the last value with `time + delay <= moment`, or `None`.",
      "def as_of(history, moment, delay=0):\n    # TODO\n    pass\n\nprint(as_of([(1, 5), (4, 8), (10, 2)], 9))",

@@ -1217,7 +1217,7 @@
               "question": "History (time → value): $1 \\to 5$, $4 \\to 8$, $10 \\to 2$. What's the value for a training row at the time $9$?",
               "answer": "8",
               "tolerance": 0.001,
-              "hint": "The last one before or at 9."
+              "hint": "In a point-in-time (as-of) join, pick the most recent entry whose timestamp is $\\le$ the query time."
             },
             {
               "id": "pm-2",
@@ -1225,7 +1225,7 @@
               "question": "The same history, but each value only becomes known $6$ time units later. The value for the time $9$ is ...?",
               "answer": "5",
               "tolerance": 0.001,
-              "hint": "Search up to $9 - 6 = 3$."
+              "hint": "Subtract the arrival delay from the query time to find the latest event timestamp that would already be visible."
             },
             {
               "id": "pm-3",
@@ -1233,7 +1233,7 @@
               "question": "Payments at minute $3, 8, 12, 13, 20$. How many were made at most 10 minutes before minute $18$ (and not after it)?",
               "answer": "3",
               "tolerance": 0.001,
-              "hint": "From minute 8 to 18."
+              "hint": "Include only timestamps inside the backward-looking closed window $[t - w,\\; t]$ (nothing strictly after $t$)."
             },
             {
               "id": "pm-4",
@@ -1241,7 +1241,7 @@
               "question": "In training: mean $40$, spread $8$. The app has the value $52$. What must the model get?",
               "answer": "1.5",
               "tolerance": 0.001,
-              "hint": "$\\frac{52 - 40}{8}$"
+              "hint": "Standardize with the **training** statistics: $z = \\frac{x - \\mu_{\\text{train}}}{\\sigma_{\\text{train}}}$."
             },
             {
               "id": "pm-5",
@@ -1249,7 +1249,7 @@
               "question": "The app wrongly uses the mean $50$ and the spread $4$. By how much is its number too small, compared with the right one, for the value $52$?",
               "answer": "1",
               "tolerance": 0.001,
-              "hint": "$\\frac{52 - 50}{4} = 0.5$ instead of $1.5$"
+              "hint": "Compute the standardized value under the wrong serving statistics, then subtract it from the correct standardized value."
             },
             {
               "id": "pm-6",
@@ -1257,7 +1257,7 @@
               "question": "You compare 2,000 rows. In 70 of them, the feature is different. What's the share, in percent?",
               "answer": "3.5",
               "tolerance": 0.001,
-              "hint": "$\\frac{70}{2000}$"
+              "hint": "Divide the number of mismatched rows by the total rows compared, then multiply by $100$ for percent."
             },
             {
               "id": "pm-7",
@@ -1265,7 +1265,7 @@
               "question": "5 million customers, 40 features, 8 bytes each. How large is the online store, in gigabytes? (1 GB = $10^9$ bytes)",
               "answer": "1.6",
               "tolerance": 0.001,
-              "hint": "$5 \\cdot 10^6 \\cdot 40 \\cdot 8$"
+              "hint": "Multiply customers $\\times$ features $\\times$ bytes per value, then divide by $10^9$ to convert bytes to GB."
             },
             {
               "id": "pm-8",
@@ -1273,7 +1273,7 @@
               "question": "The same with a daily copy for 2 years ($730$ days). How many *terabytes* does the offline store need? (1 TB = 1,000 GB, 2 decimals)",
               "answer": "1.17",
               "tolerance": 0.006,
-              "hint": "$1.6 \\cdot 730 = 1168$ GB"
+              "hint": "Multiply one daily snapshot's size (in GB) by the number of days, then divide by $1{,}000$ to convert GB to TB."
             },
             {
               "id": "pm-9",
@@ -1281,7 +1281,7 @@
               "question": "One request needs 20 features. If they're fetched one after the other, each takes 5 ms. How many ms does it save to fetch them all at once in 6 ms?",
               "answer": "94",
               "tolerance": 0.001,
-              "hint": "$100 - 6$"
+              "hint": "Compute the total sequential latency (features $\\times$ per-feature latency), then subtract the single batched fetch latency."
             }
           ]
         },
