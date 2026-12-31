@@ -38,6 +38,19 @@
     {
       "term": "AUC",
       "definition": "The area under the ROC curve: the probability that a random positive gets a higher score than a random negative."
+    },
+    {
+      "term": "Matthews correlation coefficient",
+      "definition": "The correlation between truth and prediction, from all four cells of the confusion matrix. 1 is perfect, and 0 is guessing."
+    },
+    {
+      "term": "Brier score",
+      "definition": "The mean squared error of predicted probabilities. 0 is perfect.",
+      "latex": "\\frac1n \\sum_i (p_i - y_i)^2"
+    },
+    {
+      "term": "calibrated",
+      "definition": "Of all the cases for which the model says 80%, about 80% really happen."
     }
   ],
   "stages": {
@@ -50,11 +63,20 @@
           "content": "Every morning, 100 cans of milk arrive at the market. About 10 of them are spoiled. A salesman offers Meena a detector: \"90% accuracy, guaranteed!\"\n\nShe tries it. The little lamp shows green. Green. Green. A hundred times green. \"It never says 'spoiled'!\" she protests. \"But it was right for 90 cans out of 100,\" says the salesman. He isn't lying.\n\nThe detector is useless, and yet the number is true. For classification, a single percentage can hide everything that matters. We need better questions: How many of the spoiled cans does it find? And if it raises an alarm, can I believe it?"
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "\"90% accuracy\" can be excellent, or worthless. In five parts, you'll learn to ask the right questions about a model that decides between classes:\n\n1. **Counting mistakes:** the confusion matrix, precision and recall.\n2. **The threshold,** and one number for everything: F1 and MCC.\n3. **All thresholds at once:** ROC, AUC and the precision–recall curve, by hand.\n4. **Honest probabilities:** Brier score and calibration.\n5. **In real life:** costs, several classes, and how much luck is in your number.\n\nYou need conditional probability (A5.2). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-four",
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Four things that can happen",
+            "label": "Part 1: Four things that can happen",
             "body": "Call the class you're looking for **positive** (here: spoiled). Then every prediction falls into one of four groups:\n\n- **TP**, true positive: spoiled, and the alarm rang. ✓\n- **FP**, false positive: fine, but the alarm rang. *False alarm.*\n- **FN**, false negative: spoiled, but no alarm. *Missed.*\n- **TN**, true negative: fine, and no alarm. ✓\n\nThe second word is what the model **said**, and the first word says whether that was right. \"Positive\" doesn't mean \"good\", only \"what we're looking for\"."
           }
         },
@@ -184,7 +206,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Most models give scores, and you choose the threshold",
+            "label": "Part 2: Most models give scores, and you choose the threshold",
             "body": "Classifiers usually don't say \"yes\" or \"no\", but give a score or a probability. Only the **[[threshold]]** turns it into a decision. The common value $0.5$ isn't a law of nature.\n\n- **Low threshold:** many alarms. High recall, low precision.\n- **High threshold:** few alarms, only when it's very sure. High precision, low recall.\n\nSo precision and recall belong to a model *together with* a threshold."
           }
         },
@@ -242,6 +264,49 @@
           }
         },
         {
+          "id": "u-mcc",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "MCC: the number that can't be fooled",
+            "body": "F1 has a blind spot: it doesn't look at the true negatives. And it changes if you swap which class is called *positive*.\n\nThe **[[Matthews correlation coefficient]]** (MCC) uses all four cells. It's the ordinary correlation (A5.6) between two columns of zeros and ones: *truth* and *prediction*.\n\n$$\\text{MCC} = \\frac{TP \\cdot TN - FP \\cdot FN}{\\sqrt{(TP + FP)(TP + FN)(TN + FP)(TN + FN)}}$$\n\n- $1$: everything right. $\\; 0$: no better than guessing. $\\; -1$: everything the wrong way round.\n- Swap the two classes: nothing changes.\n- It's only high if the model is good at *both* classes."
+          }
+        },
+        {
+          "id": "u-we-mcc",
+          "type": "worked-example",
+          "title": "MCC by hand, twice",
+          "data": [
+            {
+              "label": "The milk detector",
+              "content": "$TP = 6, \\; FP = 2, \\; FN = 4, \\; TN = 88$."
+            },
+            {
+              "label": "On top",
+              "content": "$6 \\cdot 88 - 2 \\cdot 4 = 520$."
+            },
+            {
+              "label": "Below",
+              "content": "$\\sqrt{8 \\cdot 10 \\cdot 90 \\cdot 92} = 813.9$. So MCC $= 0.64$. Good, but not brilliant. (The accuracy was $0.94$.)"
+            },
+            {
+              "label": "Now a trap",
+              "content": "100 patients, 91 of them ill. A lazy model nearly always says *ill*: $TP = 90, \\; FP = 9, \\; FN = 1, \\; TN = 0$."
+            },
+            {
+              "label": "F1",
+              "content": "$\\frac{180}{180 + 10} = 0.95$. Wonderful?"
+            },
+            {
+              "label": "MCC",
+              "content": "$90 \\cdot 0 - 9 \\cdot 1 = -9$. So it's slightly *negative*: $-0.03$. It hasn't recognized a single healthy person."
+            }
+          ],
+          "meta": {
+            "insight": "If you may only report one number for a yes/no model, MCC is a better choice than accuracy or F1."
+          }
+        },
+        {
           "id": "u-table",
           "type": "comparison",
           "title": "Which mistake is worse?",
@@ -285,7 +350,7 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "The ROC curve: all thresholds at once",
+            "label": "Part 3: The ROC curve, all thresholds at once",
             "body": "To judge a model independently of the threshold, compute two rates for *every* threshold:\n\n- the **true positive rate** $\\frac{TP}{TP + FN}$ (that's the recall)\n- the **[[false positive rate]]** $\\frac{FP}{FP + TN}$\n\nDraw the first upwards and the second to the right, and you get the **[[ROC curve]]**. It runs from $(0, 0)$, never an alarm, to $(1, 1)$, always an alarm.\n\n- A perfect model goes straight up to $(0, 1)$.\n- Pure guessing gives the diagonal."
           }
         },
@@ -308,6 +373,218 @@
             "answer": "0.75",
             "tolerance": 0.001,
             "explanation": "$\\frac{30}{30 + 10} = 0.75$. The false alarms don't matter for the recall, but they ruin the precision ($\\frac{30}{90}$)."
+          }
+        },
+        {
+          "id": "u-table-steps",
+          "type": "comparison",
+          "title": "Eight cans, sorted by suspicion. We lower the threshold can by can",
+          "data": {
+            "headers": [
+              "Alarm from",
+              "TP",
+              "FP",
+              "Recall",
+              "False positive rate",
+              "Precision"
+            ],
+            "items": [
+              [
+                "above all",
+                "0",
+                "0",
+                "0",
+                "0",
+                "–"
+              ],
+              [
+                "0.95 (spoiled)",
+                "1",
+                "0",
+                "0.25",
+                "0",
+                "1.00"
+              ],
+              [
+                "0.85 (spoiled)",
+                "2",
+                "0",
+                "0.5",
+                "0",
+                "1.00"
+              ],
+              [
+                "0.70 (fine)",
+                "2",
+                "1",
+                "0.5",
+                "0.25",
+                "0.67"
+              ],
+              [
+                "0.60 (spoiled)",
+                "3",
+                "1",
+                "0.75",
+                "0.25",
+                "0.75"
+              ],
+              [
+                "0.45 (fine)",
+                "3",
+                "2",
+                "0.75",
+                "0.5",
+                "0.60"
+              ],
+              [
+                "0.35 (fine)",
+                "3",
+                "3",
+                "0.75",
+                "0.75",
+                "0.50"
+              ],
+              [
+                "0.20 (spoiled)",
+                "4",
+                "3",
+                "1",
+                "0.75",
+                "0.57"
+              ],
+              [
+                "0.10 (fine)",
+                "4",
+                "4",
+                "1",
+                "1",
+                "0.50"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-roc",
+          "type": "worked-example",
+          "title": "Draw the ROC curve with a pencil",
+          "data": [
+            {
+              "label": "The rule",
+              "content": "Go through the cans from top to bottom. *Spoiled:* one step **up** (by $\\frac14$, because there are 4 spoiled ones). *Fine:* one step **to the right** (by $\\frac14$)."
+            },
+            {
+              "label": "The path",
+              "content": "Up, up, right, up, right, right, up, right. We arrive at $(1, 1)$, like every ROC curve."
+            },
+            {
+              "label": "The area",
+              "content": "With each step to the right, a strip of the width $\\frac14$ is added, as high as we are now: $\\frac24 \\cdot \\frac14 + \\frac34 \\cdot \\frac14 + \\frac34 \\cdot \\frac14 + 1 \\cdot \\frac14$."
+            },
+            {
+              "label": "Add up",
+              "content": "$\\frac{0.5 + 0.75 + 0.75 + 1}{4} = 0.75$."
+            },
+            {
+              "label": "Check with pairs",
+              "content": "$4 \\cdot 4 = 16$ pairs of a spoiled and a fine can. In 12 of them, the spoiled one has the higher score: $\\frac{12}{16} = 0.75$ ✓."
+            },
+            {
+              "label": "Why are the two the same?",
+              "content": "The height at a fine can is the share of spoiled cans *ranked above it*. Adding up these shares means: counting pairs."
+            }
+          ],
+          "meta": {
+            "insight": "You need no formula for the AUC. Sort, go up, go right."
+          }
+        },
+        {
+          "id": "u-viz-roc-hand",
+          "type": "visualizer",
+          "title": "The curve of the eight cans (dashed: guessing)",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 1,
+                "label": "false positive rate"
+              },
+              "y": {
+                "min": 0,
+                "max": 1.05,
+                "label": "recall"
+              },
+              "functions": [
+                {
+                  "expr": "0.5+0.125*(1+(x-0.25)/abs(x-0.25))+0.125*(1+(x-0.75)/abs(x-0.75))",
+                  "label": "our detector",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "x",
+                  "label": "guessing",
+                  "color": "#94A3B8",
+                  "dashed": true
+                }
+              ],
+              "points": [
+                {
+                  "x": "0.0",
+                  "y": "0.0",
+                  "label": "threshold",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "0.0",
+                  "y": "0.25",
+                  "label": "threshold",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "0.0",
+                  "y": "0.5",
+                  "label": "threshold",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "0.25",
+                  "y": "0.5",
+                  "label": "threshold",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "0.25",
+                  "y": "0.75",
+                  "label": "threshold",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "0.5",
+                  "y": "0.75",
+                  "label": "threshold",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "0.75",
+                  "y": "0.75",
+                  "label": "threshold",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "0.75",
+                  "y": "1.0",
+                  "label": "threshold",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "1.0",
+                  "y": "1.0",
+                  "label": "threshold",
+                  "color": "#E07A5F"
+                }
+              ]
+            }
           }
         },
         {
@@ -416,13 +693,341 @@
           }
         },
         {
+          "id": "u-we-ap",
+          "type": "worked-example",
+          "title": "Average precision by hand",
+          "data": [
+            {
+              "label": "The idea",
+              "content": "Stop at each *spoiled* can, and note the precision at this moment. Then take the mean."
+            },
+            {
+              "label": "The first two cans",
+              "content": "$\\frac11 = 1$ and $\\frac22 = 1$."
+            },
+            {
+              "label": "The third spoiled one (score 0.60)",
+              "content": "Fourth alarm, 3 of them right: $\\frac34$."
+            },
+            {
+              "label": "The last one (score 0.20)",
+              "content": "Seventh alarm, 4 right: $\\frac47 = 0.57$."
+            },
+            {
+              "label": "The mean",
+              "content": "$\\frac{1 + 1 + 0.75 + 0.57}{4} = 0.83$."
+            },
+            {
+              "label": "What to compare it with",
+              "content": "Guessing gives the share of spoiled cans: $0.5$ here. With 1% fraud, guessing gives $0.01$, and $0.4$ would already be excellent!"
+            }
+          ],
+          "meta": {
+            "insight": "So an average precision without the share of positives beside it says nothing."
+          }
+        },
+        {
+          "id": "u-calib",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: Is \"80%\" really 80%?",
+            "body": "Until now, only the *order* of the scores counted. But often you need the number itself: *What does this customer cost us on average? How many beds do we need tomorrow?* For this, the probabilities must be **[[calibrated]]**: of all the cases with \"80%\", about 80% must really happen.\n\n**Look at it:** sort the predictions into bins (0–20%, 20–40%, ...), and compare in each bin what the model *said* with how often it *was* so. That's the **reliability diagram**. The mean distance is the *expected calibration error* (ECE).\n\n**Measure it:** the **[[Brier score]]** is simply the mean squared error of the probabilities:\n\n$$\\text{Brier} = \\frac1n \\sum_i (p_i - y_i)^2$$\n\n0 is perfect. Always saying the base rate $b$ gives $b(1 - b)$: at 50%, that's $0.25$. It's an *honest* score: nobody can improve it by saying something other than what they believe.\n\n**Repair it:** take fresh data, and learn a small curve that turns the model's score into an honest probability. *Platt scaling* uses a sigmoid (2 numbers, good for little data), and *isotonic regression* any rising staircase (needs about 1,000 examples or more). The order hardly changes, so neither does the AUC."
+          }
+        },
+        {
+          "id": "u-we-brier",
+          "type": "worked-example",
+          "title": "The Brier score by hand",
+          "data": [
+            {
+              "label": "Four predictions",
+              "content": "$0.9$ (spoiled), $0.4$ (fine), $0.2$ (fine), $0.3$ (spoiled)."
+            },
+            {
+              "label": "The errors",
+              "content": "$0.9 - 1 = -0.1$. $\\; 0.4 - 0 = 0.4$. $\\; 0.2$. $\\; 0.3 - 1 = -0.7$."
+            },
+            {
+              "label": "Squared",
+              "content": "$0.01, \\; 0.16, \\; 0.04, \\; 0.49$."
+            },
+            {
+              "label": "The mean",
+              "content": "$\\frac{0.70}{4} = 0.175$."
+            },
+            {
+              "label": "Is that good?",
+              "content": "Always saying 50% gives $0.25$. So yes, a bit. The last can alone caused 70% of the damage."
+            }
+          ],
+          "meta": {
+            "insight": "The cross-entropy (A5.11) punishes \"0.01, and it happened\" much more strongly. Brier is the more forgiving one of the two."
+          }
+        },
+        {
+          "id": "u-table-bins",
+          "type": "comparison",
+          "title": "Naive Bayes with seven columns that say nearly the same thing",
+          "data": {
+            "headers": [
+              "The model says",
+              "0–20%",
+              "20–40%",
+              "40–60%",
+              "60–80%",
+              "80–100%"
+            ],
+            "items": [
+              [
+                "how many cases",
+                "3,228",
+                "361",
+                "291",
+                "342",
+                "1,778"
+              ],
+              [
+                "mean prediction",
+                "3%",
+                "30%",
+                "50%",
+                "71%",
+                "96%"
+              ],
+              [
+                "how often it was fraud",
+                "12%",
+                "26%",
+                "34%",
+                "28%",
+                "50%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-table-cal",
+          "type": "comparison",
+          "title": "The same data, 10 repetitions (new data for the test)",
+          "data": {
+            "headers": [
+              "Model",
+              "ROC AUC",
+              "Brier score",
+              "Calibration error"
+            ],
+            "items": [
+              [
+                "logistic regression",
+                "0.805",
+                "0.143",
+                "0.011"
+              ],
+              [
+                "naive Bayes",
+                "0.771",
+                "0.236",
+                "0.222"
+              ],
+              [
+                "naive Bayes, corrected (Platt)",
+                "0.771",
+                "0.153",
+                "0.012"
+              ],
+              [
+                "naive Bayes, corrected (isotonic)",
+                "0.771",
+                "0.154",
+                "0.021"
+              ],
+              [
+                "random forest",
+                "0.775",
+                "0.152",
+                "0.028"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-cal",
+          "type": "worked-example",
+          "title": "Reading both tables",
+          "data": [
+            {
+              "label": "Naive Bayes exaggerates",
+              "content": "It says $96\\%$, and it's only $50\\%$. It counts seven nearly identical clues as seven independent witnesses (B3.2)."
+            },
+            {
+              "label": "The order is still useful",
+              "content": "The AUC is $0.771$, not far below the $0.805$ of the logistic regression. From the AUC, you'd never notice how wrong the probabilities are!"
+            },
+            {
+              "label": "The Brier score notices it",
+              "content": "$0.236$. Always saying the base rate of $25\\%$ gives $0.188$: as probabilities, its answers are *worse than no model at all*!"
+            },
+            {
+              "label": "Correcting helps",
+              "content": "With one small curve, the calibration error falls from $0.222$ to $0.012$, and the Brier score to $0.153$. The AUC stays the same."
+            },
+            {
+              "label": "Logistic regression",
+              "content": "Honest from the start, because it's trained with the cross-entropy."
+            }
+          ],
+          "meta": {
+            "insight": "Two questions, two numbers: does it rank well (AUC)? Are its probabilities honest (Brier)? Always report both."
+          }
+        },
+        {
           "id": "u-cost",
           "type": "callout",
           "data": {
             "variant": "theorem",
-            "label": "The best threshold from the costs",
+            "label": "Part 5: The best threshold from the costs",
             "body": "If the model's scores are honest probabilities, then you can compute the best threshold. A false alarm costs $c_{FP}$, and a miss costs $c_{FN}$. Ring the alarm if the probability is at least\n\n$$t = \\frac{c_{FP}}{c_{FP} + c_{FN}}.$$\n\nIf a miss is 9 times as expensive as a false alarm, then $t = 0.1$: an alarm is worth it from a suspicion of 10%.",
             "proof": "For a case with the probability $p$ of being positive, an alarm costs $(1 - p)\\,c_{FP}$ on average, and no alarm costs $p\\,c_{FN}$. The alarm is cheaper if $(1 - p)\\,c_{FP} \\le p\\,c_{FN}$. Solve this for $p$."
+          }
+        },
+        {
+          "id": "u-we-cost",
+          "type": "worked-example",
+          "title": "Calculate it in rupees",
+          "data": [
+            {
+              "label": "The situation",
+              "content": "1,000 payments, 20 of them fraud. A miss costs 4,000, a check (alarm) 100."
+            },
+            {
+              "label": "Threshold A: strict",
+              "content": "12 hits, 8 misses, 20 false alarms. Cost: $8 \\cdot 4000 + 32 \\cdot 100 = 35{,}200$."
+            },
+            {
+              "label": "Threshold B: nervous",
+              "content": "18 hits, 2 misses, 150 false alarms. Cost: $2 \\cdot 4000 + 168 \\cdot 100 = 24{,}800$."
+            },
+            {
+              "label": "Which one has the better F1?",
+              "content": "A: $\\frac{24}{24 + 28} = 0.46$. B: $\\frac{36}{36 + 152} = 0.19$. F1 would choose the wrong one!"
+            },
+            {
+              "label": "And no model at all?",
+              "content": "$20 \\cdot 4000 = 80{,}000$. That's the number for your boss: the model saves 55,200."
+            }
+          ],
+          "meta": {
+            "insight": "If you know the costs, forget F1. (Here a correct alarm costs 100 as well, so the best threshold is 100/4000 = 2.5%.)"
+          }
+        },
+        {
+          "id": "u-table-three",
+          "type": "comparison",
+          "title": "Three classes: 100 customers (rows: truth, columns: prediction)",
+          "data": {
+            "headers": [
+              "",
+              "says chai",
+              "says lassi",
+              "says water",
+              "Precision",
+              "Recall",
+              "F1"
+            ],
+            "items": [
+              [
+                "chai (60)",
+                "50",
+                "8",
+                "2",
+                "0.85",
+                "0.83",
+                "0.84"
+              ],
+              [
+                "lassi (30)",
+                "6",
+                "22",
+                "2",
+                "0.67",
+                "0.73",
+                "0.70"
+              ],
+              [
+                "water (10)",
+                "3",
+                "3",
+                "4",
+                "0.50",
+                "0.40",
+                "0.44"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-three",
+          "type": "worked-example",
+          "title": "One number for three classes",
+          "data": [
+            {
+              "label": "Precision of water",
+              "content": "A column: 8 times, it said *water*, and 4 times it was right: $\\frac48 = 0.5$."
+            },
+            {
+              "label": "Recall of water",
+              "content": "A row: of 10 water drinkers, it found 4: $0.4$. The rare class suffers, as nearly always."
+            },
+            {
+              "label": "Macro-F1",
+              "content": "The simple mean of the three F1 values: $0.66$. Every class counts equally."
+            },
+            {
+              "label": "Weighted",
+              "content": "Weighted by frequency: $0.76$. The water drinkers hardly count."
+            },
+            {
+              "label": "Micro-F1 = accuracy",
+              "content": "$\\frac{50 + 22 + 4}{100} = 0.76$."
+            },
+            {
+              "label": "Which one do you report?",
+              "content": "If the rare class matters: macro. And always show the table itself, because it says *who* is confused with whom."
+            }
+          ],
+          "meta": {
+            "insight": "Look for the largest number beside the diagonal. It tells you what to work on next."
+          }
+        },
+        {
+          "id": "u-we-luck",
+          "type": "worked-example",
+          "title": "How much luck is in \"recall = 60%\"?",
+          "data": [
+            {
+              "label": "The milk detector",
+              "content": "It found 6 of 10 spoiled cans. Ten cans are very few."
+            },
+            {
+              "label": "Suppose it's really 60%",
+              "content": "Then in other tests with 10 cans each, 95% of the results lie between *30% and 90%* (binomial distribution)."
+            },
+            {
+              "label": "With 1,000 spoiled cans",
+              "content": "Between $57\\%$ and $63\\%$."
+            },
+            {
+              "label": "So count the positives",
+              "content": "What matters isn't the 100 cans in the test, but the 10 *spoiled* ones. With 1% fraud, 10,000 test payments contain only 100 useful cases."
+            },
+            {
+              "label": "In practice",
+              "content": "Bootstrap the test set (A5.9): draw it again 1,000 times, calculate the metric every time, and report the middle 95%."
+            }
+          ],
+          "meta": {
+            "insight": "\"Model B has a recall of 70% and A only 60%\", tested on 10 positives: that's one single can."
           }
         },
         {
@@ -444,8 +1049,8 @@
         {
           "id": "u-deeper",
           "type": "go-deeper",
-          "title": "More than two classes, and honest probabilities",
-          "content": "**Several classes.** With $K$ classes, the confusion matrix has $K \\times K$ cells, and the diagonal holds the correct ones. Compute precision, recall and F1 for each class against all others. Then average:\n\n- **macro:** the ordinary mean over the classes. Every class counts equally, also the rare ones.\n- **micro:** first add up all TP, FP and FN. Frequent classes dominate. If every example has exactly one class, micro-F1 is simply the accuracy.\n\n**$F_\\beta$.** If recall matters more to you than precision, use $F_\\beta$ with $\\beta > 1$. $F_2$ treats recall as twice as important.\n\n**Calibration.** The AUC only looks at the *order* of the scores. If you square all (positive) scores, the AUC stays the same. For decisions based on costs, though, a \"0.8\" must really mean 80%. To check, collect all cases with scores around 0.8 and see whether about 80% of them are positive. A model like this is called **calibrated**. The cross-entropy (A5.11) punishes badly calibrated probabilities, while accuracy, F1 and AUC don't.",
+          "title": "Proper scores, and overconfident networks",
+          "content": "**$F_\\beta$.** If recall matters more to you than precision, use $F_\\beta$ with $\\beta > 1$. $F_2$ treats recall as twice as important.\n\n**What does the Brier score consist of?** It can be split into three parts: *calibration error* (are the probabilities honest?), minus *resolution* (do they differ from the base rate at all?), plus the *uncertainty* of the world $b(1 - b)$, which nobody can change. A model that always says the base rate is perfectly calibrated and completely useless: its resolution is 0. So calibration alone isn't enough either.\n\n**Proper scores.** A score is called *proper* if you get the best expected value by saying exactly what you believe. Suppose you believe in 70%. With the Brier score, your expected penalty for the answer $p$ is $0.7(1-p)^2 + 0.3p^2$. Take the derivative: the minimum is at $p = 0.7$ ✓. The cross-entropy is proper, too. The *absolute* error isn't: there, the best answer would be 1.\n\n**The AUC as a test.** Up to a factor, the AUC is the test statistic of the Mann–Whitney U test (A7.4). It has a weak point, too: it also counts thresholds that nobody would ever use. If only 1% false alarms are acceptable, look at the *recall at 1% false positive rate*, or the *partial AUC*.\n\n**Large networks** are often overconfident: \"99%\", and it's right in 85% of the cases. The usual repair is *temperature scaling*: divide all logits by a single number $T > 1$, found on validation data. It's Platt scaling with only one parameter, and it doesn't change a single decision.",
           "data": {
             "level": "advanced"
           }
@@ -455,15 +1060,6 @@
           "type": "case-study",
           "title": "Why this matters in machine learning",
           "content": "**Medicine.** A first screening aims for high recall, and a second, more expensive test then sorts out the false alarms. Two steps, two different thresholds.\n\n**Search engines.** Nobody reads page 500. What counts is the precision among the first ten results, called *precision at 10*.\n\n**Content moderation.** With millions of posts per day, even 1% false alarms affects tens of thousands of innocent people.\n\n**Fairness.** The same model can have a recall of 90% for one group of people and 60% for another. The overall value hides this. Compute the metrics for each group separately.\n\n**Training.** Accuracy and F1 jump in steps, so they have no useful gradient. Classifiers are trained with the cross-entropy (B2.5) and *judged* with the metrics of this chapter.\n\n**Imbalanced data.** What you can do in training when one class is rare is the topic of B6.4."
-        },
-        {
-          "id": "u-note-calibration",
-          "type": "callout",
-          "data": {
-            "variant": "note",
-            "label": "Are your model's probabilities actually probabilities? (Calibration)",
-            "body": "A classifier with a great ROC-AUC can still output badly **miscalibrated** probabilities — AUC only checks *ranking*, not whether \"0.80\" truly happens $80\\%$ of the time.\n\n- **Logistic regression** trained with log-loss is usually well-calibrated out of the box.\n- **SVMs, Naive Bayes, and oversampled models** often push scores too close to $0/1$ or distort base rates.\n- **How to check & fix:** group predictions into bins (e.g. $0.7$–$0.8$) and plot actual positive rate vs. predicted probability (a **reliability diagram**). If it drifts off the diagonal, apply **Platt scaling** or **isotonic regression** on a held-out calibration split."
-          }
         },
         {
           "id": "u-summary",
@@ -476,7 +1072,10 @@
               "The threshold trades one for the other. Choose it by the costs, on validation data.",
               "F1 is the harmonic mean: only high if both are high.",
               "AUC: the probability that a random positive ranks above a random negative.",
-              "For rare classes, look at precision and recall, not only at the ROC curve."
+              "For rare classes, look at precision and recall, not only at the ROC curve.",
+              "MCC uses all four cells, and can't be fooled by a frequent class.",
+              "The AUC looks at the order, and the Brier score at the honesty of the probabilities. Calibration repairs the latter.",
+              "Count the positives in your test set. With only 10 of them, every recall is mostly luck."
             ],
             "formulas": [
               "P = \\frac{TP}{TP + FP}",
@@ -584,6 +1183,17 @@
           }
         },
         {
+          "id": "r-code-curves",
+          "type": "runnable-code",
+          "title": "Both curves by hand, in 15 lines",
+          "data": {
+            "code": "scores = [0.95, 0.85, 0.70, 0.60, 0.45, 0.35, 0.20, 0.10]\ntruth  = [1,    1,    0,    1,    0,    0,    1,    0]              # 1 = spoiled\nP, N = sum(truth), len(truth) - sum(truth)\n\ntp = fp = 0\narea = average_precision = 0\nprint('threshold   recall   false positive rate   precision')\nfor s, t in zip(scores, truth):                               # from the most suspicious can to the least\n    if t:\n        tp += 1\n        average_precision += tp / (tp + fp) / P               # a step upwards: note the precision at this moment\n    else:\n        fp += 1\n        area += tp / P / N                                    # a step to the right: a strip with the height of the recall\n    print(f'{s:>9} {tp / P:>8.2f} {fp / N:>21.2f} {tp / (tp + fp):>11.2f}')\nprint(f'area under the ROC curve: {area}')\nprint(f'average precision       : {average_precision:.3f}  (guessing: {P / (P + N)})')\n\npairs = [(a, b) for a, t in zip(scores, truth) if t for b, u in zip(scores, truth) if not u]\nprint(f'pairs in the right order: {sum(a > b for a, b in pairs)} of {len(pairs)}')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "threshold   recall   false positive rate   precision\n     0.95     0.25                  0.00        1.00\n     0.85     0.50                  0.00        1.00\n      0.7     0.50                  0.25        0.67\n      0.6     0.75                  0.25        0.75\n     0.45     0.75                  0.50        0.60\n     0.35     0.75                  0.75        0.50\n      0.2     1.00                  0.75        0.57\n      0.1     1.00                  1.00        0.50\narea under the ROC curve: 0.75\naverage precision       : 0.830  (guessing: 0.5)\npairs in the right order: 12 of 16"
+          }
+        },
+        {
           "id": "r-code-rare",
           "type": "runnable-code",
           "title": "The same detector in three different worlds",
@@ -592,6 +1202,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "positives : negatives    AUC   recall   false alarm rate   precision\n     5000 : 5000        0.92     0.84               0.16        0.84\n     5000 : 50000       0.91     0.84               0.16        0.35\n      500 : 50000       0.92     0.83               0.16        0.05"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: all the metrics, and honest probabilities",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.calibration import CalibratedClassifierCV, calibration_curve\nfrom sklearn.metrics import average_precision_score, brier_score_loss, classification_report, matthews_corrcoef, roc_auc_score\nfrom sklearn.naive_bayes import GaussianNB\n\ndef payments(n, seed):                                        # nine columns, seven of them say nearly the same thing\n    r = np.random.default_rng(seed)\n    z = r.normal(size=(n, 3))\n    y = (r.random(n) < 1 / (1 + np.exp(1.5 - 1.2 * z[:, 0] - 0.8 * z[:, 1]))).astype(int)\n    return np.c_[z, z[:, [0]] + 0.3 * r.normal(size=(n, 6))], y\nX, y = payments(1500, 0)\nX_test, y_test = payments(6000, 100)\n\nraw = GaussianNB().fit(X, y)\nfixed = CalibratedClassifierCV(GaussianNB(), method='isotonic', cv=5).fit(X, y)\nprint('               ROC AUC   average precision   Brier score')\nfor name, model in (('naive Bayes', raw), ('corrected', fixed)):\n    p = model.predict_proba(X_test)[:, 1]\n    print(f'{name:<12} {roc_auc_score(y_test, p):>9.3f} {average_precision_score(y_test, p):>19.3f} {brier_score_loss(y_test, p):>13.3f}')\n    real, said = calibration_curve(y_test, p, n_bins=5, strategy='uniform')\n    print('   the model says ', said.round(2))\n    print('   it really was  ', real.round(2))\n\nguess = (fixed.predict_proba(X_test)[:, 1] >= 0.2).astype(int)                # a miss costs 4 times as much: threshold 1 / 5\nprint(classification_report(y_test, guess, target_names=['honest', 'fraud'], digits=2))\nprint('MCC:', round(matthews_corrcoef(y_test, guess), 2))",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "               ROC AUC   average precision   Brier score\nnaive Bayes      0.771               0.544         0.241\n   the model says  [0.03 0.3  0.5  0.71 0.96]\n   it really was   [0.12 0.26 0.34 0.28 0.5 ]\ncorrected        0.771               0.534         0.158\n   the model says  [0.09 0.25 0.45 0.68 0.95]\n   it really was   [0.08 0.25 0.44 0.71 0.75]\n              precision    recall  f1-score   support\n\n      honest       0.92      0.46      0.61      4431\n       fraud       0.37      0.89      0.52      1569\n\n    accuracy                           0.57      6000\n   macro avg       0.64      0.67      0.57      6000\nweighted avg       0.78      0.57      0.59      6000\n\nMCC: 0.32"
           }
         },
         {
@@ -726,6 +1350,18 @@
           "iconName": "help",
           "instruction": "A team reports: \"On our balanced test set (50% fraud), precision is 95%.\" In reality, 0.2% of payments are fraud. What do you point out?",
           "solution": "The precision will be much lower in reality. With 95% precision at 50:50, there are about 5 false alarms for every 95 hits. In reality, there are about 500 times as many honest payments as frauds, so for the same 95 hits, there are about 2,500 false alarms, and the precision is around 4%. Test with the real share, or convert the numbers with the recall and the false positive rate."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "Six patients with the scores $0.9, 0.8, 0.6, 0.5, 0.3, 0.1$. The first, the third and the fourth are ill. Calculate by hand: the ROC AUC (with the path up and right, and checked with pairs), the average precision, and the Brier score. Which prediction does the most damage?",
+          "solution": "**The path:** ill, healthy, ill, ill, healthy, healthy = *up, right, up, up, right, right*. Steps of $\\frac13$.\n\n**ROC AUC:** the heights at the three steps to the right: $\\frac13, 1, 1$. Area: $\\frac13 \\left(\\frac13 + 1 + 1\\right) = \\frac79 = 0.78$.\n\n**With pairs:** $3 \\cdot 3 = 9$. $0.9$ beats all 3. $0.6$ beats $0.3$ and $0.1$: 2. $0.5$ too: 2. Together $\\frac79$ ✓.\n\n**Average precision:** at the ill ones: $\\frac11, \\frac23, \\frac34$. The mean: $\\frac{1 + 0.667 + 0.75}{3} = 0.81$. (Guessing: $0.5$.)\n\n**Brier:** $(0.1)^2 + (0.8)^2 + (0.4)^2 + (0.5)^2 + (0.3)^2 + (0.1)^2 = 0.01 + 0.64 + 0.16 + 0.25 + 0.09 + 0.01 = 1.16$. Divided by 6: $0.193$.\n\n**The greatest damage:** the second patient ($0.8$, but healthy) with $0.64$ of $1.16$. He's also the one who costs both missing pairs in the AUC. Look at him first!"
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A telephone helpline for people in crisis receives 4,000 text messages per night. 25 volunteers can answer about 1,500 of them quickly. A model is to sort the messages, so that people in acute danger are answered first. About 3% are in acute danger. How do you measure whether the model is good? Which numbers do you show the management each week, and which ones do you avoid? How do you choose the threshold, and what happens to the messages at the bottom of the list?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. It's a ranking, not a yes/no question.** Everybody gets an answer. What matters is *who waits how long*. So the main number isn't accuracy (always saying *not acute* would be 97% right!) and not F1, but: **how many of the 120 people in acute danger are among the first 300?** (Recall at 300, because that's how many can be answered within the first few minutes.)\n\n**2. And a number about the worst case:** *how long did the person who waited the longest in acute danger wait?* A mean hides exactly the case that must not happen.\n\n**3. Avoid:** accuracy, and ROC AUC alone. $0.95$ sounds wonderful, and can still mean that 20 people in acute danger are at position 900. Also avoid percentages without numbers: *\"recall 92%\"* means *\"about 10 people per night were too far down\"*. Write it like that.\n\n**4. The threshold follows from the volunteers and not from the model.** Two levels: *at once* (as many as can really be answered at once), and *in order*. A miss is infinitely more expensive than a false alarm. So choose the threshold low, and let a person read the first message for 10 seconds.\n\n**5. The bottom of the list.** That's the most important design question! Nobody may lie there for ever: after 20 minutes, every message moves up automatically. And each night, somebody reads 50 *random* messages from the bottom. This is the only way of ever learning which people the model overlooks. Without this sample, your recall is an invention, because you only know the truth about the messages at the top.\n\n**6. Who's overlooked?** Calculate the recall separately: by language, by age, by length of the message. Short messages and people who write in dialect are probably ranked too low. A single bad group is a reason not to use the model for it.\n\n**7. How certain are the numbers?** 120 acute cases per night: after one week 840. That's enough for about ±2 points. After one night, it's ±5: don't celebrate, and don't panic.\n\n**8. Compare with today:** first come, first served. If the model doesn't bring the acute cases to the front much faster than that, leave it.\n\nPoint 5 decides whether the system stays safe, or only looks safe."
         }
       ]
     },
@@ -772,6 +1408,38 @@
               "answer": "0.1",
               "tolerance": 0.001,
               "hint": "$\\frac{c_{FP}}{c_{FP} + c_{FN}}$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "$TP = 4, \\; FP = 1, \\; FN = 1, \\; TN = 4$. What's the MCC?",
+              "answer": "0.6",
+              "tolerance": 0.001,
+              "hint": "$\\frac{16 - 1}{\\sqrt{5 \\cdot 5 \\cdot 5 \\cdot 5}}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Sorted by score (highest first), the truth is: 1, 0, 1, 0. What's the ROC AUC?",
+              "answer": "0.75",
+              "tolerance": 0.001,
+              "hint": "Four pairs. How many are in the right order?"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "The same ranking: 1, 0, 1, 0. What's the average precision? (3 decimals)",
+              "answer": "0.833",
+              "tolerance": 0.001,
+              "hint": "$\\frac{1 + 2/3}{2}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "The predictions $0.8$ (it happened) and $0.6$ (it didn't). What's the Brier score?",
+              "answer": "0.2",
+              "tolerance": 0.001,
+              "hint": "$\\frac{0.04 + 0.36}{2}$"
             }
           ]
         },
@@ -799,6 +1467,19 @@
               "tests": "assert precision_at_k([0.2, 0.9, 0.5, 0.7], [1, 1, 0, 0], 2) == 0.5, 'the two best items have the scores 0.9 and 0.7'\nassert precision_at_k([0.2, 0.9, 0.5, 0.7], [1, 1, 0, 0], 1) == 1\nassert precision_at_k([1, 2, 3, 4], [1, 0, 0, 0], 4) == 0.25",
               "hints": [
                 "Sort the positions by score, the largest first."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `reliability(probabilities, truth, bins)`: divide 0 to 1 into `bins` equal parts (1.0 belongs to the last one). For each part that isn't empty, return `(number of cases, mean prediction, share of positives)`, the last two rounded to 2 decimals.",
+              "initialCode": "def reliability(probabilities, truth, bins):\n    # TODO\n    pass\n\nprint(reliability([0.1, 0.2, 0.9, 1.0], [0, 0, 1, 0], 2))",
+              "solution": "def reliability(probabilities, truth, bins):\n    groups = [[] for _ in range(bins)]\n    for p, t in zip(probabilities, truth):\n        groups[min(int(p * bins), bins - 1)].append((p, t))\n    return [(len(g), round(sum(p for p, _ in g) / len(g), 2), round(sum(t for _, t in g) / len(g), 2)) for g in groups if g]\n\nprint(reliability([0.1, 0.2, 0.9, 1.0], [0, 0, 1, 0], 2))",
+              "expected": "[(2, 0.15, 0.0), (2, 0.95, 0.5)]",
+              "tests": "assert reliability([0.5], [1], 2) is not None, 'nothing is returned yet'\nassert reliability([0.1, 0.2, 0.9, 1.0], [0, 0, 1, 0], 2) == [(2, 0.15, 0), (2, 0.95, 0.5)]\nassert reliability([1.0], [1], 5) == [(1, 1.0, 1)], '1.0 belongs to the last part'\nassert reliability([0.1, 0.9], [1, 1], 5) == [(1, 0.1, 1), (1, 0.9, 1)], 'leave out empty parts'\nassert reliability([0.5], [1], 2) == [(1, 0.5, 1)] and len(reliability([0.5, 0.4], [1, 0], 2)) == 2, '0.5 belongs to the upper half'",
+              "hints": [
+                "The number of the part is `int(p * bins)`, but at most `bins - 1`.",
+                "Collect pairs (p, t) in a list per part."
               ]
             }
           ]
