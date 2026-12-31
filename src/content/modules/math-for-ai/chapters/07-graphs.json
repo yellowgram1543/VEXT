@@ -590,6 +590,15 @@
           }
         },
         {
+          "id": "u-bfs-dfs",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "BFS vs. DFS: queue vs. stack",
+            "body": "To actually *walk* a graph in code (not just count walks with $A^k$), two classic traversals do almost all the work:\n\n- **Breadth-First Search (BFS — uses a queue `collections.deque`):** visits all 1-hop neighbours first, then all 2-hop neighbours, then 3-hop, and so on. Because it expands ring by ring, the **first time** BFS reaches a target node is guaranteed to be a **shortest path** in an unweighted graph.\n- **Depth-First Search (DFS — uses a stack or recursion):** follows one branch as deep as it can before backtracking. It does *not* guarantee shortest paths, but it is ideal for finding **connected components**, detecting **cycles**, and **topological sorting** (the exact order needed to run forward and backward passes in a computation graph).\n\nBoth visit every node and edge at most once — $O(|V| + |E|)$ — as long as you keep a `visited` set so cycles never loop forever."
+          }
+        },
+        {
           "id": "u-we-walks",
           "type": "worked-example",
           "title": "Two steps from Asha",
@@ -2170,6 +2179,15 @@
                 "answer": "1.0"
               }
             ]
+          }
+        },
+        {
+          "id": "r-code-bfs-dfs",
+          "type": "runnable-code",
+          "title": "BFS (shortest hops) and DFS (depth-first order) side by side",
+          "data": {
+            "code": "from collections import deque\n\ngraph = {\n    \"Asha\":   [\"Babu\", \"Chitra\"],\n    \"Babu\":   [\"Asha\", \"Chitra\", \"Dev\"],\n    \"Chitra\": [\"Asha\", \"Babu\", \"Esha\"],\n    \"Dev\":    [\"Babu\", \"Firoz\"],\n    \"Esha\":   [\"Chitra\", \"Gita\"],\n    \"Firoz\":  [\"Dev\"],\n    \"Gita\":   [\"Esha\"],\n}\n\ndef bfs_distances(adj, start):\n    dist = {start: 0}\n    queue = deque([start])\n    while queue:\n        node = queue.popleft()\n        for nbr in adj[node]:\n            if nbr not in dist:\n                dist[nbr] = dist[node] + 1\n                queue.append(nbr)\n    return dist\n\ndef dfs_order(adj, start):\n    visited, order = set(), []\n    stack = [start]\n    while stack:\n        node = stack.pop()\n        if node in visited:\n            continue\n        visited.add(node)\n        order.append(node)\n        for nbr in reversed(adj[node]):\n            if nbr not in visited:\n                stack.append(nbr)\n    return order\n\nprint(\"BFS hops from Asha:\", bfs_distances(graph, \"Asha\"))\nprint(\"DFS visit order:   \", dfs_order(graph, \"Asha\"))",
+            "expectedOutput": "BFS hops from Asha: {'Asha': 0, 'Babu': 1, 'Chitra': 1, 'Dev': 2, 'Esha': 2, 'Firoz': 3, 'Gita': 3}\r\nDFS visit order:    ['Asha', 'Babu', 'Chitra', 'Esha', 'Gita', 'Dev', 'Firoz']"
           }
         },
         {
