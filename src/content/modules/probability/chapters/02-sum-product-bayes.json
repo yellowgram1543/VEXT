@@ -74,6 +74,15 @@
           "content": "Meena keeps a notebook at her chai stall. For 200 orders she wrote down two things: was it raining, and did the customer add a samosa?\n\nHer nephew asks two questions. *\"When it rains, how often do people buy a samosa?\"* And then: *\"I just saw someone walk away with a samosa. How likely is it that it was raining?\"*\n\nThe questions sound alike, but they have different answers. This chapter gives you two small rules, the **sum rule** and the **product rule**, that answer both. Put together, they become **Bayes' theorem**: the way to turn evidence into updated beliefs, and the idea underneath spam filters, medical screening and a large part of machine learning."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Three short rules, and nearly everything in machine learning stands on them. Reading them takes ten minutes. Using them correctly takes practice, and that's what most of this chapter is for.\n\n1. **Tables:** joint, marginal, conditional.\n2. **The rules:** product, sum, Bayes.\n3. **Knowing one tells you nothing about the other:** independence, and its traps.\n4. **Updating a belief,** again and again, with several explanations.\n5. **From the belief to a decision,** and how to calculate all this on a computer.\n\nYou need A5.1. A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-table",
           "type": "comparison",
           "title": "Meena's 200 orders",
@@ -220,6 +229,76 @@
             "variant": "definition",
             "label": "Independence",
             "body": "$A$ and $B$ are **independent** if knowing one tells you nothing about the other: $P(A \\mid B) = P(A)$. By the product rule this is the same as\n\n$$P(A, B) = P(A)\\,P(B).$$\n\nRain and samosas are *not* independent: $P(R)\\,P(S) = 0.4 \\times 0.45 = 0.18$, but the table says $P(R, S) = 0.3$. Multiplying plain probabilities is only allowed for [[independent events]]; the product rule always works, because it uses the conditional."
+          }
+        },
+        {
+          "id": "u-we-explain",
+          "type": "worked-example",
+          "title": "Two independent things that suddenly aren't",
+          "data": [
+            {
+              "label": "The situation",
+              "content": "The stall is closed in two cases only: there's a festival ($10\\%$ of the days), or Meena is ill ($10\\%$). The two have nothing to do with each other."
+            },
+            {
+              "label": "How often is it closed?",
+              "content": "$1 - 0.9 \\cdot 0.9 = 0.19$."
+            },
+            {
+              "label": "It's closed. Is she ill?",
+              "content": "$P(\\text{ill} \\mid \\text{closed}) = \\frac{0.1}{0.19} \\approx 0.53$. (If she's ill, it's closed for sure.)"
+            },
+            {
+              "label": "You hear festival music",
+              "content": "$P(\\text{ill} \\mid \\text{closed, festival}) = 0.1$. Back to where we were! The festival already explains everything."
+            },
+            {
+              "label": "What's strange about it",
+              "content": "Festival and illness are independent. But *as soon as you know that the stall is closed*, news about the one changes your belief in the other. This is called **explaining away**."
+            },
+            {
+              "label": "And the other way round",
+              "content": "Two things can be dependent, and become independent when you know a third: umbrellas and wet streets, once you know whether it's raining. That's [[conditional independence]]."
+            }
+          ],
+          "meta": {
+            "insight": "Independence isn't a property of two events alone. It depends on what you already know."
+          }
+        },
+        {
+          "id": "u-simpson",
+          "type": "comparison",
+          "title": "Which courier is better? On time / all orders",
+          "data": {
+            "headers": [
+              "Courier",
+              "Near",
+              "Far",
+              "All together"
+            ],
+            "items": [
+              [
+                "A",
+                "19 / 20 = **95%**",
+                "56 / 80 = **70%**",
+                "75 / 100 = 75%"
+              ],
+              [
+                "B",
+                "72 / 80 = 90%",
+                "12 / 20 = 60%",
+                "84 / 100 = **84%**"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-simpson-note",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Simpson's paradox",
+            "body": "Courier A is better on short distances *and* on long ones. And worse overall! That's no calculating error. Look at the weights in the sum rule:\n\n$$P(\\text{on time} \\mid A) = 0.95 \\cdot 0.2 + 0.70 \\cdot 0.8 = 0.75$$\n\n$$P(\\text{on time} \\mid B) = 0.90 \\cdot 0.8 + 0.60 \\cdot 0.2 = 0.84$$\n\nA gets the difficult orders. **Before you compare two totals, ask what they're made of.** This happens with real data all the time: hospitals (the best one gets the worst cases), advertisements, models on different groups of customers.\n\nWhich of the two numbers is the right one? Here it's the one *per distance*, because the distance was given to the courier, and wasn't his doing. The table alone can't tell you that. You have to know how it came about."
           }
         },
         {
@@ -373,6 +452,79 @@
           }
         },
         {
+          "id": "u-zero",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Never say never: priors and likelihoods of 0",
+            "body": "If the prior is $0$, the posterior is $0$, *no matter what you see*. $0$ times anything is $0$. Whoever says \"impossible\" can't learn any more. So only give $0$ to things that are logically impossible.\n\nThe same happens with counted likelihoods. The word *\"festival\"* hasn't appeared in any of 40 spam messages so far. Is its probability $\\frac{0}{40} = 0$? Then *one single word* makes every message innocent, even if it's full of lottery wins.\n\nThe usual cure is to add a little to every count: $\\frac{0 + 1}{40 + 2} \\approx 0.024$. This is called *Laplace smoothing*. (Where this comes from, you'll see in A5.8.)"
+          }
+        },
+        {
+          "id": "u-we-log",
+          "type": "worked-example",
+          "title": "How a computer does it: with logarithms",
+          "data": [
+            {
+              "label": "The problem",
+              "content": "1,000 clues with likelihoods around $0.1$: the product is $10^{-1000}$. The smallest number of a computer is about $10^{-308}$. The result: $0$ for *every* hypothesis, and then $\\frac00$."
+            },
+            {
+              "label": "Add instead of multiplying",
+              "content": "$\\log(\\text{prior}) + \\sum \\log(\\text{likelihood})$. Say that this gives $-1000$ for hypothesis 1 and $-1002$ for hypothesis 2."
+            },
+            {
+              "label": "Going back",
+              "content": "$e^{-1000}$ is $0$ again on the computer. So subtract the largest first: $0$ and $-2$."
+            },
+            {
+              "label": "Why is this allowed?",
+              "content": "It divides both weights by the same number. That cancels when you normalise."
+            },
+            {
+              "label": "The end",
+              "content": "$e^0 = 1$ and $e^{-2} = 0.135$. Divided by $1.135$: $0.88$ and $0.12$ ✓."
+            }
+          ],
+          "meta": {
+            "insight": "Work with logarithms, subtract the largest one, then normalise. It's called the log-sum-exp trick, and every softmax does it."
+          }
+        },
+        {
+          "id": "u-we-decide",
+          "type": "worked-example",
+          "title": "Part 5: From the belief to the decision",
+          "data": [
+            {
+              "label": "The belief",
+              "content": "This message is spam with probability $0.9$. Delete it?"
+            },
+            {
+              "label": "What do the mistakes cost?",
+              "content": "Deleting an important message: 50 points. Leaving a spam message in the inbox: 1 point."
+            },
+            {
+              "label": "Delete",
+              "content": "Expected cost: $0.1 \\cdot 50 = 5$."
+            },
+            {
+              "label": "Keep",
+              "content": "Expected cost: $0.9 \\cdot 1 = 0.9$. So keep it, although it's *probably* spam!"
+            },
+            {
+              "label": "The threshold",
+              "content": "Delete if $(1 - p) \\cdot 50 < p \\cdot 1$, so $p > \\frac{50}{51} \\approx 0.98$."
+            },
+            {
+              "label": "The division of labour",
+              "content": "Bayes tells you what to *believe*. The costs tell you what to *do*. Never mix them, for example by bending the prior until the decision suits you."
+            }
+          ],
+          "meta": {
+            "insight": "The most probable answer isn't always the best action."
+          }
+        },
+        {
           "id": "u-we-second",
           "type": "worked-example",
           "title": "A second positive test",
@@ -396,6 +548,113 @@
           ],
           "meta": {
             "insight": "Evidence can be added one piece at a time, in any order. Only the independence assumption has to be checked."
+          }
+        },
+        {
+          "id": "u-table-prior",
+          "type": "comparison",
+          "title": "The same test (95% / 5%), again and again: belief after …",
+          "data": {
+            "headers": [
+              "How common it is",
+              "1 positive",
+              "2 positives",
+              "3 positives"
+            ],
+            "items": [
+              [
+                "1 in 1,000",
+                "1.9%",
+                "26.5%",
+                "87.3%"
+              ],
+              [
+                "1 in 100",
+                "16.1%",
+                "78.5%",
+                "98.6%"
+              ],
+              [
+                "1 in 10",
+                "67.9%",
+                "97.6%",
+                "99.9%"
+              ],
+              [
+                "1 in 2",
+                "95.0%",
+                "99.7%",
+                "100.0%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-three",
+          "type": "worked-example",
+          "title": "Three explanations and two clues",
+          "data": [
+            {
+              "label": "The chai machine is broken",
+              "content": "From experience: the fuse $50\\%$, the plug $30\\%$, the heating element $20\\%$."
+            },
+            {
+              "label": "Clue 1: the light is off",
+              "content": "This happens with probability $0.9$ (fuse), $0.8$ (plug), $0.1$ (element)."
+            },
+            {
+              "label": "Prior times likelihood",
+              "content": "$0.45, \\; 0.24, \\; 0.02$. Together $0.71$."
+            },
+            {
+              "label": "Divide by the sum",
+              "content": "$0.63, \\; 0.34, \\; 0.03$. The element is practically out."
+            },
+            {
+              "label": "Clue 2: it smells burnt",
+              "content": "Probability $0.3, \\; 0.05, \\; 0.4$. Weights: $0.135, \\; 0.012, \\; 0.008$. Together $0.155$. Belief: $0.87, \\; 0.08, \\; 0.05$."
+            },
+            {
+              "label": "Did you notice?",
+              "content": "You could have waited with the dividing until the end. The *order* of the clues doesn't matter, either."
+            },
+            {
+              "label": "What we've assumed",
+              "content": "That smell and light are independent *if you know the cause*. That's the assumption of the naive Bayes classifier (B3.2)."
+            }
+          ],
+          "meta": {
+            "insight": "Three columns: prior, likelihood, product. Then divide by the sum. This works for 3 hypotheses and for 3,000."
+          }
+        },
+        {
+          "id": "u-we-copy",
+          "type": "worked-example",
+          "title": "Two witnesses, or one witness and his echo?",
+          "data": [
+            {
+              "label": "The question",
+              "content": "Is the milk truck late? It is on $20\\%$ of the days: odds $1 : 4$."
+            },
+            {
+              "label": "The first says yes",
+              "content": "He's right $80\\%$ of the time: ratio $\\frac{0.8}{0.2} = 4$. Odds $4 : 4$, so $50\\%$."
+            },
+            {
+              "label": "The second says yes, too",
+              "content": "If he *looked himself*: odds $16 : 4$, so $80\\%$."
+            },
+            {
+              "label": "But he only heard it from the first",
+              "content": "Then he tells you nothing new. The belief stays at $50\\%$."
+            },
+            {
+              "label": "In real life",
+              "content": "Ten websites report the same news, and all of them copied it from one agency. Ten features of a data set measure nearly the same thing. If you multiply them all, you get $99.99\\%$ certainty out of nothing."
+            }
+          ],
+          "meta": {
+            "insight": "Multiplying the ratios is only allowed for clues that are independent, given the hypothesis. Copied evidence makes you far too sure."
           }
         },
         {
@@ -423,7 +682,11 @@
               "Bayes' theorem flips $P(E \\mid H)$ into $P(H \\mid E)$, using the prior.",
               "A rare hypothesis stays fairly unlikely after moderate evidence. Forgetting this is the base-rate fallacy.",
               "Posterior odds = likelihood ratio × prior odds. The posterior becomes the prior for the next piece of evidence, if the pieces are conditionally independent.",
-              "Independent means $P(A, B) = P(A)P(B)$. Dependence is not the same as causation."
+              "Independent means $P(A, B) = P(A)P(B)$. Dependence is not the same as causation.",
+              "Several hypotheses: prior times likelihood for each one, then divide by the sum.",
+              "Clues that were copied from each other mustn't be counted twice.",
+              "Totals can mislead (Simpson): look at what they're made of.",
+              "Bayes tells you what to believe, and the costs tell you what to do."
             ],
             "formulas": [
               "P(A \\mid B) = \\frac{P(A, B)}{P(B)}",
@@ -527,6 +790,17 @@
           }
         },
         {
+          "id": "r-code-grid",
+          "type": "runnable-code",
+          "title": "Eleven hypotheses, and a belief that gets narrower every day",
+          "data": {
+            "code": "# What share of the customers likes ginger? Eleven hypotheses: 0%, 10%, ... 100%.\nshares = [i / 10 for i in range(11)]\nbelief = [1 / 11] * 11                                        # at first: no idea\nanswers = 'yyn yynyyy nyyyynyyyy'                             # what the customers say, day by day\n\ndef show(title):\n    print(title)\n    for s, b in zip(shares, belief):\n        print(f'  {s:>4.0%} {b:.3f} ' + '#' * round(40 * b))\n\nshow('before the first question')\nfor day in answers.split():\n    for a in day:\n        weights = [b * (s if a == 'y' else 1 - s) for b, s in zip(belief, shares)]     # prior x likelihood\n        belief = [w / sum(weights) for w in weights]                                   # divide by the evidence\n    show(f'after \"{day}\"')\nprint('P(the next one says yes) =', round(sum(b * s for b, s in zip(belief, shares)), 3))",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "before the first question\n    0% 0.091 ####\n   10% 0.091 ####\n   20% 0.091 ####\n   30% 0.091 ####\n   40% 0.091 ####\n   50% 0.091 ####\n   60% 0.091 ####\n   70% 0.091 ####\n   80% 0.091 ####\n   90% 0.091 ####\n  100% 0.091 ####\nafter \"yyn\"\n    0% 0.000 \n   10% 0.011 \n   20% 0.039 ##\n   30% 0.076 ###\n   40% 0.116 #####\n   50% 0.152 ######\n   60% 0.175 #######\n   70% 0.178 #######\n   80% 0.155 ######\n   90% 0.098 ####\n  100% 0.000 \nafter \"yynyyy\"\n    0% 0.000 \n   10% 0.000 \n   20% 0.000 \n   30% 0.004 \n   40% 0.021 #\n   50% 0.070 ###\n   60% 0.162 ######\n   70% 0.267 ###########\n   80% 0.303 ############\n   90% 0.173 #######\n  100% 0.000 \nafter \"nyyyynyyyy\"\n    0% 0.000 \n   10% 0.000 \n   20% 0.000 \n   30% 0.000 \n   40% 0.001 \n   50% 0.015 #\n   60% 0.093 ####\n   70% 0.297 ############\n   80% 0.435 #################\n   90% 0.159 ######\n  100% 0.000 \nP(the next one says yes) = 0.763"
+          }
+        },
+        {
           "id": "r-code-test",
           "type": "runnable-code",
           "title": "Base rates and repeated tests",
@@ -535,6 +809,19 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "Same test (95% sensitivity, 5% false positives), different base rates:\n  prior 0.001 -> posterior 0.019\n  prior 0.01  -> posterior 0.161\n  prior 0.1   -> posterior 0.679\n  prior 0.5   -> posterior 0.950\nStart at 1% and test positive again and again:\n  after positive test 1: 0.161\n  after positive test 2: 0.785\n  after positive test 3: 0.986\n  after positive test 4: 0.999"
+          }
+        },
+        {
+          "id": "r-code-copy",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: check the formula with a simulation",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nn = 200_000\n\ndef report(truth, says):                                      # right in 80% of the cases\n    return np.where(rng.random(n) < 0.8, truth, ~truth)\n\ndef posterior(prior, ratios):\n    log_odds = np.log(prior / (1 - prior)) + np.sum(np.log(ratios))   # add logarithms, never multiply long lists\n    return 1 / (1 + np.exp(-log_odds))\n\nlate = rng.random(n) < 0.2                                    # the truck is late on 20% of the days\nfirst = report(late, 1)\nindependent = report(late, 2)                                 # a second person looks for himself\ncopied = first                                                # a second person repeats what the first one said\nclaim = posterior(0.2, [0.8 / 0.2, 0.8 / 0.2])\nprint(f'two times \"late\", by the formula: {claim:.2f}')\nprint(f'  really late, if both looked:    {late[first & independent].mean():.2f}')\nprint(f'  really late, if one copied:     {late[first & copied].mean():.2f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "two times \"late\", by the formula: 0.80\n  really late, if both looked:    0.80\n  really late, if one copied:     0.50"
           }
         },
         {
@@ -670,6 +957,18 @@
           "iconName": "help",
           "instruction": "Is $P(A \\mid B) + P(A \\mid \\neg B) = 1$? And $P(A \\mid B) + P(\\neg A \\mid B)$?",
           "solution": "The first is not true in general; it happens to hold for samosas ($0.75 + 0.25$), but only by coincidence. The two terms are about different groups. The second is always 1: inside the fixed group $B$, either $A$ happens or it doesn't."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "A package is missing. It's at the post office ($60\\%$), at the neighbour's ($30\\%$) or stolen ($10\\%$). You ring at the neighbour's, and nobody opens. That happens in half of all cases, whether he has the package or not. Then you look at the post office's website. It says *not here*. The website is right about packages that are there in $90\\%$ of the cases, and it never invents one. What do you believe now? You could ask the neighbour again tomorrow (costs 5 minutes), or make a police report (costs 1 hour). What do you do?",
+          "solution": "**Clue 1: nobody opens.** Likelihoods: $0.5, \\; 0.5, \\; 0.5$. The same for all three, so *nothing* changes: $0.6, \\; 0.3, \\; 0.1$. Only clues that are differently probable count.\n\n**Clue 2: \"not here\".** If it's at the post office, the website says this in only $10\\%$ of the cases. If it isn't there: always, so 1.\n\nWeights: $0.6 \\cdot 0.1 = 0.06$, $\\; 0.3 \\cdot 1 = 0.3$, $\\; 0.1 \\cdot 1 = 0.1$. Together $0.46$.\n\nBelief: post office $0.13$, neighbour $0.65$, stolen $0.22$.\n\n**What to do.** *Neighbour first:* 5 minutes, and with $65\\%$ you're done. If he hasn't got it, the weights $0.06$ and $0.1$ remain: post office $0.375$, stolen $0.625$. Now the police report is worth thinking about, or first a phone call to the post office.\n\n*Police first:* 1 hour, and with $78\\%$ for nothing.\n\n**What's to be learned:** the probability of theft has more than doubled ($0.1$ to $0.22$), although nobody has seen a thief. Because the other explanations have become weaker."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A school wants to buy a program that recognises essays written by an AI. The company says: *\"98% accurate.\"* It finds $98\\%$ of the AI essays, and it wrongly accuses $2\\%$ of the honest ones. The school has 1,200 essays per term. The teachers guess that $5\\%$ were written by an AI. The plan: *whoever is reported fails.* The headteacher asks you for advice. Calculate first, then advise. What would you want to know, and what would you suggest?",
+          "solution": "There isn't only one right answer. A good one starts with counting:\n\n**The numbers.** $5\\%$ of 1,200 is 60 AI essays. The program finds about 59 of them. Of the 1,140 honest ones, it reports $2\\%$: about **23**. So 82 reports, and only $\\frac{58.8}{81.6} \\approx 72\\%$ of them are right. *More than one in four of those who fail is innocent.* Every term.\n\n**And over time:** an honest pupil who hands in 10 essays is wrongly accused at least once with the probability $1 - 0.98^{10} \\approx 18\\%$. (If the mistakes are independent. More on this in a moment.)\n\n**What I'd want to know:**\n1. *Where does the 98% come from?* From the company's own essays? With which AI, and how old are they? With ours, the numbers may be quite different.\n2. *Is the 2% the same for everybody?* That's the most important question! If the program finds simple, regular sentences suspicious, it'll accuse pupils who are still learning the language much more often. Then the mistakes aren't independent, either: always the same children are hit.\n3. *Is the 5% true?* With $1\\%$, only $33\\%$ of the reports would be right, with $20\\%$, $92\\%$. A guess is behind every number here.\n4. *How easy is it to trick?* Whoever changes a few words perhaps isn't found any more. Then the program catches the honest and misses the clever.\n\n**What does a mistake cost?** Not noticing: somebody gets a grade that they didn't deserve. Accusing wrongly: a child fails for something they didn't do, and can't prove it. The second is far worse, so the threshold for *failing* would have to be near $99.9\\%$. No report of this program can ever reach that alone.\n\n**My suggestion:** don't buy it for this purpose. If at all, a report is a reason for a *conversation*: *\"Tell me about your essay. Why did you choose this example?\"* That's a second, independent clue, and a much better one than running the program twice. Even better: change the task. Drafts, writing in class, a short talk about the text.\n\n**If they want to try it anyway:** first test it on 300 essays that are certainly honest (from five years ago, for example!), and count the false reports, separately for each group of pupils. That costs an afternoon, and answers questions 1 and 2.\n\nIf you only calculated the 72%, you've done the easier half. The harder one is to say what follows from it."
         }
       ]
     },
@@ -712,6 +1011,38 @@
               "question": "The prior is $P(H) = 0.2$, and you see the evidence from the previous question (likelihood ratio 6). What is $P(H \\mid E)$?",
               "answer": "0.6",
               "hint": "Prior odds are $0.2/0.8 = 1/4$. Multiply by 6, then turn the odds $o$ into $\\frac{o}{1 + o}$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Three hypotheses with priors $0.2, 0.3, 0.5$ and likelihoods $0.9, 0.4, 0.1$. What's the posterior of the first one? (2 decimals)",
+              "answer": "0.51",
+              "tolerance": 0.006,
+              "hint": "$\\frac{0.18}{0.18 + 0.12 + 0.05}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Prior odds $1 : 9$. Two independent clues, each with the ratio $6$. What's the posterior probability? (2 decimals)",
+              "answer": "0.8",
+              "tolerance": 0.005,
+              "hint": "Odds $36 : 9 = 4$, so $\\frac45$."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "Two events are independent, each with probability $0.2$. An alarm goes off if at least one happens. It goes off. How probable is the first event now? (2 decimals)",
+              "answer": "0.56",
+              "tolerance": 0.006,
+              "hint": "$\\frac{0.2}{1 - 0.8^2} = \\frac{0.2}{0.36}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "The log weights of two hypotheses are $-500$ and $-501$. What's the posterior of the first? (2 decimals, $e^{-1} \\approx 0.368$)",
+              "answer": "0.73",
+              "tolerance": 0.006,
+              "hint": "$\\frac{1}{1 + 0.368}$"
             }
           ]
         },
@@ -741,6 +1072,19 @@
               "hints": [
                 "`counts.sum(axis=0)` gives one total per column.",
                 "NumPy broadcasting divides every row by those totals."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `log_posterior(log_priors, log_likelihoods)`. `log_likelihoods[h]` is a list with the logarithms of all the clues for hypothesis `h`. Return the list of the posteriors. It has to work even if there are thousands of clues.",
+              "initialCode": "import math\n\ndef log_posterior(log_priors, log_likelihoods):\n    # TODO\n    pass\n\nprint(log_posterior([math.log(0.5), math.log(0.5)], [[-1.0] * 1000, [-1.002] * 1000]))",
+              "solution": "import math\n\ndef log_posterior(log_priors, log_likelihoods):\n    scores = [p + sum(row) for p, row in zip(log_priors, log_likelihoods)]\n    top = max(scores)\n    weights = [math.exp(s - top) for s in scores]\n    return [w / sum(weights) for w in weights]\n\nprint(log_posterior([math.log(0.5), math.log(0.5)], [[-1.0] * 1000, [-1.002] * 1000]))",
+              "expected": "[0.8807970779778823, 0.11920292202211755]",
+              "tests": "import math\n_r = log_posterior([math.log(0.5), math.log(0.5)], [[-1.0] * 1000, [-1.002] * 1000])\nassert _r is not None, 'nothing is returned yet'\nassert abs(sum(_r) - 1) < 1e-9 and abs(_r[0] - 1 / (1 + math.exp(-2))) < 1e-6\n_m = log_posterior([math.log(p) for p in (0.5, 0.3, 0.2)], [[math.log(0.9), math.log(0.3)], [math.log(0.8), math.log(0.05)], [math.log(0.1), math.log(0.4)]])\nassert abs(_m[0] - 0.135 / 0.155) < 1e-9, 'the broken chai machine'\nassert abs(log_posterior([0.0, 0.0], [[], []])[0] - 0.5) < 1e-12",
+              "hints": [
+                "Score: log prior plus the sum of the log likelihoods.",
+                "Subtract the largest score before you use `math.exp`."
               ]
             }
           ]
