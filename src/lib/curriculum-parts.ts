@@ -33,6 +33,7 @@ const MODULE_PART_MAP: Record<string, ModulePartMapping> = {
   'vector-calculus': { part: 'A', code: 'A4', partOrder: 4 },
   probability: { part: 'A', code: 'A5', partOrder: 5 },
   optimization: { part: 'A', code: 'A6', partOrder: 6 },
+  'math-for-ai': { part: 'A', code: 'A7', partOrder: 7 },
 
   // Part B: Classical ML
   'ml-foundations': { part: 'B', code: 'B1', partOrder: 1 },
@@ -42,6 +43,7 @@ const MODULE_PART_MAP: Record<string, ModulePartMapping> = {
   unsupervised: { part: 'B', code: 'B5', partOrder: 5 },
   'feature-engineering': { part: 'B', code: 'B6', partOrder: 6 },
   'practical-ml': { part: 'B', code: 'B6', partOrder: 6 },
+  'applied-ml': { part: 'B', code: 'B7', partOrder: 7 },
 
   // Part C: Deep Learning Foundations
   'neural-networks': { part: 'C', code: 'C1', partOrder: 1 },

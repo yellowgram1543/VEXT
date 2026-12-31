@@ -14,6 +14,9 @@ describe('curriculum-parts', () => {
     expect(getModuleCode({ _id: 'linear-models', order: 8 })).toBe('B2');
     expect(getModuleCode({ _id: 'classification', order: 9 })).toBe('B3');
     expect(getModuleCode({ _id: 'neural-networks', order: 13 })).toBe('C1');
+    expect(getModuleCode({ _id: 'applied-ml', order: 14 })).toBe('B7');
+    expect(getModulePart({ _id: 'applied-ml', order: 14 })).toBe('B');
+    expect(getModuleCode({ _id: 'math-for-ai', order: 7 })).toBe('A7');
     expect(getModuleCode({ _id: 'cnn-vision', order: 16 })).toBe('D1');
     expect(getModuleCode({ _id: 'test-lab', order: 999, devOnly: true })).toBe('DEV');
   });

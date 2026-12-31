@@ -15,10 +15,10 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 | Part | Modules | Chapters | Main sources |
 |------|---------|----------|--------------|
 | **A. Math for ML** | A1–A6 | 44 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
-| **B. Classical ML** | B1–B6 | 33 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
+| **B. Classical ML** | B1–B7 | 42 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
 | **C. Deep Learning Foundations** | C1–C3 | 20 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
 | **D. Advanced Architectures** | D1–D3 | 16 | Later chapters of Géron and Goodfellow, key papers |
-| **Total** | **18 modules** | **110 chapters** | |
+| **Total** | **19 modules** | **122 chapters** | |
 
 **Suggested first release (MVP):** Part A, modules A1–A4 (28 chapters). Ship and test those with real learners before writing Part B.
 
@@ -221,6 +221,20 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 | 5 | `pm-tuning` / `05-hyperparameter-tuning` | Grid vs random search · nested CV · early stopping | `comparator` | Tune a model with `RandomizedSearchCV` |
 | 6 | `pm-capstone` / `06-end-to-end-project` | Problem → data → baseline → model → evaluation → write-up | pipeline | Full house-price project (graded tests on the final metric) |
 
+### B7. Applied Machine Learning (`applied-ml`)
+
+**Src:** Géron Ch. 2 & 13 · Hyndman & Athanasopoulos, *Forecasting: Principles and Practice* · Huyen, *Designing Machine Learning Systems*. What real projects need beyond the model.
+
+| # | Chapter | Subtopics | Lens | Apply |
+|---|---------|-----------|------|-------|
+| 1 | `ap-text` / `01-text-features` | Tokens and vocabulary · document-term matrix · TF-IDF · search with the cosine · word pairs and letter pieces · limits | `grid`, `function-plot` | A search engine and a classifier for a guest book |
+| 2 | `ap-selection` / `02-feature-selection` | Filter, wrapper and embedded methods · mutual information · RFE and forward selection · permutation importance · stability · the selection leak | `function-plot` | Four ways to choose features, tested honestly |
+| 3 | `ap-time-series` / `03-time-series` | Trend, season, rest · autocorrelation · stationarity and differencing · lag features · walk-forward validation | `function-plot`, `loss` | Decompose a series and build lag features without a leak |
+| 4 | `ap-forecasting` / `04-forecasting` | Naive baselines · exponential smoothing · ARIMA idea · recursive and direct forecasts · MASE · intervals | `function-plot`, `loss` | Beat the seasonal naive forecast |
+| 5 | `ap-system-design` / `05-ml-system-design` | From a wish to a task · metrics on four levels · baselines · batch or online · latency and cost · rollout | `pipeline`, `function-plot` | A design checker with a cost model |
+| 6 | `ap-monitoring` / `06-monitoring-and-drift` | Data, label and concept drift · PSI and KS · delayed labels · alarms · retraining | `distribution`, `function-plot` | A drift monitor for a stream |
+| 7 | `ap-feature-store` / `07-feature-stores-and-skew` | Training-serving skew · point-in-time joins · freshness · feature stores · versions | `pipeline` | A small feature store with a time machine |
+
 ---
 
 ## Part C: Deep Learning Foundations
@@ -343,7 +357,7 @@ Build each one only when its first chapter is being written, and add its data sh
 
 ---
 
-## How to produce each chapter (repeat for all 110)
+## How to produce each chapter (repeat for every chapter)
 
 1. **Pick the next chapter** from this file, in order.
 2. **Extract** the listed book section (the `plan.txt` workflow: send the table of contents, filter the topics, send the text).
@@ -371,6 +385,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B4 Ensembles | 4 | 4 draft (`01-bagging-random-forests`, `02-adaboost-and-boosting`, `03-gradient-boosting`, `04-voting-and-stacking`). Module content complete |
 | B5 Unsupervised | 6 | 6 draft (`01-k-means`, `02-gaussian-mixtures-em`, `03-principal-component-analysis`, `04-t-sne-and-umap`, `05-anomaly-detection`, `06-dbscan-and-hierarchical-clustering`). Module content complete |
 | B6 Practical ML | 6 | 6 draft (`01-feature-engineering-scaling`, `02-missing-data`, `03-sklearn-pipelines`, `04-imbalanced-data`, `05-hyperparameter-tuning`, `06-end-to-end-project`), 0 todo |
+| B7 Applied ML | 7 | 1 draft (`01-text-features`), 6 todo |
 | C1 Neural Networks | 8 | 8 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`, `07-backpropagation-with-matrices`, `08-training-a-network`), 0 todo |
 | C2 Training Deep Nets | 6 | todo |
 | C3 PyTorch | 6 | todo |

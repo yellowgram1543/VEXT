@@ -5,6 +5,7 @@ Every real chapter is **generated** by a Python script, so every number in the l
 ```
 scripts/content/
   verify_chapter.py                  # correctness checks for any chapter (run it on every chapter)
+  chapter_kit.py                     # shared helpers for the generators, used from B7 on
   classification/
     b3_1_knn.py                      # generates chapters/01-k-nearest-neighbors.json
     b3_2_naive_bayes.py              # generates chapters/02-naive-bayes.json
@@ -75,6 +76,10 @@ scripts/content/
       04-imbalanced-data.apply.py
       05-hyperparameter-tuning.apply.py
       06-end-to-end-project.apply.py
+  applied-ml/
+    b7_1_text.py                     # generates chapters/01-text-features.json
+    solutions/
+      01-text-features.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json
