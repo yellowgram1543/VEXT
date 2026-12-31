@@ -42,9 +42,11 @@ scripts/content/
   practical-ml/
     b6_1_features.py                 # generates chapters/01-feature-engineering-scaling.json
     b6_2_missing.py                  # generates chapters/02-missing-data.json
+    b6_3_pipelines.py                # generates chapters/03-sklearn-pipelines.json (needs scikit-learn and pandas)
     solutions/
       01-feature-engineering-scaling.apply.py
       02-missing-data.apply.py
+      03-sklearn-pipelines.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json

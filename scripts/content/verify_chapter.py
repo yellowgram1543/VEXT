@@ -24,11 +24,21 @@ import re
 import sys
 
 
+class _Main:
+    """Stands in for the __main__ module, so that classes defined in a chapter can be pickled, as in the browser."""
+
+
 def run(code, ns=None):
     ns = {} if ns is None else ns
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        exec(compile(code, "<chapter>", "exec"), ns)
+    ns.setdefault("__name__", "__main__")
+    main_module, before, buf = _Main(), sys.modules["__main__"], io.StringIO()
+    main_module.__dict__ = ns
+    sys.modules["__main__"] = main_module
+    try:
+        with contextlib.redirect_stdout(buf):
+            exec(compile(code, "<chapter>", "exec"), ns)
+    finally:
+        sys.modules["__main__"] = before
     return ns, buf.getvalue()
 
 
