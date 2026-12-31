@@ -50,6 +50,15 @@
           "content": "In A4.4 you found gradients numerically: nudge one parameter, recompute the loss, repeat. That costs two loss evaluations **per parameter**. A small modern network has a million parameters: two million forward passes for one gradient, and training needs thousands of gradients.\n\nYet PyTorch's `loss.backward()` gets all million partial derivatives for roughly the cost of **two or three** forward passes. The trick is not new mathematics: it's the chain rule from A4.2, organised cleverly on a **computation graph**, reusing every intermediate result. That organisation is called **backpropagation**, and in general **automatic differentiation**. It is the single algorithm that makes deep learning possible."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Behind `loss.backward()` stands an algorithm that you can do with a pencil, and program in 40 lines. Five parts:\n\n1. **The graph:** every calculation is a network of small steps.\n2. **Backwards** through it, by hand.\n3. **Two directions:** backwards, or forwards with dual numbers.\n4. **What's difficult in practice:** depth, memory, and functions with kinks.\n5. **Checking it,** and slopes of slopes.\n\nYou need the chain rule (A4.2) and Jacobians (A4.5). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-graph",
           "type": "callout",
           "data": {
@@ -184,6 +193,44 @@
           }
         },
         {
+          "id": "u-we-table",
+          "type": "worked-example",
+          "title": "A small network with a penalty, as a table",
+          "data": [
+            {
+              "label": "The formula",
+              "content": "$L = (\\text{relu}(w_1 x + b)\\, w_2 - 1)^2 + 0.1\\, w_1^2$ with $x = 2, \\; w_1 = 1, \\; b = 1, \\; w_2 = 0.5$."
+            },
+            {
+              "label": "Forwards",
+              "content": "$z = 3$. $\\; h = \\text{relu}(3) = 3$. $\\; e = 3 \\cdot 0.5 - 1 = 0.5$. $\\; L = 0.25 + 0.1 = 0.35$."
+            },
+            {
+              "label": "Backwards: e",
+              "content": "$\\bar e = 2e = 1$."
+            },
+            {
+              "label": "h and the second weight",
+              "content": "$\\bar h = \\bar e \\cdot w_2 = 0.5$. $\\; \\bar w_2 = \\bar e \\cdot h = 3$."
+            },
+            {
+              "label": "Through the ReLU",
+              "content": "$z = 3 > 0$, so its slope is 1: $\\bar z = 0.5$. (If $z$ were negative, everything would stop here: 0.)"
+            },
+            {
+              "label": "The first weight has two paths",
+              "content": "Through the network: $\\bar z \\cdot x = 1$. Through the penalty: $0.2 \\cdot w_1 = 0.2$. **Add them:** $\\bar w_1 = 1.2$. And $\\bar b = \\bar z = 0.5$."
+            },
+            {
+              "label": "One step",
+              "content": "With the learning rate $0.1$: $w_1 = 0.88, \\; b = 0.95, \\; w_2 = 0.2$. Calculate the new loss: $0.29$. Lower ✓."
+            }
+          ],
+          "meta": {
+            "insight": "For every node: 'blame of the one after me' times 'my local slope'. If several come after me: add them up."
+          }
+        },
+        {
           "id": "u-viz-neuron",
           "type": "visualizer",
           "title": "The neuron as a graph: L = (sigmoid(w·x + b) − y)²",
@@ -299,6 +346,49 @@
           }
         },
         {
+          "id": "u-dual",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Forward mode with dual numbers",
+            "body": "Here's a beautiful idea. Calculate with pairs *(value, slope)* instead of numbers. You write them as $v + d\\,\\varepsilon$, with the strange rule $\\varepsilon^2 = 0$. (As with the little corner of the rectangle in A4.2: too small to count.)\n\n- Addition: $(a + b\\varepsilon) + (c + d\\varepsilon) = (a + c) + (b + d)\\varepsilon$.\n- Multiplication: $(a + b\\varepsilon)(c + d\\varepsilon) = ac + (ad + bc)\\,\\varepsilon$. That's the product rule, all by itself!\n\nStart with $x + 1\\varepsilon$, calculate as usual, and at the end, the slope stands beside the $\\varepsilon$. *Exact, without a formula and without a small $h$.*"
+          }
+        },
+        {
+          "id": "u-we-dual",
+          "type": "worked-example",
+          "title": "The slope of x³ + 2x at 3, without differentiating",
+          "data": [
+            {
+              "label": "The start",
+              "content": "$x = 3 + \\varepsilon$."
+            },
+            {
+              "label": "The square",
+              "content": "$(3 + \\varepsilon)^2 = 9 + 6\\varepsilon + \\varepsilon^2 = 9 + 6\\varepsilon$."
+            },
+            {
+              "label": "The cube",
+              "content": "$(9 + 6\\varepsilon)(3 + \\varepsilon) = 27 + 9\\varepsilon + 18\\varepsilon = 27 + 27\\varepsilon$."
+            },
+            {
+              "label": "Plus 2x",
+              "content": "$27 + 27\\varepsilon + 6 + 2\\varepsilon = 33 + 29\\varepsilon$."
+            },
+            {
+              "label": "The answer",
+              "content": "Value $33$, slope $29$. By the formula: $3 \\cdot 9 + 2 = 29$ ✓."
+            },
+            {
+              "label": "The price",
+              "content": "One run per *input*. For 1 input and 1,000 outputs: wonderful. For a million weights and one loss: a million runs. So backwards there."
+            }
+          ],
+          "meta": {
+            "insight": "Forward mode needs no memory, because it doesn't have to remember anything. That's its great advantage."
+          }
+        },
+        {
           "id": "u-vjp",
           "type": "callout",
           "data": {
@@ -332,12 +422,116 @@
           }
         },
         {
+          "id": "u-table-depth",
+          "type": "comparison",
+          "title": "30 layers with 100 neurons: what's left of the gradient on its way back? (1 = unchanged)",
+          "data": {
+            "headers": [
+              "Network",
+              "after 5 layers",
+              "after 15",
+              "after 30"
+            ],
+            "items": [
+              [
+                "sigmoid, small weights",
+                "1e-08",
+                "9e-25",
+                "7e-49"
+              ],
+              [
+                "tanh, spread 1 / √n",
+                "0.86",
+                "0.57",
+                "0.1"
+              ],
+              [
+                "ReLU, spread √2 / √n",
+                "0.86",
+                "0.66",
+                "0.73"
+              ],
+              [
+                "ReLU, twice as large",
+                "30",
+                "33,494",
+                "844,892,706"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-depth",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "Sigmoid",
+              "content": "After 30 layers, practically nothing is left. The first layers learn nothing at all. For 20 years, that was the reason why nobody could train deep networks."
+            },
+            {
+              "label": "ReLU with a suitable spread",
+              "content": "The gradient arrives with about its original size. The spread $\\frac{\\sqrt2}{\\sqrt n}$ has been chosen for exactly this purpose (He initialization, C2)."
+            },
+            {
+              "label": "Twice as large",
+              "content": "Twice as large weights mean twice as much *per layer*: $2^{30}$ is a billion. Measured: 844,892,706. The gradient explodes."
+            },
+            {
+              "label": "The narrow path",
+              "content": "The product of 30 factors stays near 1 only if each single one is near 1. The whole of module C2 is about how to achieve this."
+            }
+          ],
+          "meta": {
+            "insight": "Nothing about the algorithm is wrong in the bad rows. Backpropagation calculates the right answer: it's just tiny, or huge."
+          }
+        },
+        {
           "id": "u-memory",
           "type": "callout",
           "data": {
             "variant": "note",
             "label": "Why training uses so much memory",
             "body": "The backward pass needs the forward pass's stored values (to evaluate $\\cos m$, $a(1 - a)$, the input $x$ in $\\delta x^\\top$, …). So training keeps every layer's activations in memory until the backward pass reaches it, which is why training needs far more GPU memory than inference. **Gradient checkpointing** stores only some layers and recomputes the rest during the backward pass, trading extra compute for memory."
+          }
+        },
+        {
+          "id": "u-we-memory",
+          "type": "worked-example",
+          "title": "Less memory for a bit more time",
+          "data": [
+            {
+              "label": "The problem",
+              "content": "100 layers, 200 MB of intermediate values each: 20 GB. The graphics card has 8."
+            },
+            {
+              "label": "The idea",
+              "content": "Only keep every 10th layer: 10 checkpoints, 2 GB. The rest is thrown away on the way there."
+            },
+            {
+              "label": "On the way back",
+              "content": "For layers 91 to 100: start at checkpoint 90, calculate these 10 layers *once more*, and keep them for a moment (2 GB). Go backwards through them, throw them away. Next block."
+            },
+            {
+              "label": "The bill",
+              "content": "Memory: $10 + 10 = 20$ instead of 100 units: 4 GB. Time: one additional forward pass, so about a third more."
+            },
+            {
+              "label": "In general",
+              "content": "With $\\sqrt n$ checkpoints, $2\\sqrt n$ instead of $n$. This is called *gradient checkpointing*, and it's used for nearly every large language model."
+            }
+          ],
+          "meta": {
+            "insight": "Remember or calculate again: this exchange appears everywhere in computer science."
+          }
+        },
+        {
+          "id": "u-kinks",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Kinks, comparisons and dice",
+            "body": "**Kinks.** ReLU has no slope at exactly 0. Libraries simply take 0 there. This happens so rarely that it doesn't matter.\n\n**if and max.** Only the branch that was actually taken gets a gradient. $\\max(a, b)$ passes everything on to the winner, and the loser gets 0.\n\n**Rounding and choosing** (*the most frequent class*, `argmax`, `round`): the slope is 0 nearly everywhere. The gradient dies without an error message! A trick: round on the way there, and pretend on the way back that nothing had been rounded (*straight-through estimator*).\n\n**Dice.** You can't differentiate \"draw a number from $\\mathcal N(\\mu, \\sigma^2)$\". But you can rewrite it: draw $\\varepsilon \\sim \\mathcal N(0, 1)$, and calculate $\\mu + \\sigma\\varepsilon$. Now $\\mu$ and $\\sigma$ are ordinary inputs (*reparameterization trick*). Without it, there'd be no VAE and no diffusion models."
           }
         },
         {
@@ -348,6 +542,40 @@
           "meta": {
             "misconception": "`loss.backward()` estimates gradients with tiny finite differences.",
             "correction": "It applies the chain rule to the recorded operations, exactly. Finite differences are only used to *check* it (gradient checking)."
+          }
+        },
+        {
+          "id": "u-we-hvp",
+          "type": "worked-example",
+          "title": "Part 5: Slopes of slopes, without the giant table",
+          "data": [
+            {
+              "label": "The wish",
+              "content": "The Hessian $H$ tells you how curved the valley is (A4.8). With a million weights, it has $10^{12}$ entries. Impossible."
+            },
+            {
+              "label": "What you usually need",
+              "content": "Only $H\\mathbf v$: *how does the gradient change if I walk in the direction $\\mathbf v$?*"
+            },
+            {
+              "label": "The simple way",
+              "content": "$H\\mathbf v \\approx \\frac{\\nabla L(\\mathbf w + h\\mathbf v) - \\nabla L(\\mathbf w - h \\mathbf v)}{2h}$. Two gradients, done."
+            },
+            {
+              "label": "The exact way",
+              "content": "The gradient is itself a calculation. So it has a graph, too. Calculate the number $\\nabla L(\\mathbf w) \\cdot \\mathbf v$, and send *it* backwards."
+            },
+            {
+              "label": "With numbers",
+              "content": "$L = w_1^2 w_2$ at $(3, 2)$, $\\mathbf v = (1, 0)$. $\\nabla L = (2w_1w_2, \\; w_1^2)$. Times $\\mathbf v$: $2w_1w_2$. Its gradient: $(2w_2, \\; 2w_1) = (4, 6)$. That's the first column of $H$ ✓."
+            },
+            {
+              "label": "What for?",
+              "content": "With power iteration (A3.2), you get the largest curvature, and so the largest learning rate that still works."
+            }
+          ],
+          "meta": {
+            "insight": "Backpropagation can be applied to itself. The price: about twice as much as a gradient, and not a million times."
           }
         },
         {
@@ -367,7 +595,7 @@
               {
                 "id": "gd-local-upstream-text",
                 "type": "text",
-                "content": "Backpropagation feels mysterious only when you try to hold the whole network in your head at once. In reverse-mode autodiff, **every node is completely local** — it only ever multiplies two numbers:\n\n$$\\text{downstream gradient} = \\underbrace{\\text{upstream gradient}}_{\\text{how much } L \\text{ cares about my output}} \\times \\underbrace{\\text{local derivative}}_{\\text{how much my output cares about my input}}.$$\n\n- An `add` node (`z = a + b`) has local derivatives $1$ and $1$, so it simply **copies** the upstream gradient to both inputs.\n- A `mul` node (`z = a * b`) has local derivatives $b$ and $a$, so it **swaps and scales**: `da += dz * b`, `db += dz * a`.\n- If one variable feeds two branches, nudging it nudges *both* branches simultaneously, so the total effect on $L$ is the **sum** of the two paths — which is why every backward rule uses `+=` instead of `=`."
+                "content": "Backpropagation feels mysterious only when you try to hold the whole network in your head at once. In reverse-mode autodiff, **every node is completely local** — it only ever multiplies two numbers:\n\n$$\\text{downstream} = \\underbrace{\\text{upstream}}_{L \\text{ to my output}} \\times \\underbrace{\\text{local slope}}_{\\text{output to input}}$$\n\n- An `add` node (`z = a + b`) has local derivatives $1$ and $1$, so it simply **copies** the upstream gradient to both inputs.\n- A `mul` node (`z = a * b`) has local derivatives $b$ and $a$, so it **swaps and scales**: `da += dz * b`, `db += dz * a`.\n- If one variable feeds two branches, nudging it nudges *both* branches simultaneously, so the total effect on $L$ is the **sum** of the two paths — which is why every backward rule uses `+=` instead of `=`."
               }
             ]
           }
@@ -382,7 +610,10 @@
               "Fan-out: gradients from different paths add.",
               "Reverse mode gets all parameter gradients for a few forward passes' cost (vector–Jacobian products); forward mode suits few inputs.",
               "Backprop stores activations (memory); depth multiplies slopes (vanishing/exploding gradients).",
-              "Check any gradient implementation against central differences (gradient check)."
+              "Check any gradient implementation against central differences (gradient check).",
+              "Forward mode with dual numbers: calculate with (value, slope), one run per input.",
+              "Save memory: keep only a few checkpoints, and calculate the rest again.",
+              "Kinks are harmless, but rounding and argmax stop the gradient without a warning."
             ],
             "formulas": [
               "\\bar u = \\sum_{v:\\,u \\to v}\\bar v\\,\\frac{\\partial v}{\\partial u}, \\quad \\bar f = 1",
@@ -485,6 +716,17 @@
           }
         },
         {
+          "id": "r-code-engine",
+          "type": "runnable-code",
+          "title": "Your own autodiff engine learns XOR",
+          "data": {
+            "code": "import math\n\nclass Value:                                                  # a number that remembers where it came from\n    def __init__(self, data, parents=(), slopes=()):\n        self.data, self.grad, self.parents, self.slopes = data, 0.0, parents, slopes\n    def __add__(self, o):\n        o = o if isinstance(o, Value) else Value(o)\n        return Value(self.data + o.data, (self, o), (1.0, 1.0))\n    def __mul__(self, o):\n        o = o if isinstance(o, Value) else Value(o)\n        return Value(self.data * o.data, (self, o), (o.data, self.data))\n    __radd__, __rmul__ = __add__, __mul__\n    def tanh(self):\n        t = math.tanh(self.data)\n        return Value(t, (self,), (1 - t * t,))\n    def backward(self):\n        order, seen = [], set()\n        def visit(v):                                         # parents first: a topological order\n            if v not in seen:\n                seen.add(v)\n                for p in v.parents: visit(p)\n                order.append(v)\n        visit(self)\n        self.grad = 1.0\n        for v in reversed(order):                             # from the loss back to the inputs\n            for p, slope in zip(v.parents, v.slopes):\n                p.grad += slope * v.grad                      # += because several paths may arrive here\n\nw = [Value(v) for v in (0.9, 0.8, -0.7, -0.6, 0.8, 0.9)]\npoints = [(-1, -1, -1), (-1, 1, 1), (1, -1, 1), (1, 1, -1)]   # XOR with -1 and 1\nbias = [Value(0.3), Value(0.4), Value(0.1)]\n\ndef loss():\n    total = Value(0.0)\n    for x1, x2, y in points:\n        a = (w[0] * x1 + w[1] * x2 + bias[0]).tanh()\n        b = (w[2] * x1 + w[3] * x2 + bias[1]).tanh()\n        out = (w[4] * a + w[5] * b + bias[2]).tanh()\n        total = total + (out + -y) * (out + -y)\n    return total\n\nfor step in range(401):\n    L = loss()\n    for p in w + bias: p.grad = 0.0\n    L.backward()\n    if step % 100 == 0:\n        print(f'step {step:>3}: loss {L.data:.4f}')\n    for p in w + bias: p.data -= 0.2 * p.grad",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "step   0: loss 3.3512\nstep 100: loss 0.0118\nstep 200: loss 0.0056\nstep 300: loss 0.0037\nstep 400: loss 0.0027"
+          }
+        },
+        {
           "id": "r-code-depth",
           "type": "runnable-code",
           "title": "Gradients through deep chains",
@@ -493,6 +735,17 @@
             "editable": true,
             "packages": [],
             "expectedOutput": " 1 sigmoid layers: gradient x 2.5e-01\n 5 sigmoid layers: gradient x 9.8e-04\n10 sigmoid layers: gradient x 9.5e-07\n20 sigmoid layers: gradient x 9.1e-13\n10 layers with slope 1.5 each: gradient x 5.8e+01\n20 layers with slope 1.5 each: gradient x 3.3e+03"
+          }
+        },
+        {
+          "id": "r-code-dual",
+          "type": "runnable-code",
+          "title": "Dual numbers: slopes that calculate themselves, even through loops",
+          "data": {
+            "code": "import math\n\nclass Dual:                                                   # value + slope, calculated together\n    def __init__(self, v, d=0.0): self.v, self.d = v, d\n    def __add__(self, o):\n        o = o if isinstance(o, Dual) else Dual(o)\n        return Dual(self.v + o.v, self.d + o.d)\n    def __mul__(self, o):\n        o = o if isinstance(o, Dual) else Dual(o)\n        return Dual(self.v * o.v, self.d * o.v + self.v * o.d)               # the product rule\n    __radd__, __rmul__ = __add__, __mul__\ndef sin(x): return Dual(math.sin(x.v), math.cos(x.v) * x.d)\n\nf = lambda x, y: sin(x * y) + x\na = f(Dual(2.0, 1.0), Dual(3.0))                              # one run per input: first x ...\nb = f(Dual(2.0), Dual(3.0, 1.0))                              # ... then y\nprint(f'value {a.v:.4f}, slope for x {a.d:.4f}, slope for y {b.d:.4f}')\n\ndef root(a):                                                  # it even goes through loops!\n    x = Dual(1.0)\n    for _ in range(6):                                        # Newton's method for the square root\n        inverse = Dual(1 / x.v, -x.d / x.v ** 2)\n        x = 0.5 * (x + a * inverse)\n    return x\nr = root(Dual(9.0, 1.0))\nprint(f'root of 9: {r.v:.6f}, its slope {r.d:.6f}   (by the formula: {1 / (2 * 3):.6f})')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "value 1.7206, slope for x 3.8805, slope for y 1.9203\nroot of 9: 3.000000, its slope 0.166667   (by the formula: 0.166667)"
           }
         },
         {
@@ -653,6 +906,18 @@
           "iconName": "help",
           "instruction": "Your hand-written backward pass and a central-difference check differ by a relative error of $0.3$. What do you conclude?",
           "solution": "There's a bug (typical good agreement is $10^{-7}$ or smaller). Common causes: overwriting instead of accumulating at a fan-out, a wrong local derivative, a missing transpose, or using a value from the wrong step."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "$L = \\max(ab, \\; a + b) \\cdot a$ with $a = 3$ and $b = 2$. Draw the graph, calculate forwards and backwards with a pencil. Check $\\bar a$ with a central difference ($h = 0.01$). Then do the same for $a = 1, \\; b = 2$. What has changed, and what would happen at a place where both arguments of the maximum are equal?",
+          "solution": "**Forwards for $(3, 2)$:** $p = ab = 6$, $\\; s = a + b = 5$, $\\; m = \\max(6, 5) = 6$, $\\; L = m \\cdot a = 18$.\n\n**Backwards:** $\\bar L = 1$. $\\bar m = a = 3$. One path to $a$: $m = 6$. The maximum passes on everything to the winner $p$: $\\bar p = 3$, $\\bar s = 0$. $\\bar a = 6 + \\bar p \\cdot b = 6 + 6 = 12$. $\\bar b = \\bar p \\cdot a = 9$.\n\n**Check:** near $(3, 2)$, $L = a^2 b$. $\\frac{3.01^2 \\cdot 2 - 2.99^2 \\cdot 2}{0.02} = \\frac{18.1202 - 17.8802}{0.02} = 12$ ✓.\n\n**For $(1, 2)$:** $p = 2$, $\\; s = 3$, $\\; m = 3$, $\\; L = 3$. Now the sum wins: $\\bar m = 1$, $\\bar s = 1$, $\\bar p = 0$. $\\bar a = 3 + 1 = 4$, $\\; \\bar b = 1$. (Here, $L = a^2 + ab$, so $2a + b = 4$ ✓.)\n\n**What has changed:** the *graph* is the same, but the gradient flows through the other branch.\n\n**Where both are equal** ($ab = a + b$, for example $a = b = 2$): from the one side, the slope is that of the product, from the other side that of the sum. A kink. A library takes one of the two (or divides it equally between them). The central difference gives the mean of both. So if your gradient check fails *at exactly such a place*, that's no bug. Test at a random other point."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A model for flooding calculates, from the shape of a valley (10,000 heights) and the rain, how high the water stands in 200 villages after 48 hours. It calculates 5,000 small time steps. The question: *where would we have to raise a dam by one metre so that the villages are helped most?* How do you use what you've learned in this chapter? What's difficult about it, and how do you know that you can trust the answer?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Turn the question into a loss.** For example: *sum of (water level above the doorstep) × (number of inhabitants) over all the villages.* One number at the end, 10,000 inputs (the heights). That's exactly the case for going **backwards**: one simulation there, one back, and you know for *all* 10,000 places how much one centimetre more would help. By trying out, it would be 10,000 simulations.\n\n(This is an old idea: in weather forecasting and aircraft construction, it's called the *adjoint method*, and it's older than its use in neural networks.)\n\n**2. The memory.** For the way back, you need the state at each of the 5,000 time steps: 10,000 numbers × 5,000 × 8 bytes = 400 MB. That's possible. With a finer model with a million cells, 40 GB: then checkpoints every 70 steps, and calculate the pieces in between again.\n\n**3. The kinks.** A cell is *dry or wet*, a dam *holds or is flooded*. Shortly before it's flooded, one centimetre makes an enormous difference, and shortly after, none. So the gradient is only valid for *small* changes. It says *\\\"1 cm here helps the most\\\"*, but not what a whole metre does.\n\n**4. So use the gradient as a signpost,** and not as an answer: take the 30 places with the largest values, and run the real simulation with one metre more for each. 30 simulations instead of 10,000.\n\n**5. Do you trust the gradient?** Gradient check: for 10 random places, raise the height by 1 cm and by 1 mm, simulate, compare. If they agree there, the program is right.\n\n**6. Do you trust the model?** That's the more important question! Compare it with the last three real floods: were the villages flooded that it says? And calculate the gradient for *several* rains, not only for one. A dam that's perfect for the flood of 2019 may be useless for the next one.\n\n**7. What the loss forgets.** Every dam that protects one village sends the water to another. The sum over all the villages takes this into account, but perhaps *one* village gets it much worse so that nine have it better. Look at the list of the losers. And raising is only one measure: *lowering* (a meadow that's allowed to be flooded) shows itself as a negative gradient, and is often cheaper.\n\nPoints 3 and 7 are the ones where beginners stumble. The mathematics gives a direction, and people have to decide whether they may go there."
         }
       ]
     },
@@ -694,6 +959,38 @@
               "question": "In the neuron example, $\\bar z \\approx -0.1058$ and $x = 2$. What is $\\bar w$ (4 decimals)?",
               "answer": "-0.2115",
               "hint": "$\\bar w = \\bar z \\cdot x$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Dual numbers: $(2 + 3\\varepsilon)(5 + \\varepsilon)$. What stands beside the $\\varepsilon$?",
+              "answer": "17",
+              "tolerance": 0.001,
+              "hint": "$2 \\cdot 1 + 3 \\cdot 5$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "$L = (wx)^2 + w$ with $w = 2$ and $x = 3$. What's $\\bar w$?",
+              "answer": "37",
+              "tolerance": 0.001,
+              "hint": "Two paths: $2 \\cdot 6 \\cdot 3$ and $1$."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "$L = \\max(a, b) \\cdot c$ with $a = 4, \\; b = 7, \\; c = 2$. What's $\\bar b$?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "$b$ is the winner and gets everything."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "400 layers, and you keep only every 20th one. How many layers have to be in memory at the same time at most (checkpoints plus one block)?",
+              "answer": "40",
+              "tolerance": 0.5,
+              "hint": "$20 + 20$"
             }
           ]
         },
@@ -723,6 +1020,19 @@
               "hints": [
                 "Central difference: `(f(x + h) - f(x - h)) / (2 * h)`.",
                 "Divide by the larger magnitude (at least 1)."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `backward(nodes)`: `nodes` is a list in the order of the calculation. Each node is a pair `(parents, slopes)`: the numbers of its parents, and the local slope for each of them. The last node is the loss. Return the list of all the gradients. A parent can also appear twice in the same node.",
+              "initialCode": "def backward(nodes):\n    # TODO\n    pass\n\n# x = 2, y = 3, m = x * y, s = m + x\nprint(backward([([], []), ([], []), ([0, 1], [3, 2]), ([2, 0], [1, 1])]))",
+              "solution": "def backward(nodes):\n    grad = [0] * len(nodes)\n    grad[-1] = 1\n    for i in range(len(nodes) - 1, -1, -1):\n        for parent, slope in zip(*nodes[i]):\n            grad[parent] += slope * grad[i]\n    return grad\n\n# x = 2, y = 3, m = x * y, s = m + x\nprint(backward([([], []), ([], []), ([0, 1], [3, 2]), ([2, 0], [1, 1])]))",
+              "expected": "[4, 2, 1, 1]",
+              "tests": "_n = [([], []), ([], []), ([0, 1], [3, 2]), ([2, 0], [1, 1])]\nassert backward(_n) is not None, 'nothing is returned yet'\nassert backward(_n) == [4, 2, 1, 1], 'x has two paths: add them'\nassert backward([([], []), ([0, 0], [5, 5])]) == [10, 1], 'x * x: the same parent twice'\nassert backward([([], []), ([], []), ([0], [7])]) == [7, 0, 1], 'a node that is not used gets 0'\nassert backward([([], []), ([0], [2]), ([1], [3]), ([2, 1], [1, 10])]) == [26, 13, 1, 1]",
+              "hints": [
+                "Start with a list of zeros, and 1 for the last node.",
+                "From back to front: `grad[parent] += slope * grad[i]`."
               ]
             }
           ]
