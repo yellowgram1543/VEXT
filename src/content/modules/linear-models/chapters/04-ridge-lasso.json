@@ -46,12 +46,51 @@
           "content": "Meena's niece now has 200 features for 60 days: temperature, wind, holidays, but also the phase of the moon and the colours of the cars passing by. Her linear regression explains the past *perfectly*. For tomorrow, it predicts minus 340 cups.\n\n\"You pack like a tourist,\" says Meena. \"Everything goes into the suitcase, because you might need it. If you had to pay for every kilo, you'd think twice.\"\n\nThat's the idea of this chapter: weights cost money. A feature may have a large weight, but only if it earns it back with better predictions.\n\nThere are two ways to charge. One makes *everything* a little smaller: **ridge**. The other throws things out of the suitcase entirely: **lasso**."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "You'll meet the penalty for large weights again in nearly every model from here on, up to the largest language models. Five parts:\n\n1. **Why weights explode,** and what a penalty does about it.\n2. **Ridge:** everybody gets smaller.\n3. **Lasso:** why some weights become *exactly* 0. With a proof.\n4. **How the computer finds the solution:** weight by weight, with a pencil.\n5. **Which one, and how strong?** Two worlds, measured.\n\nYou need linear regression (B2.1) and overfitting (B1.3). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-why",
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Why large weights are suspicious",
+            "label": "Part 1: Why large weights are suspicious",
             "body": "With many features and few examples, least squares finds combinations that happen to fit the noise. Often it does so with huge weights that nearly cancel: $+80$ for one feature and $-79$ for a similar one. The smallest change in the input then turns the prediction upside down. That's high variance (B1.3).\n\nThe cure: add a **[[penalty]]** for large weights to the loss.\n\n$$\\text{loss} = \\text{error on the data} + \\lambda \\cdot \\text{size of the weights}$$\n\n$\\lambda \\ge 0$ sets the price. With $\\lambda = 0$, we have ordinary least squares. With a huge $\\lambda$, all weights are (nearly) 0, and the model only predicts the mean. In between, we give up a little bias for a lot less variance."
+          }
+        },
+        {
+          "id": "u-we-explode",
+          "type": "worked-example",
+          "title": "Watch two weights explode",
+          "data": [
+            {
+              "label": "Two thermometers",
+              "content": "They show nearly the same: $(1, 1), \\; (2, 2), \\; (3, 3.1)$. The targets: $2, 4, 6$. Least squares finds the weights $(2, 0)$: sensible."
+            },
+            {
+              "label": "One small error",
+              "content": "The last target is measured as $5.7$ instead of $6$. The new weights: $(5, -3)$!"
+            },
+            {
+              "label": "Why?",
+              "content": "The third row differs from *\"2 times the reading\"* by $-0.3$. The only thing that can explain it is the tiny difference of $0.1$ between the thermometers: so its weight must be $\\frac{-0.3}{0.1} = -3$. And the first one has to make up for it."
+            },
+            {
+              "label": "What does it cost ridge?",
+              "content": "The squares: $2^2 + 0^2 = 4$ before, and $5^2 + 3^2 = 34$ now. Too expensive for an improvement of $0.3$ in a single row."
+            },
+            {
+              "label": "With a small penalty (λ = 0.5)",
+              "content": "Before: $(0.97, 0.98)$. After the measuring error: $(0.94, 0.94)$. Hardly any difference!"
+            }
+          ],
+          "meta": {
+            "insight": "The penalty doesn't make the fit to these three points better. It makes the answer calm."
           }
         },
         {
@@ -59,7 +98,7 @@
           "type": "callout",
           "data": {
             "variant": "theorem",
-            "label": "Ridge: a price on squares",
+            "label": "Part 2: Ridge, a price on squares",
             "body": "**[[ridge]]** regression punishes the squares of the weights:\n\n$$\\frac12\\lVert\\mathbf{y} - X\\mathbf{w}\\rVert^2 + \\frac{\\lambda}{2}\\lVert\\mathbf{w}\\rVert^2.$$\n\nThere's still a formula, almost the same as before:\n\n$$\\mathbf{w} = (X^TX + \\lambda I)^{-1}X^T\\mathbf{y}.$$\n\nFor a single feature with $c = \\sum x_iy_i$ and $s = \\sum x_i^2$, that's\n\n$$w = \\frac{c}{s + \\lambda}.$$\n\nThe additional $\\lambda$ makes the denominator larger and the weight smaller, but **never exactly 0**.",
             "proof": "The gradient is $-X^T(\\mathbf{y} - X\\mathbf{w}) + \\lambda\\mathbf{w}$. Set it to $\\mathbf{0}$: $(X^TX + \\lambda I)\\mathbf{w} = X^T\\mathbf{y}$. All eigenvalues of $X^TX$ are $\\ge 0$, so those of $X^TX + \\lambda I$ are at least $\\lambda > 0$. The matrix can always be inverted, even if features repeat each other or there are more features than examples."
           }
@@ -69,7 +108,7 @@
           "type": "callout",
           "data": {
             "variant": "theorem",
-            "label": "Lasso: a price on absolute values",
+            "label": "Part 3: Lasso, a price on absolute values",
             "body": "**[[lasso]]** punishes the absolute values:\n\n$$\\frac12\\lVert\\mathbf{y} - X\\mathbf{w}\\rVert^2 + \\lambda\\sum_j \\lvert w_j\\rvert.$$\n\nFor a single feature, the solution is\n\n$$w = \\frac{S(c, \\lambda)}{s}, \\qquad S(c, \\lambda) = \\text{sign}(c)\\,\\max(\\lvert c\\rvert - \\lambda,\\, 0).$$\n\n$S$ is called **[[soft thresholding]]**: move $c$ towards 0 by $\\lambda$, but not beyond it. If $\\lvert c\\rvert \\le \\lambda$, the weight is **exactly 0**. The feature isn't worth its price and drops out.",
             "proof": "Take $c > 0$. For $w > 0$, the derivative is $sw - c + \\lambda$. It's 0 at $w = \\frac{c - \\lambda}{s}$, which is only positive if $c > \\lambda$. If $c \\le \\lambda$, the loss rises to the right of 0. To the left of 0 the derivative is $sw - c - \\lambda < 0$, so the loss falls towards 0. The minimum is at $w = 0$. For $c < 0$, everything is mirrored."
           }
@@ -265,6 +304,40 @@
           }
         },
         {
+          "id": "u-we-zero",
+          "type": "worked-example",
+          "title": "Why exactly 0? The proof takes four lines",
+          "data": [
+            {
+              "label": "The loss for one weight",
+              "content": "$f(w) = \\frac s2 w^2 - c\\,w + \\lambda |w|$ (the constant is left out)."
+            },
+            {
+              "label": "Stand at 0 and look to the right",
+              "content": "There, $|w| = w$. The slope at 0: $-c + \\lambda$."
+            },
+            {
+              "label": "Look to the left",
+              "content": "There, $|w| = -w$. The slope at 0: $-c - \\lambda$."
+            },
+            {
+              "label": "When is 0 the lowest point?",
+              "content": "If it goes *up* on both sides: $-c + \\lambda \\ge 0$ and $-c - \\lambda \\le 0$. Together: $|c| \\le \\lambda$. That's a whole *range* of values for $c$!"
+            },
+            {
+              "label": "With numbers",
+              "content": "$c = 3, \\; \\lambda = 5$: slope $+2$ to the right and $-8$ to the left (so up as well, if you walk to the left). The weight stays at 0."
+            },
+            {
+              "label": "And ridge?",
+              "content": "$\\frac\\lambda2 w^2$ is flat at 0: its slope is 0 there. What remains is $-c$. So as soon as $c$ isn't exactly 0, it goes downhill on one side, and the weight leaves 0."
+            }
+          ],
+          "meta": {
+            "insight": "The kink does it. A penalty that's flat at 0 never gives exact zeros, no matter how large λ is."
+          }
+        },
+        {
           "id": "u-geo",
           "type": "callout",
           "data": {
@@ -378,7 +451,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Three rules before you punish",
+            "label": "Part 5: Three rules before you punish",
             "body": "1. **Standardize the features.** A weight for metres is 1,000 times smaller than one for kilometres. Without scaling, the penalty would hit features depending on their unit, and that makes no sense.\n2. **Don't punish the intercept.** It only sets the overall level. If you sell 1,000 cups a day, a price on the intercept would push all predictions towards 0 for no reason.\n3. **Choose $\\lambda$ by cross-validation**, on a logarithmic grid such as $0.01, 0.1, 1, 10, 100$ (B1.7)."
           }
         },
@@ -389,6 +462,105 @@
             "variant": "note",
             "label": "Why Ridge & Lasso require feature scaling first",
             "body": "Regularization penalizes the **size of each weight $w_j$** equally — without knowing the units of column $j$:\n\n- Measure house size in **square feet** ($\\sim 2000$) → its weight is tiny ($w \\approx 0.1$) and barely pays any penalty.\n- Measure the exact same house in **acres** ($\\sim 0.05$) → its weight must be $40{,}000\\times$ bigger ($w \\approx 4000$), so Ridge/Lasso crushes it unfairly!\n\nAlways standardize features (using `StandardScaler` fit on train only) before fitting Ridge, Lasso, or Elastic Net — and never penalize the intercept $b$."
+          }
+        },
+        {
+          "id": "u-table-worlds",
+          "type": "comparison",
+          "title": "60 examples, 200 features. Error on new data (1 = always predicting the mean), 20 repetitions",
+          "data": {
+            "headers": [
+              "",
+              "World A: 5 features matter",
+              "World B: all 200 matter a little"
+            ],
+            "items": [
+              [
+                "least squares",
+                "0.65",
+                "0.78"
+              ],
+              [
+                "ridge",
+                "0.66",
+                "0.77"
+              ],
+              [
+                "lasso",
+                "0.22",
+                "0.91"
+              ],
+              [
+                "elastic net",
+                "0.40",
+                "0.86"
+              ],
+              [
+                "weights kept by the lasso",
+                "28",
+                "22"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-worlds",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "World A",
+              "content": "The lasso wins clearly: $0.22$ against $0.66$ for ridge. It found on average 5.0 of the 5 real features."
+            },
+            {
+              "label": "But look at the last row",
+              "content": "It keeps 28 features, so more than half of those are false alarms! For *predicting*, cross-validation prefers to take a few too many with tiny weights."
+            },
+            {
+              "label": "World B",
+              "content": "Now ridge wins: $0.77$ against $0.91$. Where everybody contributes a little, throwing people out is a mistake."
+            },
+            {
+              "label": "Least squares",
+              "content": "Surprisingly close to ridge! With more features than examples, countless solutions fit perfectly, and NumPy and scikit-learn take the one with the *smallest* weights. That's ridge with a tiny $\\lambda$, without telling you."
+            },
+            {
+              "label": "Which world do you live in?",
+              "content": "You usually don't know. So try both, and let cross-validation decide. The elastic net is never the worst one."
+            }
+          ],
+          "meta": {
+            "insight": "The question 'ridge or lasso?' is really a question about the world: a few strong causes, or many weak ones?"
+          }
+        },
+        {
+          "id": "u-we-refit",
+          "type": "worked-example",
+          "title": "The lasso's weights are too small. Repair them?",
+          "data": [
+            {
+              "label": "What happens",
+              "content": "In world A, the real weights have the mean size $2.4$. The lasso gives them $1.8$: every one of them paid the price $\\lambda$."
+            },
+            {
+              "label": "The idea",
+              "content": "Use the lasso only to *choose*, and then fit ordinary least squares with the chosen features (*relaxed lasso*)."
+            },
+            {
+              "label": "The surprise",
+              "content": "The error becomes $0.28$ instead of $0.22$. Worse! Among the chosen ones are many false alarms, and now they get full weights."
+            },
+            {
+              "label": "When does it help?",
+              "content": "If you choose more strictly: take a larger $\\lambda$ (the one-standard-error rule, B1.7), and *then* fit again."
+            },
+            {
+              "label": "What you must never do",
+              "content": "Take the p-values of this second fit seriously. The features were chosen *because* they look good on these data. Of course they look significant."
+            }
+          ],
+          "meta": {
+            "insight": "Choose on one half of the data, and test on the other. That's the honest way to p-values."
           }
         },
         {
@@ -422,8 +594,42 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "How the lasso is computed: one weight at a time",
+            "label": "Part 4: How the lasso is computed, one weight at a time",
             "body": "The kink at 0 rules out a simple formula. But for a *single* weight, we do have one. So go round and round:\n\n1. Take feature $j$, and hold all the others fixed.\n2. Compute what's left of the target after the prediction of all the *other* features.\n3. Set $w_j = \\frac{S(\\mathbf{z}_j \\cdot \\text{rest},\\, \\lambda)}{\\mathbf{z}_j \\cdot \\mathbf{z}_j}$.\n\nAfter some rounds, nothing changes any more. The problem is convex, so that's the global minimum. This method is called **coordinate descent**, and scikit-learn uses it as well.\n\nIf you solve the problem for many $\\lambda$ from large to small, you get the **[[regularization path]]**: at the start, all weights are 0. Then the features enter one after the other, the most useful ones first."
+          }
+        },
+        {
+          "id": "u-we-cd",
+          "type": "worked-example",
+          "title": "Two weights, in turns, with a pencil",
+          "data": [
+            {
+              "label": "What we need",
+              "content": "Only five numbers: $z_1 \\cdot z_1 = 4, \\; z_2 \\cdot z_2 = 4, \\; z_1 \\cdot z_2 = 2, \\; z_1 \\cdot y = 10, \\; z_2 \\cdot y = 8$. The price: $\\lambda = 2$. Start: $w = (0, 0)$."
+            },
+            {
+              "label": "Round 1, first weight",
+              "content": "$c = 10 - 2 \\cdot 0 = 10$. So $w_1 = \\frac{10 - 2}{4} = 2$."
+            },
+            {
+              "label": "Round 1, second weight",
+              "content": "Take away what the first one already explains: $c = 8 - 2 \\cdot 2 = 4$. So $w_2 = \\frac{4 - 2}{4} = 0.5$."
+            },
+            {
+              "label": "Round 2",
+              "content": "$w_1 = \\frac{10 - 2 \\cdot 0.5 - 2}{4} = 1.75$. $\\; w_2 = \\frac{8 - 2 \\cdot 1.75 - 2}{4} = 0.625$."
+            },
+            {
+              "label": "Where's it going?",
+              "content": "To $(\\frac53, \\frac23)$. After 4 rounds, two decimals are right."
+            },
+            {
+              "label": "The highest price",
+              "content": "When is everything 0? If $|z_j \\cdot y| \\le \\lambda$ for all $j$. Here from $\\lambda = 10$ on. That's where every search begins, and then it goes downwards."
+            }
+          ],
+          "meta": {
+            "insight": "Alone, the second feature would get (8 − 2)/4 = 1.5. Because the first one resembles it, less than half remains."
           }
         },
         {
@@ -477,7 +683,9 @@
               "Similar features share the weight in ridge. In the lasso, one of them wins rather by chance. The elastic net combines both.",
               "Standardize first, leave the intercept alone, and choose λ by cross-validation.",
               "A weight of 0 means \"not worth its price here\", not \"without influence\".",
-              "Check how your library defines the penalty."
+              "Check how your library defines the penalty.",
+              "The exact zeros come from the kink of |w| at 0. A penalty that's flat there never gives them.",
+              "Few strong causes: lasso. Many weak ones: ridge. If you don't know, compare them."
             ],
             "formulas": [
               "\\mathbf{w}_{ridge} = (X^TX + \\lambda I)^{-1}X^T\\mathbf{y}",
@@ -594,6 +802,19 @@
           }
         },
         {
+          "id": "r-code-cd",
+          "type": "runnable-code",
+          "title": "The lasso from scratch, from the highest price downwards",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nn, d = 60, 200                                                # more features than days!\nX = rng.normal(size=(n, d))\ntrue = np.zeros(d); true[:4] = [4, -3, 2, 1]\ny = X @ true + rng.normal(size=n)\nX, y = (X - X.mean(0)) / X.std(0), y - y.mean()\n\ndef lasso(lam, w, sweeps=200):\n    s = (X ** 2).sum(axis=0)\n    rest = y - X @ w\n    for _ in range(sweeps):\n        biggest = 0\n        for j in range(d):\n            c = X[:, j] @ rest + s[j] * w[j]                  # as if feature j weren't there yet\n            new = np.sign(c) * max(abs(c) - lam, 0) / s[j]\n            if new != w[j]:\n                rest += X[:, j] * (w[j] - new)\n                biggest = max(biggest, abs(w[j] - new))\n                w[j] = new\n        if biggest < 1e-6:\n            break\n    return w\n\ntop = np.abs(X.T @ y).max()                                   # from this price on, everything is 0\nprint(f'highest useful price: {top:.0f}')\nw = np.zeros(d)\nprint('  price   features   the first five weights   (true: 4 -3 2 1 0)')\nfor share in (0.9, 0.5, 0.25, 0.12, 0.04):                    # from expensive to cheap, each time from the last solution\n    w = lasso(share * top, w)\n    print(f'{share * top:>7.0f} {np.sum(w != 0):>10}   {w[:5].round(2)}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "highest useful price: 252\n  price   features   the first five weights   (true: 4 -3 2 1 0)\n    227          1   [0.42 0.   0.   0.   0.  ]\n    126          2   [ 2.05 -1.22  0.    0.    0.  ]\n     63          3   [ 3.02 -2.19  0.7   0.    0.  ]\n     30          5   [ 3.54 -2.64  1.2   0.31  0.  ]\n     10         17   [ 3.78 -2.89  1.47  0.66  0.  ]"
+          }
+        },
+        {
           "id": "r-code-twins",
           "type": "runnable-code",
           "title": "Twins: who gets the weight?",
@@ -602,6 +823,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "two nearly identical features; the target is 2 * x1 + noise\nsample    least squares        ridge, 5          lasso, 5\n     0      3.2,   -1.1      1.0,    1.0      2.0,    0.0\n     1      4.4,   -2.3      1.0,    1.0      1.9,    0.0\n     2      0.5,    1.6      1.0,    1.0      0.0,    1.9\n     3      2.8,   -0.9      0.9,    0.9      1.2,    0.5\n     4     10.2,   -7.5      1.2,    1.1      2.3,    0.0"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: compare, choose, and check the choice",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_diabetes\nfrom sklearn.linear_model import ElasticNetCV, LassoCV, LinearRegression, RidgeCV\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import PolynomialFeatures, StandardScaler\n\nX, y = load_diabetes(return_X_y=True)                         # 442 patients, 10 measurements, progress of the illness\nwide = lambda model: make_pipeline(PolynomialFeatures(2, include_bias=False), StandardScaler(), model)     # 65 features\nfolds = KFold(5, shuffle=True, random_state=0)\nmodels = {'least squares, 10 features': make_pipeline(StandardScaler(), LinearRegression()),\n          'least squares, 65 features': wide(LinearRegression()),\n          'ridge, 65 features': wide(RidgeCV(np.logspace(-1, 4, 30))),\n          'lasso, 65 features': wide(LassoCV(cv=5, random_state=0, max_iter=20000)),\n          'elastic net, 65 features': wide(ElasticNetCV(l1_ratio=[0.3, 0.7, 0.95], cv=5, random_state=0, max_iter=20000))}\nfor name, m in models.items():\n    print(f'{name:<27} mean error {-cross_val_score(m, X, y, cv=folds, scoring=\"neg_root_mean_squared_error\").mean():.1f}')\n\nm = models['lasso, 65 features'].fit(X, y)\nnames, w = m[0].get_feature_names_out(load_diabetes().feature_names), m[-1].coef_\nprint('the lasso keeps', int((w != 0).sum()), 'of 65. The strongest:', [str(names[i]) for i in np.argsort(-np.abs(w))[:4]])\n\ncount = np.zeros(65)                                          # which ones does it also choose with other patients?\nrng = np.random.default_rng(0)\nfor _ in range(50):\n    half = rng.choice(442, 221, replace=False)\n    count += m[-1].__class__(alphas=[m[-1].alpha_], cv=2, max_iter=20000).fit(m[:-1].transform(X[half]), y[half]).coef_ != 0\nprint('chosen in at least 45 of 50 halves:', [str(n) for n, k in zip(names, count) if k >= 45])",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "least squares, 10 features  mean error 54.5\nleast squares, 65 features  mean error 58.3\nridge, 65 features          mean error 55.4\nlasso, 65 features          mean error 54.5\nelastic net, 65 features    mean error 54.7\nthe lasso keeps 16 of 65. The strongest: ['bmi', 's5', 'bp', 's3']\nchosen in at least 45 of 50 halves: ['bmi', 'bp', 's3', 's5', 'age sex', 'sex^2']"
           }
         },
         {
@@ -736,6 +971,18 @@
           "iconName": "help",
           "instruction": "A newspaper writes: \"Computer analysis shows: of 50 lifestyle factors, only 4 influence sleep. Everything else plays no role.\" The study used a lasso. What do you criticise?",
           "solution": "The lasso chose 4 factors that are *enough for the prediction* at this price. Others may be related to the chosen ones (coffee and stress, for example) and were dropped for this reason. With other data or another $\\lambda$, other factors might have been chosen. And even the 4 show only a relationship, not a cause."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "$z_1 \\cdot z_1 = 10, \\; z_2 \\cdot z_2 = 10, \\; z_1 \\cdot z_2 = 8, \\; z_1 \\cdot y = 20, \\; z_2 \\cdot y = 18$. Do coordinate descent by hand with $\\lambda = 4$ until nothing changes any more. Then start with the *second* weight instead of the first one. Does the same thing come out? What would ridge do with these two similar features (also with $\\lambda = 4$)?",
+          "solution": "**Starting with $w_1$:**\n\n- $w_1 = \\frac{20 - 4}{10} = 1.6$.\n- $w_2$: $c = 18 - 8 \\cdot 1.6 = 5.2$. So $\\frac{5.2 - 4}{10} = 0.12$.\n- $w_1$: $c = 20 - 8 \\cdot 0.12 = 19.04$. So $1.504$.\n- $w_2$: $c = 18 - 12.03 = 5.97$. So $0.197$.\n- ... slowly towards the limit. If both are positive, then $10w_1 + 8w_2 = 16$ and $8w_1 + 10w_2 = 14$. Solved: $w_1 = \\frac{160 - 112}{36} = 1.33$, $\\; w_2 = \\frac{140 - 128}{36} = 0.33$.\n\n**Starting with $w_2$:** $w_2 = \\frac{18 - 4}{10} = 1.4$, then $w_1 = \\frac{20 - 11.2 - 4}{10} = 0.48$, ... It goes to the *same* place, because the problem is convex: there's only one valley. It only takes more rounds. (The more alike the features, the slower.)\n\n**Ridge:** $14w_1 + 8w_2 = 20$ and $8w_1 + 14w_2 = 18$. $w_1 = \\frac{280 - 144}{132} = 1.03$, $\\; w_2 = \\frac{252 - 160}{132} = 0.70$.\n\n**Compare:** least squares would give $(1.56, 0.56)$. The lasso keeps the *difference* of 1.0 between the two, and takes the same amount from both. Ridge pulls the twins *together* ($1.03$ and $0.70$), because equal shares are the cheapest for squares."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A hospital network wants to predict which patients will come back as an emergency within 30 days of leaving. 40,000 patients, 1,800 columns (diagnoses, medicines, laboratory values, age, distance), 11% come back. The chief physician sets a condition: *\"At most 12 questions. A nurse must be able to calculate it on paper, and she must be able to explain it to the patient.\"* How do you get there with the tools of this chapter? What do you do if the lasso chooses a strange column? How much accuracy may the simplicity cost?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. First build the best one without any condition.** Gradient boosting (B4.3) with all the columns: say AUC 0.74. That's the ruler. Without it, you don't know what the 12 questions cost.\n\n**2. Throw out before you calculate.** Columns that are only filled in after the patient has left (leak!). Columns that no nurse can know at the bedside. Columns that nobody would want to justify: the postcode, the insurance company. Perhaps 300 remain.\n\n**3. The lasso with logistic loss** (B2.5) and a high price, until about 12 to 15 remain. But it chooses rather by chance among similar columns: *number of medicines*, *number of diagnoses* and *days in hospital* say nearly the same. So:\n\n- *Stability:* run it on 100 random halves. Which columns are chosen nearly always? Only believe those.\n- For each group of similar ones, let the *doctors* choose the member that's easiest to ask.\n\n**4. A strange column.** Suppose the model says that asthma *lowers* the risk. (This really happened, with pneumonia.) Don't delete it silently, and don't believe it. Ask! There, patients with asthma had been sent to intensive care at once, and that's why they did better. The model has learned the *treatment*, not the risk. It would be deadly to send them home because of it.\n\n**5. From weights to points.** Fit again with the 12, divide all the weights by the smallest one, and round: 1, 2, 3, −1 points. Add up, and read the risk from a small table. Many well-known scores in medicine look like this. Check what the rounding costs: nearly always less than 0.005 AUC.\n\n**6. How much may it cost?** Compare: 0.74 with 300 columns, and 0.71 with 12 questions. Is it worth it? A score that's *used* beats a better one that nobody trusts. But translate it: *with the same number of phone calls, we'd miss 6 more of 100 returners.* Let the chief physician decide this, and not you.\n\n**7. And then?** Predicting doesn't help anybody. What happens with 9 points? A phone call on day 3, a visit at home? Test *this* with a trial, and test the score at a hospital that didn't take part in building it.\n\nPoints 3 and 4 decide. A small model isn't automatically a right one, but at least people can *see* that it's wrong."
         }
       ]
     },
@@ -782,6 +1029,38 @@
               "answer": "25",
               "tolerance": 0.001,
               "hint": "$9 + 16$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "$c = -9, \\; s = 2, \\; \\lambda = 5$. What's the lasso weight?",
+              "answer": "-2",
+              "tolerance": 0.001,
+              "hint": "$-\\frac{9 - 5}{2}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Elastic net: $c = 14, \\; s = 3, \\; \\lambda_1 = 4, \\; \\lambda_2 = 2$. What's the weight?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "$\\frac{14 - 4}{3 + 2}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "Coordinate descent: $z_2 \\cdot z_2 = 5, \\; z_1 \\cdot z_2 = 3, \\; z_2 \\cdot y = 20$, currently $w_1 = 2$, and $\\lambda = 4$. What's the new $w_2$?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "$c = 20 - 3 \\cdot 2 = 14$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "In one direction, the eigenvalue of $X^\\top X$ is $\\mu = 6$. By which factor does ridge with $\\lambda = 2$ multiply the least-squares solution there?",
+              "answer": "0.75",
+              "tolerance": 0.001,
+              "hint": "$\\frac{\\mu}{\\mu + \\lambda}$"
             }
           ]
         },
@@ -809,6 +1088,19 @@
               "tests": "assert survivors([[1.2, 0, 0.3], [0.9, 0, 0], [1.1, -0.2, 0], [1.0, 0, 0.1]]) == [1, 0.25, 0.5], 'negative weights count as well'\nassert survivors([[0, 5]]) == [0, 1]\nassert survivors([[1], [0], [0]]) == [0.33]",
               "hints": [
                 "`zip(*runs)` turns rows into columns."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `one_sweep(S, c, w, lam)`: one round of coordinate descent for the lasso. `S[i][j]` is $z_i \\cdot z_j$, and `c[j]` is $z_j \\cdot y$. Go through the weights in order, and use the new values at once. Return the new list, each rounded to 4 decimals at the end. Don't change `w`.",
+              "initialCode": "def one_sweep(S, c, w, lam):\n    # TODO\n    pass\n\nprint(one_sweep([[4, 2], [2, 4]], [10, 8], [0, 0], 2))",
+              "solution": "def one_sweep(S, c, w, lam):\n    w = list(w)\n    for j in range(len(w)):\n        rest = c[j] - sum(S[j][k] * w[k] for k in range(len(w)) if k != j)\n        size = max(abs(rest) - lam, 0) / S[j][j]\n        w[j] = size if rest > 0 else -size\n    return [round(v, 4) + 0 for v in w]\n\nprint(one_sweep([[4, 2], [2, 4]], [10, 8], [0, 0], 2))",
+              "expected": "[2.0, 0.5]",
+              "tests": "assert one_sweep([[4]], [10], [0], 2) is not None, 'nothing is returned yet'\nassert one_sweep([[4, 2], [2, 4]], [10, 8], [0, 0], 2) == [2, 0.5]\nassert one_sweep([[4, 2], [2, 4]], [10, 8], [2, 0.5], 2) == [1.75, 0.625]\nassert one_sweep([[4, 2], [2, 4]], [10, 8], [0, 0], 10) == [0, 0], 'too expensive for both'\nassert one_sweep([[2, 0], [0, 5]], [-9, 3], [0, 0], 5) == [-2, 0], 'negative weights'\n_w = [0, 0]\none_sweep([[4, 2], [2, 4]], [10, 8], _w, 2)\nassert _w == [0, 0], 'do not change the input'",
+              "hints": [
+                "First: `rest = c[j] − the sum over all the OTHER features of S[j][k] · w[k]`.",
+                "Then soft thresholding, divided by `S[j][j]`."
               ]
             }
           ]
