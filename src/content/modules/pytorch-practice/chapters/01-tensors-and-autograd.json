@@ -1,0 +1,1117 @@
+{
+  "id": "pt-tensors",
+  "slug": "01-tensors-and-autograd",
+  "title": "Tensors and Autograd",
+  "glossary": [
+    {
+      "term": "tensor",
+      "definition": "A block of numbers with a shape, a kind of number (dtype) and a place (device)."
+    },
+    {
+      "term": "dtype",
+      "definition": "The kind of number in a tensor. Usual for weights: float32, with 4 bytes and about 7 digits."
+    },
+    {
+      "term": "device",
+      "definition": "Where a tensor is stored: cpu (ordinary memory) or cuda (graphics card)."
+    },
+    {
+      "term": "view",
+      "definition": "Another way of looking at the same numbers in memory. If you change the view, you change the original."
+    },
+    {
+      "term": "broadcasting",
+      "definition": "Shapes are aligned on the right, and places with a 1 are repeated until they fit."
+    },
+    {
+      "term": "autograd",
+      "definition": "PyTorch's record of all calculations, from which it works out the slopes backwards."
+    },
+    {
+      "term": "leaf",
+      "definition": "A tensor that you've created yourself, such as a weight. Only leaves keep their slope in .grad."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Same Kitchen, With Machines",
+          "content": "\"Today you may leave the mortar in the cupboard,\" says Meena. On the table stands something under a cloth.\n\nFor months, the niece has crushed the spices by hand. She knows how fine the cardamom has to be, how it smells if it's gone too far, and that the ginger comes last. Now Meena pulls the cloth away: an electric mill.\n\n\"And *now* you give it to me?\" cries the niece. \"After all this time?\"\n\n\"If I'd given it to you in the first week, you'd have pressed the button, and something would have come out. Sometimes good, sometimes bitter. And you'd never have known *why*.\" She plugs it in. \"Now you can hear from the sound whether something's wrong.\"\n\nThe niece puts in the cardamom, presses, listens. After four seconds, she takes her finger off.\n\n\"Too early?\" asks the helper.\n\n\"Just right,\" says the niece."
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "You've built backpropagation with a pencil (C1.6), with matrices (C1.7), and as an engine with 40 lines (A4.7). **PyTorch** is the electric mill: tensors like in NumPy, a graphics card if you have one, and slopes at the push of a button. Five parts:\n\n1. **Tensors:** what's the same as in NumPy, and what isn't.\n2. **Shapes:** view, transpose, and the most expensive bug in deep learning.\n3. **Autograd:** the slopes come by themselves.\n4. **A complete training** in ten lines.\n5. **At work:** error messages, the graphics card, your own functions.\n\nYou need A7.1 (tensors), C1.7, and C1.8. A good place for a break is after part 2."
+          }
+        },
+        {
+          "id": "u-how",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "How the PyTorch chapters work",
+            "body": "PyTorch is too large for the browser. So from here on, the code runs in a **notebook**: a page with cells of code, on a computer that Google (Colab) or Kaggle lends you for free. You only need an account there.\n\n- Every program on this page has the button **Open in Colab**. All of them are in *one* notebook, in the same order.\n- Under each program, there's a question. **Decide first.** Then open the output, or run it yourself.\n- In *Practice* and *Apply*, you write code in the notebook. Tests are waiting there. If everything's right, they print a **check number**, and you type it here.\n\nEverything else (cards, questions, quiz) stays on this page."
+          }
+        },
+        {
+          "id": "u-tensor",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: Tensors",
+            "body": "A **[[tensor]]** is a block of numbers with a shape, exactly like an array in NumPy. Nearly everything has the same name: `zeros`, `arange`, `reshape`, `sum`, `@`. Three things are new:\n\n- **[[dtype]]:** the kind of number. The usual one is `float32`: 4 bytes and about 7 digits. NumPy takes `float64` with 16 digits. Networks don't need that many, and half the memory means twice the speed.\n- **[[device]]:** where it's stored: `cpu`, or `cuda` for a graphics card. Two tensors can only be used together if they're on the same device.\n- **requires_grad:** should PyTorch calculate slopes for it? More about this in part 3.\n\nAnd one difference in the names: NumPy says `axis=0`, PyTorch says `dim=0`. (`axis` usually works, too.)"
+          }
+        },
+        {
+          "id": "u-nb-first",
+          "type": "notebook-code",
+          "title": "Your first tensors",
+          "data": {
+            "code": "a = torch.tensor([1, 2, 3])\nb = torch.tensor([1.0, 2.0, 3.0])\nc = torch.zeros(2, 3)\nprint(a.dtype, b.dtype, c.shape)\nprint(b * 2 + 1)\nprint(torch.arange(6).reshape(2, 3))\nprint('numpy:', np.zeros(3).dtype, '| torch:', torch.zeros(3).dtype)",
+            "output": "torch.int64 torch.float32 torch.Size([2, 3])\ntensor([3., 5., 7.])\ntensor([[0, 1, 2],\n        [3, 4, 5]])\nnumpy: float64 | torch: torch.float32",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "1",
+            "ask": "What kinds of numbers are in `a` and in `b`?"
+          }
+        },
+        {
+          "id": "u-we-dtype",
+          "type": "worked-example",
+          "title": "The kind of number, and what can go wrong",
+          "data": [
+            {
+              "label": "Without a point",
+              "content": "`torch.tensor([1, 2, 3])` contains whole numbers (`int64`). There are no slopes for them, and a mean gives an error message."
+            },
+            {
+              "label": "With a point",
+              "content": "`[1.0, 2.0, 3.0]` gives `float32`."
+            },
+            {
+              "label": "From NumPy",
+              "content": "`torch.from_numpy(np.zeros(3))` brings `float64` along. If your weights are `float32`, then `@` complains: *expected ... to have the same dtype*. The cure: `.float()`."
+            },
+            {
+              "label": "Class numbers",
+              "content": "They have to be `int64` (`.long()`), because they're used as positions in a list."
+            },
+            {
+              "label": "How much memory?",
+              "content": "One million weights: 4 MB with `float32`, 8 MB with `float64`, 2 MB with the halved `bfloat16` (C3.6)."
+            }
+          ],
+          "meta": {
+            "insight": "If something strange happens, print three things first: x.shape, x.dtype, x.device. This solves half of all the problems."
+          }
+        },
+        {
+          "id": "u-nb-share",
+          "type": "notebook-code",
+          "title": "One memory, two names",
+          "data": {
+            "code": "x = np.array([1.0, 2.0, 3.0])\nshared = torch.from_numpy(x)                # looks at the SAME memory\ncopy = torch.tensor(x)                      # makes a copy\nx[0] = 99\nprint('shared:', shared)\nprint('copy  :', copy)\nrow = shared.view(3, 1)                     # a view is only another way of looking at it\nrow[2] = -1\nprint('numpy :', x)",
+            "output": "shared: tensor([99.,  2.,  3.], dtype=torch.float64)\ncopy  : tensor([1., 2., 3.], dtype=torch.float64)\nnumpy : [99.  2. -1.]",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "2",
+            "ask": "`x[0]` is changed afterwards. Which of the two tensors notices it?"
+          }
+        },
+        {
+          "id": "u-view",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: A view isn't a copy",
+            "body": "In the memory, a tensor is always *one long row* of numbers. The shape only says how you look at it. `view`, `transpose`, `permute` and cutting out with `x[0]` move *nothing*. They only change the way of looking (the *strides*, A7.1). That's called a **[[view]]**. It's extremely fast, but if you change a view, you change the original, too.\n\nIf you want a copy of your own: `.clone()`.\n\n**Sometimes `view` refuses.** After a transpose, the neighbours are no longer next to each other in the memory. Then `view` reports an error. `reshape` doesn't: if necessary, it makes a copy without telling you. A good habit is to use `reshape`, unless you *want* to know whether something's copied."
+          }
+        },
+        {
+          "id": "u-nb-view",
+          "type": "notebook-code",
+          "title": "Reshape is not transpose",
+          "data": {
+            "code": "t = torch.arange(6).reshape(2, 3)\nprint(t)\nprint('transposed, 3 x 2:')\nprint(t.T)\nprint('reshaped, 3 x 2:')\nprint(t.reshape(3, 2))\npicture = torch.zeros(28, 32, 3)            # height, width, colour, as in most picture files\nprint(picture.permute(2, 0, 1).shape)       # colour first, as PyTorch wants it",
+            "output": "tensor([[0, 1, 2],\n        [3, 4, 5]])\ntransposed, 3 x 2:\ntensor([[0, 3],\n        [1, 4],\n        [2, 5]])\nreshaped, 3 x 2:\ntensor([[0, 1],\n        [2, 3],\n        [4, 5]])\ntorch.Size([3, 28, 32])",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "3",
+            "ask": "Both turn 2 × 3 into 3 × 2. Do they give the same table?"
+          }
+        },
+        {
+          "id": "u-pitfall-reshape",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I have (3, 28, 28), and I need (28, 28, 3). So: reshape(28, 28, 3).",
+            "correction": "That runs without an error message, and turns every picture into noise. `reshape` reads the row of numbers in the old order and cuts it into pieces anew. If the *meaning* of the places changes, you need `permute(1, 2, 0)`. A rule of thumb: `reshape` is for joining or splitting neighbouring dimensions, and `permute` for changing their order."
+          }
+        },
+        {
+          "id": "u-we-broadcast",
+          "type": "worked-example",
+          "title": "Broadcasting: line them up on the right",
+          "data": [
+            {
+              "label": "The rule",
+              "content": "Write both shapes one below the other, *aligned on the right*. In each place, the numbers have to be equal, or one of them has to be 1. A missing place counts as 1."
+            },
+            {
+              "label": "(32, 10) and (10)",
+              "content": "$10 = 10$, and $32$ meets nothing. Result $(32, 10)$. The 10 numbers are added to each row: exactly what a bias does."
+            },
+            {
+              "label": "(32, 10) and (32)",
+              "content": "$10$ meets $32$: an error message. Good!"
+            },
+            {
+              "label": "(32, 1) and (32)",
+              "content": "$1$ meets $32$: fine. $32$ meets nothing: fine. Result $(32, 32)$. *Bad!* No error message, and it's nonsense."
+            },
+            {
+              "label": "How do you add a place?",
+              "content": "`x.unsqueeze(1)` turns $(32)$ into $(32, 1)$. `x.squeeze(1)` takes it away again."
+            },
+            {
+              "label": "What's keepdim?",
+              "content": "`X.sum(dim=1)` turns $(32, 10)$ into $(32)$. With `keepdim=True`, it's $(32, 1)$, and then you can divide `X` by it, row by row."
+            }
+          ],
+          "meta": {
+            "insight": "Broadcasting saves you nearly every loop. And it hides nearly every mistake with shapes."
+          }
+        },
+        {
+          "id": "u-nb-bug",
+          "type": "notebook-code",
+          "title": "Two shapes that nearly match",
+          "data": {
+            "code": "target = torch.tensor([1.0, 2.0, 3.0])                # shape (3,)\noutput = torch.tensor([[1.0], [2.0], [3.0]])          # shape (3, 1), as a network gives it\nprint('the difference has the shape', (output - target).shape)\nprint('loss:', ((output - target) ** 2).mean())\nprint('right:', ((output.squeeze(1) - target) ** 2).mean())",
+            "output": "the difference has the shape torch.Size([3, 3])\nloss: tensor(1.3333)\nright: tensor(0.)",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "4",
+            "ask": "The prediction is perfect. So what should the loss be, and what will it be?"
+          }
+        },
+        {
+          "id": "u-bug",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Why this bug costs days",
+            "body": "The network gives $(3, 1)$, the targets are $(3)$, and the difference is a $3 \\times 3$ table: *every* prediction is compared with *every* target.\n\nThe training runs anyway! The loss even falls. But the best the network can do now is to give the *mean* of all the targets every time. So it looks like a network that learns badly, and you search in the learning rate, in the data, in the layers.\n\n**Protection:** one line before each loss, `assert output.shape == target.shape`. Nobody has ever regretted it."
+          }
+        },
+        {
+          "id": "u-qc-shape",
+          "type": "quick-check",
+          "data": {
+            "question": "`A` has the shape (8, 1) and `b` has the shape (8,). How many numbers does `A - b` contain?",
+            "format": "numeric",
+            "answer": "64",
+            "tolerance": 0.001,
+            "explanation": "$(8, 1)$ and $(8)$ give $(8, 8)$: 64 numbers instead of 8."
+          }
+        },
+        {
+          "id": "u-autograd",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Autograd",
+            "body": "If a tensor has `requires_grad=True`, PyTorch writes down every calculation that it's used in. Out of this comes a graph, as in A4.7. This is called **[[autograd]]**.\n\n- `loss.backward()` walks backwards through the graph, and puts the slope for each weight into `weight.grad`.\n- `loss` has to be *one* number.\n- After that, the graph is thrown away. The next forward pass builds a new one.\n\nThe graph is made *while* calculating. So `if`, `for`, and everything else in Python is allowed. A network may do something different for every input."
+          }
+        },
+        {
+          "id": "u-nb-back",
+          "type": "notebook-code",
+          "title": "Slopes without a pencil",
+          "data": {
+            "code": "x = torch.tensor(2.0)\nw = torch.tensor(3.0, requires_grad=True)\nb = torch.tensor(1.0, requires_grad=True)\nloss = (w * x + b - 10) ** 2\nprint('loss:', loss)\nloss.backward()\nprint('slope for w:', w.grad, '| slope for b:', b.grad)\nprint('x has none:', x.grad)",
+            "output": "loss: tensor(9., grad_fn=<PowBackward0>)\nslope for w: tensor(-12.) | slope for b: tensor(-6.)\nx has none: None",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "5",
+            "ask": "Calculate it by hand first: $L = (wx + b - 10)^2$ with $w = 3, x = 2, b = 1$. What are the slopes for $w$ and $b$?"
+          }
+        },
+        {
+          "id": "u-we-back",
+          "type": "worked-example",
+          "title": "Check it by hand",
+          "data": [
+            {
+              "label": "Forwards",
+              "content": "$3 \\cdot 2 + 1 - 10 = -3$, and $(-3)^2 = 9$."
+            },
+            {
+              "label": "The outer part",
+              "content": "$2 \\cdot (-3) = -6$."
+            },
+            {
+              "label": "For w and b",
+              "content": "$-6 \\cdot x = -12$ and $-6 \\cdot 1 = -6$ ✓."
+            },
+            {
+              "label": "Why does x have none?",
+              "content": "Nobody asked for it: `x` has no `requires_grad`. For the data, you don't usually need a slope, and it'd cost memory."
+            },
+            {
+              "label": "What else does the output show?",
+              "content": "`grad_fn=<PowBackward0>`: the loss remembers that a power was the last thing. That's the end of the thread that `backward()` will follow."
+            }
+          ],
+          "meta": {
+            "insight": "It's the same calculation as in C1.6. Only faster, and without slips."
+          }
+        },
+        {
+          "id": "u-prediction",
+          "type": "prediction-prompt",
+          "content": "In the next program, `w` stays at 3 all the time, and the slope of w² is 6. The program calls `backward()` three times without clearing anything. What's in `w.grad` afterwards?",
+          "data": {
+            "options": [
+              "6",
+              "18",
+              "0",
+              "An error message"
+            ],
+            "answer": "18.",
+            "explanation": "PyTorch *adds* new slopes to the old ones: 6, 12, 18. If you forget to clear them, you walk with the sum of all the slopes so far."
+          }
+        },
+        {
+          "id": "u-nb-acc",
+          "type": "notebook-code",
+          "title": "The slopes add up",
+          "data": {
+            "code": "w = torch.tensor(3.0, requires_grad=True)\nfor step in range(3):\n    loss = w ** 2\n    loss.backward()\n    print('step', step, 'slope:', w.grad.item())\nw.grad = None                               # this is what optimizer.zero_grad() does\n(w ** 2).backward()\nprint('after clearing:', w.grad.item())",
+            "output": "step 0 slope: 6.0\nstep 1 slope: 12.0\nstep 2 slope: 18.0\nafter clearing: 6.0",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "6",
+            "ask": "`w` never changes, so the slope of $w^2$ is always $6$. What does the program print?"
+          }
+        },
+        {
+          "id": "u-acc",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Why does it add them up at all?",
+            "body": "It looks like a trap, but there are two good reasons:\n\n1. **A weight can be used several times** (several paths, A4.7). Then the contributions *have* to be added up.\n2. **Gradient accumulation** (A6.3): four small batches, four times `backward()`, and only then a step. This is free here.\n\nThe price: *you* have to clear them. In each step. This is the first thing to check when a training \"somehow doesn't work\"."
+          }
+        },
+        {
+          "id": "u-we-nograd",
+          "type": "worked-example",
+          "title": "Three ways to say: don't write this down",
+          "data": [
+            {
+              "label": "with torch.no_grad():",
+              "content": "Nothing in this block gets a graph. For the *step* (changing the weights isn't part of the network) and for predictions. It saves a lot of memory."
+            },
+            {
+              "label": "x.detach()",
+              "content": "The same numbers, but cut off from the graph. For a value that's to be treated as a fixed number."
+            },
+            {
+              "label": "x.item()",
+              "content": "Makes a plain Python number out of a tensor with one entry. For printing and adding up."
+            },
+            {
+              "label": "The classic memory leak",
+              "content": "`total += loss` keeps the whole graph of *every* step alive. After a few hundred steps, the memory is full. `total += loss.item()` doesn't."
+            },
+            {
+              "label": "And in-place?",
+              "content": "`x += 1` or `x.add_(1)` overwrites numbers that the way back may still need. PyTorch notices this and complains. With weights, it's only allowed inside `no_grad`."
+            }
+          ],
+          "meta": {
+            "insight": "In short: no_grad for blocks, detach for tensors, item for numbers."
+          }
+        },
+        {
+          "id": "u-train",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 4: The four beats",
+            "body": "Every training in PyTorch has the same four beats:\n\n1. **Forwards:** calculate the loss.\n2. **Backwards:** `loss.backward()`.\n3. **Step:** change the weights, inside `no_grad`.\n4. **Clear** the slopes.\n\nYou know the beats from C1.8. What's gone is the 20 lines for the way back. In C3.2, layers and an optimizer will be added, and then the step is one line, too."
+          }
+        },
+        {
+          "id": "u-nb-fit",
+          "type": "notebook-code",
+          "title": "A complete training, by hand",
+          "data": {
+            "code": "torch.manual_seed(0)\nX = torch.randn(200, 2)\ny = X @ torch.tensor([2.0, -1.0]) + 0.5 + 0.1 * torch.randn(200)\nw = torch.zeros(2, requires_grad=True)\nb = torch.zeros(1, requires_grad=True)\n\nfor step in range(101):\n    loss = ((X @ w + b - y) ** 2).mean()    # 1. forwards\n    loss.backward()                         # 2. backwards\n    with torch.no_grad():                   # 3. step, without recording it\n        w -= 0.1 * w.grad\n        b -= 0.1 * b.grad\n    w.grad, b.grad = None, None             # 4. clear the slopes\n    if step in (0, 10, 100):\n        print(f'step {step:>3}: loss {loss.item():.3f}')\nprint('found: w =', [round(v, 2) for v in w.tolist()], ' b =', round(b.item(), 2))",
+            "output": "step   0: loss 4.299\nstep  10: loss 0.140\nstep 100: loss 0.012\nfound: w = [2.0, -1.0]  b = 0.51",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "7",
+            "ask": "The data come from $y = 2x_1 - x_2 + 0.5$ plus a little noise. Which numbers should come out at the end?"
+          }
+        },
+        {
+          "id": "u-nb-err",
+          "type": "notebook-code",
+          "title": "Five messages that you'll see again",
+          "data": {
+            "code": "def attempt(name, f):\n    try:\n        f()\n    except RuntimeError as e:\n        print(f'{name}: {str(e).splitlines()[0][:88]}')\n\nw = torch.ones(3, requires_grad=True)\nattempt('1', lambda: torch.ones(2, 3) @ torch.ones(2, 3))\nattempt('2', lambda: (w * 2).backward())\nattempt('3', lambda: w.add_(1))\nattempt('4', lambda: torch.ones(3).sum().backward())\nloss = (w ** 2).sum()\nloss.backward()\nattempt('5', loss.backward)",
+            "output": "1: mm: mat1 and mat2 shapes cannot be multiplied (2x3 and 2x3)\n2: grad can be implicitly created only for scalar outputs\n3: a leaf Variable that requires grad is being used in an in-place operation.\n4: element 0 of tensors does not require grad and does not have a grad_fn\n5: Trying to backward through the graph a second time (or directly access saved tensors aft",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "8",
+            "ask": "Read the five attempts. Can you say for each one what's wrong with it?"
+          }
+        },
+        {
+          "id": "u-table-err",
+          "type": "comparison",
+          "title": "Part 5: What the messages mean",
+          "data": {
+            "headers": [
+              "No.",
+              "What it says",
+              "What's behind it",
+              "What to do"
+            ],
+            "items": [
+              [
+                "1",
+                "shapes cannot be multiplied",
+                "The inner numbers don't match: 3 and 2",
+                "Print both shapes. Often a `.T` is missing"
+              ],
+              [
+                "2",
+                "grad can be implicitly created only for scalar outputs",
+                "`backward()` on more than one number",
+                "`.mean()` or `.sum()` first"
+              ],
+              [
+                "3",
+                "a leaf Variable that requires grad is being used in an in-place operation",
+                "You're changing a weight while it's being recorded",
+                "`with torch.no_grad():`"
+              ],
+              [
+                "4",
+                "does not require grad and does not have a grad_fn",
+                "Nothing in this calculation has `requires_grad`",
+                "Set it for the weights. Or did a `.detach()` or `.item()` slip in?"
+              ],
+              [
+                "5",
+                "backward through the graph a second time",
+                "The graph has already been thrown away",
+                "Calculate the loss anew. Often something from the last step was kept"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "The graphics card isn't always faster",
+          "meta": {
+            "misconception": "If I move everything to the graphics card, my program will be faster.",
+            "correction": "Only if there's a lot to calculate at once. Each command has to be sent there, and this takes a few microseconds, no matter how small it is. For two vectors with 100 numbers, the ordinary processor has long finished by then. And moving data back and forth is slow: a program that calls .item() or .cpu() in every step spends its time waiting. The card pays off for large matrices and large batches."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "What happens inside `backward()`",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "Each result knows its `grad_fn`, and each `grad_fn` knows its predecessors (`next_functions`). `backward()` starts with the blame 1, sorts the graph topologically, and calls the way back for each operation: *blame from above times the local Jacobian* (A4.5). The Jacobian itself is never written down.\n\n**A vector as a start.** `y.backward(v)` also works if `y` has several entries: this calculates $\\mathbf v^\\top J$. With a loss, $v$ is simply 1.\n\n**Leaves.** Only tensors that you've created yourself (leaves) keep their `.grad`. For an intermediate result, you have to call `.retain_grad()` first. That's useful when debugging.\n\n**Functions instead of loops.** `torch.func.vmap` makes a function for a whole batch out of a function for one example. `torch.func.grad`, `jacrev` and `jacfwd` give slopes and Jacobians as functions. This is the style of JAX (C3.7).\n\n**Kinks.** PyTorch takes 0 for the slope of ReLU at exactly 0. A more dangerous place is the root: the slope of $\\sqrt x$ at $0$ is infinite, and `0 * inf` gives `nan`. That's why you often see `(d2 + 1e-12).sqrt()`."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A tensor is an array with a dtype, a device, and (if you want) slopes. Print the shape, dtype and device first when something's wrong.",
+              "Views share their memory. `reshape` joins and splits, `permute` changes the order.",
+              "(n, 1) minus (n) gives (n, n), without an error message. Compare the shapes before each loss.",
+              "`backward()` adds the slopes to the old ones. So clear them in each step.",
+              "Forwards, backwards, step in `no_grad`, clear. For adding up: `loss.item()`."
+            ],
+            "formulas": [
+              "(n, 1) - (n) \\to (n, n)",
+              "\\texttt{w.grad} \\mathrel{+}= \\frac{\\partial L}{\\partial w}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Follow the shapes through a small network",
+          "data": {
+            "code": "batch, height, width = 32, 28, 28\npicture = (batch, 1, height, width)\nrow = 1 * height * width\nflat = (batch, row)\nweights = (row, 10)\nscores = (flat[0], weights[1])\nmemory = batch * row * 4",
+            "trace": [
+              {
+                "line": 1,
+                "note": "32 pictures with 28 × 28 pixels.",
+                "vars": {
+                  "batch": 32,
+                  "height": 28,
+                  "width": 28
+                }
+              },
+              {
+                "line": 2,
+                "note": "PyTorch wants (batch, colours, height, width).",
+                "vars": {
+                  "batch": 32,
+                  "height": 28,
+                  "width": 28,
+                  "picture": [
+                    32,
+                    1,
+                    28,
+                    28
+                  ]
+                }
+              },
+              {
+                "line": 3,
+                "note": "All the pixels of a picture in one row.",
+                "vars": {
+                  "batch": 32,
+                  "height": 28,
+                  "width": 28,
+                  "picture": [
+                    32,
+                    1,
+                    28,
+                    28
+                  ],
+                  "row": 784
+                }
+              },
+              {
+                "line": 4,
+                "note": "This is what picture.reshape(32, -1) gives.",
+                "vars": {
+                  "batch": 32,
+                  "height": 28,
+                  "width": 28,
+                  "picture": [
+                    32,
+                    1,
+                    28,
+                    28
+                  ],
+                  "row": 784,
+                  "flat": [
+                    32,
+                    784
+                  ]
+                }
+              },
+              {
+                "line": 5,
+                "note": "One weight for each pixel and each of the 10 classes.",
+                "vars": {
+                  "batch": 32,
+                  "height": 28,
+                  "width": 28,
+                  "picture": [
+                    32,
+                    1,
+                    28,
+                    28
+                  ],
+                  "row": 784,
+                  "flat": [
+                    32,
+                    784
+                  ],
+                  "weights": [
+                    784,
+                    10
+                  ]
+                }
+              },
+              {
+                "line": 6,
+                "note": "(32, 784) @ (784, 10): the inner numbers cancel out.",
+                "vars": {
+                  "batch": 32,
+                  "height": 28,
+                  "width": 28,
+                  "picture": [
+                    32,
+                    1,
+                    28,
+                    28
+                  ],
+                  "row": 784,
+                  "flat": [
+                    32,
+                    784
+                  ],
+                  "weights": [
+                    784,
+                    10
+                  ],
+                  "scores": [
+                    32,
+                    10
+                  ]
+                }
+              },
+              {
+                "line": 7,
+                "note": "float32 needs 4 bytes per number.",
+                "vars": {
+                  "batch": 32,
+                  "height": 28,
+                  "width": 28,
+                  "picture": [
+                    32,
+                    1,
+                    28,
+                    28
+                  ],
+                  "row": 784,
+                  "flat": [
+                    32,
+                    784
+                  ],
+                  "weights": [
+                    784,
+                    10
+                  ],
+                  "scores": [
+                    32,
+                    10
+                  ],
+                  "memory": 100352
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "row",
+                "answer": "784"
+              },
+              {
+                "atStep": 6,
+                "variable": "memory",
+                "answer": "100352"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-shapes",
+          "type": "runnable-code",
+          "title": "Broadcasting as a program (this one runs here in the browser)",
+          "data": {
+            "code": "def broadcast(a, b):                                          # which shape comes out of a + b?\n    a, b, out = list(a), list(b), []\n    while a or b:                                             # from the RIGHT\n        x = a.pop() if a else 1                               # a missing place counts as 1\n        y = b.pop() if b else 1\n        if x != y and 1 not in (x, y):\n            return f'error: {x} does not go with {y}'\n        out.insert(0, max(x, y))\n    return tuple(out)\n\nfor a, b in (((32, 10), (10,)), ((32, 10), (32,)), ((32, 10), (32, 1)), ((3, 1), (3,)), ((8, 1, 5), (7, 1)), ((64, 3, 28, 28), (3, 1, 1))):\n    print(f'{str(a):<16} + {str(b):<10} -> {broadcast(a, b)}')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "(32, 10)         + (10,)      -> (32, 10)\n(32, 10)         + (32,)      -> error: 10 does not go with 32\n(32, 10)         + (32, 1)    -> (32, 10)\n(3, 1)           + (3,)       -> (3, 3)\n(8, 1, 5)        + (7, 1)     -> (8, 7, 5)\n(64, 3, 28, 28)  + (3, 1, 1)  -> (64, 3, 28, 28)"
+          }
+        },
+        {
+          "id": "r-nb-work",
+          "type": "notebook-code",
+          "title": "The way you'd do it at work: the same code with and without a graphics card",
+          "data": {
+            "code": "device = 'cuda' if torch.cuda.is_available() else 'cpu'\ntorch.manual_seed(0)\nX = torch.randn(1000, 20, device=device)                    # create it there, instead of moving it later\nW = torch.zeros(20, 3, device=device, requires_grad=True)\ny = (X[:, :3] * 2).argmax(dim=1)                            # is on the same device automatically\ntotal = 0.0\nfor step in range(50):\n    scores = X @ W\n    loss = -(scores - scores.logsumexp(dim=1, keepdim=True))[torch.arange(len(y)), y].mean()\n    slope, = torch.autograd.grad(loss, W)                   # gives the slope back, and leaves W.grad alone\n    with torch.no_grad():\n        W -= 1.0 * slope\n    total += loss.item()                                    # .item(): a plain number, without the graph\nwith torch.no_grad():                                       # only predicting: no graph, less memory\n    right = ((X @ W).argmax(dim=1) == y).float().mean()\nprint(f'mean loss {total / 50:.2f}, right: {right.item():.0%}')\nprint('numbers:', W.numel(), '| memory:', W.numel() * W.element_size(), 'bytes')",
+            "output": "mean loss 0.31, right: 98%\nnumbers: 60 | memory: 240 bytes",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "9",
+            "ask": "A softmax classifier with 3 classes. Before training, it would be right about a third of the time. And after 50 steps?"
+          }
+        },
+        {
+          "id": "r-nb-check",
+          "type": "notebook-code",
+          "title": "Your own function with its own slope, and a test for it",
+          "data": {
+            "code": "class Square(torch.autograd.Function):                      # forwards and backwards, written by yourself\n    @staticmethod\n    def forward(ctx, x):\n        ctx.save_for_backward(x)                            # remember what the way back needs\n        return x * x\n\n    @staticmethod\n    def backward(ctx, blame):\n        x, = ctx.saved_tensors\n        return blame * 2 * x                                # blame from above, times the local slope\n\nx = torch.tensor([1.0, -3.0], dtype=torch.float64, requires_grad=True)\nSquare.apply(x).sum().backward()\nprint('slopes:', x.grad)\nprint('compared with tiny steps:', torch.autograd.gradcheck(Square.apply, (x,)))\n\ny = torch.tensor(2.0, requires_grad=True)\nfirst, = torch.autograd.grad(y ** 3, y, create_graph=True)  # the slope is a calculation, too ...\nsecond, = torch.autograd.grad(first, y)                     # ... so it has a slope of its own\nprint('y^3 at 2: slope', first.item(), '| slope of the slope', second.item())",
+            "output": "slopes: tensor([ 2., -6.], dtype=torch.float64)\ncompared with tiny steps: True\ny^3 at 2: slope 12.0 | slope of the slope 12.0",
+            "notebook": "notebooks/c3-1-tensors-and-autograd.ipynb",
+            "cell": "10",
+            "ask": "What are the slopes of $x^2$ at $1$ and at $-3$?"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "In each step, the program calculates `loss = ((X @ w - y) ** 2).mean()`.",
+              "Then it calls `loss.backward()`.",
+              "Then, inside `torch.no_grad()`, it calculates `w -= 0.1 * w.grad`, and goes straight on to the next step.",
+              "After 100 steps, it prints `loss.item()`."
+            ],
+            "errorLine": 2,
+            "explanation": "The slopes are never cleared. In step 2, `w.grad` contains the sum of the first two slopes, in step 100, of all hundred. The steps get longer and longer, and the loss swings or explodes. It works like momentum with $\\beta = 1$ (A6.2): a ball without any friction. Add `w.grad = None`."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Which command?",
+          "data": {
+            "left": [
+              "(32, 1) → (32)",
+              "(32) → (32, 1)",
+              "(28, 28, 3) → (3, 28, 28)",
+              "(32, 1, 28, 28) → (32, 784)",
+              "tensor(0.25) → 0.25"
+            ],
+            "right": [
+              "squeeze(1)",
+              "unsqueeze(1)",
+              "permute(2, 0, 1)",
+              "reshape(32, -1)",
+              "item()"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "The −1 in reshape means: calculate this place yourself."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What are the three things you print first when something goes wrong?",
+                "back": "shape, dtype, device."
+              },
+              {
+                "front": "view or copy: from_numpy, tensor, permute, clone?",
+                "back": "View, copy, view, copy."
+              },
+              {
+                "front": "Why do you call zero_grad()?",
+                "back": "Because backward() adds the new slopes to the old ones."
+              },
+              {
+                "front": "What's no_grad for?",
+                "back": "For the step and for predictions: nothing is recorded."
+              },
+              {
+                "front": "Why total += loss.item() and not total += loss?",
+                "back": "Otherwise the graph of every step stays in the memory."
+              },
+              {
+                "front": "(n, 1) minus (n)?",
+                "back": "(n, n). No error message, but nonsense."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend what `loss.backward()` does, and what it does NOT do.",
+            "minChars": 100,
+            "modelAnswer": "While the loss is being calculated, PyTorch records every operation in a graph. loss.backward() walks through this graph from the end to the beginning and uses the chain rule to calculate the slope of the loss for each weight that has requires_grad. It adds these slopes to weight.grad. It doesn't change any weight: that's the job of the step afterwards. It also doesn't clear old slopes, so you have to do that yourself in each step.",
+            "rubric": [
+              "The operations are recorded in a graph on the way there",
+              "Backwards through the graph with the chain rule",
+              "The slopes are ADDED to .grad",
+              "It changes no weights and clears nothing"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "`A` has the shape $(16, 1, 64)$, `B` has $(8, 64)$, `c` has $(64)$, `d` has $(16)$. Which shape do these give, or do they fail? (a) `A + B` (b) `A * c` (c) `A + d` (d) `B @ c` (e) `A.squeeze(1) @ B.T` (f) What do you have to do with `d` in order to multiply each of the 16 blocks of `A` by its own number?",
+          "solution": "**(a)** Aligned on the right: $(16, 1, 64)$ and $(8, 64)$. $64 = 64$ ✓, $1$ meets $8$ → $8$, $16$ meets nothing. Result $(16, 8, 64)$: each of the 16 with each of the 8.\n\n**(b)** $(16, 1, 64)$.\n\n**(c)** $64$ meets $16$: an error. You wanted the 16 in *front*, but broadcasting aligns on the right.\n\n**(d)** Matrix times vector: $(8)$.\n\n**(e)** $(16, 64)$ times $(64, 8)$ gives $(16, 8)$: all the dot products between two groups of vectors. This is the shape of *attention* (D3).\n\n**(f)** `d` needs the shape $(16, 1, 1)$: `d.reshape(16, 1, 1)`, or `d[:, None, None]`."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A colleague trains a network for house prices. The loss falls from 9.1 to 4.0 and then stays there. He's tried three learning rates and a larger network. He shows you this: `pred = net(X)` with the shape `(256, 1)`, `y` with the shape `(256,)`, `loss = ((pred - y) ** 2).mean()`. All the predictions are around 5.2. What's happened, and how do you prove it to him?",
+          "solution": "**The shapes.** `pred - y` is $(256, 1) - (256)$, so $(256, 256)$. Every prediction is compared with *all* the prices.\n\n**Why exactly 4.0 and 5.2?** For each house, the loss now demands: *be as close as possible to all 256 prices at once.* The best answer is their mean, for every house the same. So $5.2$ is the mean of the prices, and what's left ($4.0$) is their variance. A larger network can't change that, because the *task* is wrong.\n\n**The proof, in two lines:** print `(pred - y).shape`. And calculate `y.mean()` and `y.var()`: if they're $5.2$ and $4.0$, the case is closed.\n\n**The repair:** `pred.squeeze(1)`, or `y.unsqueeze(1)`. And for the future, `assert pred.shape == y.shape`.\n\n**A good habit for every new model:** calculate the loss of the simplest possible answer first (here the mean, with classes $\\ln K$). If the training stops *exactly there*, the network isn't too weak. It isn't learning anything from the input."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "This program becomes slower and slower, and after 20 minutes, it stops with *out of memory*: `history = []`, and then in every step: `loss = f(batch); loss.backward(); step(); history.append(loss)`. At the end, a curve is to be drawn from `history`. What's the matter? Name two more places in a training program where the same thing can happen.",
+          "solution": "**What's the matter:** `loss` isn't just a number. It's the end of a thread on which its whole graph hangs. `backward()` does free most of the saved intermediate values, but the tensor itself and the nodes of the graph stay alive as long as the list holds them. On a graphics card, each of them also occupies a piece of memory there.\n\n**The repair:** `history.append(loss.item())`. (Or `loss.detach()`, if you don't want to wait for the card in every step.)\n\n**Two more places:**\n\n1. *The validation without `no_grad`.* The predictions for 10,000 examples are collected in a list, each with its complete graph, and nobody ever calls `backward()`. This fills the memory much faster than the example above.\n\n2. *A state that's passed on*, for example in recurrent networks, or a sliding mean of the weights: `mean = 0.99 * mean + 0.01 * w` hangs one more link on the chain in every step. The cure: `w.detach()`.\n\n**How do you find something like this?** Print the memory used every 100 steps (`torch.cuda.memory_allocated()`). In a healthy program, the number stays the same after the first few steps. If it rises steadily, something's being kept."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** Your team has a program in NumPy that has been calculating the prices for a delivery service for years: 800 lines, with 30 hand-tuned constants (price per km, extra charge for rain, discount for regular customers ...). Somebody says: *\"Let's rewrite this in PyTorch. Then `backward()` can find the best constants.\"* Is this a good idea? What would have to be true for it to work? How would you go about it, and how would you notice that it's gone wrong?",
+          "solution": "There isn't only one right answer. A good one weighs up these thoughts:\n\n**The idea is better than it sounds.** A program in which the constants are the \"weights\" is just a very small network with a strange structure. With 30 numbers instead of millions, it needs little data, and afterwards you can *read* every one of them. This is called differentiable programming.\n\n**But first: best in what sense?** `backward()` needs *one* number that's to become smaller. The difference from the old prices? Then the old constants come out. The profit? Then you'd have to know how customers *react* to prices, and this isn't in the program. This question is the real work, and PyTorch doesn't help with it.\n\n**Where are there slopes at all?** Look for places where the thread breaks:\n- *Conditions:* `if distance > 5`. For the extra charge, there's a slope, but *none* for the limit 5. If that's to be learned as well: replace the hard step with a soft one (sigmoid).\n- *Rounding* to whole rupees: the slope is 0. Leave it out while tuning, and round at the very end.\n- *Counting, sorting, looking up in a table* by a key: no slope for the choice.\n\n**How I'd go about it:**\n1. Don't rewrite everything. Only the core, perhaps 100 lines.\n2. Compare: old and new program on 10,000 real orders. They have to agree to the last cent *before* anything's tuned. (Take `float64`!)\n3. Check the slopes for three constants with tiny steps.\n4. Start from the *old* constants, not from random numbers, and set limits: no negative price per kilometre.\n5. Keep the last two months for testing.\n\n**The alternative:** with 30 constants, you can also do without any slopes: try things out, for example with random search or Bayesian optimization (B6.5). It needs more runs, but works with the old program *as it is*. If one run takes a second, I'd try this first!\n\n**How do you notice that it's gone wrong?** The loss gets better, but a constant has a value that no human can explain: *discount for regular customers: −14%*. Then two constants are balancing each other out, or the data are missing something. So show the 30 numbers to somebody who knows the business. And before it goes live: on a small share of the orders first, with an upper limit for each price.\n\nIf you've found the steps and rounding, you've understood autograd. If you began with \"best in what sense?\", you've understood the job."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "**In the notebook: Practice 1** (the mean of the real words). Which check number does it print?",
+              "answer": "12042",
+              "tolerance": 0.001,
+              "hint": "Open the notebook with one of the buttons in the Understand stage. The problem is under *Part 2: Practice*."
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "**In the notebook: Practice 2** (roll down any hill). Which check number does it print?",
+              "answer": "3587",
+              "tolerance": 0.001,
+              "hint": "If one step is right but 100 steps are wrong, the slopes are probably adding up."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "`X` has the shape $(64, 3, 32, 32)$. How many columns does `X.reshape(64, -1)` have?",
+              "answer": "3072",
+              "tolerance": 0.001,
+              "hint": "$3 \\cdot 32 \\cdot 32$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "How many bytes does a `float32` tensor with the shape $(100, 250)$ need?",
+              "answer": "100000",
+              "tolerance": 0.001,
+              "hint": "$25{,}000 \\cdot 4$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "$(5, 1, 4)$ plus $(3, 1)$: how many numbers does the result contain?",
+              "answer": "60",
+              "tolerance": 0.001,
+              "hint": "Aligned on the right: $(5, 3, 4)$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "`w = 2`, `loss = (3 * w - 1) ** 2`. What's in `w.grad` after `loss.backward()`?",
+              "answer": "30",
+              "tolerance": 0.001,
+              "hint": "$2 \\cdot 5 \\cdot 3$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "The same program calls this twice (the loss is calculated anew each time), without clearing. What's in `w.grad` now?",
+              "answer": "60",
+              "tolerance": 0.001,
+              "hint": "The slopes add up."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "`x = torch.arange(6).reshape(2, 3)`. What's `x.T[2, 1]`?",
+              "answer": "5",
+              "tolerance": 0.001,
+              "hint": "The same as `x[1, 2]`."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "`x = torch.arange(6).reshape(2, 3)`. What's `x.reshape(3, 2)[2, 0]`?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "The rows are $(0, 1), (2, 3), (4, 5)$."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "This one runs here in the browser. Write `broadcast(a, b)`: two shapes (tuples) give the shape of the result, or `None` if they don't fit together.",
+              "initialCode": "def broadcast(a, b):\n    # TODO\n    return ()\n\nprint(broadcast((32, 1), (32,)))",
+              "solution": "def broadcast(a, b):\n    n = max(len(a), len(b))\n    a, b = (1,) * (n - len(a)) + tuple(a), (1,) * (n - len(b)) + tuple(b)\n    if any(x != y and 1 not in (x, y) for x, y in zip(a, b)):\n        return None\n    return tuple(max(x, y) for x, y in zip(a, b))\n\nprint(broadcast((32, 1), (32,)))",
+              "expected": "(32, 32)",
+              "tests": "assert broadcast((32, 1), (32,)) != (), 'nothing is calculated yet'\nassert broadcast((32, 1), (32,)) == (32, 32)\nassert broadcast((32, 10), (10,)) == (32, 10)\nassert broadcast((32, 10), (32,)) is None, 'aligned on the right: 10 meets 32'\nassert broadcast((16, 1, 64), (8, 64)) == (16, 8, 64)\nassert broadcast((), (3,)) == (3,), 'a single number fits everything'",
+              "hints": [
+                "Fill the shorter shape with ones on the LEFT.",
+                "Each pair: equal, or one of them is 1."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `place(index, shape)`: at which position in the long row of the memory is the entry `index`? Example: in a tensor `(2, 3)`, the entry `(1, 2)` is at position 5. (That's how a view works.)",
+              "initialCode": "def place(index, shape):\n    # TODO\n    pass\n\nprint(place((1, 2), (2, 3)))",
+              "solution": "def place(index, shape):\n    position = 0\n    for i, n in zip(index, shape):\n        position = position * n + i\n    return position\n\nprint(place((1, 2), (2, 3)))",
+              "expected": "5",
+              "tests": "assert place((1, 2), (2, 3)) is not None, 'nothing is returned yet'\nassert place((1, 2), (2, 3)) == 5\nassert place((0, 0, 0), (4, 5, 6)) == 0\nassert place((3, 4, 5), (4, 5, 6)) == 119\nassert place((2, 0, 1), (3, 4, 5)) == 41",
+              "hints": [
+                "The last place counts single steps, the one before it whole rows.",
+                "From the left: `position = position * n + i`."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `resolve(shape, wanted)`: what `reshape` does with a `-1`. `wanted` may contain one `-1`. Return the finished shape as a tuple, or `None` if the numbers don't work out.",
+              "initialCode": "def resolve(shape, wanted):\n    # TODO\n    return ()\n\nprint(resolve((64, 3, 32, 32), (64, -1)))",
+              "solution": "import math\n\ndef resolve(shape, wanted):\n    total = math.prod(shape)\n    known = math.prod(n for n in wanted if n != -1)\n    if -1 not in wanted:\n        return tuple(wanted) if known == total else None\n    if known == 0 or total % known:\n        return None\n    return tuple(total // known if n == -1 else n for n in wanted)\n\nprint(resolve((64, 3, 32, 32), (64, -1)))",
+              "expected": "(64, 3072)",
+              "tests": "assert resolve((64, 3, 32, 32), (64, -1)) != (), 'nothing is calculated yet'\nassert resolve((64, 3, 32, 32), (64, -1)) == (64, 3072)\nassert resolve((2, 6), (3, 4)) == (3, 4)\nassert resolve((2, 6), (5, 2)) is None\nassert resolve((2, 6), (5, -1)) is None, '12 is not divisible by 5'\nassert resolve((2, 6), (-1,)) == (12,)",
+              "hints": [
+                "The number of entries has to stay the same.",
+                "The -1 is the total divided by the product of the others, if it divides evenly."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why does the graph belong to one forward pass, and not to the network?",
+              "options": [
+                "To save electricity",
+                "It's recorded while calculating, so each pass can look different (with if and for)",
+                "Because networks have no graph",
+                "Because it's stored on the graphics card"
+              ],
+              "correctAnswer": 1,
+              "explanation": "The graph is built anew each time, and thrown away after `backward()`. That's why ordinary Python code is allowed in a network."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Which of these should NOT be inside `torch.no_grad()`?",
+              "options": [
+                "The calculation of the training loss",
+                "The step",
+                "The accuracy on the validation data",
+                "A prediction for a customer"
+              ],
+              "correctAnswer": 0,
+              "explanation": "The training loss needs its graph. Without it, `backward()` has nothing to walk through (message no. 4)."
+            },
+            {
+              "id": "pcon-3",
+              "question": "`x.reshape(3, 28, 28)` for a picture that was stored as (28, 28, 3). What do you get?",
+              "options": [
+                "The right picture",
+                "An error message",
+                "A tensor with the right shape and mixed-up pixels",
+                "A black picture"
+              ],
+              "correctAnswer": 2,
+              "explanation": "The number of entries is right, so there's no error message. But the order of the numbers hasn't been changed. You need `permute(2, 0, 1)`."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements are true? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            3
+          ],
+          "explanation": "`backward()` changes no weights. `from_numpy` shares its memory with the array.",
+          "options": [
+            "`permute` doesn't copy any numbers",
+            "`loss.backward()` changes the weights",
+            "The usual dtype for weights is `float32`",
+            "Slopes are added to the old ones",
+            "`torch.from_numpy(x)` always makes a copy"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "`P` has the shape (10, 1) and `y` has the shape (10,). How many numbers does `P - y` contain?",
+          "correctAnswer": "100",
+          "explanation": "$(10, 1) - (10) \\to (10, 10)$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "`reshape(28, 28, 3)` and `permute(1, 2, 0)` do the same with a tensor of the shape (3, 28, 28).",
+          "correctAnswer": 1,
+          "explanation": "False: they give the same shape, but `reshape` mixes up the pixels.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "`a = 2`, `b = 5`, both with `requires_grad`. `loss = a * b + a ** 2`. What's in `a.grad` after `backward()`?",
+          "correctAnswer": "9",
+          "explanation": "$b + 2a = 5 + 4$. Two paths are added up.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Intuition",
+          "question": "Why does the step belong inside `torch.no_grad()`?",
+          "correctAnswer": 3,
+          "explanation": "Changing the weights isn't part of the network's calculation. Without `no_grad`, PyTorch refuses to overwrite a weight that's being recorded.",
+          "options": [
+            "Because it's faster on the graphics card",
+            "Because the slopes would be deleted otherwise",
+            "So that the loss gets smaller",
+            "Because the change of the weights shouldn't be recorded in the graph"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "How many megabytes (1 MB = 1,000,000 bytes) do 5 million weights need with `float32`?",
+          "correctAnswer": "20",
+          "explanation": "$5{,}000{,}000 \\cdot 4$ bytes.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "After a few hundred steps, the memory is full. Which line is to blame?",
+          "correctAnswer": 2,
+          "explanation": "`total` holds on to the graph of every step. `loss.item()` is only a number.",
+          "code": "total = 0\nfor X, y in batches:\n    loss = f(X, y)\n    loss.backward()\n    step()\n    total += loss",
+          "options": [
+            "loss = f(X, y)",
+            "loss.backward()",
+            "total += loss",
+            "total = 0"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "`RuntimeError: element 0 of tensors does not require grad and does not have a grad_fn`. What's the most likely cause?",
+          "correctAnswer": 1,
+          "explanation": "The thread from the loss to the weights has been cut, or was never there.",
+          "options": [
+            "The graphics card is full",
+            "The loss isn't connected to any weight with `requires_grad`: perhaps it was calculated inside `no_grad`, or after `detach()`",
+            "The learning rate is too large",
+            "The shapes don't match"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring the four beats of the training into the right order (starting with the loss).",
+          "correctAnswer": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "explanation": "Forwards, backwards, step, clear.",
+          "items": [
+            "loss.backward()",
+            "Set the slopes to None",
+            "Calculate the loss",
+            "Change the weights inside no_grad"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"What happens when you call `loss.backward()`, and what are typical mistakes around it?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "A dynamic graph is recorded during the forward pass; backward applies the chain rule in reverse topological order",
+            "The gradients are accumulated in .grad of the leaf tensors, so they have to be cleared every step",
+            "The graph is freed afterwards; a second backward needs a new forward pass (or retain_graph)",
+            "Update and evaluation run under no_grad; use item() or detach() for logging, otherwise memory leaks",
+            "Silent broadcasting, e.g. (n, 1) against (n,), gives a wrong loss without an error"
+          ],
+          "explanation": "Give an example of a mistake that you've made yourself. That's more convincing than a perfect list."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Your C1.7 network, this time with the electric mill.** You write everything in the notebook. The tests are waiting there, too. When a milestone is right, its check cell prints a **check number**. Type the three numbers into the editor here, and run the tests.\n\n[Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/c3-1-tensors-and-autograd.ipynb) (the milestones are under *Part 3: Apply*).\n\n1. `standardise`, `distances`, `accuracy`: think in shapes, without a single loop.\n2. `forward`, `loss`, `slopes`: a network, and `autograd` does the way back.\n3. `make_net`, `train`: He initialization, and a network that separates a ring from its middle.\n\nThen compare with your solution from C1.7: which lines have disappeared? And try a few things out: 3 hidden neurons instead of 16, a rate of 5, five layers.",
+      "initialCode": "# Solve the milestones in the notebook. Each one prints a check number at the end.\n# Type the numbers here instead of None, and run the tests.\ncheck_1 = None\ncheck_2 = None\ncheck_3 = None\n",
+      "tests": "import hashlib\nassert check_1 is not None, 'Solve milestone 1 in the notebook, and type its check number here'\nassert hashlib.sha256(f'notebooks/c3-1-tensors-and-autograd.ipynb-check_1-{check_1}'.encode()).hexdigest()[:16] == '269ba31f13e2f241', 'That is not the check number of milestone 1. Is the last line of the check cell \"All right!\"?'\nimport hashlib\nassert check_2 is not None, 'Solve milestone 2 in the notebook, and type its check number here'\nassert hashlib.sha256(f'notebooks/c3-1-tensors-and-autograd.ipynb-check_2-{check_2}'.encode()).hexdigest()[:16] == 'd598be87809acb16', 'That is not the check number of milestone 2. Is the last line of the check cell \"All right!\"?'\nimport hashlib\nassert check_3 is not None, 'Solve milestone 3 in the notebook, and type its check number here'\nassert hashlib.sha256(f'notebooks/c3-1-tensors-and-autograd.ipynb-check_3-{check_3}'.encode()).hexdigest()[:16] == 'f6af4cc9f9c81cbc', 'That is not the check number of milestone 3. Is the last line of the check cell \"All right!\"?'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Think in shapes",
+          "description": "Standardise, all distances at once, and the accuracy.",
+          "tests": "import hashlib\nassert check_1 is not None, 'Solve milestone 1 in the notebook, and type its check number here'\nassert hashlib.sha256(f'notebooks/c3-1-tensors-and-autograd.ipynb-check_1-{check_1}'.encode()).hexdigest()[:16] == '269ba31f13e2f241', 'That is not the check number of milestone 1. Is the last line of the check cell \"All right!\"?'"
+        },
+        {
+          "id": "m2",
+          "title": "A network and its slopes",
+          "description": "Forwards, a stable loss, and the slopes from autograd.",
+          "tests": "import hashlib\nassert check_2 is not None, 'Solve milestone 2 in the notebook, and type its check number here'\nassert hashlib.sha256(f'notebooks/c3-1-tensors-and-autograd.ipynb-check_2-{check_2}'.encode()).hexdigest()[:16] == 'd598be87809acb16', 'That is not the check number of milestone 2. Is the last line of the check cell \"All right!\"?'"
+        },
+        {
+          "id": "m3",
+          "title": "Train it",
+          "description": "He initialization, the four beats, and a ring of points.",
+          "tests": "import hashlib\nassert check_3 is not None, 'Solve milestone 3 in the notebook, and type its check number here'\nassert hashlib.sha256(f'notebooks/c3-1-tensors-and-autograd.ipynb-check_3-{check_3}'.encode()).hexdigest()[:16] == 'f6af4cc9f9c81cbc', 'That is not the check number of milestone 3. Is the last line of the check cell \"All right!\"?'"
+        }
+      ]
+    }
+  }
+}

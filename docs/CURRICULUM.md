@@ -259,9 +259,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 
 **Code note:** PyTorch does **not** run in Pyodide. Two options:
 - **C1–C2:** build networks **in NumPy from scratch**. This works in the browser and is better for learning.
-- **C3 (PyTorch):** needs the server sandbox from build Phase 4, or "read and predict the output" exercises instead of running code.
-
-Decide this before writing C3.
+- **C3 (PyTorch):** decided: the code runs in Google Colab or Kaggle (`notebooks/`, block type `notebook-code`). The page shows each program with a question and its hidden output. Practice and Apply are solved in the notebook, whose tests print a check number that the learner types on the page.
 
 ### C1. Neural Network Basics (`neural-networks`)
 
@@ -411,7 +409,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B7 Applied ML | 7 | 7 draft (`01-text-features`, `02-feature-selection`, `03-time-series`, `04-forecasting`, `05-ml-system-design`, `06-monitoring-and-drift`, `07-feature-stores-and-skew`). Module content complete |
 | C1 Neural Networks | 8 | 8 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`, `07-backpropagation-with-matrices`, `08-training-a-network`), 0 todo |
 | C2 Training Deep Nets | 10 | 1 draft (`01-weight-initialization`), 9 todo |
-| C3 PyTorch | 8 | todo |
+| C3 PyTorch | 8 | 1 draft (`01-tensors-and-autograd`), 7 todo |
 | D1 CNNs | 5 | todo |
 | D2 Sequence Models | 4 | todo |
 | D3 Transformers | 7 | todo |

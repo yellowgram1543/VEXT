@@ -1112,6 +1112,15 @@ const RunnableCodeBlockDataSchema = z.object({
   expectedOutput: z.string().optional(),
 });
 
+// Code that can't run in the browser (PyTorch, JAX): shown with its real output, and run in a notebook.
+const NotebookCodeBlockDataSchema = z.object({
+  code: z.string().min(1),
+  output: z.string().min(1),
+  notebook: z.string().regex(/^notebooks\/[a-z0-9-]+\.ipynb$/, 'Must be a file such as notebooks/c3-1-name.ipynb'),
+  cell: z.string().min(1),
+  ask: z.string().min(1).optional(),
+});
+
 const FillStepBlockDataSchema = z.object({
   steps: z
     .array(
@@ -1381,6 +1390,8 @@ export const BlockSchema = z
       forwardZodIssues(QuickCheckBlockDataSchema.safeParse(block.data), ['data'], ctx);
     } else if (block.type === 'runnable-code') {
       forwardZodIssues(RunnableCodeBlockDataSchema.safeParse(block.data), ['data'], ctx);
+    } else if (block.type === 'notebook-code') {
+      forwardZodIssues(NotebookCodeBlockDataSchema.safeParse(block.data), ['data'], ctx);
     } else if (block.type === 'fill-step') {
       forwardZodIssues(FillStepBlockDataSchema.safeParse(block.data), ['data'], ctx);
     } else if (block.type === 'spot-the-error') {

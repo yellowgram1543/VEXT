@@ -30,6 +30,7 @@ export const BLOCK_TYPES = [
   'summary',
   'quick-check',
   'runnable-code',
+  'notebook-code',
   'fill-step',
   'spot-the-error',
   'flip-cards',

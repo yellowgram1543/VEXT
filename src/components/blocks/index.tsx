@@ -26,6 +26,7 @@ import GoDeeperBlock, { type GoDeeperData } from './GoDeeperBlock';
 import SummaryBlock, { type SummaryData } from './SummaryBlock';
 import QuickCheckBlock, { type QuickCheckData } from './QuickCheckBlock';
 import RunnableCodeBlock, { type RunnableCodeData } from './RunnableCodeBlock';
+import NotebookCodeBlock, { type NotebookCodeData } from './NotebookCodeBlock';
 import FillStepBlock, { type FillStepData } from './FillStepBlock';
 import SpotTheErrorBlock, { type SpotTheErrorData } from './SpotTheErrorBlock';
 import FlipCardsBlock, { type FlipCardsData } from './FlipCardsBlock';
@@ -817,6 +818,9 @@ export const BlockRegistry: Record<BlockType, React.FC<BlockProps>> = {
   ),
   'runnable-code': ({ title, data }) => (
     <RunnableCodeBlock title={title} data={asRecord(data) as RunnableCodeData} />
+  ),
+  'notebook-code': ({ title, data }) => (
+    <NotebookCodeBlock title={title} data={asRecord(data) as NotebookCodeData} />
   ),
   'fill-step': ({ id, chapterId, title, data }) => (
     <FillStepBlock

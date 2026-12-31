@@ -10,6 +10,7 @@ export const WIDE_BLOCK_TYPES = new Set<string>([
   'visualizer',
   'comparison',
   'runnable-code',
+  'notebook-code',
   'code-trace',
   'matrix',
 ]);
