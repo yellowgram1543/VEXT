@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import 'katex/dist/katex.min.css';
 import { InlineMath, BlockMath } from 'react-katex';
 import { cn } from '@/lib/utils';
@@ -46,9 +47,107 @@ function SafeInlineMath({ math, raw }: { math: string; raw: string }) {
   return <InlineMath math={math} renderError={() => renderLatexError(raw, false)} />;
 }
 
+const POPOVER_GAP = 6;
+const POPOVER_VIEWPORT_PAD = 12;
+const POPOVER_FALLBACK_WIDTH = 256;
+const POPOVER_FALLBACK_HEIGHT = 120;
+
 function GlossaryTermPopover({ term }: { term: string }) {
   const entry = useGlossaryLookup(term);
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number; ready: boolean }>({
+    top: 0,
+    left: 0,
+    ready: false,
+  });
+
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const tooltipRef = useRef<HTMLSpanElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const cancelClose = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const openPopover = useCallback(() => {
+    cancelClose();
+    setOpen(true);
+  }, [cancelClose]);
+
+  const scheduleClose = useCallback(() => {
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      setOpen(false);
+      closeTimerRef.current = null;
+    }, 120);
+  }, [cancelClose]);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const tooltipRect = tooltipRef.current?.getBoundingClientRect();
+    const width = tooltipRect?.width || POPOVER_FALLBACK_WIDTH;
+    const height = tooltipRect?.height || POPOVER_FALLBACK_HEIGHT;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    const spaceBelow = vh - triggerRect.bottom - POPOVER_VIEWPORT_PAD;
+    const spaceAbove = triggerRect.top - POPOVER_VIEWPORT_PAD;
+
+    const placeBelow = spaceBelow >= height + POPOVER_GAP || spaceBelow >= spaceAbove;
+    const top = placeBelow
+      ? Math.min(vh - height - POPOVER_VIEWPORT_PAD, triggerRect.bottom + POPOVER_GAP)
+      : Math.max(POPOVER_VIEWPORT_PAD, triggerRect.top - height - POPOVER_GAP);
+
+    const maxLeft = Math.max(POPOVER_VIEWPORT_PAD, vw - width - POPOVER_VIEWPORT_PAD);
+    const left = Math.min(Math.max(POPOVER_VIEWPORT_PAD, triggerRect.left), maxLeft);
+
+    setPos({ top, left, ready: true });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+  }, [open, entry, updatePosition]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleScrollOrResize = () => updatePosition();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (
+        target &&
+        !triggerRef.current?.contains(target) &&
+        !tooltipRef.current?.contains(target)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScrollOrResize, { capture: true, passive: true });
+    window.addEventListener('resize', handleScrollOrResize, { passive: true });
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+
+    return () => {
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleScrollOrResize);
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [open, updatePosition]);
+
+  useEffect(() => () => cancelClose(), [cancelClose]);
 
   if (!entry) {
     return (
@@ -61,37 +160,53 @@ function GlossaryTermPopover({ term }: { term: string }) {
   return (
     <span
       className="relative inline-block"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseEnter={openPopover}
+      onMouseLeave={scheduleClose}
     >
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onClick={() => {
+          cancelClose();
+          setOpen((o) => !o);
+        }}
+        onFocus={openPopover}
+        onBlur={scheduleClose}
         aria-expanded={open}
         className="underline decoration-dotted decoration-2 underline-offset-4 decoration-[#7B287D] font-bold text-[#7B287D] hover:text-brand-dark focus:outline-none"
       >
         {term}
       </button>
-      {open && (
-        <span
-          role="tooltip"
-          className="absolute left-0 top-full mt-1.5 z-50 w-64 p-3 bg-white border-2 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F] text-left block"
-        >
-          <span className="block text-xs font-black uppercase tracking-wider text-[#7B287D]">
-            {entry.term}
-          </span>
-          {entry.latex && (
-            <span className="block my-1 text-xs text-brand-dark">
-              <SafeInlineMath math={entry.latex} raw={entry.latex} />
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <span
+            ref={tooltipRef}
+            role="tooltip"
+            onMouseEnter={cancelClose}
+            onMouseLeave={scheduleClose}
+            style={{
+              position: 'fixed',
+              top: pos.top,
+              left: pos.left,
+              visibility: pos.ready ? 'visible' : 'hidden',
+            }}
+            className="z-[70] w-64 max-w-[calc(100vw-24px)] p-3 bg-white border-2 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F] text-left block"
+          >
+            <span className="block text-xs font-black uppercase tracking-wider text-[#7B287D]">
+              {entry.term}
             </span>
-          )}
-          <span className="block text-xs font-medium text-brand-dark/90 leading-snug">
-            <RichText text={entry.definition} />
-          </span>
-        </span>
-      )}
+            {entry.latex && (
+              <span className="block my-1 text-xs text-brand-dark">
+                <SafeInlineMath math={entry.latex} raw={entry.latex} />
+              </span>
+            )}
+            <span className="block text-xs font-medium text-brand-dark/90 leading-snug">
+              <RichText text={entry.definition} />
+            </span>
+          </span>,
+          document.body
+        )}
     </span>
   );
 }
