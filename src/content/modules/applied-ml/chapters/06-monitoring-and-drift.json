@@ -896,7 +896,7 @@
                   ],
                   "logs": [
                     -0.511,
-                    0.0,
+                    0,
                     0.693
                   ]
                 }
@@ -917,12 +917,12 @@
                   ],
                   "logs": [
                     -0.511,
-                    0.0,
+                    0,
                     0.693
                   ],
                   "parts": [
                     0.102,
-                    0.0,
+                    0,
                     0.139
                   ]
                 }
@@ -943,12 +943,12 @@
                   ],
                   "logs": [
                     -0.511,
-                    0.0,
+                    0,
                     0.693
                   ],
                   "parts": [
                     0.102,
-                    0.0,
+                    0,
                     0.139
                   ],
                   "psi": 0.241
@@ -1172,7 +1172,7 @@
               "question": "One group of the PSI: $p = 0.2$, $q = 0.1$. What's its summand? ($\\ln 0.5 = -0.693$, 3 decimals)",
               "answer": "0.069",
               "tolerance": 0.0006,
-              "hint": "$(0.1 - 0.2) \\cdot (-0.693)$"
+              "hint": "One PSI bin contributes $(q - p)\\ln\\frac{q}{p}$, where $p$ is the baseline share and $q$ is the new share."
             },
             {
               "id": "pm-2",
@@ -1180,7 +1180,7 @@
               "question": "Old: $1, 2, 3, 4, 5$. New: $4, 5, 6, 7, 8$. What's the KS distance?",
               "answer": "0.6",
               "tolerance": 0.001,
-              "hint": "At 3: $\\frac35$ against $0$."
+              "hint": "Compare the two empirical CDFs $F_{\\text{old}}(x)$ and $F_{\\text{new}}(x)$ and find the largest vertical gap $|F_{\\text{old}}(x) - F_{\\text{new}}(x)|$."
             },
             {
               "id": "pm-3",
@@ -1188,7 +1188,7 @@
               "question": "30 columns are tested daily at the 5% level. Nothing changes. How many false alarms are there per day on average?",
               "answer": "1.5",
               "tolerance": 0.001,
-              "hint": "$30 \\cdot 0.05$"
+              "hint": "Multiply the number of features tested per day by the per-test false-positive rate $\\alpha$."
             },
             {
               "id": "pm-4",
@@ -1196,7 +1196,7 @@
               "question": "Accuracy 90%, 900 labels per week. What's the standard error, in percentage points?",
               "answer": "1",
               "tolerance": 0.001,
-              "hint": "$\\sqrt{\\frac{0.09}{900}} = 0.01$"
+              "hint": "Use the binomial standard error $\\sqrt{\\frac{p(1 - p)}{n}}$, then convert from a proportion to percentage points ($\\times 100$)."
             },
             {
               "id": "pm-5",
@@ -1204,7 +1204,7 @@
               "question": "In training: 50% positive (after balancing). In reality: 10%. The model says 0.9. What's the corrected probability?",
               "answer": "0.5",
               "tolerance": 0.001,
-              "hint": "Odds $9$, factor $\\frac{1/9}{1}$."
+              "hint": "Convert the model probability to odds $\\frac{p}{1-p}$, multiply by the prior-odds ratio $\\frac{\\pi_{\\text{real}}/(1-\\pi_{\\text{real}})}{\\pi_{\\text{train}}/(1-\\pi_{\\text{train}})}$, then convert back to a probability."
             },
             {
               "id": "pm-6",
@@ -1212,7 +1212,7 @@
               "question": "CUSUM: target 80, allowance 2. The values 75, 76, 84, 77. What's the sum after the fourth day?",
               "answer": "1",
               "tolerance": 0.001,
-              "hint": "$3, 5, 0$ (never below 0), $1$"
+              "hint": "Update step by step with $S_t = \\max\\big(0,\\; S_{t-1} + (\\text{target} - y_t - \\text{allowance})\\big)$, clamping negative values to $0$."
             },
             {
               "id": "pm-7",
@@ -1220,7 +1220,7 @@
               "question": "The PSI noise is about $9 \\cdot \\left(\\frac1n + \\frac1m\\right)$. What is it for $n = 90$ and very large $m$?",
               "answer": "0.1",
               "tolerance": 0.001,
-              "hint": "$\\frac{9}{90}$"
+              "hint": "As $m \\to \\infty$, the $\\frac{1}{m}$ term vanishes, leaving only the $\\frac{1}{n}$ term."
             },
             {
               "id": "pm-8",
@@ -1228,7 +1228,7 @@
               "question": "A district has 5% of the orders. There, the accuracy falls from 90% to 50%. By how many percentage points does the overall accuracy fall?",
               "answer": "2",
               "tolerance": 0.001,
-              "hint": "$0.05 \\cdot 40$"
+              "hint": "Multiply the slice's share of total traffic by the accuracy drop inside that slice."
             },
             {
               "id": "pm-9",
@@ -1236,7 +1236,7 @@
               "question": "A model loses 0.5 points of accuracy per week. It should never lose more than 3 points. After how many weeks at the latest must you retrain it?",
               "answer": "6",
               "tolerance": 0.001,
-              "hint": "$\\frac{3}{0.5}$"
+              "hint": "Divide the maximum tolerable accuracy drop by the weekly degradation rate."
             }
           ]
         },

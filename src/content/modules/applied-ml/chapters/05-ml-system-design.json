@@ -887,7 +887,7 @@
                 "vars": {
                   "per_second": 300,
                   "seconds": 0.04,
-                  "busy": 12.0
+                  "busy": 12
                 }
               },
               {
@@ -896,7 +896,7 @@
                 "vars": {
                   "per_second": 300,
                   "seconds": 0.04,
-                  "busy": 12.0,
+                  "busy": 12,
                   "load": 0.6
                 }
               },
@@ -906,7 +906,7 @@
                 "vars": {
                   "per_second": 300,
                   "seconds": 0.04,
-                  "busy": 12.0,
+                  "busy": 12,
                   "load": 0.6,
                   "servers": 20
                 }
@@ -1128,7 +1128,7 @@
               "question": "A false alarm costs 20 rupees, and a missed case 180. What's the best threshold for the probability?",
               "answer": "0.1",
               "tolerance": 0.001,
-              "hint": "$\\frac{20}{200}$"
+              "hint": "Use the cost-optimal threshold formula: $t^* = \\frac{c_{\\text{FP}}}{c_{\\text{FP}} + c_{\\text{FN}}}$."
             },
             {
               "id": "pm-2",
@@ -1136,7 +1136,7 @@
               "question": "400 requests per second, 25 ms of work each. How many are being worked on simultaneously?",
               "answer": "10",
               "tolerance": 0.001,
-              "hint": "$400 \\cdot 0.025$"
+              "hint": "Convert latency from milliseconds to seconds first, then apply Little's Law $L = \\lambda W$."
             },
             {
               "id": "pm-3",
@@ -1144,7 +1144,7 @@
               "question": "One server, 30 ms of work per request, load 75%. What's the mean latency in ms?",
               "answer": "120",
               "tolerance": 0.001,
-              "hint": "$\\frac{30}{1 - 0.75}$"
+              "hint": "For an M/M/1 queue at utilization $\\rho$, mean latency is $\\frac{\\text{service time}}{1 - \\rho}$."
             },
             {
               "id": "pm-4",
@@ -1152,7 +1152,7 @@
               "question": "A page needs 10 services. Each one is slow in 2% of the cases, independently. With what probability is the page slow? (2 decimals)",
               "answer": "0.18",
               "tolerance": 0.006,
-              "hint": "$1 - 0.98^{10}$"
+              "hint": "Find the probability that **all** services are fast ($(1 - p)^k$), then subtract from $1$."
             },
             {
               "id": "pm-5",
@@ -1160,7 +1160,7 @@
               "question": "500,000 items. The good model needs 2 ms per item. How many *seconds* does it need for 300 candidates?",
               "answer": "0.6",
               "tolerance": 0.001,
-              "hint": "$300 \\cdot 0.002$"
+              "hint": "Multiply the number of candidates scored by the per-item latency converted to seconds."
             },
             {
               "id": "pm-6",
@@ -1168,7 +1168,7 @@
               "question": "The first stage of a funnel keeps 80% of the best items, and the second one keeps 90% of those. What share of the best items is left?",
               "answer": "0.72",
               "tolerance": 0.001,
-              "hint": "$0.8 \\cdot 0.9$"
+              "hint": "For sequential independent funnel stages, multiply the recall (retention share) of each stage."
             },
             {
               "id": "pm-7",
@@ -1176,7 +1176,7 @@
               "question": "2 million users, 50 suggestions each, 8 bytes per suggestion. How many megabytes? (1 MB = 1 million bytes)",
               "answer": "800",
               "tolerance": 0.001,
-              "hint": "$2 \\cdot 50 \\cdot 8$"
+              "hint": "Multiply users $\\times$ items per user $\\times$ bytes per item, then divide by $10^6$ to convert bytes to MB."
             },
             {
               "id": "pm-8",
@@ -1184,7 +1184,7 @@
               "question": "8,000 cases per day, 3% are bad, and each one costs 50 rupees. How much can a perfect model save per day at most?",
               "answer": "12000",
               "tolerance": 0.5,
-              "hint": "$240 \\cdot 50$"
+              "hint": "First compute the number of bad cases per day, then multiply by the cost per bad case."
             },
             {
               "id": "pm-9",
@@ -1192,7 +1192,7 @@
               "question": "The model says 30% risk. A warning costs 6 rupees if it was unnecessary. A missed case costs 24. By how many rupees is warning better on average than not warning?",
               "answer": "3",
               "tolerance": 0.001,
-              "hint": "Don't warn: $0.3 \\cdot 24$. Warn: $0.7 \\cdot 6$."
+              "hint": "Compute expected cost of *not warning* ($p \\cdot c_{\\text{FN}}$) and expected cost of *warning* ($(1-p) \\cdot c_{\\text{FP}}$), then take their difference."
             }
           ]
         },

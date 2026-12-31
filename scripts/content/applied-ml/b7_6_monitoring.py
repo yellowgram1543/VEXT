@@ -488,15 +488,15 @@ The most common mistake is to build a wonderful dashboard with 400 curves first.
 ]))
 
 PRACTICE = (maths([
-    (r"One group of the PSI: $p = 0.2$, $q = 0.1$. What's its summand? ($\ln 0.5 = -0.693$, 3 decimals)", "0.069", 0.0006, r"$(0.1 - 0.2) \cdot (-0.693)$"),
-    (r"Old: $1, 2, 3, 4, 5$. New: $4, 5, 6, 7, 8$. What's the KS distance?", "0.6", 0.001, r"At 3: $\frac35$ against $0$."),
-    (r"30 columns are tested daily at the 5% level. Nothing changes. How many false alarms are there per day on average?", "1.5", 0.001, r"$30 \cdot 0.05$"),
-    (r"Accuracy 90%, 900 labels per week. What's the standard error, in percentage points?", "1", 0.001, r"$\sqrt{\frac{0.09}{900}} = 0.01$"),
-    (r"In training: 50% positive (after balancing). In reality: 10%. The model says 0.9. What's the corrected probability?", "0.5", 0.001, r"Odds $9$, factor $\frac{1/9}{1}$."),
-    (r"CUSUM: target 80, allowance 2. The values 75, 76, 84, 77. What's the sum after the fourth day?", "1", 0.001, r"$3, 5, 0$ (never below 0), $1$"),
-    (r"The PSI noise is about $9 \cdot \left(\frac1n + \frac1m\right)$. What is it for $n = 90$ and very large $m$?", "0.1", 0.001, r"$\frac{9}{90}$"),
-    (r"A district has 5% of the orders. There, the accuracy falls from 90% to 50%. By how many percentage points does the overall accuracy fall?", "2", 0.001, r"$0.05 \cdot 40$"),
-    (r"A model loses 0.5 points of accuracy per week. It should never lose more than 3 points. After how many weeks at the latest must you retrain it?", "6", 0.001, r"$\frac{3}{0.5}$"),
+    (r"One group of the PSI: $p = 0.2$, $q = 0.1$. What's its summand? ($\ln 0.5 = -0.693$, 3 decimals)", "0.069", 0.0006, r"One PSI bin contributes $(q - p)\ln\frac{q}{p}$, where $p$ is the baseline share and $q$ is the new share."),
+    (r"Old: $1, 2, 3, 4, 5$. New: $4, 5, 6, 7, 8$. What's the KS distance?", "0.6", 0.001, r"Compare the two empirical CDFs $F_{\text{old}}(x)$ and $F_{\text{new}}(x)$ and find the largest vertical gap $|F_{\text{old}}(x) - F_{\text{new}}(x)|$."),
+    (r"30 columns are tested daily at the 5% level. Nothing changes. How many false alarms are there per day on average?", "1.5", 0.001, r"Multiply the number of features tested per day by the per-test false-positive rate $\alpha$."),
+    (r"Accuracy 90%, 900 labels per week. What's the standard error, in percentage points?", "1", 0.001, r"Use the binomial standard error $\sqrt{\frac{p(1 - p)}{n}}$, then convert from a proportion to percentage points ($\times 100$)."),
+    (r"In training: 50% positive (after balancing). In reality: 10%. The model says 0.9. What's the corrected probability?", "0.5", 0.001, r"Convert the model probability to odds $\frac{p}{1-p}$, multiply by the prior-odds ratio $\frac{\pi_{\text{real}}/(1-\pi_{\text{real}})}{\pi_{\text{train}}/(1-\pi_{\text{train}})}$, then convert back to a probability."),
+    (r"CUSUM: target 80, allowance 2. The values 75, 76, 84, 77. What's the sum after the fourth day?", "1", 0.001, r"Update step by step with $S_t = \max\big(0,\; S_{t-1} + (\text{target} - y_t - \text{allowance})\big)$, clamping negative values to $0$."),
+    (r"The PSI noise is about $9 \cdot \left(\frac1n + \frac1m\right)$. What is it for $n = 90$ and very large $m$?", "0.1", 0.001, r"As $m \to \infty$, the $\frac{1}{m}$ term vanishes, leaving only the $\frac{1}{n}$ term."),
+    (r"A district has 5% of the orders. There, the accuracy falls from 90% to 50%. By how many percentage points does the overall accuracy fall?", "2", 0.001, r"Multiply the slice's share of total traffic by the accuracy drop inside that slice."),
+    (r"A model loses 0.5 points of accuracy per week. It should never lose more than 3 points. After how many weeks at the latest must you retrain it?", "6", 0.001, r"Divide the maximum tolerable accuracy drop by the weekly degradation rate."),
 ]), coding([
     ("Write `psi(old, new)` for two lists of shares (each adds up to 1). Replace shares below 0.0001 with 0.0001. Round to 3 decimals.",
      "import math\n\ndef psi(old, new):\n    # TODO\n    pass\n\nprint(psi([0.5, 0.3, 0.2], [0.3, 0.3, 0.4]))",

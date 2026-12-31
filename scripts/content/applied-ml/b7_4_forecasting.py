@@ -482,15 +482,15 @@ The heart of it is points 1 and 2. Whoever only predicts "rentals per day" has s
 ]))
 
 PRACTICE = (maths([
-    (r"Level $60$, $\alpha = 0.3$, new value $80$. What's the new level?", "66", 0.001, r"$60 + 0.3 \cdot 20$"),
-    (r"With $\alpha = 0.5$: what weight does the value from 3 days ago have? (today: 0 days ago)", "0.0625", 0.0001, r"$0.5 \cdot 0.5^3$"),
-    (r"Level $200$, trend $+3$, season of the target day $-20$. What's the forecast for 5 days ahead?", "195", 0.001, r"$200 + 15 - 20$"),
-    (r"The mean absolute error of the model is $12$, and that of the seasonal naive forecast is $15$. What's the MASE?", "0.8", 0.001, r"$\frac{12}{15}$"),
-    (r"A random walk: the standard error for one day is $4$. What is it for 9 days?", "12", 0.001, r"$4 \cdot \sqrt 9$"),
-    (r"Too few costs $14$ per piece, and too many costs $6$. Which quantile should you order?", "0.7", 0.001, r"$\frac{14}{20}$"),
-    (r"Pinball loss with $q = 0.9$: the forecast is $50$, and the truth $40$.", "1", 0.001, r"10 too many: $(1 - 0.9) \cdot 10$"),
-    (r"A recursive model multiplies by $1.02$ in each step, although the truth stays at $100$. How large is the error after 10 steps? (one decimal)", "21.9", 0.06, r"$100 \cdot 1.02^{10} - 100$"),
-    (r"Today's deviation from last week is $+8$, and $50\%$ of it remains from day to day. For the day after tomorrow, last week's value was $90$. What's the AR forecast?", "92", 0.001, r"$90 + 0.5^2 \cdot 8$"),
+    (r"Level $60$, $\alpha = 0.3$, new value $80$. What's the new level?", "66", 0.001, r"Use exponential smoothing: $\ell_t = \ell_{t-1} + \alpha(y_t - \ell_{t-1})$."),
+    (r"With $\alpha = 0.5$: what weight does the value from 3 days ago have? (today: 0 days ago)", "0.0625", 0.0001, r"In simple exponential smoothing, an observation from $k$ steps ago carries weight $\alpha(1 - \alpha)^k$."),
+    (r"Level $200$, trend $+3$, season of the target day $-20$. What's the forecast for 5 days ahead?", "195", 0.001, r"Additive Holt-Winters forecast for $h$ steps ahead: $\text{level} + h \cdot \text{trend} + \text{seasonal component}$."),
+    (r"The mean absolute error of the model is $12$, and that of the seasonal naive forecast is $15$. What's the MASE?", "0.8", 0.001, r"Divide the model's MAE by the seasonal naive baseline's MAE."),
+    (r"A random walk: the standard error for one day is $4$. What is it for 9 days?", "12", 0.001, r"For a random walk, forecast error standard deviation grows with the square root of the horizon: $\sigma_h = \sigma_1 \sqrt{h}$."),
+    (r"Too few costs $14$ per piece, and too many costs $6$. Which quantile should you order?", "0.7", 0.001, r"Use the newsvendor critical fractile: $q^* = \frac{c_{\text{under}}}{c_{\text{under}} + c_{\text{over}}}$."),
+    (r"Pinball loss with $q = 0.9$: the forecast is $50$, and the truth $40$.", "1", 0.001, r"When the forecast is **above** the truth (over-prediction), pinball loss weights the error $|y - \hat{y}|$ by $(1 - q)$."),
+    (r"A recursive model multiplies by $1.02$ in each step, although the truth stays at $100$. How large is the error after 10 steps? (one decimal)", "21.9", 0.06, r"Compound the per-step multiplier over $h$ steps, then subtract the true constant value."),
+    (r"Today's deviation from last week is $+8$, and $50\%$ of it remains from day to day. For the day after tomorrow, last week's value was $90$. What's the AR forecast?", "92", 0.001, r"Multiply today's deviation by the decay factor once per day ahead ($\phi^h$), then add it to the seasonal baseline."),
 ]), coding([
     ("Write `smooth(y, alpha)`: simple exponential smoothing. Start with the first value. Return the list of all the levels, rounded to 2 decimals (so it's as long as `y`).",
      "def smooth(y, alpha):\n    # TODO\n    pass\n\nprint(smooth([100, 110, 90], 0.5))",

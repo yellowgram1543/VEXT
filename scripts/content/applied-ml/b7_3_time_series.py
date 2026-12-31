@@ -465,15 +465,15 @@ The most important part is 2 together with 6. Whoever simply throws six years in
 ]))
 
 PRACTICE = (maths([
-    (r"The values are $12, 18, 15$ on three days in a row. What's the moving average over 3 days for the day in the middle?", "15", 0.001, r"$\frac{45}{3}$"),
-    (r"A series has 100 days. You calculate a centred moving average over 7 days. For how many days do you get a value?", "94", 0.001, "3 are missing on each side."),
-    (r"$5, 9, 14, 20$: what's the last one of the differences with lag 1?", "6", 0.001, r"$20 - 14$"),
-    (r"The distances from the mean are $2, -1, 1, -2$. What's $r_1$?", "-0.5", 0.001, r"Above: $2 \cdot (-1) + (-1) \cdot 1 + 1 \cdot (-2) = -5$. Below: $4 + 1 + 1 + 4$."),
-    (r"200 days with $r_1 = 0.5$ (evenly fading memory). What's the effective number? (nearest whole number)", "67", 0.5, r"$200 \cdot \frac{0.5}{1.5}$"),
-    (r"For $n = 400$: from which absolute value on does an autocorrelation mean more than chance? (rule of thumb)", "0.1", 0.0005, r"$\frac{2}{\sqrt{400}}$"),
-    (r"30 days, lags 1, 2 and 7. How many complete rows does the table have?", "23", 0.001, "The first 7 days have no complete past."),
-    (r"100 days. The first training set has 70 days, and each test has 10 days. How many rounds does the walk-forward test have?", "3", 0.001, "70, 80, 90."),
-    (r"Last Saturday: 160 cups. The model predicts a change of $+5\%$ compared with last week. What's the forecast?", "168", 0.001, r"$160 \cdot 1.05$"),
+    (r"The values are $12, 18, 15$ on three days in a row. What's the moving average over 3 days for the day in the middle?", "15", 0.001, r"Add the values inside the window and divide by the window length."),
+    (r"A series has 100 days. You calculate a centred moving average over 7 days. For how many days do you get a value?", "94", 0.001, r"A centred window of odd width $w$ needs $(w - 1)/2$ neighbours on both the left and the right."),
+    (r"$5, 9, 14, 20$: what's the last one of the differences with lag 1?", "6", 0.001, r"First differencing with lag 1 subtracts the immediately preceding observation: $y_t - y_{t-1}$."),
+    (r"The distances from the mean are $2, -1, 1, -2$. What's $r_1$?", "-0.5", 0.001, r"Use $r_1 = \frac{\sum_{t=2}^n d_t d_{t-1}}{\sum_{t=1}^n d_t^2}$, where $d_t$ are the mean-centred values."),
+    (r"200 days with $r_1 = 0.5$ (evenly fading memory). What's the effective number? (nearest whole number)", "67", 0.5, r"Apply the AR(1) effective sample size formula: $n_{\text{eff}} = n \cdot \frac{1 - r_1}{1 + r_1}$."),
+    (r"For $n = 400$: from which absolute value on does an autocorrelation mean more than chance? (rule of thumb)", "0.1", 0.0005, r"Use the white-noise significance band rule of thumb: $\pm \frac{2}{\sqrt{n}}$."),
+    (r"30 days, lags 1, 2 and 7. How many complete rows does the table have?", "23", 0.001, r"You must drop as many initial rows as the **largest** lag you include."),
+    (r"100 days. The first training set has 70 days, and each test has 10 days. How many rounds does the walk-forward test have?", "3", 0.001, r"Count how many non-overlapping test blocks fit after the initial training window."),
+    (r"Last Saturday: 160 cups. The model predicts a change of $+5\%$ compared with last week. What's the forecast?", "168", 0.001, r"Scale the seasonal baseline (last week's same weekday) by $(1 + \text{predicted relative change})$."),
 ]), coding([
     ("Write `autocorrelation(x, lag)`, rounded to 3 decimals. Below the line, there are always all the squares.",
      "def autocorrelation(x, lag):\n    # TODO\n    pass\n\nprint(autocorrelation([1, 3, 1, 3, 1, 3, 1, 3], 1))",

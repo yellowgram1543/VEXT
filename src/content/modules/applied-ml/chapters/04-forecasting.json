@@ -877,7 +877,7 @@
                 "note": "110 come. Half of the mistake of 10.",
                 "vars": {
                   "alpha": 0.5,
-                  "level": 105.0
+                  "level": 105
                 }
               },
               {
@@ -1123,7 +1123,7 @@
               "question": "Level $60$, $\\alpha = 0.3$, new value $80$. What's the new level?",
               "answer": "66",
               "tolerance": 0.001,
-              "hint": "$60 + 0.3 \\cdot 20$"
+              "hint": "Use exponential smoothing: $\\ell_t = \\ell_{t-1} + \\alpha(y_t - \\ell_{t-1})$."
             },
             {
               "id": "pm-2",
@@ -1131,7 +1131,7 @@
               "question": "With $\\alpha = 0.5$: what weight does the value from 3 days ago have? (today: 0 days ago)",
               "answer": "0.0625",
               "tolerance": 0.0001,
-              "hint": "$0.5 \\cdot 0.5^3$"
+              "hint": "In simple exponential smoothing, an observation from $k$ steps ago carries weight $\\alpha(1 - \\alpha)^k$."
             },
             {
               "id": "pm-3",
@@ -1139,7 +1139,7 @@
               "question": "Level $200$, trend $+3$, season of the target day $-20$. What's the forecast for 5 days ahead?",
               "answer": "195",
               "tolerance": 0.001,
-              "hint": "$200 + 15 - 20$"
+              "hint": "Additive Holt-Winters forecast for $h$ steps ahead: $\\text{level} + h \\cdot \\text{trend} + \\text{seasonal component}$."
             },
             {
               "id": "pm-4",
@@ -1147,7 +1147,7 @@
               "question": "The mean absolute error of the model is $12$, and that of the seasonal naive forecast is $15$. What's the MASE?",
               "answer": "0.8",
               "tolerance": 0.001,
-              "hint": "$\\frac{12}{15}$"
+              "hint": "Divide the model's MAE by the seasonal naive baseline's MAE."
             },
             {
               "id": "pm-5",
@@ -1155,7 +1155,7 @@
               "question": "A random walk: the standard error for one day is $4$. What is it for 9 days?",
               "answer": "12",
               "tolerance": 0.001,
-              "hint": "$4 \\cdot \\sqrt 9$"
+              "hint": "For a random walk, forecast error standard deviation grows with the square root of the horizon: $\\sigma_h = \\sigma_1 \\sqrt{h}$."
             },
             {
               "id": "pm-6",
@@ -1163,7 +1163,7 @@
               "question": "Too few costs $14$ per piece, and too many costs $6$. Which quantile should you order?",
               "answer": "0.7",
               "tolerance": 0.001,
-              "hint": "$\\frac{14}{20}$"
+              "hint": "Use the newsvendor critical fractile: $q^* = \\frac{c_{\\text{under}}}{c_{\\text{under}} + c_{\\text{over}}}$."
             },
             {
               "id": "pm-7",
@@ -1171,7 +1171,7 @@
               "question": "Pinball loss with $q = 0.9$: the forecast is $50$, and the truth $40$.",
               "answer": "1",
               "tolerance": 0.001,
-              "hint": "10 too many: $(1 - 0.9) \\cdot 10$"
+              "hint": "When the forecast is **above** the truth (over-prediction), pinball loss weights the error $|y - \\hat{y}|$ by $(1 - q)$."
             },
             {
               "id": "pm-8",
@@ -1179,7 +1179,7 @@
               "question": "A recursive model multiplies by $1.02$ in each step, although the truth stays at $100$. How large is the error after 10 steps? (one decimal)",
               "answer": "21.9",
               "tolerance": 0.06,
-              "hint": "$100 \\cdot 1.02^{10} - 100$"
+              "hint": "Compound the per-step multiplier over $h$ steps, then subtract the true constant value."
             },
             {
               "id": "pm-9",
@@ -1187,7 +1187,7 @@
               "question": "Today's deviation from last week is $+8$, and $50\\%$ of it remains from day to day. For the day after tomorrow, last week's value was $90$. What's the AR forecast?",
               "answer": "92",
               "tolerance": 0.001,
-              "hint": "$90 + 0.5^2 \\cdot 8$"
+              "hint": "Multiply today's deviation by the decay factor once per day ahead ($\\phi^h$), then add it to the seasonal baseline."
             }
           ]
         },

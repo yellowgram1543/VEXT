@@ -442,15 +442,15 @@ If your plan contains the points 1, 2 and 4, it's good. The idea with the old li
 ]))
 
 PRACTICE = (maths([
-    (r"*\"tea or no tea or coffee\"*: how many different words are there?".replace('\\"', '"'), "4", 0.001, "tea, or, no, coffee"),
-    (r"The same text: how many word pairs does it contain (counting repetitions)?", "5", 0.001, "One fewer than words."),
-    (r"200 texts, and a word occurs in 20 of them. What's $\ln\frac{N}{\text{df}}$? (2 decimals)", "2.30", 0.006, r"$\ln 10$"),
-    (r"The same word occurs 4 times in one text. What's its TF-IDF value there? (1 decimal)", "9.2", 0.06, r"$4 \cdot \ln 10$"),
-    (r"100 texts. How many of them may contain a word, so that its idf is exactly $\ln 20$?", "5", 0.001, r"$\frac{100}{\text{df}} = 20$"),
-    (r"scikit-learn's idf for $N = 9$ and $\text{df} = 9$?", "1", 0.001, r"$\ln\frac{10}{10} + 1$"),
-    (r"What's the cosine of the rows $(3, 0, 4)$ and $(0, 5, 0)$?", "0", 0.001, "No common word."),
-    (r"What's the cosine of $(1, 1, 0)$ and $(1, 0, 0)$? (2 decimals)", "0.71", 0.006, r"$\frac{1}{\sqrt2 \cdot 1}$"),
-    (r"$A = \{\text{tea}, \text{milk}, \text{sugar}\}$ and $B = \{\text{tea}, \text{milk}, \text{lemon}, \text{ice}\}$. What's their Jaccard similarity?", "0.4", 0.001, "2 in common, 5 altogether."),
+    (r"*\"tea or no tea or coffee\"*: how many different words are there?".replace('\\"', '"'), "4", 0.001, r"Deduplicate repeated words so each distinct token is counted only once."),
+    (r"The same text: how many word pairs does it contain (counting repetitions)?", "5", 0.001, r"Count adjacent two-word windows (bigrams) across the full sequence of tokens."),
+    (r"200 texts, and a word occurs in 20 of them. What's $\ln\frac{N}{\text{df}}$? (2 decimals)", "2.30", 0.006, r"Divide the total document count $N$ by the document frequency $\text{df}$, then take the natural logarithm."),
+    (r"The same word occurs 4 times in one text. What's its TF-IDF value there? (1 decimal)", "9.2", 0.06, r"Multiply the term frequency (count in this document) by the IDF value from the previous question."),
+    (r"100 texts. How many of them may contain a word, so that its idf is exactly $\ln 20$?", "5", 0.001, r"Set $\ln(N / \text{df})$ equal to the target IDF and solve for $\text{df}$."),
+    (r"scikit-learn's idf for $N = 9$ and $\text{df} = 9$?", "1", 0.001, r"Use scikit-learn's smoothed formula: $\text{idf} = \ln\frac{N + 1}{\text{df} + 1} + 1$."),
+    (r"What's the cosine of the rows $(3, 0, 4)$ and $(0, 5, 0)$?", "0", 0.001, r"Compute the dot product first — check whether any coordinate is non-zero in both vectors."),
+    (r"What's the cosine of $(1, 1, 0)$ and $(1, 0, 0)$? (2 decimals)", "0.71", 0.006, r"Use $\cos\theta = \frac{\mathbf{u} \cdot \mathbf{v}}{\|\mathbf{u}\|_2 \|\mathbf{v}\|_2}$."),
+    (r"$A = \{\text{tea}, \text{milk}, \text{sugar}\}$ and $B = \{\text{tea}, \text{milk}, \text{lemon}, \text{ice}\}$. What's their Jaccard similarity?", "0.4", 0.001, r"Divide the size of the intersection $|A \cap B|$ by the size of the union $|A \cup B|$."),
 ]), coding([
     ("Write `tokenize(text)`: small letters, and only the words, without any punctuation. A word consists of letters `a`–`z` and digits. Return a list.",
      "def tokenize(text):\n    # TODO\n    pass\n\nprint(tokenize('Two chais, please... and 2 samosas!'))",

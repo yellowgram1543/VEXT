@@ -549,15 +549,15 @@ If your plan contains 1, 3 and 4, it's good. The idea with groups and prices mak
 ]))
 
 PRACTICE = (maths([
-    (r"How many combinations of 10 columns are there (including \"none\")?".replace('\\"', '"'), "1024", 0.001, r"$2^{10}$"),
-    (r"Forward selection with 12 columns, up to the end: how many combinations are tested?", "78", 0.001, r"$12 + 11 + \dots + 1$"),
-    (r"$H(Y) = 0.9$ bits, and $H(Y \mid X) = 0.6$ bits. What's the mutual information?", "0.3", 0.001, "The difference."),
-    (r"$Y$ is yes or no, each half of the time. $X$ is always the opposite of $Y$. What's the mutual information, in bits?", "1", 0.001, r"If I know $X$, I know $Y$."),
-    (r"$X$ and $Y$ are independent. What's their mutual information?", "0", 0.001, r"$\log_2 1$"),
-    (r"Accuracy 0.84. With a shuffled column: 0.74, 0.70 and 0.75. What's its permutation importance?", "0.11", 0.0005, r"$0.84 - 0.73$"),
-    (r"400 noise columns are tested with the limit $p < 0.05$. How many false discoveries do you expect?", "20", 0.001, r"$400 \cdot 0.05$"),
-    (r"What's $\sqrt{\frac{2 \ln p}{n}}$ for $p = 1000$ and $n = 100$? ($\ln 1000 \approx 6.91$, 2 decimals)", "0.37", 0.006, r"$\sqrt{0.138}$"),
-    (r"In stability selection, a column was chosen in 43 of 50 rounds. What's its share?", "0.86", 0.001, r"$\frac{43}{50}$"),
+    (r"How many combinations of 10 columns are there (including \"none\")?".replace('\\"', '"'), "1024", 0.001, r"Each column has two choices (include or exclude), independently."),
+    (r"Forward selection with 12 columns, up to the end: how many combinations are tested?", "78", 0.001, r"Sum the number of candidate models evaluated in round 1, round 2, down to the final round: $p(p+1)/2$."),
+    (r"$H(Y) = 0.9$ bits, and $H(Y \mid X) = 0.6$ bits. What's the mutual information?", "0.3", 0.001, r"Mutual information measures the reduction in uncertainty: $I(X; Y) = H(Y) - H(Y \mid X)$."),
+    (r"$Y$ is yes or no, each half of the time. $X$ is always the opposite of $Y$. What's the mutual information, in bits?", "1", 0.001, r"Compute $H(Y)$ for a fair binary outcome, then ask how much uncertainty $H(Y \mid X)$ remains once $X$ is known."),
+    (r"$X$ and $Y$ are independent. What's their mutual information?", "0", 0.001, r"When $X$ and $Y$ are independent, knowing $X$ does not change the distribution of $Y$, so $H(Y \mid X) = H(Y)$."),
+    (r"Accuracy 0.84. With a shuffled column: 0.74, 0.70 and 0.75. What's its permutation importance?", "0.11", 0.0005, r"Average the shuffled validation scores first, then subtract that mean from the baseline score."),
+    (r"400 noise columns are tested with the limit $p < 0.05$. How many false discoveries do you expect?", "20", 0.001, r"Under the null hypothesis, the expected number of false positives is the number of tests times the significance level $\alpha$."),
+    (r"What's $\sqrt{\frac{2 \ln p}{n}}$ for $p = 1000$ and $n = 100$? ($\ln 1000 \approx 6.91$, 2 decimals)", "0.37", 0.006, r"Plug $p$ and $n$ into $\sqrt{\frac{2 \ln p}{n}}$ using the given approximation for $\ln p$."),
+    (r"In stability selection, a column was chosen in 43 of 50 rounds. What's its share?", "0.86", 0.001, r"Divide the number of rounds in which the column was selected by the total number of rounds."),
 ]), coding([
     ("Write `mutual_information(a, b)` for two lists with labels, in bits, rounded to 3 decimals.",
      "import math\n\ndef mutual_information(a, b):\n    # TODO\n    pass\n\nprint(mutual_information(['rain'] * 4 + ['dry'] * 4, [1, 1, 1, 0, 1, 0, 0, 0]))",

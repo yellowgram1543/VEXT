@@ -1369,7 +1369,7 @@
               "question": "The values are $12, 18, 15$ on three days in a row. What's the moving average over 3 days for the day in the middle?",
               "answer": "15",
               "tolerance": 0.001,
-              "hint": "$\\frac{45}{3}$"
+              "hint": "Add the values inside the window and divide by the window length."
             },
             {
               "id": "pm-2",
@@ -1377,7 +1377,7 @@
               "question": "A series has 100 days. You calculate a centred moving average over 7 days. For how many days do you get a value?",
               "answer": "94",
               "tolerance": 0.001,
-              "hint": "3 are missing on each side."
+              "hint": "A centred window of odd width $w$ needs $(w - 1)/2$ neighbours on both the left and the right."
             },
             {
               "id": "pm-3",
@@ -1385,7 +1385,7 @@
               "question": "$5, 9, 14, 20$: what's the last one of the differences with lag 1?",
               "answer": "6",
               "tolerance": 0.001,
-              "hint": "$20 - 14$"
+              "hint": "First differencing with lag 1 subtracts the immediately preceding observation: $y_t - y_{t-1}$."
             },
             {
               "id": "pm-4",
@@ -1393,7 +1393,7 @@
               "question": "The distances from the mean are $2, -1, 1, -2$. What's $r_1$?",
               "answer": "-0.5",
               "tolerance": 0.001,
-              "hint": "Above: $2 \\cdot (-1) + (-1) \\cdot 1 + 1 \\cdot (-2) = -5$. Below: $4 + 1 + 1 + 4$."
+              "hint": "Use $r_1 = \\frac{\\sum_{t=2}^n d_t d_{t-1}}{\\sum_{t=1}^n d_t^2}$, where $d_t$ are the mean-centred values."
             },
             {
               "id": "pm-5",
@@ -1401,7 +1401,7 @@
               "question": "200 days with $r_1 = 0.5$ (evenly fading memory). What's the effective number? (nearest whole number)",
               "answer": "67",
               "tolerance": 0.5,
-              "hint": "$200 \\cdot \\frac{0.5}{1.5}$"
+              "hint": "Apply the AR(1) effective sample size formula: $n_{\\text{eff}} = n \\cdot \\frac{1 - r_1}{1 + r_1}$."
             },
             {
               "id": "pm-6",
@@ -1409,7 +1409,7 @@
               "question": "For $n = 400$: from which absolute value on does an autocorrelation mean more than chance? (rule of thumb)",
               "answer": "0.1",
               "tolerance": 0.0005,
-              "hint": "$\\frac{2}{\\sqrt{400}}$"
+              "hint": "Use the white-noise significance band rule of thumb: $\\pm \\frac{2}{\\sqrt{n}}$."
             },
             {
               "id": "pm-7",
@@ -1417,7 +1417,7 @@
               "question": "30 days, lags 1, 2 and 7. How many complete rows does the table have?",
               "answer": "23",
               "tolerance": 0.001,
-              "hint": "The first 7 days have no complete past."
+              "hint": "You must drop as many initial rows as the **largest** lag you include."
             },
             {
               "id": "pm-8",
@@ -1425,7 +1425,7 @@
               "question": "100 days. The first training set has 70 days, and each test has 10 days. How many rounds does the walk-forward test have?",
               "answer": "3",
               "tolerance": 0.001,
-              "hint": "70, 80, 90."
+              "hint": "Count how many non-overlapping test blocks fit after the initial training window."
             },
             {
               "id": "pm-9",
@@ -1433,7 +1433,7 @@
               "question": "Last Saturday: 160 cups. The model predicts a change of $+5\\%$ compared with last week. What's the forecast?",
               "answer": "168",
               "tolerance": 0.001,
-              "hint": "$160 \\cdot 1.05$"
+              "hint": "Scale the seasonal baseline (last week's same weekday) by $(1 + \\text{predicted relative change})$."
             }
           ]
         },
