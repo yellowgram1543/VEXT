@@ -10,10 +10,12 @@ scripts/content/
     a7_1_tensors.py                  # generates chapters/01-tensors-and-einsum.json
     a7_2_numerics.py                 # generates chapters/02-numerical-stability.json
     a7_3_sampling.py                 # generates chapters/03-sampling-methods.json
+    a7_4_stats_tests.py              # generates chapters/04-statistical-tests.json
     solutions/
       01-tensors-and-einsum.apply.py
       02-numerical-stability.apply.py
       03-sampling-methods.apply.py
+      04-statistical-tests.apply.py
   classification/
     b3_1_knn.py                      # generates chapters/01-k-nearest-neighbors.json
     b3_2_naive_bayes.py              # generates chapters/02-naive-bayes.json
