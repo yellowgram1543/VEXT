@@ -25,6 +25,12 @@ import { cn } from "@/lib/utils";
 import { StageType } from "@prisma/client";
 import { useProgress } from "../ProgressContext";
 import { Module } from "@/types";
+import {
+  getModuleCode,
+  getModulePart,
+  getModulePartOrder,
+  groupModulesByPart,
+} from "@/lib/curriculum-parts";
 
 interface ProgressRecord {
   chapterId: string;
@@ -40,14 +46,9 @@ interface SidebarProps {
 const STORAGE_KEY = "vext-sidebar-collapsed";
 const IS_DEV = process.env.NODE_ENV !== "production";
 
-function getModuleCode(mod: Module): string {
-  if (mod.order === 0) return "D0";
-  return `A${mod.order}`;
-}
-
-function formatChapterLabel(modOrder: number, idx: number, title: string): string {
+function formatChapterLabel(partOrder: number, idx: number, title: string): string {
   if (/^\d+\.\d+/.test(title.trim())) return title;
-  return `${modOrder}.${idx + 1} ${title}`;
+  return `${partOrder}.${idx + 1} ${title}`;
 }
 
 const STUDY_TOOLS = [
@@ -71,7 +72,29 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
   const [isResizing, setIsResizing] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
 
-  // Expand only the module containing the active route (or first module by default)
+  // Expand only the part & module containing the active route (or first part/module by default)
+  const [expandedParts, setExpandedParts] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = { A: false, B: false, C: false, D: false };
+    let activePart: string | null = null;
+    for (const m of modules) {
+      const hasActive = (m.chapters || []).some(
+        (c) => pathname === `/chapters/${c.slug.current}`
+      );
+      if (hasActive) {
+        activePart = getModulePart(m);
+        break;
+      }
+    }
+    if (activePart) {
+      initial[activePart] = true;
+    } else if (modules[0]) {
+      initial[getModulePart(modules[0])] = true;
+    } else {
+      initial.A = true;
+    }
+    return initial;
+  });
+
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     let foundActive = false;
@@ -189,7 +212,11 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
     };
   }, [isResizing]);
 
-  const toggleModule = (id: string) => {
+  const togglePart = (partId: string) => {
+    setExpandedParts((prev) => ({ ...prev, [partId]: !prev[partId] }));
+  };
+
+  const toggleModule = (id: string, partId?: string) => {
     if (isCollapsed) {
       setIsCollapsed(false);
       if (!isTablet) {
@@ -198,6 +225,9 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
         } catch {
           // ignore
         }
+      }
+      if (partId) {
+        setExpandedParts((prev) => ({ ...prev, [partId]: true }));
       }
       setExpandedModules((prev) => ({ ...prev, [id]: true }));
       return;
@@ -213,6 +243,7 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
   };
 
   const regularModules = modules.filter((m) => !(m as { devOnly?: boolean }).devOnly);
+  const partGroups = groupModulesByPart(regularModules);
   const devModules = IS_DEV
     ? modules.filter((m) => (m as { devOnly?: boolean }).devOnly)
     : [];
@@ -223,6 +254,8 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
       (c) => getChapterStatus(c._id) === "COMPLETED"
     ).length;
     const code = getModuleCode(module);
+    const partId = getModulePart(module);
+    const partOrder = getModulePartOrder(module);
     const isExpanded = Boolean(expandedModules[module._id]);
 
     if (isCollapsed && !mobileNavOpen) {
@@ -230,7 +263,7 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
         <button
           key={module._id}
           type="button"
-          onClick={() => toggleModule(module._id)}
+          onClick={() => toggleModule(module._id, partId)}
           title={`${code} · ${module.title} (${completedCount}/${chapters.length})`}
           className="w-11 h-11 mx-auto rounded-neo border-2 border-brand-dark bg-white/70 hover:bg-white text-brand-dark font-heading font-black text-xs flex items-center justify-center shadow-[2px_2px_0px_0px_#330C2F] transition-colors shrink-0"
         >
@@ -243,7 +276,7 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
       <div key={module._id} className="flex flex-col gap-1">
         <button
           type="button"
-          onClick={() => toggleModule(module._id)}
+          onClick={() => toggleModule(module._id, partId)}
           className="flex items-center justify-between w-full min-h-[44px] text-left font-heading font-black text-brand-dark py-2 px-2 hover:bg-white/25 rounded-lg transition-colors gap-2"
         >
           <span className="flex items-center gap-1.5 min-w-0">
@@ -267,7 +300,7 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
               const href = `/chapters/${chapter.slug.current}`;
               const isActive = pathname === href;
               const status = getChapterStatus(chapter._id);
-              const label = formatChapterLabel(module.order, idx, chapter.title);
+              const label = formatChapterLabel(partOrder, idx, chapter.title);
 
               return (
                 <Link
@@ -404,7 +437,55 @@ const Sidebar = ({ modules, progress }: SidebarProps) => {
 
         {/* Navigation Section */}
         <nav className="flex-grow p-3 flex flex-col gap-3 overflow-y-auto overflow-x-hidden">
-          {regularModules.map(renderModuleBlock)}
+          {effectiveCollapsed ? (
+            partGroups.map((group, groupIdx) => (
+              <div
+                key={group.part.id}
+                className={cn(
+                  "flex flex-col gap-2",
+                  groupIdx > 0 && "pt-2 border-t-2 border-brand-dark/15"
+                )}
+              >
+                {group.modules.map(renderModuleBlock)}
+              </div>
+            ))
+          ) : (
+            partGroups.map((group) => {
+              const isPartOpen = Boolean(expandedParts[group.part.id]);
+              return (
+                <div
+                  key={group.part.id}
+                  className="flex flex-col gap-1 rounded-neo border-2 border-brand-dark/15 bg-white/15 p-1.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => togglePart(group.part.id)}
+                    aria-expanded={isPartOpen}
+                    className="flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-left hover:bg-white/30 transition-colors gap-2"
+                  >
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      {isPartOpen ? (
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0 text-brand-dark/70" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5 shrink-0 text-brand-dark/70" />
+                      )}
+                      <span className="text-[11px] font-black uppercase tracking-[0.1em] text-brand-dark/80 truncate">
+                        {group.part.label} · {group.part.title}
+                      </span>
+                    </span>
+                    <span className="text-[11px] font-mono font-bold text-brand-dark/60 shrink-0">
+                      {group.modules.length}
+                    </span>
+                  </button>
+                  {isPartOpen && (
+                    <div className="flex flex-col gap-1 pl-1">
+                      {group.modules.map(renderModuleBlock)}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
 
           {devModules.length > 0 && (
             <div className="pt-2 mt-2 border-t-2 border-brand-dark/15 flex flex-col gap-2">

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import ProgressBar from './ProgressBar';
 import { Module } from '@/types';
+import { getModuleCode } from '@/lib/curriculum-parts';
 
 interface ModuleCardProps {
   module: Module;
@@ -27,7 +28,7 @@ const ModuleCard: React.FC<ModuleCardProps> = ({
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="font-heading font-black text-xs uppercase tracking-[0.12em] text-brand-dark/70 bg-[#A7C7E7]/40 px-2.5 py-1 rounded-neo-sm">
-            Module 0{module.order}
+            {getModuleCode(module)}
           </span>
           <span className="inline-flex items-center gap-1 font-heading font-black text-xs text-[#7B287D] group-hover:translate-x-0.5 transition-transform">
             Continue <ArrowRight className="w-3.5 h-3.5" />
