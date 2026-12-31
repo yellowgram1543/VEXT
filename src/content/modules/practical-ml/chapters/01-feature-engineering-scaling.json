@@ -39,15 +39,73 @@
           "id": "u-story",
           "type": "story",
           "title": "Three People, One Notebook",
-          "content": "Meena now delivers too. For a month, three helpers have written down every order: where to, how far, at what time, and how many minutes it took.\n\n\"Great,\" says her niece. \"Now I'll teach the computer to predict the delivery time.\" She opens the notebook.\n\n*Market, 2.5 km. MARKET, 800 m. market, 3,2 KM. Lake  side...*\n\n\"For you, that's all clear,\" she sighs. \"For the computer, \\\"Market\\\" and \\\"MARKET\\\" are two different places, and 800 is much more than 2.5. And 11 o'clock at night is 22 hours away from 1 o'clock.\"\n\nShe doesn't write a single line of machine learning that evening. She tidies up, converts, and thinks about what each column really *means*. The next morning, the simplest model in the world is off by only two minutes.\n\nMany people believe that machine learning is about models. Those who do it every day know: most of the time, it's about **the table**."
+          "content": "Meena now delivers too. For a month, three helpers have written down every order: where to, how far, at what time, and how many minutes it took.\n\n\"Great,\" says her niece. \"Now I'll teach the computer to predict the delivery time.\" She opens the notebook.\n\n*Market, 2.5 km. MARKET, 800 m. market, 3,2 KM. Lake  side...*\n\n\"For you, that's all clear,\" she sighs. \"For the computer, \"Market\" and \"MARKET\" are two different places, and 800 is much more than 2.5. And 11 o'clock at night is 22 hours away from 1 o'clock.\"\n\nShe doesn't write a single line of machine learning that evening. She tidies up, converts, and thinks about what each column really *means*. The next morning, the simplest model in the world is off by only two minutes.\n\nMany people believe that machine learning is about models. Those who do it every day know: most of the time, it's about **the table**."
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "In practice, good columns bring more than good models. Five parts:\n\n1. **Look first:** what's in the column, and what's wrong with it?\n2. **Numbers:** scale, bend, take the logarithm.\n3. **Categories:** one-hot and target encoding, step by step.\n4. **Time and history** without peeking into the future.\n5. **New columns,** and what each one is worth.\n\nYou need linear regression (B2.1) and cross-validation (B1.7). A good place for a break is after part 3."
+          }
         },
         {
           "id": "u-what",
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "A model only sees numbers",
+            "label": "Part 1: A model only sees numbers",
             "body": "A model gets a table of numbers. It doesn't know that 23:00 comes shortly before 1:00, that a flat has a price *per square metre*, or that \"n/a\" isn't a city.\n\n**[[feature engineering]]** means giving it this knowledge through better columns. Four kinds of work:\n\n1. **Clean:** units, spelling, impossible values.\n2. **Scale:** make numbers comparable.\n3. **Encode:** turn categories, dates and texts into numbers.\n4. **Create:** new columns that bring the answer closer.\n\nA simple model with good features often beats a complicated one with raw data. (For images, sound and text, deep networks find the features by themselves. For tables, it's still mostly your job.)"
+          }
+        },
+        {
+          "id": "u-table-look",
+          "type": "comparison",
+          "title": "Ten minutes with each column, before you calculate anything",
+          "data": {
+            "headers": [
+              "Look at",
+              "What you often find",
+              "What to do"
+            ],
+            "items": [
+              [
+                "smallest and largest value",
+                "age 0 and 999, distance −3",
+                "turn impossible values into gaps (B6.2)"
+              ],
+              [
+                "most frequent values",
+                "1 January 1970, 0, 99999",
+                "somebody's code for 'unknown': ask"
+              ],
+              [
+                "number of different values",
+                "only one, or all different",
+                "throw out, or it's an ID"
+              ],
+              [
+                "the units",
+                "800 m and 0.8 km mixed",
+                "one unit for all"
+              ],
+              [
+                "the spelling",
+                "Patna, patna, PATNA, Patna City",
+                "small letters, trim, a list"
+              ],
+              [
+                "the course over time",
+                "a jump in March",
+                "a new form, a new sensor: ask"
+              ],
+              [
+                "relationship to the target",
+                "almost perfect",
+                "a leak? (B1.2)"
+              ]
+            ]
           }
         },
         {
@@ -55,7 +113,7 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Three ways to scale",
+            "label": "Part 2: Three ways to scale",
             "body": "- **[[standardization]]:** $\\frac{x - \\bar x}{s}$. The mean becomes 0, and the spread 1. The usual choice.\n- **[[min-max scaling]]:** $\\frac{x - \\min}{\\max - \\min}$. Everything lies between 0 and 1. Useful for pixels and for inputs with fixed limits.\n- **Robust scaling:** $\\frac{x - \\text{median}}{Q_3 - Q_1}$, with the middle half of the values as the measure. For data with outliers.\n\nExample with the mean 20, the standard deviation 5, the minimum 10 and the maximum 30: the value 18 becomes $-0.4$ (standardized) or $0.4$ (min-max).\n\nScaling doesn't change the *shape* of a distribution. A skewed column stays skewed."
           }
         },
@@ -301,11 +359,41 @@
           }
         },
         {
+          "id": "u-we-hinge",
+          "type": "worked-example",
+          "title": "Let a straight line bend",
+          "data": [
+            {
+              "label": "The problem",
+              "content": "Up to 5 orders at the same time, the kitchen manages easily. From the 6th on, each additional one costs 1.5 minutes. A straight line can't have a bend."
+            },
+            {
+              "label": "The new column",
+              "content": "$z = \\max(0, \\text{orders} - 5)$. For 3 orders: 0. For 5: 0. For 8: 3."
+            },
+            {
+              "label": "The model",
+              "content": "minutes $= 12 + 0 \\cdot \\text{orders} + 1.5 \\cdot z$. For 8 orders: $12 + 4.5 = 16.5$. Flat, and then rising!"
+            },
+            {
+              "label": "Where should the bend be?",
+              "content": "Ask someone who knows. Or offer several bends (at 2, 5, 8, 12), and let ridge or the lasso choose."
+            },
+            {
+              "label": "The smooth version",
+              "content": "*Splines* join together curved pieces without a visible bend. In scikit-learn: `SplineTransformer`. That's nearly always better than cutting into bins, because nothing jumps at the borders."
+            }
+          ],
+          "meta": {
+            "insight": "The model is still linear. Only its columns have become smarter. A ReLU network does the same thing, but it finds the bends by itself (C1.4)."
+          }
+        },
+        {
           "id": "u-cat",
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Categories: don't just number them",
+            "label": "Part 3: Categories, don't just number them",
             "body": "market = 1, station = 2, lake = 3? Then the station lies *between* the market and the lake, and the lake is three times as much as the market. A linear model believes this nonsense.\n\n**[[one-hot encoding]]:** one column per category. \"station\" becomes $(0, 1, 0)$. Honest and simple, but with 5,000 towns, you'd get 5,000 columns.\n\n**[[ordinal encoding]]:** numbers are fine if there's a real order: small = 1, medium = 2, large = 3.\n\n**[[target encoding]]:** replace the town by its mean target, for example its average delivery time. Only one column, even with thousands of towns. But there's a trap, see below.\n\nWhat about a category that never occurred in training? One-hot: all zeros (`handle_unknown='ignore'`). Decide this *before* your program meets one."
           }
         },
@@ -317,6 +405,166 @@
             "label": "Target encoding without fooling yourself",
             "body": "A town with only two deliveries, both 50 minutes. Is its mean really 50? Probably chance. So mix it with the overall mean of 30 (\"smoothing\", as in B3.2 and B1.4):\n\n$$\\frac{n \\cdot \\text{mean of the town} + m \\cdot \\text{overall mean}}{n + m}.$$\n\nWith $n = 2$ and $m = 8$: $\\frac{100 + 240}{10} = 34$. A town with 200 deliveries gets $49.2$: there, we believe the data.\n\nAnd the most important rule: the encoding of a row must **never contain its own target**. Otherwise you write the solution into the table! Compute it with other folds, exactly as in stacking (B4.4). scikit-learn's `TargetEncoder` does both for you with `fit_transform`.",
             "proof": "Extreme example: a column with customer numbers, each occurring once. Without smoothing, the \"mean of the category\" is the target itself. The model gets 100% in training, and learns nothing at all."
+          }
+        },
+        {
+          "id": "u-table-te",
+          "type": "comparison",
+          "title": "Six deliveries: the same column, encoded wrongly and correctly",
+          "data": {
+            "headers": [
+              "Town",
+              "Minutes",
+              "Fold",
+              "Mean of the town (naive)",
+              "From the other fold, smoothed"
+            ],
+            "items": [
+              [
+                "A",
+                "50",
+                "a",
+                "40",
+                "25.6"
+              ],
+              [
+                "A",
+                "40",
+                "a",
+                "40",
+                "25.6"
+              ],
+              [
+                "B",
+                "20",
+                "a",
+                "15",
+                "18.9"
+              ],
+              [
+                "A",
+                "30",
+                "b",
+                "40",
+                "40.8"
+              ],
+              [
+                "B",
+                "10",
+                "b",
+                "15",
+                "31.1"
+              ],
+              [
+                "C",
+                "30",
+                "b",
+                "30",
+                "36.7"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-te",
+          "type": "worked-example",
+          "title": "Target encoding, step by step",
+          "data": [
+            {
+              "label": "The naive way",
+              "content": "Town A: $\\frac{50 + 40 + 30}{3} = 40$. Town B: $15$. Town C has only *one* delivery: $30$."
+            },
+            {
+              "label": "What's wrong with it",
+              "content": "For town C, the new column contains *exactly the target of this row*! And for B, half of it. The model learns: *this column knows the answer*. For new deliveries, it doesn't."
+            },
+            {
+              "label": "Out of fold",
+              "content": "Divide the rows into two halves, a and b. Calculate the values for half a *only from half b*, and the other way round."
+            },
+            {
+              "label": "Row 1 (town A, fold a)",
+              "content": "In half b, A has one delivery: 30 minutes. The mean of half b is $23.3$. Smoothed with $m = 2$: $\\frac{30 + 2 \\cdot 23.3}{3} = 25.6$."
+            },
+            {
+              "label": "Row 6 (town C, fold b)",
+              "content": "In half a, there's no C at all. So the overall mean of half a: $36.7$. That's honest: *we know nothing about C*."
+            },
+            {
+              "label": "For new data",
+              "content": "Now you may use *all* six rows for the table, because the new target isn't in there."
+            },
+            {
+              "label": "Remember",
+              "content": "The same town gets different numbers in training. That looks strange, but it's right."
+            }
+          ],
+          "meta": {
+            "insight": "In scikit-learn, the TargetEncoder does all this in fit_transform. Careful: fit followed by transform on the same data is the naive way!"
+          }
+        },
+        {
+          "id": "u-table-enc",
+          "type": "comparison",
+          "title": "300 towns, 1,000 deliveries: distance to the true minutes (smaller is better), 20 repetitions",
+          "data": {
+            "headers": [
+              "What to do with the town",
+              "The town doesn't matter",
+              "The town matters"
+            ],
+            "items": [
+              [
+                "leave it out",
+                "0.31",
+                "4.96"
+              ],
+              [
+                "naive target encoding",
+                "2.62",
+                "4.07"
+              ],
+              [
+                "target encoding out of fold",
+                "0.37",
+                "3.43"
+              ],
+              [
+                "one-hot with ridge",
+                "0.41",
+                "2.66"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-enc",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "The town doesn't matter",
+              "content": "The naive encoding does great harm: $2.62$ instead of $0.31$. The model gave this worthless column the weight $0.57$!"
+            },
+            {
+              "label": "Out of fold",
+              "content": "$0.37$: practically as good as leaving it out. It notices that nothing's in there."
+            },
+            {
+              "label": "The town matters",
+              "content": "Everybody who uses it wins. The naive way ($4.07$) is again worse than out of fold ($3.43$)."
+            },
+            {
+              "label": "One-hot",
+              "content": "300 columns with ridge: $2.66$. For *linear* models, it's even the best way here. Trees, however, have a hard time with 300 thin columns."
+            },
+            {
+              "label": "The warning sign",
+              "content": "Naive target encoding always shows itself in the same way: wonderful in training, terrible in reality."
+            }
+          ],
+          "meta": {
+            "insight": "The more categories and the fewer rows per category, the more dangerous the naive way."
           }
         },
         {
@@ -390,7 +638,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Time goes in circles",
+            "label": "Part 4: Time goes in circles",
             "body": "As numbers, 23 and 1 are 22 apart. In reality, it's two hours. Put the hours on a circle, like the hand of a clock:\n\n$$\\left(\\sin\\frac{2\\pi h}{24},\\; \\cos\\frac{2\\pi h}{24}\\right).$$\n\nNow 23 and 1 are neighbours. You always need *both* columns: with the sine alone, 1 o'clock and 11 o'clock would be the same. It works for days of the week (period 7) and months (12) as well.\n\nA date contains much more: Is it a holiday? A weekend? How many days since the last order? Days until pay day? Such columns are often worth more than the date itself."
           }
         },
@@ -460,6 +708,40 @@
           }
         },
         {
+          "id": "u-we-history",
+          "type": "worked-example",
+          "title": "\"Number of orders in the last 30 days\", without peeking",
+          "data": [
+            {
+              "label": "The orders of a customer",
+              "content": "3 March, 20 March, 28 March, 15 April. We're building the row for the order on 28 March."
+            },
+            {
+              "label": "The window",
+              "content": "From 26 February to 27 March, *without* the day itself. In it: 3 and 20 March. The value is 2."
+            },
+            {
+              "label": "The classic mistake",
+              "content": "Calculate *orders per customer* over the whole table: 4. In there is the order of 15 April, which hadn't happened yet on 28 March!"
+            },
+            {
+              "label": "How long since the last one?",
+              "content": "8 days. Often even more useful than the number. And for new customers: a gap, not 0."
+            },
+            {
+              "label": "With pandas",
+              "content": "Sort by time, then `groupby('customer')`, and `shift(1)` before every `rolling` or `expanding`: this pushes everything down by one row, so that the present row isn't included."
+            },
+            {
+              "label": "The test",
+              "content": "Take one row, cut off the table at this moment, and calculate the feature again. Is it the same number? If not, you've peeked (B7.7)."
+            }
+          ],
+          "meta": {
+            "insight": "Three numbers explain a surprising amount about customers: how long ago, how often, how much."
+          }
+        },
+        {
           "id": "u-we",
           "type": "worked-example",
           "title": "From one line in the notebook to a row of numbers",
@@ -494,8 +776,82 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "New columns bring the answer closer",
+            "label": "Part 5: New columns bring the answer closer",
             "body": "Ask yourself: what would an experienced person look at?\n\n- **Ratios:** price per square metre, debt per income, clicks per visit.\n- **Differences:** today compared with the same day last week.\n- **Counts and history:** number of orders in the last 30 days.\n- **[[interaction]]s:** rain *and* weekend. A linear model can only learn this if you give it the product (B2.3).\n- **From texts:** the length, or whether a certain word occurs.\n\nTrees find interactions by themselves, but have trouble with ratios and differences: they'd need a whole staircase for them (B3.5). So such columns help them, too.\n\nTest each idea with cross-validation. Many good ideas bring nothing, and that's completely normal."
+          }
+        },
+        {
+          "id": "u-table-steps",
+          "type": "comparison",
+          "title": "Delivery times, 800 orders: mean error in minutes on new orders (15 repetitions)",
+          "data": {
+            "headers": [
+              "Columns",
+              "Linear model (ridge)",
+              "Gradient boosting"
+            ],
+            "items": [
+              [
+                "raw columns",
+                "3.95",
+                "3.02"
+              ],
+              [
+                "+ hour on a circle",
+                "3.31",
+                "3.05"
+              ],
+              [
+                "+ weekend yes/no",
+                "3.12",
+                "3.05"
+              ],
+              [
+                "+ rain times distance",
+                "2.55",
+                "3.02"
+              ],
+              [
+                "+ kitchen load above 5",
+                "2.45",
+                "3.02"
+              ],
+              [
+                "pure noise, nobody can do better",
+                "2.39",
+                "2.39"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-steps",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "The linear model",
+              "content": "From $3.95$ to $2.45$ minutes. The model has stayed the same. Only four ideas about how a kitchen works have been added."
+            },
+            {
+              "label": "The largest step",
+              "content": "The hour on a circle: $0.64$ minutes. The rush is around midnight, and 23:30 and 0:30 lie at the opposite ends of the raw column."
+            },
+            {
+              "label": "The boosting",
+              "content": "Starts much better ($3.02$), because it finds bends and combinations by itself. Our ideas don't help it at all ($3.02$): it had already found them on its own."
+            },
+            {
+              "label": "The surprise",
+              "content": "At the end, the simple line ($2.45$) is ahead of the boosting. If the columns are right, the simplest model is enough."
+            },
+            {
+              "label": "Do it like this",
+              "content": "Add *one* idea at a time, and measure with the same folds. Keep it only if it helps. And write down what didn't work."
+            }
+          ],
+          "meta": {
+            "insight": "This table is the best page in any project report: it shows which knowledge was worth how much."
           }
         },
         {
@@ -625,7 +981,10 @@
               "Categories: one-hot, ordinal only with a real order, target encoding with smoothing and other folds.",
               "Put times on a circle with sine and cosine.",
               "Learn all the preparation from the training data only.",
-              "If a feature is too good to be true, check when its value becomes known."
+              "If a feature is too good to be true, check when its value becomes known.",
+              "Look at each column for ten minutes before you calculate.",
+              "Features from the history may only use what was known at that moment.",
+              "Add one idea at a time, and measure what it's worth."
             ],
             "formulas": [
               "\\frac{x - \\bar x}{s}",
@@ -868,6 +1227,19 @@
           }
         },
         {
+          "id": "r-code-te",
+          "type": "runnable-code",
+          "title": "A worthless column that explains everything",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nn = 1000\ntown = rng.integers(0, 300, n)                                # 300 towns, about 3 deliveries each\ny = 30 + 5 * rng.normal(size=n)                               # the minutes have NOTHING to do with the town\nnew_town, new_y = rng.integers(0, 300, 5000), 30 + 5 * rng.normal(size=5000)\n\ndef learn(town, y, m):                                        # smoothed mean per town\n    table = {t: (y[town == t].sum() + m * y.mean()) / ((town == t).sum() + m) for t in np.unique(town)}\n    return lambda towns: np.array([table.get(t, y.mean()) for t in towns])\n\ndef r2(a, b):\n    return 1 - np.mean((a - b) ** 2) / np.var(b)\n\ndef use(column, new_column):                                  # one line: minutes = w * column + b\n    w, b = np.polyfit(column, y, 1)\n    return w, r2(w * column + b, y), r2(w * new_column + b, new_y)\n\nnaive = learn(town, y, 0)\nprint('                    weight   explained in training   on new data')\nprint('naive             : {:>5.2f} {:>22.0%} {:>13.0%}'.format(*use(naive(town), naive(new_town))))\n\nfold = rng.permutation(n) % 5                                 # out of fold: nobody sees their own target\ncolumn = np.empty(n)\nfor k in range(5):\n    column[fold == k] = learn(town[fold != k], y[fold != k], 10)(town[fold == k])\nprint('out of fold, m = 10: {:>5.2f} {:>21.0%} {:>13.0%}'.format(*use(column, learn(town, y, 10)(new_town))))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "                    weight   explained in training   on new data\nnaive             :  1.00                    28%          -37%\nout of fold, m = 10: -0.21                    0%           -0%"
+          }
+        },
+        {
           "id": "r-code-clock",
           "type": "runnable-code",
           "title": "Midnight isn't the end of the world",
@@ -876,6 +1248,21 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "hours        as numbers   on the clock\n23 and  1           22           0.52\n 1 and  3            2           0.52\n11 and 13            2           0.52\n 6 and 18           12           2.00\n 0 and 12           12           2.00"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: everything in one pipeline",
+          "data": {
+            "code": "import numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.linear_model import RidgeCV\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import FunctionTransformer, OneHotEncoder, SplineTransformer, StandardScaler, TargetEncoder\nrng = np.random.default_rng(0)\n\nn = 1500\nd = pd.DataFrame({'time': pd.Timestamp('2026-01-01') + pd.to_timedelta(rng.uniform(0, 120 * 24, n), unit='h'),\n                  'km': np.exp(rng.normal(1, 0.6, n)), 'area': rng.choice(['market', 'lake', 'station'], n), 'town': rng.integers(0, 150, n).astype(str)})\nhour = d.time.dt.hour + d.time.dt.minute / 60\neffect = rng.normal(0, 4, 150)\nminutes = 12 + 3.5 * d.km + 8 * np.exp(-(hour - 19) ** 2 / 4) + 5 * (d.time.dt.day_of_week >= 5) + effect[d.town.astype(int)] + rng.normal(0, 3, n)\n\ndef from_time(t):                                             # one date contains many features\n    t = t.iloc[:, 0]\n    return np.column_stack([t.dt.hour + t.dt.minute / 60, t.dt.day_of_week >= 5]).astype(float)\n\nsimple = ColumnTransformer([('num', StandardScaler(), ['km']), ('area', OneHotEncoder(), ['area'])])\nrich = ColumnTransformer([('num', make_pipeline(FunctionTransformer(np.log1p), SplineTransformer(5)), ['km']),\n                          ('area', OneHotEncoder(handle_unknown='ignore'), ['area']),\n                          ('time', make_pipeline(FunctionTransformer(from_time), ColumnTransformer([('hour', SplineTransformer(9, extrapolation='periodic'), [0]), ('weekend', 'passthrough', [1])])), ['time']),\n                          ('town', TargetEncoder(target_type='continuous', random_state=0), ['town'])])\nfor name, prep in (('distance and area only', simple), ('with the ideas of this chapter', rich)):\n    scores = -cross_val_score(make_pipeline(prep, RidgeCV(np.logspace(-3, 3, 13))), d, minutes, cv=KFold(5, shuffle=True, random_state=0), scoring='neg_mean_absolute_error')\n    print(f'{name:<31} mean error {scores.mean():.2f} minutes')\nprint(f'pure noise                      mean error {3 * np.sqrt(2 / np.pi):.2f} minutes')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "pandas",
+              "scikit-learn"
+            ],
+            "expectedOutput": "distance and area only          mean error 4.66 minutes\nwith the ideas of this chapter  mean error 3.17 minutes\npure noise                      mean error 2.39 minutes"
           }
         },
         {
@@ -1010,6 +1397,18 @@
           "iconName": "calculator",
           "instruction": "Weekdays from Monday = 0 to Sunday = 6, on a circle with the period 7. How far apart are Sunday and Monday, and how far Monday and Thursday? Use the distance $2\\sin\\left(\\pi\\,\\frac{\\Delta}{7}\\right)$.",
           "solution": "Sunday to Monday: the difference is 6, or 1 the other way round: $2\\sin(\\pi/7) \\approx 0.87$. Monday to Thursday: $\\Delta = 3$, $2\\sin(3\\pi/7) \\approx 1.95$, nearly the largest possible distance of 2. As plain numbers, Sunday and Monday would be 6 apart, and Monday and Thursday only 3. Whether the circle helps is another question: often, a simple \"weekend: yes or no\" is the better feature."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "Five deliveries: town X with 20 and 30 minutes, town Y with 50, and town Z with 10 and 40. Calculate for every row: (a) the naive target encoding, (b) *leave-one-out* (the mean of the *other* rows of the same town, and the mean of all other rows if there are none). Compare the two columns with the target: what strange pattern do you see in (b) within a town? Why do people therefore prefer folds?",
+          "solution": "The mean of all is $30$.\n\n**(a) naive:** X: $25, 25$. Y: $50$. Z: $25, 25$.\n\nRow Y contains its own target.\n\n**(b) leave-one-out:**\n\n- X with 20: the other one, $30$. X with 30: $20$.\n- Y with 50: no others, so the mean of the other four: $\\frac{20 + 30 + 10 + 40}{4} = 25$.\n- Z with 10: $40$. Z with 40: $10$.\n\n**The pattern:** within a town, the new column is exactly the *reverse* of the target! The row with the small target gets the large value. A clever model (a tree, for example) discovers: *within the same town, a low code means a high target*. So the target has leaked again, only with the opposite sign.\n\nThis is because the mean of the others is $\\frac{\\text{sum} - y}{n - 1}$: if you know the sum of the town, you can calculate $y$.\n\n**With folds,** several rows of a town get the same value, calculated from a completely different part of the data. The pattern within a town disappears (nearly). Add smoothing, and it's safe enough for practice."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A bakery chain with 40 shops wants to know every evening how many loaves of 12 kinds to bake for each shop tomorrow. You have 3 years of till receipts (time, shop, article, amount), the opening hours, and access to anything that's public. Unsold bread is thrown away in the evening, and if a kind is sold out at 3 p.m., the till notes nothing. Make a list of the 15 features you'd build first, in order. For each of them: what's the idea behind it, and can you know it on the evening before? Which trap is hidden in the target?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**The trap in the target comes first.** The till shows *sales*, not *demand*. If the rye bread was sold out at 3 p.m., it says 24, but perhaps 35 people wanted some. A model that learns from it bakes 24 again, and it's sold out again: the shortage confirms itself. So:\n\n- For each day, shop and kind: *when was the last one sold?* If it was long before closing time, mark the day as *sold out*.\n- Estimate the demand for such days: how many loaves are usually sold after 3 p.m., on days without a shortage? Or leave these days out of the training, and correct the mean.\n\n**The list, roughly by importance:**\n\n1. Demand on the same weekday, the last 4 weeks (median). *The simplest baseline.*\n2. Weekday.\n3. Public holiday tomorrow / the day after tomorrow / yesterday. (Before a holiday, people buy double.)\n4. Shop, as target encoding or one-hot.\n5. Kind of bread.\n6. Shop × weekday (in the office district, Saturday is dead).\n7. Trend: the last 2 weeks compared with the 6 before.\n8. School holidays.\n9. Weather *forecast* for tomorrow: rain, temperature. Careful: train with the *forecasts* of that time, not with the measured weather! That wasn't known the evening before.\n10. Time of the year, on a circle.\n11. Special offer tomorrow (from the marketing calendar).\n12. Beginning or end of the month (salary day).\n13. Building site or road closure in front of the shop.\n14. Sold out yesterday? (Some come back today.)\n15. Event nearby: market, football match.\n\n**Known on the evening before?** Numbers 1–8, 10–12: yes. 9: only as a forecast. 13 and 15: only if someone enters it. The *number of customers tomorrow*: wonderful, and unknown. Out!\n\n**Test:** always train on the past, and test on the following weeks (growing windows). Compare with number 1 alone, and with *what the shop manager would have ordered*: she knows things that aren't in any table. Show her the ten days with the largest differences. That's where the next features come from.\n\n**The goal isn't the smallest mean error.** A loaf too many costs the ingredients, and a loaf too few costs the profit and perhaps a customer. So predict a *quantile* (B7.4), not the mean. And a croissant from yesterday is worthless, but a rye bread isn't."
         }
       ]
     },
@@ -1056,6 +1455,38 @@
               "answer": "1",
               "tolerance": 0.001,
               "hint": "A quarter of a turn."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "The bend $z = \\max(0, x - 12)$. The model: $\\hat y = 5 + 0.5x + 2z$. What does it predict for $x = 15$?",
+              "answer": "18.5",
+              "tolerance": 0.001,
+              "hint": "$5 + 7.5 + 2 \\cdot 3$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "In the *other* folds, a town has 3 deliveries with the sum 90. The overall mean there is 20, and $m = 2$. What's the out-of-fold code?",
+              "answer": "26",
+              "tolerance": 0.001,
+              "hint": "$\\frac{90 + 2 \\cdot 20}{5}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A customer ordered on days 3, 10, 24 and 31. For the row of day 31: how many orders in the 14 days *before* it (days 17 to 30)?",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "Only day 24."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A column with the quartiles $Q_1 = 10$ and $Q_3 = 30$ and the median 18. What does the value 58 become with robust scaling?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "$\\frac{58 - 18}{20}$"
             }
           ]
         },
@@ -1083,6 +1514,19 @@
               "tests": "assert target_means(['a', 'a', 'b', 'c'], [50, 50, 10, 10], 2) == {'a': 40, 'b': 23.33, 'c': 23.33}\nassert target_means(['x', 'y'], [0, 10], 0) == {'x': 0, 'y': 10}, 'm = 0: the plain means'\nassert target_means(['x', 'x', 'y'], [0, 0, 9], 1000)['y'] == 3.01, 'a huge m: nearly the overall mean'",
               "hints": [
                 "$n \\cdot \\text{mean}$ is simply the sum of the category."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `out_of_fold(categories, targets, folds, m)`: the encoded column for the training data. For each row, use only the rows of the OTHER folds: `(sum of the targets of this category + m · mean of these other rows) / (number + m)`. Round to 2 decimals.",
+              "initialCode": "def out_of_fold(categories, targets, folds, m):\n    # TODO\n    pass\n\nprint(out_of_fold(['A', 'A', 'B', 'A', 'B', 'C'], [50, 40, 20, 30, 10, 30], [0, 0, 0, 1, 1, 1], 2))",
+              "solution": "def out_of_fold(categories, targets, folds, m):\n    result = []\n    for c, f in zip(categories, folds):\n        others = [(d, t) for d, t, g in zip(categories, targets, folds) if g != f]\n        mean = sum(t for _, t in others) / len(others)\n        same = [t for d, t in others if d == c]\n        result.append(round((sum(same) + m * mean) / (len(same) + m), 2))\n    return result\n\nprint(out_of_fold(['A', 'A', 'B', 'A', 'B', 'C'], [50, 40, 20, 30, 10, 30], [0, 0, 0, 1, 1, 1], 2))",
+              "expected": "[25.56, 25.56, 18.89, 40.83, 31.11, 36.67]",
+              "tests": "_c, _t, _f = ['A', 'A', 'B', 'A', 'B', 'C'], [50, 40, 20, 30, 10, 30], [0, 0, 0, 1, 1, 1]\nassert out_of_fold(_c, _t, _f, 2) is not None, 'nothing is returned yet'\nassert out_of_fold(_c, _t, _f, 2) == [25.56, 25.56, 18.89, 40.83, 31.11, 36.67]\n_u = [999, 40, 20, 30, 10, 30]\nassert out_of_fold(_c, _u, _f, 2)[:3] == [25.56, 25.56, 18.89], 'a row must never see its own target, nor its own fold'\nassert out_of_fold(['x', 'x', 'y'], [10, 20, 60], [0, 1, 2], 1) == [30.0, 22.5, 15.0]",
+              "hints": [
+                "For each row: first collect the pairs (category, target) of the other folds.",
+                "The mean is also calculated only from these."
               ]
             }
           ]
