@@ -7,6 +7,10 @@ scripts/content/
   verify_chapter.py                  # correctness checks for any chapter (run it on every chapter)
   deepen/                            # adds depth to finished chapters; run these after the generators
   chapter_kit.py                     # shared helpers for the generators, used from B7 on
+  training-deep-nets/
+    c2_1_initialization.py           # generates chapters/01-weight-initialization.json
+    solutions/
+      01-weight-initialization.apply.py
   math-for-ai/
     a7_1_tensors.py                  # generates chapters/01-tensors-and-einsum.json
     a7_2_numerics.py                 # generates chapters/02-numerical-stability.json

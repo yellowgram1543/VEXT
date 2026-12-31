@@ -16,9 +16,9 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 |------|---------|----------|--------------|
 | **A. Math for ML** | A1–A7 | 52 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
 | **B. Classical ML** | B1–B7 | 43 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
-| **C. Deep Learning Foundations** | C1–C3 | 20 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
+| **C. Deep Learning Foundations** | C1–C3 | 26 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
 | **D. Advanced Architectures** | D1–D3 | 16 | Later chapters of Géron and Goodfellow, key papers |
-| **Total** | **20 modules** | **131 chapters** | |
+| **Total** | **20 modules** | **137 chapters** | |
 
 **Suggested first release (MVP):** Part A, modules A1–A4 (28 chapters). Ship and test those with real learners before writing Part B.
 
@@ -282,27 +282,33 @@ Decide this before writing C3.
 
 **Src:** Goodfellow Ch. 7–8 · Géron Ch. 11.
 
-| # | Chapter | Subtopics | Lens | Apply |
-|---|---------|-----------|------|-------|
-| 1 | `td-initialization` / `01-weight-initialization` | Vanishing/exploding signals · Xavier & He init | `distribution` (activation histograms) | Compare inits on a deep MLP |
-| 2 | `td-optimizers` / `02-optimizers-sgd-to-adam` | Momentum · RMSProp · Adam · when to use which | `loss`, `comparator` | Implement Adam |
-| 3 | `td-lr-schedules` / `03-learning-rate-schedules` | Step decay · cosine · warmup · LR finder | `loss` | LR range test |
-| 4 | `td-regularization` / `04-regularization-dropout` | Weight decay · dropout · early stopping · data augmentation (intro) | `comparator` | Add dropout to the NumPy net |
-| 5 | `td-normalization` / `05-batch-and-layer-norm` | Internal covariate shift (debate) · batch norm · layer norm | `distribution` | Batch norm forward pass |
-| 6 | `td-debugging` / `06-debugging-training` | Overfit one batch · loss curves diagnosis · gradient norms · common bugs | `loss`, `interpreter` | Find 3 bugs in a training loop |
+| # | Chapter | Subtopics |
+|---|---------|-----------|
+| 1 | `td-initialization` / `01-weight-initialization` | Signals through many layers · symmetry · Xavier & He · bias of the last layer · orthogonal and data-driven starts |
+| 2 | `td-optimizers-1` / `02-momentum-and-rmsprop` | Momentum · AdaGrad · RMSProp |
+| 3 | `td-optimizers-2` / `03-adam-and-adamw` | Adam · bias correction · AdamW · which one when |
+| 4 | `td-lr-schedules` / `04-learning-rate-schedules` | Step decay · cosine · warmup · range test |
+| 5 | `td-regularization` / `05-regularization` | Weight decay · dropout · early stopping · augmentation |
+| 6 | `td-batch-norm` / `06-batch-normalization` | Forward, backward, training and test mode |
+| 7 | `td-layer-norm` / `07-layer-norm-and-rmsnorm` | Layer norm · RMSNorm · which one when |
+| 8 | `td-residual` / `08-residual-connections` | Why very deep networks need shortcuts |
+| 9 | `td-debugging` / `09-debugging-training` | Overfit one batch · curves · gradient norms · common bugs |
+| 10 | `td-framework` / `10-build-your-own-framework` | Layers, optimizers and a training loop as a small library |
 
-### C3. PyTorch Fundamentals (`pytorch`)
+### C3. PyTorch (`pytorch-practice`)
 
-**Src:** *Deep Learning with PyTorch* Ch. 3–8 · fast.ai.
+**Src:** *Deep Learning with PyTorch* Ch. 3–8 · the PyTorch documentation. The code runs in a Colab notebook (`notebooks/`), because PyTorch doesn't run in the browser.
 
-| # | Chapter | Subtopics | Lens | Apply |
-|---|---------|-----------|------|-------|
-| 1 | `pt-tensors` / `01-tensors-and-autograd` | Tensors vs NumPy · `requires_grad` · `.backward()` | `computation-graph` | Rebuild the A4 autodiff example in PyTorch |
-| 2 | `pt-modules` / `02-nn-module` | `nn.Module`, `nn.Linear`, parameters · `state_dict` | pipeline | MLP as an `nn.Module` |
-| 3 | `pt-data` / `03-datasets-and-dataloaders` | `Dataset`, `DataLoader` · batching & shuffling · transforms | pipeline | Custom `Dataset` for a CSV |
-| 4 | `pt-training-loop` / `04-the-training-loop` | Zero-grad, forward, loss, backward, step · eval mode · metrics | `simulator` | Full training loop on MNIST |
-| 5 | `pt-gpu-saving` / `05-gpu-saving-loading` | Devices · saving/loading checkpoints · reproducibility (seeds) | — | Checkpoint and resume training |
-| 6 | `pt-capstone` / `06-mlp-project` | End-to-end classifier with a write-up | pipeline | Fashion-MNIST MLP with ≥ 85% accuracy |
+| # | Chapter | Subtopics |
+|---|---------|-----------|
+| 1 | `pt-tensors` / `01-tensors-and-autograd` | Tensors · dtypes and devices · views · autograd |
+| 2 | `pt-modules` / `02-nn-module` | `nn.Module` · parameters · `state_dict` |
+| 3 | `pt-data` / `03-datasets-and-dataloaders` | `Dataset` · `DataLoader` · transforms |
+| 4 | `pt-training-loop` / `04-the-training-loop` | The loop · evaluation mode · metrics |
+| 5 | `pt-gpu-saving` / `05-gpu-saving-loading` | Devices · checkpoints · seeds |
+| 6 | `pt-faster` / `06-faster-training` | Mixed precision · accumulation · `torch.compile` |
+| 7 | `pt-jax` / `07-jax` | The same ideas in JAX |
+| 8 | `pt-project` / `08-final-project` | A complete project |
 
 ---
 
@@ -404,8 +410,8 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B6 Practical ML | 6 | 6 draft (`01-feature-engineering-scaling`, `02-missing-data`, `03-sklearn-pipelines`, `04-imbalanced-data`, `05-hyperparameter-tuning`, `06-end-to-end-project`), 0 todo |
 | B7 Applied ML | 7 | 7 draft (`01-text-features`, `02-feature-selection`, `03-time-series`, `04-forecasting`, `05-ml-system-design`, `06-monitoring-and-drift`, `07-feature-stores-and-skew`). Module content complete |
 | C1 Neural Networks | 8 | 8 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`, `07-backpropagation-with-matrices`, `08-training-a-network`), 0 todo |
-| C2 Training Deep Nets | 6 | todo |
-| C3 PyTorch | 6 | todo |
+| C2 Training Deep Nets | 10 | 1 draft (`01-weight-initialization`), 9 todo |
+| C3 PyTorch | 8 | todo |
 | D1 CNNs | 5 | todo |
 | D2 Sequence Models | 4 | todo |
 | D3 Transformers | 7 | todo |
