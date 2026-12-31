@@ -1,0 +1,1664 @@
+{
+  "id": "un-manifold",
+  "slug": "04-t-sne-and-umap",
+  "title": "t-SNE and UMAP",
+  "glossary": [
+    {
+      "term": "t-SNE",
+      "definition": "A method that draws a map of complicated data. It tries to keep neighbours together."
+    },
+    {
+      "term": "UMAP",
+      "definition": "A faster relative of t-SNE that starts from a network of nearest neighbours."
+    },
+    {
+      "term": "embedding",
+      "definition": "A position for each example in a space with few dimensions, for example on a map."
+    },
+    {
+      "term": "manifold",
+      "definition": "A curved surface in a space with many dimensions, such as a rolled-up sheet of paper."
+    },
+    {
+      "term": "perplexity",
+      "definition": "The knob of t-SNE: about how many neighbours each example should pay attention to."
+    },
+    {
+      "term": "crowding problem",
+      "definition": "On a flat map, there isn't enough room for all the points that are moderately far away in many dimensions."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Seating Plan",
+          "content": "Meena's niece is getting married, and 200 guests are coming. Someone has to make the seating plan.\n\n\"Each guest has a hundred characteristics,\" sighs the niece. \"Family, village, job, age, taste in music... How am I supposed to press that into a flat hall?\"\n\n\"Forget the characteristics,\" says Meena. \"Ask only one thing about each guest: *who are their closest people?* Those have to sit nearby. Everything else doesn't matter.\"\n\nThey put little cards on the table and begin to push them around. Friends pull each other closer. Strangers who've ended up side by side push each other away. After an hour, there are clear groups.\n\n\"And why is the cricket club sitting so far from the neighbours from the village?\" asks an aunt. \"Do they dislike each other?\"\n\n\"No,\" laughs the niece. \"It just turned out like that. The plan only tells you who sits *together*.\"\n\nRemember this sentence. It's the most important rule for reading a **t-SNE** or **UMAP** map."
+        },
+        {
+          "id": "u-why",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "When a shadow isn't enough",
+            "body": "PCA (B5.3) throws a straight shadow. But many datasets are *curved*: think of a sheet of paper rolled up like a scroll. Such a curved surface is called a **[[manifold]]**. In every shadow, layers that are far apart on the paper fall on top of each other.\n\nThe new idea: give up on keeping all the distances. Keep only the **neighbourhoods**. Each example gets a position on a flat map, its **[[embedding]]**, so that neighbours stay neighbours.\n\nThe two best-known methods are **[[t-SNE]]** (2008) and **[[UMAP]]** (2018)."
+          }
+        },
+        {
+          "id": "u-viz-morph",
+          "type": "visualizer",
+          "title": "From the PCA shadow to the t-SNE map",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": -10,
+                "max": 10,
+                "label": "map, horizontal"
+              },
+              "y": {
+                "min": -10,
+                "max": 10,
+                "label": "map, vertical"
+              },
+              "params": [
+                {
+                  "name": "t",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.05,
+                  "value": 0,
+                  "label": "0 = PCA, 1 = t-SNE"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "0*x - 99",
+                  "label": "each point is one handwritten digit: 0, 1, 4, 6 or 7 (one colour each)",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "(1 - t)*(-0.91) + t*(-5.55)",
+                  "y": "(1 - t)*(5.67) + t*(5.98)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-3.51) + t*(-6.11)",
+                  "y": "(1 - t)*(1.80) + t*(6.84)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.18) + t*(-6.59)",
+                  "y": "(1 - t)*(3.34) + t*(6.47)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-1.81) + t*(-5.45)",
+                  "y": "(1 - t)*(6.45) + t*(6.30)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.64) + t*(-6.00)",
+                  "y": "(1 - t)*(4.04) + t*(6.52)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-4.22) + t*(-5.70)",
+                  "y": "(1 - t)*(4.32) + t*(5.34)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-3.05) + t*(-6.02)",
+                  "y": "(1 - t)*(4.36) + t*(5.20)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.60) + t*(-6.83)",
+                  "y": "(1 - t)*(1.68) + t*(6.44)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.88) + t*(-6.90)",
+                  "y": "(1 - t)*(3.80) + t*(5.97)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.43) + t*(-6.42)",
+                  "y": "(1 - t)*(6.57) + t*(4.94)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.57) + t*(-6.18)",
+                  "y": "(1 - t)*(6.45) + t*(5.39)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-3.52) + t*(-7.06)",
+                  "y": "(1 - t)*(3.43) + t*(5.56)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-3.49) + t*(-6.77)",
+                  "y": "(1 - t)*(3.76) + t*(5.98)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.41) + t*(-5.69)",
+                  "y": "(1 - t)*(5.37) + t*(5.61)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-1.47) + t*(-6.26)",
+                  "y": "(1 - t)*(4.79) + t*(6.18)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-5.01) + t*(-6.74)",
+                  "y": "(1 - t)*(4.47) + t*(5.45)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.43) + t*(-6.17)",
+                  "y": "(1 - t)*(4.60) + t*(6.40)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.53) + t*(-5.94)",
+                  "y": "(1 - t)*(4.76) + t*(6.12)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-3.91) + t*(-6.21)",
+                  "y": "(1 - t)*(5.73) + t*(5.60)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-2.49) + t*(-7.03)",
+                  "y": "(1 - t)*(1.10) + t*(6.37)",
+                  "label": "0",
+                  "color": "#7B287D"
+                },
+                {
+                  "x": "(1 - t)*(-0.02) + t*(6.45)",
+                  "y": "(1 - t)*(-5.40) + t*(1.84)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(5.16) + t*(8.18)",
+                  "y": "(1 - t)*(-7.26) + t*(0.94)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(5.38) + t*(7.98)",
+                  "y": "(1 - t)*(-6.30) + t*(0.52)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(4.79) + t*(7.83)",
+                  "y": "(1 - t)*(-6.18) + t*(1.30)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(4.56) + t*(7.35)",
+                  "y": "(1 - t)*(-5.40) + t*(1.04)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(4.78) + t*(7.67)",
+                  "y": "(1 - t)*(-6.32) + t*(0.88)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(2.14) + t*(7.16)",
+                  "y": "(1 - t)*(-5.99) + t*(1.08)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(4.79) + t*(7.54)",
+                  "y": "(1 - t)*(-6.46) + t*(0.53)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(2.76) + t*(7.04)",
+                  "y": "(1 - t)*(-7.61) + t*(1.59)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(5.33) + t*(7.81)",
+                  "y": "(1 - t)*(-6.77) + t*(1.36)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(-0.59) + t*(6.44)",
+                  "y": "(1 - t)*(-6.72) + t*(1.87)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(-4.65) + t*(5.94)",
+                  "y": "(1 - t)*(-5.10) + t*(2.08)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(6.79) + t*(8.50)",
+                  "y": "(1 - t)*(-6.29) + t*(1.21)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(7.64) + t*(9.00)",
+                  "y": "(1 - t)*(-3.72) + t*(0.37)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(7.00) + t*(8.68)",
+                  "y": "(1 - t)*(-6.94) + t*(1.02)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(7.20) + t*(8.94)",
+                  "y": "(1 - t)*(-5.08) + t*(0.85)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(7.64) + t*(8.56)",
+                  "y": "(1 - t)*(-5.96) + t*(0.32)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(7.14) + t*(8.93)",
+                  "y": "(1 - t)*(-4.63) + t*(0.58)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(5.85) + t*(8.20)",
+                  "y": "(1 - t)*(-6.14) + t*(0.44)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(4.30) + t*(8.28)",
+                  "y": "(1 - t)*(-7.44) + t*(1.28)",
+                  "label": "1",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "(1 - t)*(-2.72) + t*(6.44)",
+                  "y": "(1 - t)*(-5.41) + t*(5.18)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-1.98) + t*(5.54)",
+                  "y": "(1 - t)*(-5.35) + t*(5.13)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(0.09) + t*(6.41)",
+                  "y": "(1 - t)*(-5.68) + t*(4.82)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-3.27) + t*(5.44)",
+                  "y": "(1 - t)*(-4.72) + t*(5.00)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-4.35) + t*(5.96)",
+                  "y": "(1 - t)*(-5.20) + t*(5.21)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-2.51) + t*(4.86)",
+                  "y": "(1 - t)*(-4.73) + t*(4.53)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-3.63) + t*(4.93)",
+                  "y": "(1 - t)*(-4.84) + t*(3.97)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-1.64) + t*(6.09)",
+                  "y": "(1 - t)*(-6.36) + t*(4.90)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-1.48) + t*(6.26)",
+                  "y": "(1 - t)*(-5.98) + t*(4.97)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-3.58) + t*(4.61)",
+                  "y": "(1 - t)*(-2.40) + t*(4.68)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-2.86) + t*(4.76)",
+                  "y": "(1 - t)*(-2.75) + t*(4.74)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-1.93) + t*(5.03)",
+                  "y": "(1 - t)*(-4.64) + t*(3.95)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-3.32) + t*(5.31)",
+                  "y": "(1 - t)*(-4.37) + t*(4.90)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(0.10) + t*(5.63)",
+                  "y": "(1 - t)*(-8.06) + t*(3.30)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-2.81) + t*(5.54)",
+                  "y": "(1 - t)*(-6.68) + t*(2.89)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(0.37) + t*(5.29)",
+                  "y": "(1 - t)*(-8.12) + t*(2.81)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-4.09) + t*(5.37)",
+                  "y": "(1 - t)*(-6.51) + t*(2.40)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-0.67) + t*(4.90)",
+                  "y": "(1 - t)*(-7.31) + t*(2.50)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-3.04) + t*(5.11)",
+                  "y": "(1 - t)*(-6.85) + t*(2.24)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-3.66) + t*(5.45)",
+                  "y": "(1 - t)*(-7.27) + t*(2.64)",
+                  "label": "4",
+                  "color": "#3B82F6"
+                },
+                {
+                  "x": "(1 - t)*(-7.77) + t*(0.82)",
+                  "y": "(1 - t)*(-1.22) + t*(6.18)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-4.82) + t*(1.74)",
+                  "y": "(1 - t)*(-3.68) + t*(6.94)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-9.00) + t*(0.41)",
+                  "y": "(1 - t)*(-0.17) + t*(6.05)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-5.09) + t*(1.46)",
+                  "y": "(1 - t)*(-2.91) + t*(6.99)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.97) + t*(0.46)",
+                  "y": "(1 - t)*(-0.79) + t*(6.54)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.16) + t*(0.80)",
+                  "y": "(1 - t)*(-0.51) + t*(7.10)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.47) + t*(0.40)",
+                  "y": "(1 - t)*(-0.54) + t*(6.45)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.31) + t*(-0.46)",
+                  "y": "(1 - t)*(3.56) + t*(7.13)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.55) + t*(0.58)",
+                  "y": "(1 - t)*(-1.16) + t*(6.21)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-7.24) + t*(0.97)",
+                  "y": "(1 - t)*(-2.35) + t*(6.60)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-6.86) + t*(1.04)",
+                  "y": "(1 - t)*(-3.04) + t*(5.62)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.33) + t*(0.73)",
+                  "y": "(1 - t)*(-2.14) + t*(5.64)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-5.91) + t*(1.25)",
+                  "y": "(1 - t)*(-2.92) + t*(5.87)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.13) + t*(0.09)",
+                  "y": "(1 - t)*(2.61) + t*(7.44)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-6.09) + t*(1.32)",
+                  "y": "(1 - t)*(-1.09) + t*(7.21)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.17) + t*(0.56)",
+                  "y": "(1 - t)*(-0.38) + t*(6.88)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.35) + t*(-0.32)",
+                  "y": "(1 - t)*(2.51) + t*(7.18)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.89) + t*(0.00)",
+                  "y": "(1 - t)*(2.81) + t*(7.05)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-7.70) + t*(1.09)",
+                  "y": "(1 - t)*(-2.54) + t*(6.84)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(-8.31) + t*(0.04)",
+                  "y": "(1 - t)*(1.35) + t*(7.01)",
+                  "label": "6",
+                  "color": "#10B981"
+                },
+                {
+                  "x": "(1 - t)*(2.81) + t*(3.15)",
+                  "y": "(1 - t)*(-2.46) + t*(-7.53)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(1.27) + t*(3.92)",
+                  "y": "(1 - t)*(-3.36) + t*(-6.17)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(4.70) + t*(4.81)",
+                  "y": "(1 - t)*(-4.68) + t*(-7.09)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(3.16) + t*(4.62)",
+                  "y": "(1 - t)*(-4.67) + t*(-6.91)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(2.67) + t*(3.23)",
+                  "y": "(1 - t)*(-1.35) + t*(-7.36)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(2.66) + t*(4.34)",
+                  "y": "(1 - t)*(-4.10) + t*(-7.18)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(1.53) + t*(4.12)",
+                  "y": "(1 - t)*(-1.71) + t*(-6.12)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(2.75) + t*(3.58)",
+                  "y": "(1 - t)*(-3.35) + t*(-6.94)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(2.33) + t*(4.77)",
+                  "y": "(1 - t)*(-2.88) + t*(-6.53)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(1.54) + t*(3.54)",
+                  "y": "(1 - t)*(-1.55) + t*(-6.23)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(2.88) + t*(4.41)",
+                  "y": "(1 - t)*(-3.16) + t*(-6.47)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(1.28) + t*(3.48)",
+                  "y": "(1 - t)*(-2.40) + t*(-6.61)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(1.64) + t*(3.19)",
+                  "y": "(1 - t)*(-1.07) + t*(-6.90)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(2.54) + t*(3.28)",
+                  "y": "(1 - t)*(-2.03) + t*(-5.99)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(1.01) + t*(3.32)",
+                  "y": "(1 - t)*(-2.47) + t*(-5.87)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(-0.07) + t*(2.49)",
+                  "y": "(1 - t)*(-1.37) + t*(-5.95)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(4.03) + t*(4.14)",
+                  "y": "(1 - t)*(-3.13) + t*(-7.27)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(3.47) + t*(3.84)",
+                  "y": "(1 - t)*(-2.23) + t*(-6.55)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(2.71) + t*(3.05)",
+                  "y": "(1 - t)*(-2.97) + t*(-6.06)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                },
+                {
+                  "x": "(1 - t)*(-1.32) + t*(2.34)",
+                  "y": "(1 - t)*(-2.37) + t*(-5.91)",
+                  "label": "7",
+                  "color": "#1E1B4B"
+                }
+              ],
+              "instructions": "These are 100 of the 200 images from the last chapter, with 64 pixels each: 0 is purple, 1 orange, 4 blue, 6 green, and 7 dark. With the slider at 0, you see the PCA shadow. Move the slider to 1: the t-SNE map pulls the same digits into separate islands. Neither method was told which digit is which! PCA keeps 46% of the ten nearest neighbours, and t-SNE 81%."
+            }
+          }
+        },
+        {
+          "id": "u-sim",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Step 1: how close are they really?",
+            "body": "For each example $i$, t-SNE turns distances into probabilities: \"if $i$ had to choose a neighbour, how probable would $j$ be?\"\n\n$$p_{j \\mid i} \\propto \\exp\\left(-\\frac{\\lVert\\mathbf{x}_i - \\mathbf{x}_j\\rVert^2}{2\\sigma_i^2}\\right).$$\n\nThat's a bell around $i$. The shares add up to 1. The width $\\sigma_i$ is different for each example: narrow in a crowd, and wide in an empty area. So everybody has about the same number of neighbours.\n\nThen both directions are averaged: $p_{ij} = \\frac{p_{j \\mid i} + p_{i \\mid j}}{2N}$."
+          }
+        },
+        {
+          "id": "u-perp",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Perplexity: how many friends?",
+            "body": "How wide should the bell be? You choose the **[[perplexity]]**, roughly the number of neighbours that count. It's defined through the entropy (A5) in bits:\n\n$$\\text{perplexity} = 2^{H}.$$\n\nIf eight neighbours are equally probable, the entropy is 3 bits, and the perplexity $2^3 = 8$. For each example, the computer looks for the width that gives your number.\n\nUsual values are between 5 and 50. Small: many tiny islands. Large: more of the overall picture."
+          }
+        },
+        {
+          "id": "u-viz-width",
+          "type": "visualizer",
+          "title": "Who counts as a neighbour?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 10,
+                "label": "distance to our example"
+              },
+              "y": {
+                "min": 0,
+                "max": 1.05,
+                "label": "how much it counts"
+              },
+              "params": [
+                {
+                  "name": "s",
+                  "min": 0.3,
+                  "max": 6,
+                  "step": 0.1,
+                  "value": 1,
+                  "label": "width of the bell"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "exp(0-x^2/(2*s^2))",
+                  "label": "bell",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "1",
+                  "y": "exp(0-1^2/(2*s^2))",
+                  "label": "neighbour",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "1.4",
+                  "y": "exp(0-1.4^2/(2*s^2))",
+                  "label": "neighbour",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "2",
+                  "y": "exp(0-2^2/(2*s^2))",
+                  "label": "neighbour",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "2.3",
+                  "y": "exp(0-2.3^2/(2*s^2))",
+                  "label": "neighbour",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "6",
+                  "y": "exp(0-6^2/(2*s^2))",
+                  "label": "neighbour",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "7",
+                  "y": "exp(0-7^2/(2*s^2))",
+                  "label": "neighbour",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "9",
+                  "y": "exp(0-9^2/(2*s^2))",
+                  "label": "neighbour",
+                  "color": "#E07A5F"
+                }
+              ],
+              "instructions": "Four others are close, and three far away. With the width 1, mainly the closest ones count. At about 2, all four near ones do: the perplexity is about 4. Raise the width further, and the distant ones begin to join in too."
+            }
+          }
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Step 2: a different ruler on the map",
+            "body": "On the map, closeness is measured with another curve, the **t-distribution** (that's the \"t\" in the name):\n\n$$q_{ij} \\propto \\frac{1}{1 + \\lVert\\mathbf{y}_i - \\mathbf{y}_j\\rVert^2}.$$\n\nAt the distance 1, 2 and 3, this gives $0.5$, $0.2$ and $0.1$. A bell would already be at $0.011$ at the distance 3.\n\nWhy this heavy tail? In many dimensions, a point can have a huge number of moderately distant neighbours. On a flat map, there's no room for them: the **[[crowding problem]]**. With the slower curve, moderately distant points may move *much further* apart on the map. That makes room, and the groups separate clearly.",
+            "proof": "Suppose two examples have the similarity $0.011$. With the bell, the matching distance is 3. With the t-curve, $\\frac{1}{1 + d^2} = 0.011$ gives $d \\approx 9.5$: more than three times as far."
+          }
+        },
+        {
+          "id": "u-viz-tail",
+          "type": "visualizer",
+          "title": "The heavy tail makes room",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 10,
+                "label": "distance"
+              },
+              "y": {
+                "min": 0,
+                "max": 1.05,
+                "label": "closeness"
+              },
+              "params": [
+                {
+                  "name": "d",
+                  "min": 0.2,
+                  "max": 3.2,
+                  "step": 0.1,
+                  "value": 2,
+                  "label": "distance in the data"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "exp(0-x^2/2)",
+                  "label": "bell (in the data)",
+                  "color": "#94A3B8",
+                  "dashed": true
+                },
+                {
+                  "expr": "1/(1 + x^2)",
+                  "label": "t-curve (on the map)",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "d",
+                  "y": "exp(0-d^2/2)",
+                  "label": "in the data",
+                  "color": "#94A3B8"
+                },
+                {
+                  "x": "sqrt(exp(d^2/2) - 1)",
+                  "y": "exp(0-d^2/2)",
+                  "label": "on the map",
+                  "color": "#E07A5F"
+                }
+              ],
+              "instructions": "Both points have the same height, so the same closeness. Up to about $1.5$, the distances hardly differ. After that, the point on the map runs away: a distance of 3 in the data becomes more than 9 on the map. So near stays near, and \"a bit far\" becomes \"very far\"."
+            }
+          }
+        },
+        {
+          "id": "u-opt",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Step 3: pull and push",
+            "body": "Start with random positions. Then use gradient descent to make the map similarities $q$ as similar as possible to the real ones $p$. The loss is the KL divergence (A5):\n\n$$\\sum_{i,j} p_{ij} \\ln\\frac{p_{ij}}{q_{ij}}.$$\n\nThe gradient has a lovely meaning. Between each pair, there's a small spring with the force $(p_{ij} - q_{ij})$:\n\n- $p > q$: too far apart on the map. **Pull!**\n- $p < q$: too close. **Push!**\n\nThe loss isn't symmetric. If real neighbours are torn apart ($p$ large, $q$ small), that's expensive. If strangers end up side by side, it costs little. That's why t-SNE takes care of the *near* things above all."
+          }
+        },
+        {
+          "id": "u-we",
+          "type": "worked-example",
+          "title": "Which mistake is worse?",
+          "data": [
+            {
+              "label": "Real friends, far apart on the map",
+              "content": "$p = 0.4$ and $q = 0.1$. Contribution: $0.4 \\cdot \\ln\\frac{0.4}{0.1} \\approx 0.55$."
+            },
+            {
+              "label": "Strangers, close together on the map",
+              "content": "$p = 0.1$ and $q = 0.4$. Contribution: $0.1 \\cdot \\ln\\frac{0.1}{0.4} \\approx -0.14$."
+            },
+            {
+              "label": "Compare",
+              "content": "The first mistake raises the loss a lot. The second one even lowers its own term. It only costs something indirectly, because this $q$ is missing elsewhere: all the $q$ add up to 1."
+            }
+          ],
+          "meta": {
+            "insight": "t-SNE protects neighbourhoods. It hardly promises anything about large distances."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: closeness on the map",
+          "data": {
+            "steps": [
+              {
+                "blank": true,
+                "prompt": "Two points on the map have the distance 1. $\\frac{1}{1 + d^2} = \\;?$",
+                "format": "numeric",
+                "answer": "0.5",
+                "tolerance": 0.001
+              },
+              {
+                "blank": true,
+                "prompt": "Another point has the distance 2: $\\;?$",
+                "format": "numeric",
+                "answer": "0.2",
+                "tolerance": 0.001
+              },
+              {
+                "content": "These are the only two. Divide by the sum."
+              },
+              {
+                "blank": true,
+                "prompt": "The share of the nearer point is $\\;?$ (3 decimals)",
+                "format": "numeric",
+                "answer": "0.714",
+                "tolerance": 0.001
+              }
+            ],
+            "explanation": "$\\frac{0.5}{0.5 + 0.2} \\approx 0.714$."
+          }
+        },
+        {
+          "id": "u-prediction",
+          "type": "prediction-prompt",
+          "content": "On a t-SNE map, island A is close to island B, and C is far away on the other side. What can you conclude?",
+          "data": {
+            "options": [
+              "A and B are more similar than A and C",
+              "C is an outlier",
+              "Hardly anything about the islands, only that each one holds similar examples",
+              "A and B are the same group"
+            ],
+            "answer": "Hardly anything about the islands, only that each one holds similar examples.",
+            "explanation": "The large distances on the map aren't reliable. With another random start, C can end up right next to A. In the code of the next stage, a gap that's 8 times as large looks nearly the same on the map."
+          }
+        },
+        {
+          "id": "u-rules",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "How to read such a map",
+            "body": "**You may read:** who's together with whom in a small area.\n\n**You may not read:**\n\n- the *distance* between islands,\n- the *size* of an island (t-SNE makes dense groups wider and thin ones narrower),\n- the *axes*: they have no meaning, and the map can be turned or mirrored,\n- islands as *proof* of groups: with a small perplexity, even pure chance shows little clumps.\n\n**So always:** try several perplexities and several random starts. Believe only what stays. And check it in the original data."
+          }
+        },
+        {
+          "id": "u-umap",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "UMAP: a network of friends",
+            "body": "**[[UMAP]]** follows a similar idea:\n\n1. Connect each example with its nearest neighbours, for example 15. The result is a network with strong and weak connections.\n2. Lay out this network on the map: connected points attract each other, and some randomly chosen others push each other away.\n\nIt's much faster than classic t-SNE on large data, and can place *new* examples on a finished map. The two main knobs:\n\n- `n_neighbors` (default 15): similar to the perplexity. Larger: more of the overall picture.\n- `min_dist` (default $0.1$): how tightly points may be packed.\n\nIt's often said that UMAP keeps the overall arrangement better. A large part of that comes from its better *starting positions*. If you start t-SNE with the PCA coordinates, it does similarly well. The reading rules above apply to both!"
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Beautiful islands out of nothing",
+          "meta": {
+            "misconception": "The map shows seven clear islands, so there are seven groups in my data.",
+            "correction": "Perhaps. But feed t-SNE with purely random points and a perplexity of 3, and you'll see clumps and threads there too. The method *looks for* neighbourhoods, and in every dataset, somebody is the nearest. Also, one real group can be torn into several islands, depending on the start. So use the map to get ideas, and then test them: do the clusters exist in the original data (B5.1)? Do they differ in features that you can name?"
+          }
+        },
+        {
+          "id": "u-qc",
+          "type": "quick-check",
+          "data": {
+            "question": "The neighbour probabilities of an example have an entropy of 3 bits. What's the perplexity?",
+            "format": "numeric",
+            "answer": "8",
+            "tolerance": 0.001,
+            "explanation": "$2^3 = 8$: as if 8 neighbours were equally probable."
+          }
+        },
+        {
+          "id": "u-table",
+          "type": "comparison",
+          "title": "Three ways to draw a map",
+          "data": {
+            "headers": [
+              "",
+              "PCA",
+              "t-SNE",
+              "UMAP"
+            ],
+            "items": [
+              [
+                "Keeps",
+                "large distances",
+                "neighbourhoods",
+                "neighbourhoods"
+              ],
+              [
+                "Curved structures",
+                "no",
+                "yes",
+                "yes"
+              ],
+              [
+                "Same result every time",
+                "yes",
+                "no",
+                "no"
+              ],
+              [
+                "Axes have a meaning",
+                "yes",
+                "no",
+                "no"
+              ],
+              [
+                "Place new examples",
+                "yes",
+                "not directly",
+                "yes"
+              ],
+              [
+                "Speed with much data",
+                "very fast",
+                "slow",
+                "fast"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-pitfall-cluster",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I run k-means on the t-SNE coordinates, because the groups are so nicely separated there.",
+            "correction": "Then you cluster the distortions of the map too: torn groups, wrong distances, artificial gaps. Cluster in the original space or after PCA, and use the map only to *show* the result, with one colour per cluster. If you do it with UMAP, as some people do, use more than two dimensions and check the clusters carefully."
+          }
+        },
+        {
+          "id": "u-pitfall-features",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "The two t-SNE coordinates are excellent new features for my classifier.",
+            "correction": "t-SNE has no function for new examples: it only gives positions to the points it was started with. You'd have to compute the whole map again, and everything would shift. For features, take PCA, a trained network, or, with care, UMAP."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Speed, starting positions, and a common root",
+          "content": "**Exaggeration.** At the beginning, t-SNE multiplies all $p_{ij}$ by a factor (often 12). The groups then contract strongly and can still pass through each other. Afterwards, the factor is removed, and the details form.\n\n**From $N^2$ to $N\\log N$.** The simple version compares all the pairs. With 100,000 examples, that's five billion. *Barnes-Hut t-SNE* treats distant groups of points as a single one, like astronomers do with distant galaxies. scikit-learn uses this. Even faster versions work with a grid.\n\n**The start matters.** Use the first two PCA coordinates (made very small) as the starting positions instead of random ones. Then the large arrangement is more meaningful and the result repeatable. In scikit-learn, this is the default (`init='pca'`).\n\n**A common root.** Research has shown that t-SNE and UMAP differ mainly in how strongly they push points apart. With more attraction, you get connected, stretched shapes (good for developments over time), and with more repulsion, separate islands.\n\nt-SNE is by Laurens van der Maaten and Geoffrey Hinton, and UMAP by Leland McInnes, John Healy and James Melville.",
+          "data": {
+            "level": "advanced"
+          }
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Why this matters in machine learning",
+          "content": "**Cells of the body.** Biologists measure the activity of thousands of genes in single cells. A t-SNE or UMAP map of a hundred thousand cells shows islands of cell types. Today, such a map is in nearly every publication in this field, together with a lively debate on how far it may be interpreted.\n\n**What has the network learned?** Take the vectors from an inner layer for a few thousand images and draw a map. If the classes lie apart, the network has understood them. If a \"dog\" lies in the middle of the cats, look at the picture: often it's a wrong label.\n\n**Exploring collections of texts.** Turn each text into a vector with a language model, and draw the map. You can walk through 50,000 customer comments like through a city, with districts for each topic.\n\n**Finding errors.** Tiny islands far away from everything are often duplicates, broken files or test data that someone forgot.\n\n**The usual recipe:** first PCA to about 50 dimensions, then t-SNE or UMAP, then colours for what you already know."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "t-SNE and UMAP draw maps that keep neighbours together.",
+              "Distances in the data become probabilities. The perplexity sets how many neighbours count.",
+              "On the map, a curve with a heavy tail makes room for separate groups.",
+              "Points attract or repel each other until the map fits.",
+              "Read only the neighbourhoods, not the distances between islands, their sizes or the axes.",
+              "Try several settings and starts, and believe only what stays.",
+              "A map is for looking and for ideas. For features and clusters, use other methods."
+            ],
+            "formulas": [
+              "p_{j \\mid i} \\propto e^{-\\lVert\\mathbf{x}_i - \\mathbf{x}_j\\rVert^2 / 2\\sigma_i^2}",
+              "q_{ij} \\propto \\frac{1}{1 + \\lVert\\mathbf{y}_i - \\mathbf{y}_j\\rVert^2}",
+              "\\sum p_{ij}\\ln\\frac{p_{ij}}{q_{ij}}",
+              "\\text{perplexity} = 2^H"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Pull or push?",
+          "data": {
+            "code": "distances = [1, 2, 3]\nweights = [1 / (1 + d * d) for d in distances]\ntotal = round(sum(weights), 2)\nq = [round(w / total, 3) for w in weights]\np = [0.9, 0.08, 0.02]\npull = [round(a - b, 3) for a, b in zip(p, q)]",
+            "trace": [
+              {
+                "line": 1,
+                "vars": {
+                  "distances": [
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "note": "Three points on the map, at the distances 1, 2 and 3 from our point."
+              },
+              {
+                "line": 2,
+                "vars": {
+                  "distances": [
+                    1,
+                    2,
+                    3
+                  ],
+                  "weights": [
+                    0.5,
+                    0.2,
+                    0.1
+                  ]
+                },
+                "note": "Closeness on the map: large for near points, but never quite 0."
+              },
+              {
+                "line": 3,
+                "vars": {
+                  "distances": [
+                    1,
+                    2,
+                    3
+                  ],
+                  "weights": [
+                    0.5,
+                    0.2,
+                    0.1
+                  ],
+                  "total": 0.8
+                },
+                "note": "The sum."
+              },
+              {
+                "line": 4,
+                "vars": {
+                  "distances": [
+                    1,
+                    2,
+                    3
+                  ],
+                  "weights": [
+                    0.5,
+                    0.2,
+                    0.1
+                  ],
+                  "total": 0.8,
+                  "q": [
+                    0.625,
+                    0.25,
+                    0.125
+                  ]
+                },
+                "note": "The shares: how close are they on the map?"
+              },
+              {
+                "line": 5,
+                "vars": {
+                  "distances": [
+                    1,
+                    2,
+                    3
+                  ],
+                  "weights": [
+                    0.5,
+                    0.2,
+                    0.1
+                  ],
+                  "total": 0.8,
+                  "q": [
+                    0.625,
+                    0.25,
+                    0.125
+                  ],
+                  "p": [
+                    0.9,
+                    0.08,
+                    0.02
+                  ]
+                },
+                "note": "How close they really are, in the original data."
+              },
+              {
+                "line": 6,
+                "vars": {
+                  "distances": [
+                    1,
+                    2,
+                    3
+                  ],
+                  "weights": [
+                    0.5,
+                    0.2,
+                    0.1
+                  ],
+                  "total": 0.8,
+                  "q": [
+                    0.625,
+                    0.25,
+                    0.125
+                  ],
+                  "p": [
+                    0.9,
+                    0.08,
+                    0.02
+                  ],
+                  "pull": [
+                    0.275,
+                    -0.17,
+                    -0.105
+                  ]
+                },
+                "note": "Positive: too far apart on the map, so pull. Negative: too close, so push."
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "total",
+                "answer": "0.8"
+              },
+              {
+                "atStep": 3,
+                "variable": "q",
+                "answer": "[0.625, 0.25, 0.125]"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-perp",
+          "type": "runnable-code",
+          "title": "One bell for each number of friends",
+          "data": {
+            "code": "import math\n\nfar = [1.0, 1.1, 1.3, 2.0, 2.2, 6.0, 7.0, 9.0]          # distances from one customer to eight others\n\ndef shares(width):\n    w = [math.exp(-d * d / (2 * width * width)) for d in far]\n    return [x / sum(w) for x in w]\n\ndef perplexity(p):\n    return 2 ** -sum(x * math.log2(x) for x in p if x > 0)\n\nfor target in [2, 3, 5, 7]:\n    low, high = 0.01, 100.0\n    for _ in range(60):                                 # halve the interval until the width fits\n        middle = (low + high) / 2\n        low, high = (middle, high) if perplexity(shares(middle)) < target else (low, middle)\n    print(f'perplexity {target}: width {middle:5.2f}   shares', [round(x, 2) for x in shares(middle)])",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "perplexity 2: width  0.33   shares [0.71, 0.26, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0]\nperplexity 3: width  0.62   shares [0.46, 0.35, 0.19, 0.01, 0.0, 0.0, 0.0, 0.0]\nperplexity 5: width  1.98   shares [0.24, 0.23, 0.22, 0.16, 0.15, 0.0, 0.0, 0.0]\nperplexity 7: width  4.52   shares [0.18, 0.17, 0.17, 0.16, 0.16, 0.07, 0.05, 0.02]"
+          }
+        },
+        {
+          "id": "r-code-mini",
+          "type": "runnable-code",
+          "title": "Eight times as far, and you can't see it",
+          "data": {
+            "code": "import math, random\nrandom.seed(3)\n\n# three groups on a line: A and B are neighbours (gap 5), C is far away (gap 40)\nreal = [random.gauss(m, 0.5) for m in (0, 5, 45) for _ in range(10)]\nn = len(real)\nP = []\nfor i in range(n):                                      # closeness in the data (one fixed width, for simplicity)\n    w = [math.exp(-(real[i] - r) ** 2 / 2) if j != i else 0 for j, r in enumerate(real)]\n    P.append([x / sum(w) for x in w])\nP = [[(P[i][j] + P[j][i]) / (2 * n) for j in range(n)] for i in range(n)]\n\nY = [[random.gauss(0, 0.1), random.gauss(0, 0.1)] for _ in range(n)]\nfor step in range(400):\n    W = [[1 / (1 + (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) if a is not b else 0 for b in Y] for a in Y]\n    total = sum(map(sum, W))\n    force = [[(P[i][j] - W[i][j] / total) * W[i][j] for j in range(n)] for i in range(n)]\n    Y = [[y[k] - 10 * 4 * sum(force[i][j] * (y[k] - Y[j][k]) for j in range(n)) for k in (0, 1)] for i, y in enumerate(Y)]\n\nmiddle = [[sum(y[k] for y in Y[g:g + 10]) / 10 for k in (0, 1)] for g in (0, 10, 20)]\nprint('                 A to B   B to C   ratio')\nprint(f'in the data:     {5:>6}   {40:>6}   {40 / 5:>5.1f}')\nab, bc = math.dist(middle[0], middle[1]), math.dist(middle[1], middle[2])\nprint(f'on the map:      {ab:>6.1f}   {bc:>6.1f}   {bc / ab:>5.1f}')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "                 A to B   B to C   ratio\nin the data:          5       40     8.0\non the map:         9.3      9.1     1.0"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "We draw a t-SNE map of our customers with the perplexity 30.",
+              "There are three islands, and each holds customers with similar habits.",
+              "Island A is twice as large as island B, so the customers in A differ twice as much from each other.",
+              "We therefore plan more different offers for group A."
+            ],
+            "errorLine": 2,
+            "explanation": "The size of an island says nothing about the variety within it: t-SNE adapts the width of the bell to each region. Measure the spread in the original data."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Match the observation to the explanation",
+          "data": {
+            "left": [
+              "Many tiny islands",
+              "One round cloud without structure",
+              "Every run looks different",
+              "The axes have no unit",
+              "Points still in one narrow ball"
+            ],
+            "right": [
+              "Perplexity too small",
+              "Perplexity too large, or there's no structure",
+              "Different random starts",
+              "Only neighbourhoods are optimized",
+              "Stopped too early"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Most strange maps come from the settings, and not from the data."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What do t-SNE and UMAP preserve?",
+                "back": "Neighbourhoods, not large distances."
+              },
+              {
+                "front": "Perplexity",
+                "back": "About how many neighbours count. $2^H$"
+              },
+              {
+                "front": "Why the t-curve on the map?",
+                "back": "Its heavy tail makes room for moderately distant points."
+              },
+              {
+                "front": "$p > q$ for a pair",
+                "back": "Too far apart on the map: they're pulled together."
+              },
+              {
+                "front": "What does the distance between two islands mean?",
+                "back": "Hardly anything."
+              },
+              {
+                "front": "Main knob of UMAP",
+                "back": "`n_neighbors`"
+              },
+              {
+                "front": "Can t-SNE place new examples?",
+                "back": "Not directly. The map would have to be computed again."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 2–4 sentences, explain to the aunt what she may read from the seating plan, and what not.",
+            "minChars": 80,
+            "modelAnswer": "The plan was made with only one aim: people who are close to each other should sit together. So you can believe that the people at one table have something to do with each other. But where a table stands in the hall, and which table is next to it, is mostly chance. With another start, we would have ended up with a different arrangement of the same tables.",
+            "rubric": [
+              "Neighbours on the map really are similar",
+              "Distances between the groups mean little",
+              "Another start gives another arrangement"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "In the data, two examples have the closeness $0.04$. How far apart must they be on the map if their closeness there, $\\frac{1}{1 + d^2}$, should be the same? And at which distance would the bell $e^{-d^2/2}$ have this value?",
+          "solution": "Map: $1 + d^2 = 25$, so $d = \\sqrt{24} \\approx 4.9$. Bell: $d^2 = -2\\ln 0.04 \\approx 6.44$, so $d \\approx 2.54$. On the map, they're nearly twice as far apart. That's the heavy tail at work. (To keep it simple, we've ignored the division by the sums.)"
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A colleague shows a UMAP picture with nine islands in a presentation: \"We've discovered nine types of customers.\" Which three questions do you ask?",
+          "solution": "For example: (1) Do the same islands appear with other settings (`n_neighbors` 5, 15, 50) and other random starts? (2) Do the nine groups also exist in the original data, for example with a good silhouette in a clustering that doesn't use the map? (3) How do they differ, in features that we can name, and is that useful for anything? A good fourth one: what does the same picture look like for shuffled data? If islands appear there too, be careful."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "calculator",
+          "instruction": "Compute the perplexity for the neighbour probabilities $(0.5, 0.25, 0.25)$ and for $(0.98, 0.01, 0.01)$. How do you interpret them?",
+          "solution": "First: $H = 0.5 \\cdot 1 + 2 \\cdot 0.25 \\cdot 2 = 1.5$ bits, so $2^{1.5} \\approx 2.83$: nearly three equal neighbours. Second: $H = 0.98 \\cdot 0.029 + 2 \\cdot 0.01 \\cdot 6.644 \\approx 0.161$ bits, so $2^{0.161} \\approx 1.12$: practically only one neighbour. The perplexity is an \"effective number\" and needn't be whole."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "Two points on the map have the distance 1. What's $\\frac{1}{1 + d^2}$?",
+              "answer": "0.5",
+              "tolerance": 0.001,
+              "hint": "$\\frac12$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "Five neighbours are equally probable, and all the others have the probability 0. What's the perplexity?",
+              "answer": "5",
+              "tolerance": 0.001,
+              "hint": "$2^{\\log_2 5}$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "Of the 10 nearest neighbours of an example, 7 are also among its 10 nearest on the map. Which share was kept?",
+              "answer": "0.7",
+              "tolerance": 0.001,
+              "hint": "$\\frac{7}{10}$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "$N = 10$, $p_{j \\mid i} = 0.3$ and $p_{i \\mid j} = 0.1$. What's $p_{ij}$?",
+              "answer": "0.02",
+              "tolerance": 0.0001,
+              "hint": "$\\frac{0.3 + 0.1}{2 \\cdot 10}$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "How many different pairs are there among 1,000 examples?",
+              "answer": "499500",
+              "tolerance": 0.5,
+              "hint": "$\\frac{1000 \\cdot 999}{2}$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `perplexity(p)`: $2^H$ with the entropy in bits. Skip probabilities of 0. Round to 3 decimals.",
+              "initialCode": "import math\n\ndef perplexity(p):\n    # TODO\n    pass\n\nprint(perplexity([0.5, 0.25, 0.25]))",
+              "solution": "import math\n\ndef perplexity(p):\n    return round(2 ** -sum(x * math.log2(x) for x in p if x > 0), 3)\n\nprint(perplexity([0.5, 0.25, 0.25]))",
+              "expected": "2.828",
+              "tests": "assert perplexity([0.5, 0.25, 0.25]) == 2.828\nassert perplexity([0.125] * 8) == 8\nassert perplexity([1, 0, 0]) == 1, 'only one neighbour'",
+              "hints": [
+                "`math.log2` gives bits."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `kept(real, on_map)`: both are lists with the names of the nearest neighbours of one person. Return the share of the real ones that are also on the map's list.",
+              "initialCode": "def kept(real, on_map):\n    # TODO\n    pass\n\nprint(kept(['Asha', 'Ravi', 'Dev', 'Sita'], ['Ravi', 'Kiran', 'Asha', 'Dev']))",
+              "solution": "def kept(real, on_map):\n    return len(set(real) & set(on_map)) / len(real)\n\nprint(kept(['Asha', 'Ravi', 'Dev', 'Sita'], ['Ravi', 'Kiran', 'Asha', 'Dev']))",
+              "expected": "0.75",
+              "tests": "assert kept(['Asha', 'Ravi', 'Dev', 'Sita'], ['Ravi', 'Kiran', 'Asha', 'Dev']) == 0.75, 'the order does not matter'\nassert kept(['a', 'b'], ['c', 'd']) == 0\nassert kept(['a', 'b', 'c', 'd'], ['a']) == 0.25",
+              "hints": [
+                "Sets have an intersection: `&`."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "You want to see whether the test data comes from the same distribution as the training data. You draw one UMAP map of both. What would be a warning sign?",
+              "options": [
+                "The islands are of different sizes",
+                "The axes have no unit",
+                "The test data lies on islands of its own",
+                "The map is turned"
+              ],
+              "correctAnswer": 2,
+              "explanation": "Then the test examples are more similar to each other than to the training examples."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Which method would you use to compress 500 features to 30 for a classifier?",
+              "options": [
+                "PCA",
+                "t-SNE",
+                "A drawing by hand",
+                "k-means with $k = 2$"
+              ],
+              "correctAnswer": 0,
+              "explanation": "It gives a fixed calculation rule for new examples."
+            },
+            {
+              "id": "pcon-3",
+              "question": "Why does t-SNE use a different width of the bell for each example?",
+              "options": [
+                "To save time",
+                "So that the map is round",
+                "Because the data is random",
+                "So that examples in crowded and in empty areas have about the same number of neighbours"
+              ],
+              "correctAnswer": 3,
+              "explanation": "That's also why the size of an island on the map says nothing about the real density."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements about t-SNE maps are true? Select all.",
+          "options": [
+            "Close neighbours on the map are usually really similar",
+            "The distance between two islands is reliable",
+            "Another random start can give another arrangement",
+            "A large island means a varied group",
+            "The axes have no meaning of their own"
+          ],
+          "correctAnswer": [
+            0,
+            2,
+            4
+          ],
+          "explanation": "Distances between islands and their sizes shouldn't be interpreted."
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Two points on the map have the distance 2. What's their closeness $\\frac{1}{1 + d^2}$?",
+          "correctAnswer": "0.2",
+          "tolerance": 0.001,
+          "explanation": "$\\frac15 = 0.2$."
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If a UMAP map shows clear islands, it's proven that the data consists of separate groups.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "correctAnswer": 1,
+          "explanation": "False: such methods can show islands even in random data. Check it in the original space."
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "The neighbour probabilities have an entropy of 4 bits. What's the perplexity?",
+          "correctAnswer": "16",
+          "tolerance": 0.001,
+          "explanation": "$2^4 = 16$."
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Intuition",
+          "question": "What does the heavy tail of the t-curve do?",
+          "options": [
+            "It makes the computation exact",
+            "It keeps all the distances",
+            "It removes outliers",
+            "It lets moderately distant points move far apart on the map, so that there's enough room"
+          ],
+          "correctAnswer": 3,
+          "explanation": "That solves the crowding problem."
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Two points on the map have the distance 3. What's their closeness $\\frac{1}{1 + d^2}$?",
+          "correctAnswer": "0.1",
+          "tolerance": 0.001,
+          "explanation": "$\\frac{1}{10} = 0.1$."
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "What's wrong with this plan for new customers?",
+          "code": "train_2d = TSNE().fit_transform(X_train)\ntest_2d = TSNE().fit_transform(X_test)\nmodel.fit(train_2d, y_train)\nmodel.predict(test_2d)",
+          "options": [
+            "`TSNE` needs the labels",
+            "The two maps have nothing to do with each other: positions from one mean nothing on the other",
+            "`fit_transform` only works once",
+            "The model must be a tree"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Each run invents its own arrangement. For features, use PCA fitted on the training data."
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "With the perplexity 5, you see 30 small clumps. With 30, there are three large islands, and with 50, the same three. What do you believe?",
+          "options": [
+            "30 groups",
+            "The mean: about 16 groups",
+            "Three groups are a good hypothesis, to be checked in the original data",
+            "Nothing can be learned from this"
+          ],
+          "correctAnswer": 2,
+          "explanation": "What stays across several settings deserves trust, but also a check."
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Order the steps of t-SNE.",
+          "items": [
+            "Place the points at random on the map",
+            "Turn the distances in the data into probabilities",
+            "Pull and push until the map fits",
+            "Average the probabilities of both directions"
+          ],
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "Probabilities, symmetry, start, optimize."
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"How do t-SNE and UMAP differ from PCA, and what must you watch out for when reading the plots?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "PCA is a linear projection that keeps large variances; t-SNE and UMAP are nonlinear and keep neighbourhoods",
+            "They match neighbour probabilities or a neighbour graph in the data with those on the map; the perplexity or n_neighbors sets the scale",
+            "Don't interpret distances between islands, their sizes or the axes; vary settings and starts, and confirm findings in the original data"
+          ],
+          "explanation": "The aim, the method, and the reading rules."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Draw a map of the digits.** Build t-SNE from scratch, and let the 200 handwritten digits find their places. The loop is given; you write the parts that contain the ideas.\n\n1. `similarities`, `perplexity` and `joint_similarities`: who's close to whom in the data?\n2. `map_similarities` and `gradient`: who's close on the map, and which way should each point move?\n3. `kept_neighbours`: how honest is the map?\n\nAt the end, both maps are printed as text, with the real digit at each position. Which digits form islands with t-SNE, and which ones overlap with PCA? Then change the random start (`default_rng(1)`) and compare: what stays, and what moves?",
+      "initialCode": "import base64, zlib\nimport numpy as np\n\n\ndef squared_distances(X):\n    return ((X[:, None, :] - X[None, :, :]) ** 2).sum(axis=2)\n\n\ndef similarities(d, beta):\n    # TODO: exp(-beta * d) for each squared distance in d, divided by the sum.\n    # Subtract the smallest d first, so that not everything is rounded to 0.\n    pass\n\n\ndef perplexity(p):\n    # TODO: 2 to the power of the entropy in bits. Skip the entries that are 0.\n    pass\n\n\ndef find_beta(d, target):\n    # Given: find the beta for which the perplexity hits the target (halving the interval)\n    low, high, beta = 0.0, np.inf, 1.0\n    for _ in range(100):\n        if perplexity(similarities(d, beta)) > target:\n            low, beta = beta, beta * 2 if high == np.inf else (beta + high) / 2\n        else:\n            high, beta = beta, (low + beta) / 2\n    return beta\n\n\ndef joint_similarities(X, target):\n    # TODO: for each example i: similarities to all the OTHERS (squared distances, find_beta), 0 for itself.\n    # Then make it symmetric: (P + P.T) / (2 n)\n    pass\n\n\ndef map_similarities(Y):\n    # TODO: W = 1 / (1 + squared distance on the map), with 0 on the diagonal. Return (W / sum of all, W).\n    pass\n\n\ndef gradient(P, Y):\n    # TODO: for each point i: 4 * sum over j of (P_ij - Q_ij) * W_ij * (y_i - y_j)\n    pass\n\n\ndef tsne(P, rng, steps=500, rate=50.0):\n    # Given: gradient descent with momentum. In the first 100 steps, the attraction is exaggerated.\n    Y = rng.normal(0, 1e-2, (len(P), 2))\n    move = np.zeros_like(Y)\n    for step in range(steps):\n        early = step < 100\n        move = (0.5 if early else 0.8) * move - rate * gradient(P * (4 if early else 1), Y)\n        Y = Y + move\n        Y = Y - Y.mean(axis=0)\n    return Y\n\n\ndef kept_neighbours(X, Y, k):\n    # TODO: for each example: which share of its k nearest neighbours in X is also among its k nearest in Y?\n    # Return the mean. Nobody is their own neighbour.\n    pass\n\n\n# 200 images of handwritten digits with 8 x 8 pixels: 20 of each digit\n# (E. Alpaydin, C. Kaynak: Optical Recognition of Handwritten Digits, UCI, CC BY 4.0)\nDATA = \"\"\"\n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\n\"\"\"\nX = np.frombuffer(zlib.decompress(base64.b64decode(DATA)), dtype=np.uint8).reshape(-1, 64).astype(float)\ny = np.repeat(np.arange(10), 20)\n\n\ndef draw(Y, wide=64, high=20):\n    Z = (Y - Y.min(axis=0)) / (Y.max(axis=0) - Y.min(axis=0))\n    page = [[\" \"] * wide for _ in range(high)]\n    for (a, b), c in zip(Z, y):\n        page[int(b * (high - 1))][int(a * (wide - 1))] = str(c)\n    print(\"\\n\".join(\"\".join(line) for line in page))\n\n\nC = X - X.mean(axis=0)\npca = C @ np.linalg.svd(C, full_matrices=False)[2][:2].T\nif similarities(np.array([1.0]), 1.0) is not None and joint_similarities(X[:5], 2) is not None and gradient(np.eye(2), np.eye(2)) is not None:\n    print(\"PCA:\")\n    draw(pca)\n    maps = {\"PCA\": pca}\n    for target in (5, 15, 50):\n        maps[f\"t-SNE, perplexity {target}\"] = tsne(joint_similarities(X, target), np.random.default_rng(0))\n    print(\"t-SNE, perplexity 15:\")\n    draw(maps[\"t-SNE, perplexity 15\"])\n    for name, Y in maps.items():\n        print(f\"{name:<22} keeps {kept_neighbours(X, Y, 10):.0%} of the 10 nearest neighbours\")\n",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Who's close?",
+          "description": "Neighbour probabilities with a chosen perplexity.",
+          "tests": "import numpy as np\n_p = similarities(np.array([1.0, 2.0, 5.0]), 0.5)\nassert _p is not None, 'similarities returns nothing yet'\n_e = np.exp([-0.5, -1.0, -2.5])\nassert np.allclose(_p, _e / _e.sum()), 'exp(-beta * squared distance), and then the sum must be 1'\nassert np.allclose(similarities(np.array([1e5, 1e5 + 1]), 1.0), [1 / (1 + np.exp(-1)), 1 / (1 + np.exp(1))]), 'subtract the smallest distance first'\nassert perplexity(np.array([0.25] * 4)) is not None, 'perplexity returns nothing yet'\nassert abs(perplexity(np.array([0.25] * 4 + [0.0])) - 4) < 1e-9 and abs(perplexity(np.array([0.5, 0.25, 0.25])) - 2 ** 1.5) < 1e-9, '2 to the power of the entropy in BITS. Entries with 0 do not count'\n_X = np.random.default_rng(0).normal(size=(30, 4))\n_P = joint_similarities(_X, 6)\nassert _P is not None, 'joint_similarities returns nothing yet'\nassert np.allclose(_P, _P.T) and abs(_P.sum() - 1) < 1e-9 and np.allclose(np.diag(_P), 0), 'symmetric, sum 1, and 0 on the diagonal'\n_D = squared_distances(_X)\n_a, _b = (similarities(np.delete(_D[i], i), find_beta(np.delete(_D[i], i), 6)) for i in (0, 1))\nassert abs(_P[0, 1] - (_a[0] + _b[0]) / 60) < 1e-9, 'each example needs its own beta'"
+        },
+        {
+          "id": "m2",
+          "title": "Pull and push",
+          "description": "Closeness on the map, and the gradient.",
+          "tests": "import numpy as np\n_Y = np.array([[0.0, 0], [1, 0], [0, 2]])\n_q = map_similarities(_Y)\nassert _q is not None, 'map_similarities returns nothing yet'\nassert np.allclose(_q[1], [[0, 1 / 2, 1 / 5], [1 / 2, 0, 1 / 6], [1 / 5, 1 / 6, 0]]) and abs(_q[0].sum() - 1) < 1e-12 and np.allclose(_q[0], _q[1] / _q[1].sum()), 'Q is W divided by the sum of ALL entries'\n_r = np.random.default_rng(1)\n_Y, _P = _r.normal(size=(6, 2)), _r.random((6, 6))\n_P = _P + _P.T\nnp.fill_diagonal(_P, 0)\n_P /= _P.sum()\ndef _kl(Y):\n    Q = map_similarities(Y)[0] + np.eye(6)\n    return (_P * np.log((_P + np.eye(6)) / Q)).sum()\n_G = np.zeros((6, 2))\nfor _i in range(6):\n    for _j in range(2):\n        _h = np.zeros((6, 2))\n        _h[_i, _j] = 1e-5\n        _G[_i, _j] = (_kl(_Y + _h) - _kl(_Y - _h)) / 2e-5\nassert gradient(_P, _Y) is not None, 'gradient returns nothing yet'\nassert np.allclose(gradient(_P, _Y), _G, atol=1e-6), 'compare with the formula: the sign, the factor 4 and the factor W'"
+        },
+        {
+          "id": "m3",
+          "title": "Check the map",
+          "description": "How many neighbours stay neighbours?",
+          "tests": "import numpy as np\n_X = np.arange(6.0).reshape(-1, 1) ** 1.1\nassert kept_neighbours(_X, _X * 3, 2) is not None, 'kept_neighbours returns nothing yet'\nassert kept_neighbours(_X, _X * 3, 2) == 1\n_A, _B = np.array([[0.0], [1], [3], [7]]), np.array([[0.0], [7], [3], [1]])\nassert abs(kept_neighbours(_A, _B, 1) - 0) < 1e-12 and abs(kept_neighbours(_A, _B, 2) - 0.5) < 1e-12, 'the share of common neighbours, without the example itself'\n_r = np.random.default_rng(0)\n_Q = np.vstack([_r.normal(m, 0.3, (15, 5)) for m in (0, 3, 6)])\n_Y = tsne(joint_similarities(_Q, 8), _r, 300)\n_D = squared_distances(_Y)\nnp.fill_diagonal(_D, np.inf)\nassert (_D.argmin(axis=1) // 15 == np.arange(45) // 15).all(), 'the three groups must be separate on the map'"
+        }
+      ],
+      "tests": "import numpy as np\n_p = similarities(np.array([1.0, 2.0, 5.0]), 0.5)\nassert _p is not None, 'similarities returns nothing yet'\n_e = np.exp([-0.5, -1.0, -2.5])\nassert np.allclose(_p, _e / _e.sum()), 'exp(-beta * squared distance), and then the sum must be 1'\nassert np.allclose(similarities(np.array([1e5, 1e5 + 1]), 1.0), [1 / (1 + np.exp(-1)), 1 / (1 + np.exp(1))]), 'subtract the smallest distance first'\nassert perplexity(np.array([0.25] * 4)) is not None, 'perplexity returns nothing yet'\nassert abs(perplexity(np.array([0.25] * 4 + [0.0])) - 4) < 1e-9 and abs(perplexity(np.array([0.5, 0.25, 0.25])) - 2 ** 1.5) < 1e-9, '2 to the power of the entropy in BITS. Entries with 0 do not count'\n_X = np.random.default_rng(0).normal(size=(30, 4))\n_P = joint_similarities(_X, 6)\nassert _P is not None, 'joint_similarities returns nothing yet'\nassert np.allclose(_P, _P.T) and abs(_P.sum() - 1) < 1e-9 and np.allclose(np.diag(_P), 0), 'symmetric, sum 1, and 0 on the diagonal'\n_D = squared_distances(_X)\n_a, _b = (similarities(np.delete(_D[i], i), find_beta(np.delete(_D[i], i), 6)) for i in (0, 1))\nassert abs(_P[0, 1] - (_a[0] + _b[0]) / 60) < 1e-9, 'each example needs its own beta'\nimport numpy as np\n_Y = np.array([[0.0, 0], [1, 0], [0, 2]])\n_q = map_similarities(_Y)\nassert _q is not None, 'map_similarities returns nothing yet'\nassert np.allclose(_q[1], [[0, 1 / 2, 1 / 5], [1 / 2, 0, 1 / 6], [1 / 5, 1 / 6, 0]]) and abs(_q[0].sum() - 1) < 1e-12 and np.allclose(_q[0], _q[1] / _q[1].sum()), 'Q is W divided by the sum of ALL entries'\n_r = np.random.default_rng(1)\n_Y, _P = _r.normal(size=(6, 2)), _r.random((6, 6))\n_P = _P + _P.T\nnp.fill_diagonal(_P, 0)\n_P /= _P.sum()\ndef _kl(Y):\n    Q = map_similarities(Y)[0] + np.eye(6)\n    return (_P * np.log((_P + np.eye(6)) / Q)).sum()\n_G = np.zeros((6, 2))\nfor _i in range(6):\n    for _j in range(2):\n        _h = np.zeros((6, 2))\n        _h[_i, _j] = 1e-5\n        _G[_i, _j] = (_kl(_Y + _h) - _kl(_Y - _h)) / 2e-5\nassert gradient(_P, _Y) is not None, 'gradient returns nothing yet'\nassert np.allclose(gradient(_P, _Y), _G, atol=1e-6), 'compare with the formula: the sign, the factor 4 and the factor W'\nimport numpy as np\n_X = np.arange(6.0).reshape(-1, 1) ** 1.1\nassert kept_neighbours(_X, _X * 3, 2) is not None, 'kept_neighbours returns nothing yet'\nassert kept_neighbours(_X, _X * 3, 2) == 1\n_A, _B = np.array([[0.0], [1], [3], [7]]), np.array([[0.0], [7], [3], [1]])\nassert abs(kept_neighbours(_A, _B, 1) - 0) < 1e-12 and abs(kept_neighbours(_A, _B, 2) - 0.5) < 1e-12, 'the share of common neighbours, without the example itself'\n_r = np.random.default_rng(0)\n_Q = np.vstack([_r.normal(m, 0.3, (15, 5)) for m in (0, 3, 6)])\n_Y = tsne(joint_similarities(_Q, 8), _r, 300)\n_D = squared_distances(_Y)\nnp.fill_diagonal(_D, np.inf)\nassert (_D.argmin(axis=1) // 15 == np.arange(45) // 15).all(), 'the three groups must be separate on the map'"
+    }
+  }
+}
