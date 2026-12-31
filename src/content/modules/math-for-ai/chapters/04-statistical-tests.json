@@ -10,7 +10,7 @@
     },
     {
       "term": "degrees of freedom",
-      "definition": "How many values can still vary freely? For one mean n − 1, and for a table (rows − 1)(columns − 1)."
+      "definition": "The number of values that are free to vary: n − 1 for a single mean, and (rows − 1)(columns − 1) for a contingency table."
     },
     {
       "term": "paired test",
@@ -27,7 +27,7 @@
     },
     {
       "term": "Mann–Whitney test",
-      "definition": "Compares only the order: how often is a value of one group larger than one of the other?"
+      "definition": "Compares only the ordering of values: how often a value from one group is larger than one from the other."
     },
     {
       "term": "Power",
@@ -35,7 +35,7 @@
     },
     {
       "term": "Benjamini–Hochberg",
-      "definition": "With many tests: limits the share of false discoveries among everything that's reported."
+      "definition": "A procedure for multiple testing that limits the expected share of false discoveries among all reported results."
     },
     {
       "term": "McNemar test",
@@ -57,7 +57,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "In A5.10, you learned what a p-value is, and how to find one by shuffling. Now you get the toolbox: which test for which question? And above all, how do you compare two *models* honestly? Five parts:\n\n1. **The t-test:** is a mean really different, even with few values?\n2. **Pairs:** the most valuable trick in the whole chapter.\n3. **Counts, several groups, ranks:** chi-squared, ANOVA, Mann–Whitney.\n4. **Power:** how many examples do you need to be able to find something at all?\n5. **Many tests,** and how to compare two models.\n\nYou need hypothesis tests (A5.10), the standard error (A5.8), and the variance with $n - 1$ (A5.9). A good place for a break is after part 3."
+            "body": "In A5.10, you learned what a p-value is and how to compute one by shuffling. Now you get the full toolbox: which test fits which question, and—above all—how to compare two *models* honestly. This chapter has five parts:\n\n1. **The t-test:** is a mean really different, even with few values?\n2. **Pairs:** the most valuable trick in the whole chapter.\n3. **Counts, several groups, ranks:** chi-squared, ANOVA, Mann–Whitney.\n4. **Power:** how many examples do you need to be able to detect an effect at all?\n5. **Many tests,** and how to compare two models.\n\nYou need hypothesis tests (A5.10), the standard error (A5.8), and the variance with $n - 1$ (A5.9). A good place for a break is after part 3."
           }
         },
         {
@@ -66,7 +66,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Signal divided by noise",
-            "body": "Nearly every test in this chapter is built in the same way:\n\n$$\\text{test value} = \\frac{\\text{what we've observed}}{\\text{how much it typically fluctuates by chance}}$$\n\nFor a mean, that's the **[[t-value]]**:\n\n$$t = \\frac{\\bar x - \\mu_0}{s / \\sqrt n}$$\n\n$\\mu_0$ is the value that you're comparing with, $s$ the spread (with $n - 1$), and $\\frac{s}{\\sqrt n}$ the standard error. $t = 3$ means: the difference is three times as large as the usual fluctuation.\n\n**Why \"t\" and not simply the normal distribution?** Because you've also only *estimated* the spread. With five values, it's sometimes much too small by accident, and then $t$ becomes huge without any reason. The *t-distribution* takes this into account: it has thicker tails. How thick is said by the **[[degrees of freedom]]**, here $n - 1$."
+            "body": "Nearly every test in this chapter is built in the same way:\n\n$$\\text{test value} = \\frac{\\text{what we've observed}}{\\text{how much it typically fluctuates by chance}}$$\n\nFor a mean, that's the **[[t-value]]**:\n\n$$t = \\frac{\\bar x - \\mu_0}{s / \\sqrt n}$$\n\n$\\mu_0$ is the value that you're comparing with, $s$ the spread (with $n - 1$), and $\\frac{s}{\\sqrt n}$ the standard error. $t = 3$ means: the difference is three times as large as the usual fluctuation.\n\n**Why \"t\" and not simply the normal distribution?** Because you've also only *estimated* the spread. With five values, it's sometimes much too small by accident, and then $t$ becomes huge without any reason. The *t-distribution* takes this into account: it has thicker tails. How thick those tails are is determined by the **[[degrees of freedom]]**, which is $n - 1$ here."
           }
         },
         {
@@ -124,11 +124,11 @@
             },
             {
               "label": "The mean",
-              "content": "$13$. So 3 minutes more."
+              "content": "The mean is $13$—that's 3 minutes longer than promised."
             },
             {
               "label": "The spread",
-              "content": "Deviations: $-1, 2, -2, 1, 0$. Squares together: $10$. Divided by $n - 1 = 4$: $2.5$. $s = 1.58$."
+              "content": "Deviations are $-1, 2, -2, 1, 0$, whose squares sum to $10$. Dividing by $n - 1 = 4$ gives $2.5$, so $s = 1.58$."
             },
             {
               "label": "The standard error",
@@ -136,7 +136,7 @@
             },
             {
               "label": "The t-value",
-              "content": "$\\frac{3}{0.71} = 4.24$. The limit for 4 degrees of freedom is $2.78$. Clearly above it ($p = 0.013$): it does take longer."
+              "content": "$\\frac{3}{0.71} = 4.24$, which is well above the 4-degree-of-freedom threshold of $2.78$ ($p = 0.013$). It really does take longer."
             }
           ],
           "meta": {
@@ -149,7 +149,7 @@
           "data": {
             "variant": "note",
             "label": "Two groups: Welch's test",
-            "body": "Do the customers of stall A wait longer than those of stall B? Again signal divided by noise, only that now *both* means fluctuate:\n\n$$t = \\frac{\\bar x_B - \\bar x_A}{\\sqrt{\\frac{s_A^2}{n_A} + \\frac{s_B^2}{n_B}}}$$\n\nThis version is called **Welch's t-test**. (The older *Student* version assumes that both groups have the same spread. There's hardly ever a good reason for that. In SciPy: `equal_var=False`.)\n\nDo the data have to be normally distributed? Not exactly: the *mean* has to be, and the central limit theorem takes care of that (A5.8). From about 30 values per group on, you only have to worry about wild outliers."
+            "body": "Do the customers of stall A wait longer than those of stall B? Again it's signal divided by noise, except now *both* means fluctuate:\n\n$$t = \\frac{\\bar x_B - \\bar x_A}{\\sqrt{\\frac{s_A^2}{n_A} + \\frac{s_B^2}{n_B}}}$$\n\nThis version is called **Welch's t-test**. (The older *Student* version assumes that both groups have the same spread, which is rarely justified. In SciPy, use `equal_var=False`.)\n\nDo the data have to be normally distributed? Not strictly: the *mean* has to be, and the central limit theorem takes care of that (A5.8). Once you have around 30 values per group, you only need to worry about extreme outliers."
           }
         },
         {
@@ -201,7 +201,7 @@
           "data": [
             {
               "label": "As two groups",
-              "content": "Means $78.4$ and $80.8$, variances $67.3$ and $50.7$. $t = \\frac{2.4}{\\sqrt{67.3/5 + 50.7/5}} = \\frac{2.4}{4.86} = 0.49$. Nothing ($p = 0.63$)."
+              "content": "Means are $78.4$ and $80.8$, with variances $67.3$ and $50.7$, giving $t = \\frac{2.4}{\\sqrt{67.3/5 + 50.7/5}} = \\frac{2.4}{4.86} = 0.49$—not significant ($p = 0.63$)."
             },
             {
               "label": "Pair by pair",
@@ -217,7 +217,7 @@
             },
             {
               "label": "In an experiment",
-              "content": "Two models, 12 data sets, a real lead of 1.2 points, 4,000 repetitions. Found as groups: 0%. As pairs: 76%."
+              "content": "Across 4,000 simulated comparisons of two models on 12 data sets with a true lead of 1.2 points, an unpaired test detected it 0% of the time, while a paired test detected it 76% of the time."
             }
           ],
           "meta": {
@@ -245,7 +245,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: When you count instead of measuring",
-            "body": "Do people buy more samosas when it rains? Here, there are no means, but *counts* in a table. The **[[chi-squared test]]** compares them with what we'd expect if there were *no* relationship:\n\n$$\\chi^2 = \\sum \\frac{(\\text{observed} - \\text{expected})^2}{\\text{expected}}, \\qquad \\text{expected} = \\frac{\\text{row sum} \\cdot \\text{column sum}}{\\text{total}}$$\n\nThe degrees of freedom: $(\\text{rows} - 1)(\\text{columns} - 1)$. The limits for 5%: $3.84$ (1 degree), $5.99$ (2), $7.81$ (3).\n\n**A condition:** each *expected* number should be at least about 5. Otherwise, use Fisher's exact test, or shuffle."
+            "body": "Do people buy more samosas when it rains? Here, you don't have means—you have *counts* in a table. The **[[chi-squared test]]** compares them with what we'd expect if there were *no* relationship:\n\n$$\\chi^2 = \\sum \\frac{(\\text{observed} - \\text{expected})^2}{\\text{expected}}, \\qquad \\text{expected} = \\frac{\\text{row sum} \\cdot \\text{column sum}}{\\text{total}}$$\n\nThe degrees of freedom: $(\\text{rows} - 1)(\\text{columns} - 1)$. The limits for 5%: $3.84$ (1 degree), $5.99$ (2), $7.81$ (3).\n\n**A condition:** each *expected* number should be at least about 5. Otherwise, use Fisher's exact test, or shuffle."
           }
         },
         {
@@ -302,7 +302,7 @@
             },
             {
               "label": "Within",
-              "content": "In each group: $1 + 0 + 1 = 2$. Together $6$. Divided by $9 - 3 = 6$: $1$."
+              "content": "Within each group, the squared deviations sum to $1 + 0 + 1 = 2$, or $6$ in total. Dividing by $9 - 3 = 6$ gives $1$."
             },
             {
               "label": "F",
@@ -369,7 +369,7 @@
             },
             {
               "label": "An example",
-              "content": "With costs, the mean counts! 99 cheap cases and one for a million: the ranks say *all the same*, but the accountant disagrees."
+              "content": "With costs, the mean matters! If you have 99 cheap cases and one costing a million, the ranks say *nothing changed*, but the accountant will disagree."
             },
             {
               "label": "The rule",
@@ -449,7 +449,7 @@
             },
             {
               "label": "The effect",
-              "content": "$d = \\frac{5}{50} = 0.1$. Tiny."
+              "content": "$d = \\frac{5}{50} = 0.1$, which is tiny."
             },
             {
               "label": "The number",
@@ -457,7 +457,7 @@
             },
             {
               "label": "The reality",
-              "content": "The stall has 100 customers per day: 32 days. Worth it?"
+              "content": "With 100 customers per day, that takes 32 days—is it worth it?"
             },
             {
               "label": "If you stop after 5 days",
@@ -525,8 +525,8 @@
           "type": "callout",
           "data": {
             "variant": "warning",
-            "label": "Part 5: Whoever tests a lot finds a lot",
-            "body": "You test 20 ideas that are all useless, each at the 5% level. The probability that *at least one* looks significant: $1 - 0.95^{20} \\approx 64\\%$. (In our simulation: 63%.)\n\n**Bonferroni:** divide the limit by the number of tests: $\\frac{0.05}{20} = 0.0025$. Now a false alarm occurs in only 5% of the cases. Safe, but strict: many real effects are missed.\n\n**[[Benjamini–Hochberg]]:** allow a small *share* of false discoveries (for example 5% of everything that's reported). Sort the $m$ p-values. Look for the *last* one with $p_{(i)} \\le \\frac{i}{m} \\cdot 0.05$. Accept it, and all the smaller ones.\n\n**And the most frequent form of testing many times:** looking *again and again* while the experiment is running, and stopping as soon as $p < 0.05$. If you look 20 times, a useless idea wins in 25% of the cases instead of 5%."
+            "label": "Part 5: Test enough things and you'll always find something",
+            "body": "You test 20 ideas that are all useless, each at the 5% level. The probability that *at least one* looks significant is $1 - 0.95^{20} \\approx 64\\%$. (In our simulation: 63%.)\n\n**Bonferroni:** divide the threshold by the number of tests: $\\frac{0.05}{20} = 0.0025$. Now a false alarm occurs in only 5% of cases. Safe, but strict: many real effects are missed.\n\n**[[Benjamini–Hochberg]]:** allow a small *share* of false discoveries (for example 5% of everything reported). Sort the $m$ p-values, find the *last* one with $p_{(i)} \\le \\frac{i}{m} \\cdot 0.05$, and accept it along with all smaller ones.\n\n**And the most common form of multiple testing** is peeking *again and again* while an experiment is still running and stopping the moment $p < 0.05$. If you peek 20 times, a useless idea wins 25% of the time instead of 5%."
           }
         },
         {
@@ -591,7 +591,7 @@
           "data": {
             "variant": "note",
             "label": "All p-values are equally frequent",
-            "body": "Look at the picture: if there's no effect, *every* p-value is equally probable. 0.03 comes up as often as 0.53. So the first bar (below 5%) contains exactly one test in twenty: the false alarms.\n\nThis is also a wonderful check for a large list of real tests: draw their p-values. A flat floor means: nothing to be found here. A flat floor with a *tower on the left* means: among them, there are real effects. The Benjamini–Hochberg method compares exactly these two: how high is the tower above the floor?"
+            "body": "Look at the picture: if there's no effect, *every* p-value is equally probable. 0.03 comes up as often as 0.53. So the first bar (below 5%) contains exactly one test in twenty: the false alarms.\n\nThis is also a wonderful check for a large list of real tests: draw their p-values. A flat floor means there is nothing to find, whereas a flat floor with a *spike on the left* means there are real effects mixed in. The Benjamini–Hochberg method compares exactly these two: how high is the spike above the floor?"
           }
         },
         {
@@ -617,7 +617,7 @@
             },
             {
               "label": "The last hit is number 4",
-              "content": "So four discoveries. Of these, about 5% may be false on average."
+              "content": "That gives four discoveries, of which about 5% may be false on average."
             }
           ],
           "meta": {
@@ -742,7 +742,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "I compare two models with a t-test over the 10 folds of the cross-validation. That's a clean paired test.",
-            "correction": "Paired is right, but the 10 values aren't independent: any two training sets share 8 of 9 parts. So the spread is underestimated, and the test raises false alarms two to three times too often. Better: a corrected version (Nadeau and Bengio: replace $\\frac1n$ with $\\frac1n + \\frac{n_{\\text{test}}}{n_{\\text{train}}}$), or several really different data sets, or McNemar on one large test set."
+            "correction": "Using a paired test is the right instinct, but the 10 fold scores aren't independent: any two training sets share 8 out of 9 parts. That underestimates the spread and causes false alarms two to three times too often. Better options are a corrected version (Nadeau and Bengio: replace $\\frac1n$ with $\\frac1n + \\frac{n_{\\text{test}}}{n_{\\text{train}}}$), several genuinely different data sets, or McNemar's test on a single large test set."
           }
         },
         {
@@ -760,13 +760,13 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**All the same.** The t-test, ANOVA and regression are one and the same calculation. Write the group as a 0/1 column, and fit $y = \\beta_0 + \\beta_1 g$: $\\beta_1$ is the difference of the means, and its t-value is exactly the t-test (with equal spreads). The paired test is the same thing with an additional column for each person. Even Mann–Whitney is, to a good approximation, a t-test on the *ranks*. Whoever has understood regression doesn't have to learn any new tests, but only how to describe the question as a model.\n\n**AUC is a Mann–Whitney.** The share of pairs in which the positive example gets the higher score is exactly the area under the ROC curve (B1.6): $\\text{AUC} = \\frac{U}{n_+ n_-}$. So the test for \"is the AUC better than 0.5?\" is this one.\n\n**Why $\\frac{16}{d^2}$?** The difference of two means has the standard error $\\sigma\\sqrt{2/n}$. In order to exceed the limit $1.96$ with 80% probability, the true difference must lie $1.96 + 0.84$ standard errors away from 0: $d\\sqrt{n/2} = 2.8$, so $n = \\frac{2 \\cdot 2.8^2}{d^2} = \\frac{15.7}{d^2}$.\n\n**The winner's curse.** With a power of 20%, only those experiments become significant in which chance *helped*. So the published effects are systematically too large, often by a factor of two or more. That's one of the reasons why so many studies in psychology couldn't be repeated.\n\n**Looking at any time, but correctly.** *Sequential* tests pay for each look with a stricter limit. The elegant modern version: *e-values*. Bet against the null hypothesis with a fair bet. Your wealth $E_t$ then satisfies $P(\\exists t: E_t \\ge 20) \\le 0.05$ (Ville's inequality), no matter how often you look. Large A/B platforms use exactly this today (\"always valid p-values\").\n\n**And Bayes?** Instead of \"how strange would these data be without an effect?\", it answers \"how probable is it that B is better?\". For two conversion rates with Beta distributions, it takes three lines with Monte Carlo (A7.3): draw from both posteriors, and count how often B is larger. Many teams find this answer easier to understand. The price: you have to state your prior knowledge."
+          "content": "**All the same.** The t-test, ANOVA and regression are one and the same calculation. Write the group as a 0/1 column, and fit $y = \\beta_0 + \\beta_1 g$: $\\beta_1$ is the difference of the means, and its t-value is exactly the t-test (with equal spreads). The paired test is the same thing with an additional column for each person. Even Mann–Whitney is, to a good approximation, a t-test on the *ranks*. Once you understand regression, you don't need to memorize separate tests—you only need to express your question as a model.\n\n**AUC is a Mann–Whitney.** The share of pairs in which the positive example gets the higher score is exactly the area under the ROC curve (B1.6): $\\text{AUC} = \\frac{U}{n_+ n_-}$. So the test for \"is the AUC better than 0.5?\" is this one.\n\n**Why $\\frac{16}{d^2}$?** The difference of two means has the standard error $\\sigma\\sqrt{2/n}$. In order to exceed the limit $1.96$ with 80% probability, the true difference must lie $1.96 + 0.84$ standard errors away from 0: $d\\sqrt{n/2} = 2.8$, so $n = \\frac{2 \\cdot 2.8^2}{d^2} = \\frac{15.7}{d^2}$.\n\n**The winner's curse.** With a power of 20%, only those experiments become significant in which chance *helped*. So the published effects are systematically too large, often by a factor of two or more. That's one of the reasons why so many studies in psychology couldn't be repeated.\n\n**Looking at any time, but correctly.** *Sequential* tests pay for each look with a stricter limit. The elegant modern version: *e-values*. Bet against the null hypothesis with a fair bet. Your wealth $E_t$ then satisfies $P(\\exists t: E_t \\ge 20) \\le 0.05$ (Ville's inequality), no matter how often you look. Large A/B platforms use exactly this today (\"always valid p-values\").\n\n**And Bayes?** Instead of \"how strange would these data be without an effect?\", it answers \"how probable is it that B is better?\". For two conversion rates with Beta distributions, it takes three lines with Monte Carlo (A7.3): draw from both posteriors, and count how often B is larger. Many teams find this answer easier to understand. The price: you have to state your prior knowledge."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Student was a brewer.** William Gosset worked for Guinness in Dublin, and had to decide with 4 or 5 samples of barley whether a new variety was better. The tables of his time only applied to large numbers. So in 1908, he developed the t-distribution. Guinness didn't allow its employees to publish under their own names, and so he signed as *Student*.\n\n**Leaderboards.** In 2019, researchers built new test sets for ImageNet and CIFAR-10, following exactly the old recipe. All the models lost several points. But the *order* remained almost the same. The absolute numbers had been too optimistic, but the comparisons in pairs held.\n\n**Seeds.** In 2018, a much-cited study on reinforcement learning showed: the same algorithm, with the same settings, but two groups of 5 different seeds, and the two mean curves looked like two different algorithms. Since then, good conferences have asked for several seeds and error bars.\n\n**In the interview,** this question comes up nearly always: \"Your new model is 0.5 points better. Do you put it into production?\" Whoever answers \"how large is the test set, on how many examples do they disagree, and is half a point worth anything to the business at all?\" has shown all the five parts of this chapter."
+          "content": "**Student was a brewer.** William Gosset worked for Guinness in Dublin, and had to decide with 4 or 5 samples of barley whether a new variety was better. The tables of his time only applied to large numbers. So in 1908, he developed the t-distribution. Guinness didn't allow its employees to publish under their own names, and so he signed as *Student*.\n\n**Leaderboards.** In 2019, researchers built new test sets for ImageNet and CIFAR-10, following exactly the old recipe. All the models lost several points. But the *order* remained almost the same. The absolute numbers had been too optimistic, but the comparisons in pairs held.\n\n**Seeds.** In 2018, a widely cited reinforcement learning study showed that running the exact same algorithm with the exact same settings on two groups of 5 different seeds produced mean curves that looked like two completely different algorithms. Since then, top conferences have asked for multiple seeds and error bars.\n\n**In an interview,** this question comes up almost every time: \"Your new model is 0.5 points better. Do you put it into production?\" Answering \"how large is the test set, on how many examples do they disagree, and is half a point even worth anything to the business?\" demonstrates all five parts of this chapter."
         },
         {
           "id": "u-summary",
@@ -966,7 +966,7 @@
               "The alternative would be to look only at the 160 pictures on which they disagree."
             ],
             "errorLine": 2,
-            "explanation": "The groups aren't independent: it's the same pictures. The right test is McNemar: $\\frac{(100 - 60)^2}{160} = 10$, far above $3.84$. The test for independent groups gives $z \\approx 1.8$, and would have missed it. (Both right: $1700 - 60 = 1640$, by the way.)"
+            "explanation": "The groups aren't independent because both models are evaluated on the exact same pictures. The right test is McNemar's: $\\frac{(100 - 60)^2}{160} = 10$, which is far above $3.84$. The test for independent groups gives $z \\approx 1.8$ and would have missed it. (Both are right on $1700 - 60 = 1640$ pictures, by the way.)"
           }
         },
         {
@@ -1077,19 +1077,19 @@
           "id": "r-p1",
           "iconName": "calculator",
           "instruction": "Six customers rate the old and the new mix. Old: $6, 7, 5, 8, 6, 4$. New: $7, 7, 7, 9, 8, 4$. Calculate the paired t-value (limit for 5 degrees of freedom: $2.57$). Then calculate Welch's t-value as if they were different people. What would you have to change in order to be surer?",
-          "solution": "**Differences:** $1, 0, 2, 1, 2, 0$. Mean: $1$.\n\n**Spread:** deviations $0, -1, 1, 0, 1, -1$. Squares: $4$. Divided by 5: $0.8$. Standard error: $\\sqrt{0.8 / 6} = 0.365$.\n\n**t:** $\\frac{1}{0.365} = 2.74 > 2.57$. Just significant ($p \\approx 0.04$).\n\n**Welch:** old: mean $6$, squares $0 + 1 + 1 + 4 + 0 + 4 = 10$, variance $2$. New: mean $7$, squares $0 + 0 + 0 + 4 + 1 + 9 = 14$, variance $2.8$.\n\n$t = \\frac{1}{\\sqrt{2/6 + 2.8/6}} = \\frac{1}{0.894} = 1.12$. Nothing.\n\n**To be surer:** more people. The effect in units of the *differences* is $\\frac{1}{0.894} = 1.12$, so large. For pairs, the rule of thumb is $n \\approx \\frac{8}{d^2} \\approx 6.4$, but with so few people, it's too optimistic: the real power with 6 people is only about 60%. With 12, it would be 94%.\n\nAnd don't forget: let half of them try the *new* one first, and the other half the old one. Otherwise, you're perhaps only testing whether the second cup tastes better."
+          "solution": "**Differences:** $1, 0, 2, 1, 2, 0$. Mean: $1$.\n\n**Spread:** deviations $0, -1, 1, 0, 1, -1$. Squares: $4$. Divided by 5: $0.8$. Standard error: $\\sqrt{0.8 / 6} = 0.365$.\n\n**t:** $\\frac{1}{0.365} = 2.74 > 2.57$. Just significant ($p \\approx 0.04$).\n\n**Welch:** old: mean $6$, squares $0 + 1 + 1 + 4 + 0 + 4 = 10$, variance $2$. New: mean $7$, squares $0 + 0 + 0 + 4 + 1 + 9 = 14$, variance $2.8$.\n\n$t = \\frac{1}{\\sqrt{2/6 + 2.8/6}} = \\frac{1}{0.894} = 1.12$—not significant at all.\n\n**To be surer:** test more people. The effect in units of the *differences* is $\\frac{1}{0.894} = 1.12$, which is large. For pairs, the rule of thumb is $n \\approx \\frac{8}{d^2} \\approx 6.4$, but with so few people it's too optimistic: the actual power with 6 people is only about 60%, whereas with 12 it would reach 94%.\n\nAnd don't forget to counterbalance: have half the testers try the *new* mix first and the other half try the old one first—otherwise you might just be testing whether the second cup tastes better."
         },
         {
           "id": "r-p2",
           "iconName": "calculator",
           "instruction": "An A/B test should divide the visitors 50:50. After a week, there are 10,300 in group A, and 9,700 in group B. (a) Test with chi-squared whether that can be chance (limit $3.84$). (b) Why is this test so important *before* you look at the result? (c) Name three possible reasons.",
-          "solution": "**(a)** Expected: $10{,}000$ each. $\\chi^2 = \\frac{300^2}{10{,}000} + \\frac{300^2}{10{,}000} = 9 + 9 = 18$. Far above $3.84$ ($p \\approx 0.00002$). That isn't chance!\n\n**(b)** This is called a *sample ratio mismatch*. If the division doesn't work, the two groups aren't comparable. Then any difference in sales can come from the *missing 600 people*, and not from the new page. Every further evaluation is worthless, no matter how nice the p-value is. Large companies block the results automatically in this case.\n\n**(c)** Possible reasons:\n\n- The new page loads more slowly, and impatient visitors leave before they're counted.\n- An error on old phones: these visitors crash in B, and are missing.\n- Robots are filtered out in one group, but not in the other.\n- The forwarding to B gets lost for some browsers.\n\nIn all of these cases, precisely *particular* people are missing: the impatient ones, those with old phones. The rest looks better than it is."
+          "solution": "**(a)** Expected: $10{,}000$ each. $\\chi^2 = \\frac{300^2}{10{,}000} + \\frac{300^2}{10{,}000} = 9 + 9 = 18$. Far above $3.84$ ($p \\approx 0.00002$). That isn't chance!\n\n**(b)** This is called a *sample ratio mismatch*. If the division doesn't work, the two groups aren't comparable. Then any difference in sales can come from the *missing 600 people*, and not from the new page. Every further evaluation is worthless, no matter how nice the p-value is. Large companies block the results automatically in this case.\n\n**(c)** Possible reasons:\n\n- The new page loads more slowly, and impatient visitors leave before they're counted.\n- An error on old phones: these visitors crash in B, and are missing.\n- Robots are filtered out in one group, but not in the other.\n- The forwarding to B gets lost for some browsers.\n\nIn every one of these cases, a *specific* group of users is missing—impatient visitors or people on older phones—making the remaining group look better than it really is."
         },
         {
           "id": "r-p3",
           "iconName": "help",
           "instruction": "A team tests a new recommendation model. After 3 days: p = 0.04, 2% more sales. The boss wants to launch at once. The test was planned for 14 days. What do you say? And what if it had been p = 0.6 after 14 days?",
-          "solution": "**After 3 days:** \"The plan was 14 days for a good reason.\"\n\n- *Looking again and again:* whoever stops at the first p < 0.05 gets a false alarm much more often than in 5% of the cases (25% in our simulation).\n- *The winner's curse:* with only a fifth of the data, only an exaggerated effect can become significant. The true one is probably smaller than 2%.\n- *The week:* 3 days contain no complete week. Perhaps weekend customers react quite differently.\n- *The novelty:* new things are clicked out of curiosity. This wears off after about a week.\n\nIf there are really good reasons to look earlier (for example, to notice damage), use a sequential method, and decide on it beforehand. An emergency brake for *bad* results is always allowed, by the way.\n\n**After 14 days, p = 0.6:** this does *not* mean \"it's useless\". Look at the confidence interval:\n\n- From $-0.3\\%$ to $+0.5\\%$: we can be fairly sure that there's no large effect. A clear answer: don't launch (or only if it's cheaper).\n- From $-4\\%$ to $+6\\%$: we know practically nothing. The test was too small. Either run it for longer, or admit that an effect of this size can't be measured with this number of customers.\n\nThe same p-value, two completely different conclusions. That's why the interval belongs to it."
+          "solution": "**After 3 days:** \"The plan was 14 days for a good reason.\"\n\n- *Peeking repeatedly:* stopping the first time p < 0.05 triggers a false alarm far more often than 5% of the time (25% in our simulation).\n- *The winner's curse:* with only a fifth of the data, only an exaggerated effect can become significant. The true one is probably smaller than 2%.\n- *The week:* 3 days contain no complete week. Perhaps weekend customers react quite differently.\n- *The novelty:* new things are clicked out of curiosity. This wears off after about a week.\n\nIf there are really good reasons to look earlier (for example, to notice damage), use a sequential method, and decide on it beforehand. An emergency brake for *bad* results is always allowed, by the way.\n\n**After 14 days, p = 0.6:** this does *not* mean \"it's useless\". Look at the confidence interval:\n\n- From $-0.3\\%$ to $+0.5\\%$: we can be fairly sure that there's no large effect. A clear answer: don't launch (or only if it's cheaper).\n- From $-4\\%$ to $+6\\%$: we know practically nothing. The test was too small. Either run it for longer, or admit that an effect of this size can't be measured with this number of customers.\n\nThe same p-value, two completely different conclusions. That's why the interval belongs to it."
         },
         {
           "id": "r-p4",
@@ -1101,7 +1101,7 @@
           "id": "r-p5",
           "iconName": "help",
           "instruction": "**An open problem. There's no recipe this time.** You're to set the rules by which your company decides from now on whether a new model may replace the old one. There are 5 teams, 200 experiments per year, and until now, everybody has done it differently. Write a page of rules. How do you deal with small improvements, many attempts, the seeds, and groups of customers? How do you prevent people from working around the rules?",
-          "solution": "There isn't only one right answer. A good proposal contains these thoughts:\n\n**1. Before the experiment (one form, five lines).** What's the *one* main metric? What's the smallest effect that would be worth anything to us in money? How many examples or days follow from it ($\\frac{16}{d^2}$)? Which numbers mustn't get worse? When does the test end? Whoever hasn't written this down has only made an exploration, not an experiment.\n\n**2. Offline.** The same, frozen test set for everybody. Comparison in pairs (McNemar or bootstrap over the examples). For trained networks, at least 5 seeds *each*, and the same tuning effort for the old one. A test set is used up: after about 20 uses, or once a year, it's replaced.\n\n**3. The decision looks at the interval, not at the p-value.** Three outcomes: *clearly better* (the whole interval lies above the smallest worthwhile effect): launch. *Clearly not worth it* (the whole interval is below it): stop. *Unclear*: decide consciously whether more data are worth the money.\n\n**4. Many attempts.** 200 experiments with 5% give up to 10 false successes per year. So: a success is confirmed once more after 3 months with a small control group that keeps the old version. That also shows whether the effect lasts. Record the sum of all the promised improvements, and compare it with the real development of the business. If the sum is 40%, and the business has grown by 5%, something is wrong with the method.\n\n**5. Groups.** Look at the results for a short, *fixed* list of groups (new and regular customers, countries, languages). Damage in a group above a limit stops the launch. A *success* only in one group isn't a success, but an idea for the next experiment.\n\n**6. Against working around it.** All experiments are in one register, including the failed ones. Results are shown by the platform only at the planned end (exception: emergency brake). Teams aren't rewarded for the number of successes, but for well-run experiments. A failed one with a clear answer is worth just as much.\n\n**The last rule:** if it's cheaper, simpler or safer, \"not worse\" is enough. Then you test exactly that (*non-inferiority*): the entire interval must lie above \"−0.5%\".\n\nPoint 6 is the most important one. Every rule in statistics can be got round, if a success brings a bonus and a failure brings trouble."
+          "solution": "There isn't only one right answer. A good proposal contains these thoughts:\n\n**1. Before the experiment (one form, five lines).** What's the *one* main metric? What's the smallest effect that would be worth anything to us in money? How many examples or days follow from it ($\\frac{16}{d^2}$)? Which numbers mustn't get worse? When does the test end? Anyone who hasn't written this down is running an exploration, not an experiment.\n\n**2. Offline.** The same, frozen test set for everybody. Comparison in pairs (McNemar or bootstrap over the examples). For trained networks, at least 5 seeds *each*, and the same tuning effort for the old one. A test set is used up: after about 20 uses, or once a year, it's replaced.\n\n**3. The decision looks at the interval, not at the p-value.** Three outcomes: *clearly better* (the whole interval lies above the smallest worthwhile effect): launch. *Clearly not worth it* (the whole interval is below it): stop. *Unclear*: decide consciously whether more data are worth the money.\n\n**4. Many attempts.** 200 experiments with 5% give up to 10 false successes per year. So: a success is confirmed once more after 3 months with a small control group that keeps the old version. That also shows whether the effect lasts. Record the sum of all the promised improvements, and compare it with the real development of the business. If the sum is 40%, and the business has grown by 5%, something is wrong with the method.\n\n**5. Groups.** Look at the results for a short, *fixed* list of groups (new and regular customers, countries, languages). Damage in a group above a limit stops the launch. A *success* only in one group isn't a success, but an idea for the next experiment.\n\n**6. Against working around it.** All experiments are in one register, including the failed ones. Results are shown by the platform only at the planned end (exception: emergency brake). Teams aren't rewarded for the number of successes, but for well-run experiments. A failed one with a clear answer is worth just as much.\n\n**The last rule:** if it's cheaper, simpler or safer, \"not worse\" is enough. Then you test exactly that (*non-inferiority*): the entire interval must lie above \"−0.5%\".\n\nPoint 6 is the most important one. Every statistical rule can be worked around if a positive result brings a bonus and a negative result brings trouble."
         }
       ]
     },
@@ -1258,7 +1258,7 @@
               "options": [
                 "Congratulations",
                 "p should be below 0.05, so it's fine",
-                "40 are too few",
+                "40 prompts are too few",
                 "Among 40 attempts, some lie below 0.05 by chance: test the winner once more with fresh examples"
               ],
               "correctAnswer": 3,
@@ -1405,7 +1405,7 @@
       ]
     },
     "apply": {
-      "instruction": "**Your own test laboratory.** At the end, you can answer the most frequent question in machine learning: is the new model really better? (The two tables from the statistics book are given as functions.)\n\n1. `t_one`, `t_paired` and `t_welch`: means, with and without partners.\n2. `chi2_test`, `mcnemar` and `better_share`: counts, classifiers, and ranks.\n3. `benjamini_hochberg`, `sample_size` and `power`: many tests, and planning beforehand.\n\nThen read the output. How do the two p-values for model A and B differ, although the data are the same? How many coincidences does the simple limit let through among 100 tests, and what does Bonferroni pay for its strictness? And does the simulation confirm the formula for the sample size?",
+      "instruction": "**Your own test laboratory.** At the end, you can answer the most frequent question in machine learning: is the new model really better? (The two tables from the statistics book are given as functions.)\n\n1. `t_one`, `t_paired`, and `t_welch`: means, with and without partners.\n2. `chi2_test`, `mcnemar`, and `better_share`: counts, classifiers, and ranks.\n3. `benjamini_hochberg`, `sample_size`, and `power`: many tests, and planning beforehand.\n\nThen read the output. How do the two p-values for models A and B differ even though the data are identical? How many false positives does the simple threshold let through across 100 tests, and what price does Bonferroni pay for its strictness? And does the simulation confirm the formula for sample size?",
       "initialCode": "import math\nimport numpy as np\n\n\n# ---- given: the two tables from the back of every statistics book, as functions ----\ndef t_tail(t, df):\n    \"\"\"The two-sided p-value for a t-value with df degrees of freedom.\"\"\"\n    angle = np.linspace(0, np.pi / 2, 20001)\n    height = np.cos(angle) ** (df - 1)\n    return float(height[angle >= np.arctan(abs(t) / math.sqrt(df))].sum() / height.sum())\n\n\ndef chi2_tail(value, df):\n    \"\"\"The p-value for a chi-squared value with df degrees of freedom.\"\"\"\n    u = np.linspace(0, 12 + math.sqrt(df) * 3, 40001)\n    height = u ** (df - 1) * np.exp(-u ** 2 / 2)\n    return float(height[u >= math.sqrt(value)].sum() / height.sum())\n\n\n# ---- your work ----\ndef t_one(x, mu=0.0):\n    # TODO: (t, degrees of freedom, p) for the question: is the mean of x different from mu?\n    pass\n\n\ndef t_paired(a, b):\n    # TODO: (t, df, p) for the differences b - a\n    pass\n\n\ndef t_welch(a, b):\n    # TODO: (t, df, p) for two separate groups, mean of b minus mean of a. With va = s_a^2 / n_a and vb = s_b^2 / n_b:\n    # df = (va + vb)^2 / (va^2 / (n_a - 1) + vb^2 / (n_b - 1))\n    pass\n\n\ndef chi2_test(table):\n    # TODO: (value, df, p) for a table of counts\n    pass\n\n\ndef mcnemar(a_right, b_right):\n    # TODO: two arrays with True/False for the same examples. Return (only a right, only b right, p).\n    # If they never disagree: p = 1.0\n    pass\n\n\ndef better_share(a, b):\n    # TODO: the share of all pairs (one value from a, one from b) in which b is larger. A tie counts one half.\n    pass\n\n\ndef benjamini_hochberg(p, alpha=0.05):\n    # TODO: an array with True/False: which p-values are accepted as discoveries? (In the original order.)\n    pass\n\n\ndef sample_size(d, z_alpha=1.96, z_power=0.8416):\n    # TODO: 2 * (z_alpha + z_power)^2 / d^2, rounded up\n    pass\n\n\ndef power(d, n, rng, rounds=500):\n    # TODO: simulate \"rounds\" experiments: rng.normal(0, 1, n) against rng.normal(d, 1, n).\n    # In what share of them does Welch give p < 0.05?\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(5)\nA, B = np.array([82.0, 75, 90, 68, 77]), np.array([84.0, 78, 91, 72, 79])\nif t_one([1.0, 2.0]) is not None and t_paired(A, B) is not None and t_welch(A, B) is not None:\n    print(\"waiting time against 10 minutes:  t = %.2f, p = %.3f\" % (t_one([12, 15, 11, 14, 13], 10)[0], t_one([12, 15, 11, 14, 13], 10)[2]))\n    print(\"model A and B, as groups:         t = %.2f, p = %.3f\" % (t_welch(A, B)[0], t_welch(A, B)[2]))\n    print(\"model A and B, pair by pair:      t = %.2f, p = %.3f\" % (t_paired(A, B)[0], t_paired(A, B)[2]))\nif chi2_test([[1, 2], [3, 4]]) is not None:\n    print(\"rain and samosas:                 chi2 = %.2f, p = %.3f\" % (chi2_test([[30, 20], [20, 30]])[0], chi2_test([[30, 20], [20, 30]])[2]))\nif mcnemar([True], [False]) is not None:\n    hard = rng.random(3000)\n    a, b = hard + 0.15 * rng.normal(size=3000) < 0.85, hard + 0.15 * rng.normal(size=3000) < 0.875\n    one, two, p = mcnemar(a, b)\n    print(f\"two classifiers: {a.mean():.1%} and {b.mean():.1%}, only A {one}, only B {two}, p = {p:.4f}\")\nif better_share([1], [2]) is not None:\n    print(\"B larger than A:\", round(better_share([3, 5, 8], [6, 9, 12]), 2), \"of the pairs\")\nif benjamini_hochberg([0.01]) is not None:\n    p = np.array([t_one(rng.normal(0.9 if i < 10 else 0, 1, 25))[2] for i in range(100)]) if t_one([1.0, 2.0]) is not None else rng.random(100)\n    for name, found in ((\"p < 0.05\", p < 0.05), (\"Bonferroni\", p < 0.0005), (\"Benjamini-Hochberg\", benjamini_hochberg(p))):\n        print(f\"{name:<20} finds {found[:10].sum():>2} of 10 real effects, and {found[10:].sum():>2} coincidences\")\nif sample_size(0.5) is not None and power(0.5, 10, rng, 10) is not None:\n    for d in (0.3, 0.5, 0.8):\n        print(f\"effect {d}: {sample_size(d):>4} per group, simulated power {power(d, sample_size(d), rng, 300):.0%}\")\n",
       "tests": "import numpy as np\n_o = t_one([12, 15, 11, 14, 13], 10)\nassert _o is not None, 't_one returns nothing yet'\nassert np.isclose(_o[0], 4.24264069) and _o[1] == 4 and abs(_o[2] - 0.01324) < 5e-4\nassert np.isclose(t_one([1.0, 2.0, 3.0], 5)[0], -5.19615242), 'the sign shows the direction'\n_p = t_paired([82, 75, 90, 68, 77], [84, 78, 91, 72, 79])\nassert _p is not None, 't_paired returns nothing yet'\nassert np.isclose(_p[0], 4.70678724) and _p[1] == 4 and abs(_p[2] - 0.00926) < 5e-4\n_w = t_welch([82, 75, 90, 68, 77], [84, 78, 91, 72, 79])\nassert _w is not None, 't_welch returns nothing yet'\nassert np.isclose(_w[0], 0.49403) and np.isclose(_w[1], 7.8449, atol=1e-3) and abs(_w[2] - 0.6349) < 2e-3\n_v = t_welch([1.0, 2, 3, 4], [10.0, 30, 20, 15, 60, 5, 7])\nassert np.isclose(_v[0], 2.53917501) and np.isclose(_v[1], 6.09455, atol=1e-3), 'groups with different sizes and spreads'\nimport numpy as np\n_c = chi2_test([[30, 20], [20, 30]])\nassert _c is not None, 'chi2_test returns nothing yet'\nassert np.isclose(_c[0], 4) and _c[1] == 1 and abs(_c[2] - 0.0455) < 1e-3\n_d = chi2_test([[12, 8], [5, 15], [10, 10]])\nassert np.isclose(_d[0], 5.25252525) and _d[1] == 2 and abs(_d[2] - 0.0723) < 1e-3\n_a = np.array([True] * 30 + [False] * 50 + [True] * 900 + [False] * 20)\n_b = np.array([False] * 30 + [True] * 50 + [True] * 900 + [False] * 20)\n_m = mcnemar(_a, _b)\nassert _m is not None, 'mcnemar returns nothing yet'\nassert _m[:2] == (30, 50) and abs(_m[2] - 0.02535) < 1e-3\nassert mcnemar([True, False], [True, False]) == (0, 0, 1.0)\n_s = better_share([3, 5, 8], [6, 9, 12])\nassert _s is not None, 'better_share returns nothing yet'\nassert np.isclose(_s, 8 / 9) and better_share([1, 2], [1, 2]) == 0.5 and better_share([5], [1, 2, 3]) == 0 and np.isclose(better_share([1, 2], [2, 2, 5]), 5 / 6)\nimport numpy as np\n_h = benjamini_hochberg([0.3, 0.012, 0.001, 0.039, 0.02])\nassert _h is not None, 'benjamini_hochberg returns nothing yet'\nassert list(_h) == [False, True, True, True, True]\nassert list(benjamini_hochberg([0.2, 0.004, 0.035, 0.03])) == [False, True, True, True], 'the LAST hit counts, even if one before it failed'\nassert list(benjamini_hochberg([0.01, 0.045, 0.9, 0.9])) == [True, False, False, False], 'every rank has its own limit'\nassert not any(benjamini_hochberg([0.2, 0.5, 0.9])) and list(benjamini_hochberg([0.08, 0.01], 0.2)) == [True, True]\n_n = sample_size(0.5)\nassert _n is not None, 'sample_size returns nothing yet'\nassert _n == 63 and sample_size(0.25) == 252 and sample_size(1) == 16, 'round up'\n_p = power(0.5, 63, np.random.default_rng(0), 400)\nassert _p is not None, 'power returns nothing yet'\nassert 0.73 < _p < 0.87 and power(0.0, 20, np.random.default_rng(1), 400) < 0.09 and power(0.5, 15, np.random.default_rng(2), 400) < 0.36",
       "milestones": [

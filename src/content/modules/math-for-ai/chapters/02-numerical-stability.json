@@ -5,7 +5,7 @@
   "glossary": [
     {
       "term": "floating-point number",
-      "definition": "A number with a fixed number of digits and a movable point. After every step, the computer rounds to it."
+      "definition": "A number with a fixed number of digits and a movable decimal point. After every step, the computer rounds to the nearest representable value."
     },
     {
       "term": "machine epsilon",
@@ -14,21 +14,21 @@
     },
     {
       "term": "catastrophic cancellation",
-      "definition": "When nearly equal rounded numbers are subtracted, nearly only the rounding error is left."
+      "definition": "When two nearly equal rounded numbers are subtracted, almost nothing but the rounding error remains."
     },
     {
       "term": "log-sum-exp",
-      "definition": "The logarithm of a sum of exponentials, calculated without overflow by taking out the maximum.",
+      "definition": "The logarithm of a sum of exponentials, calculated without overflow by factoring out the maximum.",
       "latex": "m + \\ln \\sum_j e^{x_j - m}"
     },
     {
       "term": "condition number",
-      "definition": "How strongly a task can enlarge small errors in its input. For matrices: largest divided by smallest singular value.",
+      "definition": "How strongly a problem can amplify small errors in its input. For matrices, it is the largest singular value divided by the smallest.",
       "latex": "\\kappa = \\tfrac{\\sigma_{\\max}}{\\sigma_{\\min}}"
     },
     {
       "term": "loss scaling",
-      "definition": "Multiply the loss before the backward pass, so that small gradients don't become 0 in half precision. Divide again afterwards."
+      "definition": "Multiplying the loss before the backward pass so that small gradients don't underflow to 0 in half precision, then dividing back afterward."
     }
   ],
   "stages": {
@@ -46,7 +46,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "On paper, two formulas can be equal, and in the computer, one gives the right answer and the other one nonsense. If a network suddenly shows `nan`, it's nearly always because of this. Five parts:\n\n1. **Floating-point numbers:** a computer only knows a limited number of digits.\n2. **Cancellation:** the difference between two large numbers.\n3. **Too large, too small:** softmax, products of probabilities, and the trick with the maximum.\n4. **Conditioning:** when the *task itself* is delicate.\n5. **Half precision:** why large models calculate with 16 bits, and how it goes well.\n\nYou need the logarithm, softmax only as a formula (we'll explain it), and solving systems of equations (A1.3). A good place for a break is after part 3."
+            "body": "On paper, two formulas can be identical, yet on a computer one gives the right answer and the other gives nonsense. When a network suddenly outputs `nan`, this is almost always the cause. This chapter has five parts:\n\n1. **Floating-point numbers:** a computer only stores a limited number of digits.\n2. **Cancellation:** the difference between two large numbers.\n3. **Too large, too small:** softmax, products of probabilities, and the trick with the maximum.\n4. **Conditioning:** when the *task itself* is delicate.\n5. **Half precision:** why large models calculate with 16 bits, and how to make it work.\n\nYou need logarithms, softmax as a formula (we'll explain it), and solving systems of equations (A1.3). A good place for a break is after part 3."
           }
         },
         {
@@ -55,7 +55,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Numbers with a limited number of digits",
-            "body": "Imagine that you may only ever write down **three digits**, plus the position of the decimal point: $1.23 \\cdot 10^4$ is allowed, $12{,}345$ isn't. That's exactly how a computer stores numbers, only in the binary system. They're called **[[floating-point number]]s**:\n\n- **float64** (double): about 16 decimal digits. Python's and NumPy's standard.\n- **float32** (single): about 7 digits. The standard in deep learning for a long time.\n- **float16** (half): about 3 digits, and at most 65,504.\n\nAfter *every* operation, the result is rounded to the nearest number that can be represented. The relative mistake is at most half of the **[[machine epsilon]]** $\\varepsilon$: the distance from 1 to the next larger number.\n\nEven simple numbers are affected: $0.1$ has infinitely many digits in the binary system, just like $\\frac13$ in the decimal system. So `0.1 + 0.2 == 0.3` is **False**."
+            "body": "Imagine you are only ever allowed to write down **three digits**, plus the position of the decimal point: $1.23 \\cdot 10^4$ is allowed, while $12{,}345$ isn't. That's exactly how a computer stores numbers, only in binary. They're called **[[floating-point number]]s**:\n\n- **float64** (double): about 16 decimal digits—Python's and NumPy's standard.\n- **float32** (single): about 7 digits—the standard in deep learning for a long time.\n- **float16** (half): about 3 digits, and at most 65,504.\n\nAfter *every* operation, the result is rounded to the nearest representable number. The relative error is at most half the **[[machine epsilon]]** $\\varepsilon$, which is the distance from 1 to the next larger representable number.\n\nEven simple numbers are affected: $0.1$ has infinitely many digits in binary, just like $\\frac13$ in decimal. That's why `0.1 + 0.2 == 0.3` is **False**."
           }
         },
         {
@@ -102,7 +102,7 @@
           "data": [
             {
               "label": "The rule",
-              "content": "After each step, only three digits may remain."
+              "content": "After each step, you can only keep three digits."
             },
             {
               "label": "Small plus large",
@@ -110,19 +110,19 @@
             },
             {
               "label": "A hundred times",
-              "content": "$1000 + 4 + 4 + \\dots$ (100 times): it stays at $1000$ for ever. Right would be $1400$!"
+              "content": "$1000 + 4 + 4 + \\dots$ (100 times) stays stuck at $1000$ forever, even though the right answer is $1400$!"
             },
             {
               "label": "Another order",
-              "content": "First the small ones: $4 + 4 + \\dots = 400$. Then $1000 + 400 = 1400$. Right!"
+              "content": "Add the small numbers first: $4 + 4 + \\dots = 400$, then $1000 + 400 = 1400$—exact!"
             },
             {
               "label": "In float32",
-              "content": "exactly the same happens at $16{,}777{,}216 = 2^{24}$: plus 1 gives the same number again."
+              "content": "The exact same thing happens at $16{,}777{,}216 = 2^{24}$: adding 1 gives the same number back."
             }
           ],
           "meta": {
-            "insight": "In the computer, addition isn't associative: (a + b) + c can be different from a + (b + c). So add small numbers first, or use a function that takes care of it (np.sum does so partly)."
+            "insight": "On a computer, addition isn't associative: (a + b) + c can differ from a + (b + c). Add small numbers first, or use a function that handles this carefully (np.sum does so partly)."
           }
         },
         {
@@ -131,7 +131,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Cancellation, the thief of digits",
-            "body": "Rounding alone is harmless: a mistake in the seventh digit doesn't bother anybody. It becomes dangerous when you **subtract two nearly equal numbers**. The leading digits cancel each other out, and only the last ones are left: exactly those that were rounded.\n\n$$1.23456 - 1.23411 = 0.00045$$\n\nWith four digits: $1.235 - 1.234 = 0.001$. More than twice as large as the truth! *All* the digits of the result are wrong, although both inputs were as exact as possible.\n\nThis is called **[[catastrophic cancellation]]**. The remedy is nearly always: **rewrite the formula so that the subtraction disappears, or happens earlier.**"
+            "body": "Rounding alone is harmless: an error in the seventh digit rarely bothers anyone. It becomes dangerous when you **subtract two nearly equal numbers**. The leading digits cancel each other out, leaving only the last ones—the exact digits that were rounded.\n\n$$1.23456 - 1.23411 = 0.00045$$\n\nWith four digits, $1.235 - 1.234 = 0.001$—more than twice the true value! *Every* digit of the result is wrong, even though both inputs were as accurate as possible.\n\nThis is called **[[catastrophic cancellation]]**. The remedy is almost always to **rewrite the formula so that the subtraction disappears, or happens earlier.**"
           }
         },
         {
@@ -145,23 +145,23 @@
             },
             {
               "label": "Small numbers",
-              "content": "$x = 1, 2, 3$: $E[x^2] = \\frac{14}{3} = 4.67$, $\\bar x^2 = 4$. Difference $0.67$. Fine."
+              "content": "For $x = 1, 2, 3$: $E[x^2] = \\frac{14}{3} = 4.67$ and $\\bar x^2 = 4$, giving a difference of $0.67$. That works fine."
             },
             {
               "label": "Large numbers, three digits",
-              "content": "$x = 101, 102, 103$: $E[x^2] = 10404.67 \\to 10400$. $\\bar x^2 = 10404 \\to 10400$. Difference: $0$!"
+              "content": "For $x = 101, 102, 103$: $E[x^2] = 10404.67 \\to 10400$ and $\\bar x^2 = 10404 \\to 10400$, giving a difference of $0$!"
             },
             {
               "label": "The other way",
-              "content": "First subtract: $-1, 0, 1$. Then square: $1, 0, 1$. Mean: $0.67$. Right."
+              "content": "Subtract the mean first to get $-1, 0, 1$, then square to get $1, 0, 1$. The mean is $0.67$—right."
             },
             {
               "label": "The lesson",
-              "content": "First make it small (subtract the mean), and only then square."
+              "content": "Make the numbers small first (subtract the mean), and only then square them."
             }
           ],
           "meta": {
-            "insight": "Subtracting early is harmless, because the inputs are still exact. Subtracting late destroys everything, because rounded numbers meet each other."
+            "insight": "Subtracting early is harmless because the inputs are still exact; subtracting late destroys precision because already-rounded numbers cancel each other out."
           }
         },
         {
@@ -204,7 +204,7 @@
           "data": {
             "variant": "warning",
             "label": "A negative variance",
-            "body": "Look at the last line: **-131,072**. A variance can't be negative at all! If you now take the square root (for the standard deviation), you get `nan`: *not a number*. And `nan` is contagious: every calculation with it gives `nan` again. After a few steps, the whole network consists of it.\n\nWhen you see a `nan`, look *backwards* for the first place where it appears. The usual suspects: the root or the logarithm of something negative, $\\frac00$, $\\infty - \\infty$, and $0 \\cdot \\infty$."
+            "body": "Look at the last line: **-131,072**. A variance can never be negative! If you take its square root (for the standard deviation), you get `nan` (*not a number*). And `nan` is contagious: any calculation involving it produces `nan` again, so after a few steps the entire network fills up with it.\n\nWhen you see a `nan`, trace *backward* to find the first place it appeared. The usual suspects are the square root or logarithm of a negative number, $\\frac00$, $\\infty - \\infty$, and $0 \\cdot \\infty$."
           }
         },
         {
@@ -222,19 +222,19 @@
             },
             {
               "label": "The large solution",
-              "content": "$\\frac{10{,}000 + 10{,}000}{2} = 10{,}000$. Good."
+              "content": "$\\frac{10{,}000 + 10{,}000}{2} = 10{,}000$, which is accurate."
             },
             {
               "label": "The small one",
-              "content": "$\\frac{10{,}000 - 10{,}000}{2} = 0$. Wrong! Right would be about $0.0001$."
+              "content": "$\\frac{10{,}000 - 10{,}000}{2} = 0$—wrong! The right answer is about $0.0001$."
             },
             {
               "label": "Rewritten",
-              "content": "The product of the two solutions is $1$. So $x_2 = \\frac{1}{x_1} = \\frac{1}{10{,}000} = 0.0001$. No subtraction, all digits right."
+              "content": "The product of the two solutions is $1$, so $x_2 = \\frac{1}{x_1} = \\frac{1}{10{,}000} = 0.0001$. No subtraction, and every digit is right."
             }
           ],
           "meta": {
-            "insight": "The same pattern again: on paper, both ways are equal. In the computer, one of them has no more digits."
+            "insight": "It's the same pattern again: on paper both ways are equal, but on a computer one of them loses all its digits."
           }
         },
         {
@@ -243,7 +243,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Too large and too small",
-            "body": "**Overflow:** a result is larger than the largest number. It becomes `inf`. In float32, $e^{89}$ is already too large, and in float16, $e^{12}$.\n\n**Underflow:** a result is smaller than the smallest number. It becomes $0$.\n\nMachine learning is full of powers and products, so both happen all the time:\n\n- The product of 200 probabilities of 0.01 each is $10^{-400}$. Even in float64: **0**. The remedy: add logarithms instead of multiplying (B1.4 will do it all the time). $200 \\cdot \\ln 0.01 = -921$. No problem.\n- **Softmax** turns scores into probabilities: $p_i = \\frac{e^{x_i}}{\\sum_j e^{x_j}}$. With $x = 1000$, that's $\\frac{\\infty}{\\infty}$ = `nan`."
+            "body": "**Overflow:** a result is larger than the largest number. It becomes `inf`. In float32, $e^{89}$ is already too large, and in float16, $e^{12}$.\n\n**Underflow:** a result is smaller than the smallest number. It becomes $0$.\n\nMachine learning is full of powers and products, so both happen all the time:\n\n- The product of 200 probabilities of 0.01 each is $10^{-400}$, which underflows to **0** even in float64. The remedy is to add logarithms instead of multiplying (as we'll do constantly in B1.4): $200 \\cdot \\ln 0.01 = -921$, which causes no trouble at all.\n- **Softmax** turns scores into probabilities: $p_i = \\frac{e^{x_i}}{\\sum_j e^{x_j}}$. With $x = 1000$, that's $\\frac{\\infty}{\\infty}$ = `nan`."
           }
         },
         {
@@ -282,7 +282,7 @@
           "data": {
             "variant": "definition",
             "label": "Log-sum-exp",
-            "body": "You often need the *logarithm* of a sum of exponentials, for example in the loss. The same trick gives **[[log-sum-exp]]**:\n\n$$\\ln \\sum_j e^{x_j} = m + \\ln \\sum_j e^{x_j - m}, \\qquad m = \\max_j x_j$$\n\nFor $1000, 1001, 1002$: $1002 + \\ln 1.503 = 1002.41$. Without the trick: `inf`.\n\n**The rule that follows from it:** never calculate `log(softmax(x))` in two steps. If a probability is so small that it becomes 0, the logarithm is $-\\infty$. Give the loss function the raw scores (*logits*), and let it do both in one step. That's exactly why the functions in PyTorch are called `cross_entropy` (expects logits) and `binary_cross_entropy_with_logits`."
+            "body": "You often need the *logarithm* of a sum of exponentials, for example in the loss. The same trick gives **[[log-sum-exp]]**:\n\n$$\\ln \\sum_j e^{x_j} = m + \\ln \\sum_j e^{x_j - m}, \\qquad m = \\max_j x_j$$\n\nFor $1000, 1001, 1002$: $1002 + \\ln 1.503 = 1002.41$. Without the trick: `inf`.\n\n**The rule that follows from it:** never calculate `log(softmax(x))` in two steps. If a probability is so small that it underflows to 0, its logarithm becomes $-\\infty$. Pass the raw scores (*logits*) to the loss function and let it handle both steps together. That's exactly why the functions in PyTorch are called `cross_entropy` (which expects logits) and `binary_cross_entropy_with_logits`."
           }
         },
         {
@@ -354,7 +354,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: When the task itself is delicate",
-            "body": "Sometimes, the *method* isn't to blame. Some tasks react to tiny changes in the input with huge changes in the result. How strongly is measured by the **[[condition number]]** $\\kappa$:\n\n$$\\frac{\\text{relative change of the result}}{\\text{relative change of the input}} \\le \\kappa$$\n\nFor a system of equations $Ax = b$, $\\kappa$ is the ratio of the largest to the smallest singular value of $A$ (A3.5): how strongly does the matrix flatten the space?\n\n**The rule of thumb:** with $\\kappa = 10^k$, you lose about $k$ digits. In float64 (16 digits), 6 are left at $\\kappa = 10^{10}$. In float32 (7 digits): nothing.\n\nYou already met this number in A6.1: there, it decided how slowly gradient descent creeps along the valley. It's the same number."
+            "body": "Sometimes, the *method* isn't to blame. Some tasks react to tiny changes in the input with huge changes in the result. How strongly they react is measured by the **[[condition number]]** $\\kappa$:\n\n$$\\frac{\\text{relative change of the result}}{\\text{relative change of the input}} \\le \\kappa$$\n\nFor a system of equations $Ax = b$, $\\kappa$ is the ratio of the largest to the smallest singular value of $A$ (A3.5): how strongly the matrix flattens space.\n\n**The rule of thumb:** with $\\kappa = 10^k$, you lose about $k$ digits. In float64 (16 digits), 6 digits remain at $\\kappa = 10^{10}$; in float32 (7 digits), nothing is left.\n\nYou already met this number in A6.1, where it decided how slowly gradient descent creeps along a narrow valley. It's the same number."
           }
         },
         {
@@ -509,8 +509,8 @@
               "content": "QR or SVD (A3.3, A3.5) work with $A$ itself. That's why `np.linalg.lstsq` exists."
             },
             {
-              "label": "Never",
-              "content": "calculate `np.linalg.inv(A) @ b`. `np.linalg.solve(A, b)` is faster *and* more accurate."
+              "label": "Never invert",
+              "content": "Never compute `np.linalg.inv(A) @ b`; `np.linalg.solve(A, b)` is both faster and more accurate."
             },
             {
               "label": "The other remedy",
@@ -545,7 +545,7 @@
             },
             {
               "label": "Measured for the exponential function at 1",
-              "content": "With $h = 10^{-5}$: $10^{-5}$ and $10^{-10}$. With $h = 10^{-14}$: $10^{-2}$. Smaller is *worse*!"
+              "content": "With $h = 10^{-5}$, the errors are $10^{-5}$ (one-sided) and $10^{-10}$ (two-sided). With $h = 10^{-14}$, the error jumps to $10^{-2}$—smaller is *worse*!"
             }
           ],
           "meta": {
@@ -606,7 +606,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: Half precision",
-            "body": "Why do people calculate with float16 at all, if it only has three digits? Because it takes up *half* the memory and can be transported twice as fast, and because graphics cards calculate with it several times as fast. For a model with 70 billion numbers: 280 gigabytes in float32, 140 in 16 bits.\n\nNeural networks forgive a lot of rounding: their gradients are noisy anyway (A6.3). The problem isn't the three digits, but the **range**:\n\n- Everything above 65,504 becomes `inf`.\n- Everything below $6 \\cdot 10^{-8}$ becomes $0$. And many gradients are *that* small!\n\n**The remedy: [[loss scaling]].** Multiply the loss by, say, 1024 before the backward pass. By the chain rule, *all* the gradients become 1024 times larger, and so land in the safe range. Afterwards, divide by 1024 in float32 again.\n\n**Another remedy: bfloat16.** Also 16 bits, but with the same range as float32, and only 2 to 3 digits. Hardly any scaling needed. Today, it's the standard for large models."
+            "body": "Why use float16 at all if it only holds three digits? Because it takes up *half* the memory, transfers twice as fast, and graphics cards process it several times faster. For a model with 70 billion parameters, that's 280 gigabytes in float32 versus 140 in 16 bits.\n\nNeural networks forgive a lot of rounding because their gradients are noisy anyway (A6.3). The real problem isn't the three digits, it's the **range**:\n\n- Everything above 65,504 overflows to `inf`.\n- Everything below $6 \\cdot 10^{-8}$ underflows to $0$, and many gradients are *that* small!\n\n**The remedy: [[loss scaling]].** Multiply the loss by, say, 1024 before the backward pass. By the chain rule, *all* gradients become 1024 times larger and land in the safe range. Afterward, divide by 1024 again in float32.\n\n**Another remedy: bfloat16.** It also uses 16 bits, but keeps the same range as float32 with 2 to 3 digits of precision, so scaling is rarely needed. Today, it's the standard for large models."
           }
         },
         {
@@ -632,7 +632,7 @@
             },
             {
               "label": "Too much of a good thing",
-              "content": "With a scale of $2^{36}$, 4% became `inf`. So the scale is adjusted automatically: if an `inf` appears, leave this step out and halve the scale. If everything went well for 2,000 steps, double it."
+              "content": "With a scale of $2^{36}$, 4% overflowed to `inf`. In practice, the scale is adjusted automatically: whenever an `inf` appears, skip that step and halve the scale; after 2,000 clean steps, double it."
             }
           ],
           "meta": {
@@ -651,7 +651,7 @@
               "inf, or a sum that stops growing long before the end"
             ],
             "answer": "inf, or a sum that stops growing long before the end.",
-            "explanation": "From 4,096 on, the distance between two neighbouring float16 numbers is 4. Adding 2 then gives the same number again (or jumps by rounding). And if you added larger parts at once, it would become `inf` above 65,504. So sums and means are always calculated in float32, even if the network runs in 16 bits."
+            "explanation": "Starting at 4,096, the gap between two neighboring float16 numbers is 4, so adding 2 either leaves the sum unchanged or jumps due to rounding. And if you added larger chunks at once, it would overflow to `inf` above 65,504. That's why sums and means are always accumulated in float32, even when the network runs in 16 bits."
           }
         },
         {
@@ -765,7 +765,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "To avoid dividing by 0, I add 1e-8 everywhere. It never does any harm.",
-            "correction": "In float16, `1e-8` is exactly 0, because the smallest number is about 6e-8! So the protection isn't there at all, and `nan` appears precisely when you switch to half precision. In float32, `1 + 1e-8` equals 1. So the size of the protection must fit the format and the size of the numbers. And with a *root*, the epsilon belongs *inside*: `sqrt(x + eps)`, because the derivative of the root at 0 is infinite."
+            "correction": "In float16, `1e-8` rounds to 0, because the smallest representable number is about 6e-8! The safeguard vanishes completely, and `nan` appears precisely when you switch to half precision. In float32, `1 + 1e-8` equals 1. So epsilon must match both the format and the scale of your numbers. And with a *square root*, epsilon belongs *inside*—`sqrt(x + eps)`—because the derivative of the square root at 0 is infinite."
           }
         },
         {
@@ -773,7 +773,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "The loss is nan. So I'll lower the learning rate.",
-            "correction": "Sometimes that helps, because the numbers then stay smaller. But usually it only hides the mistake for a while. First find the *first* `nan`: check each layer with `np.isfinite`, or switch on the search function of your framework (in PyTorch, `detect_anomaly`). Typical finds: a logarithm of 0, a root of 0 in the backward pass, an empty batch, a `nan` that was already in the *data*. For this last one, no learning rate helps."
+            "correction": "Sometimes that helps because the numbers stay smaller, but usually it only hides the bug for a while. First find the *first* `nan`: check each layer with `np.isfinite`, or turn on your framework's anomaly detector (in PyTorch, `detect_anomaly`). Typical culprits include a logarithm of 0, a square root of 0 in the backward pass, an empty batch, or a `nan` that was already in the *data* (which no learning rate can fix)."
           }
         },
         {
@@ -783,13 +783,13 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**Forwards or backwards?** An algorithm is called *backward stable* if its result is the *exact* solution of a slightly changed task: $(A + \\Delta A)\\hat x = b$ with $\\lVert \\Delta A \\rVert \\le c\\,\\varepsilon \\lVert A \\rVert$. More can't be demanded, because the input is already rounded anyway. This gives the most important formula of numerical mathematics:\n\n$$\\text{error of the result} \\lesssim \\text{condition number of the task} \\times \\text{backward error of the method}$$\n\nThe first factor belongs to the *problem*, and the second one to *you*. Gaussian elimination with pivoting, QR and SVD are backward stable (in practice). The normal equations are not: they turn $\\kappa$ into $\\kappa^2$.\n\n**Kahan's trick.** When summing, you can catch the lost part. You note in a second variable what has just been swallowed, and add it to the next summand:\n\n$$y = x_i - c, \\quad t = s + y, \\quad c = (t - s) - y, \\quad s = t$$\n\nOn paper, $c$ is always 0. In the computer, it's exactly the rounding error! With it, the error no longer grows with $n$. (Careful: a compiler that's allowed to simplify \"mathematically\" cancels $c$ out. That's what the option `-ffast-math` does.) NumPy uses another way, *pairwise summation*: halves first, then together. The error then grows only with $\\log n$ instead of $n$.\n\n**How do $n$ rounding errors add up?** In the worst case, like $n \\varepsilon$. If they're random with changing signs, like a random walk (A7.8): $\\sqrt n\\, \\varepsilon$. With *stochastic rounding*, you round up or down with matching probabilities, so that the error is 0 on average. That's one of the reasons why training is possible even with 8 bits.\n\n**The gradient of log-sum-exp** is the softmax: $\\frac{\\partial}{\\partial x_i} \\ln \\sum_j e^{x_j} = p_i$. So the gradient of the cross-entropy is simply $p - y$, without any division. If you form the derivative from the separate steps instead, a $\\frac{1}{p_i}$ appears in between, which explodes and is supposed to be cancelled out by a tiny $p_i$ afterwards. Combining the two isn't only more accurate for the forward pass, but above all for the backward pass."
+          "content": "**Forwards or backwards?** An algorithm is called *backward stable* if its result is the *exact* solution of a slightly perturbed task: $(A + \\Delta A)\\hat x = b$ with $\\lVert \\Delta A \\rVert \\le c\\,\\varepsilon \\lVert A \\rVert$. You can't ask for more than that, because the input is already rounded anyway. This gives the most important formula in numerical analysis:\n\n$$\\text{error of the result} \\lesssim \\text{condition number of the task} \\times \\text{backward error of the method}$$\n\nThe first factor belongs to the *problem*, and the second one to *you*. Gaussian elimination with pivoting, QR, and SVD are backward stable in practice. The normal equations are not: they turn $\\kappa$ into $\\kappa^2$.\n\n**Kahan's trick.** When summing, you can catch the lost part by tracking what was just swallowed in a second variable and adding it to the next term:\n\n$$y = x_i - c, \\quad t = s + y, \\quad c = (t - s) - y, \\quad s = t$$\n\nOn paper, $c$ is always 0. On a computer, it captures the exact rounding error, so the total error no longer grows with $n$. (Be careful: a compiler allowed to simplify \"mathematically\" will cancel $c$ out—that's what the `-ffast-math` flag does.) NumPy uses another approach, *pairwise summation*, adding halves first and then combining them so the error grows only as $\\log n$ instead of $n$.\n\n**How do $n$ rounding errors add up?** In the worst case, like $n \\varepsilon$. If they're random with alternating signs, like a random walk (A7.8), they grow as $\\sqrt n\\, \\varepsilon$. With *stochastic rounding*, you round up or down with matching probabilities so that the error averages to 0—one of the reasons training is possible even in 8 bits.\n\n**The gradient of log-sum-exp** is the softmax: $\\frac{\\partial}{\\partial x_i} \\ln \\sum_j e^{x_j} = p_i$. Thus the gradient of cross-entropy is simply $p - y$, with no division at all. If you differentiate the two steps separately instead, a $\\frac{1}{p_i}$ factor appears in the middle, exploding and relying on a tiny $p_i$ to cancel it out afterward. Combining the two isn't just more accurate for the forward pass—it matters even more for the backward pass."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**The Patriot missile, 1991.** A defence system counted time in tenths of a second. 0.1 can't be represented exactly in binary, and the clock lost about a ten-millionth per step. After 100 hours without a restart, it was off by a third of a second. An incoming missile was missed, and 28 people died. A rounding error in the seventh digit.\n\n**Ariane 5, 1996.** The rocket's software converted a 64-bit number into a 16-bit whole number. For the old rocket, it was large enough. The new one flew faster, the number overflowed, the computer switched itself off, and 37 seconds after the start, the rocket exploded. The damage: several hundred million dollars.\n\n**In deep learning,** it's less dramatic, but it happens every day. All frameworks have their own functions for `log_softmax`, `logsumexp` and *with logits*. Layer normalization has an epsilon under the root. Adam (C2) has one as well, and with half precision, its size suddenly matters. Anybody who builds their own loss function falls into one of these traps the first time.\n\n**Today, it goes even further down:** language models are stored with 8 or 4 bits per number (*quantization*). That only works because people know exactly *where* precision is needed: in the sums, in the softmax, in the few very large values. That's the applied art of this chapter."
+          "content": "**The Patriot missile, 1991.** A defense system counted time in tenths of a second. Because 0.1 can't be represented exactly in binary, the clock lost about a ten-millionth of a second per step. After 100 hours without a restart, it was off by a third of a second. An incoming missile was missed, and 28 people died—all from a rounding error in the seventh digit.\n\n**Ariane 5, 1996.** The rocket's software converted a 64-bit number into a 16-bit integer. That had been large enough for the old rocket, but the new one flew faster: the number overflowed, the guidance computer shut down, and 37 seconds after liftoff the rocket exploded, causing several hundred million dollars in damage.\n\n**In deep learning,** the consequences are less dramatic, but they happen every day. Every framework provides dedicated functions for `log_softmax`, `logsumexp`, and *with logits*. Layer normalization places an epsilon inside the square root. Adam (C2) has one too, and in half precision its size suddenly matters. Almost everyone who writes a custom loss function falls into one of these traps the first time.\n\n**Today, precision goes even lower:** language models are stored with 8 or 4 bits per number (*quantization*). That only works because engineers know exactly *where* precision is needed—in the sums, in the softmax, and in the few very large values. That's the applied art of this chapter."
         },
         {
           "id": "u-summary",
@@ -1009,7 +1009,7 @@
               "The result should be about $10$, because the right class lies 10 points behind."
             ],
             "errorLine": 2,
-            "explanation": "$e^{800}$ overflows, even in float64 (from about 709 on). The logarithm of the sum needs the same trick: $800 + \\ln(1 + e^{-10}) \\approx 800.00005$. Then minus $790$: about $10$, as the last line says."
+            "explanation": "$e^{800}$ overflows even in float64 (which caps out around 709). The logarithm of the sum needs the same trick: $800 + \\ln(1 + e^{-10}) \\approx 800.00005$. Subtracting $790$ gives about $10$, just as the last line says."
           }
         },
         {
@@ -1053,7 +1053,7 @@
                 4
               ]
             ],
-            "explanation": "Every one of these symptoms has a formula that removes it. You don't have to guess, but only to recognize the pattern."
+            "explanation": "Every one of these symptoms has a clean fix—you don't have to guess, just recognize the pattern."
           }
         },
         {
@@ -1105,7 +1105,7 @@
           "data": {
             "prompt": "In 3–5 sentences, explain to a friend how a variance can become negative in a computer.",
             "minChars": 100,
-            "modelAnswer": "A computer only stores a limited number of digits, and rounds after each step. With the formula \"mean of the squares minus the square of the mean\", you subtract two huge, nearly equal numbers. Their leading digits cancel out, and what's left consists nearly only of rounding errors. These can also be negative. If you subtract the mean from each number first, the numbers are small before you square them, and the result is right.",
+            "modelAnswer": "A computer only stores a limited number of digits and rounds after each step. With the formula \"mean of the squares minus the square of the mean,\" you end up subtracting two huge, nearly equal numbers. Their leading digits cancel out, leaving almost nothing but rounding errors, which can easily be negative. If you subtract the mean from each number first, the values are small before you square them, and the result stays accurate.",
             "rubric": [
               "Limited number of digits",
               "Two large, nearly equal numbers are subtracted",
@@ -1120,7 +1120,7 @@
           "id": "r-p1",
           "iconName": "calculator",
           "instruction": "Calculate with three digits (round after each step): $f(x) = \\frac{1 - \\cos x}{x^2}$ for $x = 0.05$, with $\\cos 0.05 = 0.99875\\dots$. The right answer is about $0.5$. Then use the identity $1 - \\cos x = 2 \\sin^2 \\frac x2$ with $\\sin 0.025 = 0.0250$. What do you learn from it?",
-          "solution": "**Directly:** $\\cos 0.05 = 0.99875 \\to 0.999$. $1 - 0.999 = 0.001$. $x^2 = 0.0025$. $\\frac{0.001}{0.0025} = 0.4$. Wrong by 20%.\n\n(And with $x = 0.02$: $\\cos x = 0.9998 \\to 1.00$, so $\\frac{0}{0.0004} = 0$. Completely wrong.)\n\n**Rewritten:** $\\sin^2 0.025 = 0.000625$. Times 2: $0.00125$. Divided by $0.0025$: $0.5$. All the digits are right!\n\n**What you learn:** the two formulas are *mathematically* identical. In the first one, the information about $x$ is hidden in the fourth digit of the cosine and is lost when rounding. In the second one, there's no subtraction, so nothing can cancel out.\n\nIn float64, the same happens at $x = 10^{-8}$: the first formula gives exactly 0, and the second one 0.5."
+          "solution": "**Directly:** $\\cos 0.05 = 0.99875 \\to 0.999$. $1 - 0.999 = 0.001$. $x^2 = 0.0025$. $\\frac{0.001}{0.0025} = 0.4$—off by 20%.\n\n(And with $x = 0.02$, $\\cos x = 0.9998 \\to 1.00$, giving $\\frac{0}{0.0004} = 0$—completely wrong.)\n\n**Rewritten:** $\\sin^2 0.025 = 0.000625$. Multiply by 2 to get $0.00125$, then divide by $0.0025$ to get $0.5$. Every digit is right!\n\n**What you learn:** the two formulas are *mathematically* identical. In the first one, the information about $x$ is hidden in the fourth digit of the cosine and is lost during rounding. In the second one, there's no subtraction, so nothing can cancel out.\n\nIn float64, the same happens at $x = 10^{-8}$: the first formula gives exactly 0, while the second gives 0.5."
         },
         {
           "id": "r-p2",
@@ -1132,19 +1132,19 @@
           "id": "r-p3",
           "iconName": "help",
           "instruction": "After 3 hours of training, the loss becomes `nan`. You have the weights from ten minutes before. Describe, step by step, how you find the reason. Which five places do you check first?",
-          "solution": "**The procedure:**\n\n1. Load the saved state, and feed in the same batches again (with the same seed). Does it happen again? If so, you have it. If not, it may be the data order or the hardware.\n\n2. In each step, check: are the *inputs* finite? The *outputs of each layer*? The *loss*? The *gradients*? The *weights after the step*? The first `nan` or `inf` names the culprit. (Often, an `inf` comes a few steps before the `nan`.)\n\n3. Isolate this one operation, print its inputs, and look at the minimum and the maximum.\n\n**The five places:**\n\n- *The data:* a missing value, an empty text, a division by the length 0.\n- *The loss:* `log(p)` instead of a function with logits.\n- *Roots and norms:* `sqrt(0)` is harmless forwards, but the derivative $\\frac{1}{2\\sqrt 0}$ is infinite.\n- *Exploding gradients:* the norm of the gradients has been growing for minutes. Remedy: gradient clipping (C2), smaller learning rate.\n- *Half precision:* an attention score or a sum above 65,504. Calculate this part in float32.\n\n**For next time:** log the norm of the gradients and the largest activation value at every step. Then you see the disaster coming twenty minutes earlier."
+          "solution": "**The procedure:**\n\n1. Load the saved state, and feed in the same batches again (with the same seed). Does it happen again? If so, you have it. If not, it may be the data order or the hardware.\n\n2. In each step, check: are the *inputs* finite? The *outputs of each layer*? The *loss*? The *gradients*? The *weights after the step*? The first `nan` or `inf` names the culprit. (Often, an `inf` comes a few steps before the `nan`.)\n\n3. Isolate this one operation, print its inputs, and look at the minimum and the maximum.\n\n**The five places:**\n\n- *The data:* a missing value, an empty text, a division by the length 0.\n- *The loss:* `log(p)` instead of a function with logits.\n- *Square roots and norms:* `sqrt(0)` is harmless in the forward pass, but its derivative $\\frac{1}{2\\sqrt 0}$ is infinite.\n- *Exploding gradients:* the norm of the gradients has been growing for minutes. Remedy: gradient clipping (C2), smaller learning rate.\n- *Half precision:* an attention score or a sum above 65,504. Calculate this part in float32.\n\n**For next time:** log the norm of the gradients and the largest activation value at every step. Then you see the disaster coming twenty minutes earlier."
         },
         {
           "id": "r-p4",
           "iconName": "help",
           "instruction": "Two colleagues calculate the same regression. One gets weights of $(1.02, 0.98)$, and the other one $(812.4, -810.4)$. Both have nearly the same training error. How is that possible? Which weights would you trust? How do you get an honest answer?",
-          "solution": "**How is it possible?** The two columns are nearly identical, for example with $x_2 \\approx x_1$. Then the prediction is $w_1 x_1 + w_2 x_2 \\approx (w_1 + w_2)\\, x_1$. Only the *sum* counts, and it's $2.00$ in both cases! Along the direction $(1, -1)$, the error hardly changes at all: a flat valley. Where exactly the solution lies in it is decided by the last digits (or by one single row of data).\n\nIn numbers: the condition number of $X$ is huge.\n\n**Which ones to trust?** Neither as an *interpretation* (\"column 1 has the influence 812\" is nonsense). For *predictions*, the first ones are clearly preferable: as soon as $x_1$ and $x_2$ differ a little in a new example, the second model multiplies this difference by about 800.\n\n**An honest answer:**\n\n- Look at `np.linalg.cond(X)` or the smallest singular values.\n- Throw out one of the two columns, or replace them by sum and difference.\n- Use ridge: it chooses the shortest one of all the nearly equally good solutions, here about $(1, 1)$.\n- Report that the influence of the two can't be separated with these data. That's not a weakness of the calculation, but a fact about the data.\n\nWhoever only looks at the training error will never notice the difference."
+          "solution": "**How is it possible?** The two columns are nearly identical, for example with $x_2 \\approx x_1$. Then the prediction is $w_1 x_1 + w_2 x_2 \\approx (w_1 + w_2)\\, x_1$. Only the *sum* counts, and it's $2.00$ in both cases! Along the direction $(1, -1)$, the error hardly changes at all: a flat valley. Where exactly the solution lies in it is decided by the last digits (or by one single row of data).\n\nIn numbers: the condition number of $X$ is huge.\n\n**Which ones to trust?** Neither as an *interpretation* (\"column 1 has the influence 812\" is nonsense). For *predictions*, the first ones are clearly preferable: as soon as $x_1$ and $x_2$ differ a little in a new example, the second model multiplies this difference by about 800.\n\n**An honest answer:**\n\n- Look at `np.linalg.cond(X)` or the smallest singular values.\n- Throw out one of the two columns, or replace them by sum and difference.\n- Use ridge: it chooses the shortest one of all the nearly equally good solutions, here about $(1, 1)$.\n- Report that the influence of the two can't be separated with these data. That's not a weakness of the calculation, but a fact about the data.\n\nAnyone who only looks at the training error will never notice the difference."
         },
         {
           "id": "r-p5",
           "iconName": "help",
           "instruction": "**An open problem. There's no recipe this time.** You're to switch a model whose training runs well in float32 to 16 bits, because the graphics card is too small. Afterwards, the training is unstable. Plan how you proceed. Which parts do you leave in 32 bits? How do you find out *which* calculation is causing the trouble? How do you decide at the end whether the switch was successful?",
-          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Which format?** If the card supports bfloat16: use that. It has the same range as float32, and most of the problems disappear at once. With float16, you need loss scaling.\n\n**2. What stays in 32 bits, from the beginning:** the master copy of the weights and the memory of the optimizer (small updates to large numbers!), all sums and means over many elements (loss, normalization layers), softmax and the loss, everything with exp, log or powers. What goes into 16 bits: the large matrix multiplications. They take up more than 90% of the time anyway.\n\n**3. Finding the culprit.** For a fixed batch, compare each layer in 32 and 16 bits: relative error of the output. It should be around $10^{-3}$. If it jumps up at one layer, it's this one. Also record the minimum, the maximum, and the share of zeros and infs per layer: if 40% of the gradients in a layer are 0, that's underflow.\n\nThen halving: put the first half of the layers back into 32 bits. Is it stable? So you find the place in a few attempts.\n\n**4. Loss scaling, dynamically.** Start with $2^{16}$, halve at `inf`, double after 2,000 good steps. Watch the scale: if it falls lower and lower, somewhere an activation is growing without limit. That's a real problem of the model that was hidden in 32 bits.\n\n**5. Epsilons.** Search for all the `1e-8` and `1e-12` in the code. In float16, they're 0.\n\n**6. When was it successful?** Not \"it runs\". But: the loss curve lies within the *normal fluctuation* of the 32-bit runs. For this, you need 3 runs with different seeds in 32 bits as a comparison. In addition, the final metric per group, and not only on average. Speed and memory: was it worth it?\n\n**7. The way back.** One switch in the configuration that sets everything to 32 bits again. You'll need it the next time something is strange, in order to rule out this cause in ten minutes.\n\nThe most important insight is in point 2: *mixed* precision doesn't mean \"everything half\", but \"large things half, delicate things whole\"."
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Which format?** If the card supports bfloat16: use that. It has the same range as float32, and most of the problems disappear at once. With float16, you need loss scaling.\n\n**2. What stays in 32 bits, from the beginning:** the master copy of the weights and the memory of the optimizer (small updates to large numbers!), all sums and means over many elements (loss, normalization layers), softmax and the loss, everything with exp, log or powers. What goes into 16 bits: the large matrix multiplications. They take up more than 90% of the time anyway.\n\n**3. Finding the culprit.** For a fixed batch, compare each layer in 32 and 16 bits: relative error of the output. It should be around $10^{-3}$. If it jumps up at one layer, it's this one. Also record the minimum, the maximum, and the share of zeros and infs per layer: if 40% of the gradients in a layer are 0, that's underflow.\n\nThen use binary search: put the first half of the layers back into 32 bits and check whether training stabilizes. That way you pinpoint the culprit in just a few tries.\n\n**4. Loss scaling, dynamically.** Start with $2^{16}$, halve at `inf`, double after 2,000 good steps. Watch the scale: if it falls lower and lower, somewhere an activation is growing without limit. That's a real problem of the model that was hidden in 32 bits.\n\n**5. Epsilons.** Search for all the `1e-8` and `1e-12` in the code. In float16, they're 0.\n\n**6. When was it successful?** Not \"it runs\". But: the loss curve lies within the *normal fluctuation* of the 32-bit runs. For this, you need 3 runs with different seeds in 32 bits as a comparison. In addition, the final metric per group, and not only on average. Speed and memory: was it worth it?\n\n**7. The way back.** One switch in the configuration that sets everything to 32 bits again. You'll need it the next time something is strange, in order to rule out this cause in ten minutes.\n\nThe most important insight is in point 2: *mixed* precision doesn't mean \"everything half\", but \"large things half, delicate things whole\"."
         }
       ]
     },
@@ -1277,7 +1277,7 @@
               "options": [
                 "No, equal is equal",
                 "Only if there's a programming mistake",
-                "Yes: each rounds in other places, and a late subtraction can destroy all the digits",
+                "Yes: each rounds at different steps, and a late subtraction can wipe out all significant digits",
                 "Only with whole numbers"
               ],
               "correctAnswer": 2,
@@ -1373,7 +1373,7 @@
             "0.1 is negative in binary",
             "The sum becomes infinite",
             "Because of an error in the processor",
-            "The large sum has no digits left for the small summand"
+            "The large running sum has no digits left for the small added value"
           ]
         },
         {
@@ -1448,7 +1448,7 @@
       ]
     },
     "apply": {
-      "instruction": "**A toolbox against nan.** Eight small functions that every framework has inside.\n\n1. `log_sum_exp`, `softmax` and `bce_with_logits`: huge scores without infinity.\n2. `kahan_sum` and `welford`: sums and variances that lose nothing, even in float32.\n3. `derivative`, `gradient_check` and `scaled_step`: check your own derivatives, and train in half precision.\n\nThen read the output. From which score on does the way via the probability give nonsense? How large is the difference between the two sums? And the last line: how many halvings does the scaler need until everything fits, and how many gradients does it save?",
+      "instruction": "**A toolbox against nan.** Eight small functions that live inside every deep learning framework.\n\n1. `log_sum_exp`, `softmax`, and `bce_with_logits`: huge scores without infinity.\n2. `kahan_sum` and `welford`: sums and variances that lose nothing, even in float32.\n3. `derivative`, `gradient_check`, and `scaled_step`: check your own derivatives, and train in half precision.\n\nThen read the output. Starting at which score does going through the probability produce nonsense? How large is the difference between the two sums? And on the last line: how many halvings does the scaler need until everything fits, and how many gradients does it save?",
       "initialCode": "import numpy as np\n\n\ndef log_sum_exp(x):\n    # TODO: the logarithm of the sum of exp(x), without overflow. (x is an array with one axis.)\n    pass\n\n\ndef softmax(x):\n    # TODO: along the LAST axis, for arrays with any number of axes, without overflow\n    pass\n\n\ndef bce_with_logits(z, y):\n    # TODO: the mean of  -y * log(s) - (1 - y) * log(1 - s)  with s = sigmoid(z), but calculated directly from z:\n    # max(z, 0) - z * y + log(1 + exp(-|z|))      (np.log1p helps)\n    pass\n\n\ndef kahan_sum(values):\n    # TODO: sum in float32, but catch what gets lost. For each value v:\n    #   v = float32(v) - lost;   new = total + v;   lost = (new - total) - v;   total = new\n    pass\n\n\ndef welford(values):\n    # TODO: mean and variance (divided by n) in ONE pass, in float32. For each value:\n    #   n += 1;   d = v - mean;   mean += d / n;   squares += d * (v - mean)       (with the NEW mean at the end)\n    # Return (mean, squares / n)\n    pass\n\n\ndef derivative(f, x):\n    # TODO: two-sided difference with the step h = (third root of the machine epsilon) * max(1, |x|)\n    pass\n\n\ndef gradient_check(f, grad, x):\n    # TODO: a = grad(x), b = numerical derivatives for each component.\n    # Return |a - b| / (|a| + |b|) with Euclidean lengths (0.0 if both are 0). x must stay unchanged.\n    pass\n\n\ndef scaled_step(gradient, scale, good, patience=100):\n    # TODO: multiply the gradient by the scale, and convert it to float16.\n    # If something in it isn't finite: return (None, scale / 2, 0): leave out this step.\n    # Otherwise good += 1, and the gradient back in float64, divided by the scale. Return (gradient, scale, good),\n    # but if \"good\" has reached the patience, return the doubled scale and 0.\n    pass\n\n\n# ---- the demo ----\nnp.seterr(all=\"ignore\")\nrng = np.random.default_rng(0)\nif log_sum_exp(np.array([1.0, 2.0])) is not None and softmax(np.array([1.0, 2.0])) is not None:\n    x = np.array([1000.0, 1001, 1002])\n    print(\"naive:\", np.log(np.exp(x).sum()), \" log_sum_exp:\", round(log_sum_exp(x), 3), \" softmax:\", softmax(x).round(3))\nif bce_with_logits(np.array([0.0]), np.array([1.0])) is not None:\n    for z in (5.0, 40.0, 800.0):\n        s = 1 / (1 + np.exp(-z))\n        print(f\"score {z:>5}, truth 0:  via the probability {-np.log(1 - s):.3f}   from the score {bce_with_logits(np.array([z]), np.array([0.0])):.3f}\")\nif kahan_sum([1.0, 2.0]) is not None:\n    v = np.full(100000, 0.1, dtype=np.float32)\n    naive = np.float32(0)\n    for a in v:\n        naive += a\n    print(f\"100,000 times 0.1:  one after the other {naive:.2f}   Kahan {kahan_sum(v):.2f}\")\nif welford([1.0, 2.0]) is not None:\n    v = (rng.normal(size=20000) + 100000).astype(np.float32)\n    print(f\"variance (true: 1):  textbook {(v * v).mean() - v.mean() ** 2:.2f}   Welford {welford(v)[1]:.2f}\")\nif gradient_check(np.sum, np.ones_like, np.ones(2)) is not None:\n    A = rng.normal(size=(5, 3))\n    loss = lambda w: np.sum(np.logaddexp(0, A @ w))\n    good = lambda w: A.T @ (1 / (1 + np.exp(-A @ w)))\n    print(f\"gradient check:  right {gradient_check(loss, good, np.ones(3)):.0e}   factor 2 forgotten {gradient_check(loss, lambda w: good(w) / 2, np.ones(3)):.0e}\")\nif scaled_step(np.array([1.0]), 1.0, 0) is not None:\n    g = np.exp(rng.normal(np.log(3e-8), 2, 10000))\n    scale, good_steps = 2.0 ** 40, 0\n    tries = 0\n    while scaled_step(g, scale, good_steps)[0] is None:\n        _, scale, good_steps = scaled_step(g, scale, good_steps)\n        tries += 1\n    saved = scaled_step(g, scale, good_steps)[0]\n    print(f\"without scaling {np.mean(g.astype(np.float16) == 0):.0%} of the gradients are lost;  after {tries} halvings the scale is 2^{int(np.log2(scale))}, and {np.mean(saved == 0):.1%} are lost\")\n",
       "tests": "import numpy as np\n_l = log_sum_exp(np.array([1000.0, 1001, 1002]))\nassert _l is not None, 'log_sum_exp returns nothing yet'\nassert np.isclose(_l, 1002.40760596) and np.isclose(log_sum_exp(np.array([-1000.0, -1001])), -999.68673831) and np.isclose(log_sum_exp(np.array([0.5, 1.5])), np.log(np.exp(0.5) + np.exp(1.5)))\n_s = softmax(np.array([1000.0, 1001, 1002]))\nassert _s is not None, 'softmax returns nothing yet'\nassert np.allclose(_s, [0.09003057, 0.24472847, 0.66524096]) and np.allclose(softmax(np.array([-1000.0, -1000])), 0.5)\n_x = np.random.default_rng(0).normal(size=(2, 3, 4)) * 100 + np.array([0, 2000, 0, 0])\n_p = softmax(_x)\nassert _p.shape == (2, 3, 4) and np.allclose(_p.sum(-1), 1) and np.allclose(_p[1, 2], softmax(_x[1, 2])), 'along the last axis'\n_y = np.array([[0.0, 1], [900, 1000]])\nassert np.allclose(softmax(_y)[0], [1 / (1 + np.e), np.e / (1 + np.e)]), 'each row has its own maximum'\nassert np.array_equal(_y, [[0.0, 1], [900, 1000]]), 'leave the input as it is'\n_b = bce_with_logits(np.array([0.0]), np.array([1.0]))\nassert _b is not None, 'bce_with_logits returns nothing yet'\nassert np.isclose(_b, np.log(2)) and np.isclose(bce_with_logits(np.array([800.0, -800.0]), np.array([0.0, 1.0])), 800) and bce_with_logits(np.array([800.0, -800.0]), np.array([1.0, 0.0])) < 1e-12\n_z, _t = np.array([-2.0, 0.3, 1.7]), np.array([1.0, 0.0, 1.0])\n_q = 1 / (1 + np.exp(-_z))\nassert np.isclose(bce_with_logits(_z, _t), np.mean(-_t * np.log(_q) - (1 - _t) * np.log(1 - _q)))\nassert bce_with_logits(np.array([-50.0]), np.array([0.0])) > 0, 'log1p keeps the tiny rest'\nimport numpy as np\n_v = np.full(100000, 0.1, dtype=np.float32)\n_k = kahan_sum(_v)\nassert _k is not None, 'kahan_sum returns nothing yet'\nassert abs(float(_k) - 10000.0001490116) < 0.002, 'the sum is still losing something'\nassert isinstance(_k, np.float32), 'calculate in float32, not in float64'\nassert kahan_sum([16777216.0, 1, 1, 1, 1]) == 16777220\n_w = welford([1.0, 2.0, 3.0, 6.0])\nassert _w is not None, 'welford returns nothing yet'\nassert np.isclose(_w[0], 3) and np.isclose(_w[1], 3.5), 'divide by n'\n_x = (np.random.default_rng(0).normal(size=5000) + 100000).astype(np.float32)\n_m, _s = welford(_x)\nassert abs(float(_m) - 100000) < 0.2 and abs(float(_s) - np.var(_x.astype(np.float64))) < 0.05\nassert isinstance(_s, np.float32) and welford([5.0])[1] == 0\nimport numpy as np\n_d = derivative(np.exp, 1.0)\nassert _d is not None, 'derivative returns nothing yet'\nassert abs(_d - np.e) < 1e-9, 'the step does not fit, or only one side is used'\nassert abs(derivative(np.sin, 0.0) - 1) < 1e-9 and abs(derivative(lambda t: t * t, 1e6) / 2e6 - 1) < 1e-8, 'for large x, the step must be larger'\n_f = lambda w: w[0] ** 2 * w[1] + np.sin(w[2])\n_g = lambda w: np.array([2 * w[0] * w[1], w[0] ** 2, np.cos(w[2])])\n_x = np.array([1.5, -2.0, 0.7])\n_c = gradient_check(_f, _g, _x)\nassert _c is not None, 'gradient_check returns nothing yet'\nassert _c < 1e-8 and np.array_equal(_x, [1.5, -2.0, 0.7])\nassert np.isclose(gradient_check(_f, lambda w: 2 * _g(w), _x), 1 / 3, atol=1e-6) and np.isclose(gradient_check(_f, lambda w: -_g(w), _x), 1, atol=1e-6)\nassert gradient_check(lambda w: 0.0, lambda w: np.zeros(2), np.ones(2)) == 0\n_a = scaled_step(np.array([2e-8, -4e-8]), 1024.0, 3)\nassert _a is not None, 'scaled_step returns nothing yet'\nassert np.allclose(_a[0], [2e-8, -4e-8], rtol=2e-3) and _a[1:] == (1024.0, 4)\nassert scaled_step(np.array([2e-8]), 1.0, 0)[0][0] == 0, 'without a scale, it is lost: really go through float16'\n_b = scaled_step(np.array([1.0, 100.0]), 1024.0, 50)\nassert _b[0] is None and _b[1:] == (512.0, 0), '102,400 is too large for float16'\n_e = scaled_step(np.array([0.5]), 8.0, 99)\nassert _e[0][0] == 0.5 and _e[1:] == (16.0, 0) and scaled_step(np.array([0.5]), 8.0, 1, 2)[1:] == (16.0, 0)\nassert scaled_step(np.array([np.nan]), 8.0, 5)[0] is None",
       "milestones": [

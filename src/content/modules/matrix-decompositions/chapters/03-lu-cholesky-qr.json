@@ -14,7 +14,7 @@
     },
     {
       "term": "Cholesky decomposition",
-      "definition": "$A = LL^\\top$ for a symmetric positive definite $A$, with $L$ lower triangular with positive diagonal. Half the work of LU; it exists exactly when $A$ is positive definite.",
+      "definition": "$A = LL^\\top$ for a symmetric positive definite matrix $A$, where $L$ is lower triangular with a positive diagonal. It takes half the work of LU and exists exactly when $A$ is positive definite.",
       "latex": "A = LL^\\top"
     },
     {
@@ -27,7 +27,7 @@
     },
     {
       "term": "partial pivoting",
-      "definition": "Swapping rows during elimination so the pivot is the largest available entry in its column. Avoids zero pivots and keeps rounding errors small; gives $PA = LU$."
+      "definition": "Swapping rows during elimination so the pivot is the largest available entry in its column. This avoids zero pivots, keeps rounding errors small, and produces $PA = LU$."
     },
     {
       "term": "permutation matrix",
@@ -42,7 +42,7 @@
           "id": "u-story",
           "type": "story",
           "title": "Same Matrix, New Numbers Every Week",
-          "content": "Meena's accountant balances the stall's books with the same set of equations every week: the same coefficients $A$ (recipes, prices, supplier ratios), only the right-hand side $\\mathbf{b}$ changes (this week's totals). Re-running full elimination every Monday repeats the same expensive work again and again.\n\nThe fix: do the elimination **once**, write down what it did as two triangular matrices, and from then on each week's solve is cheap. That's a **matrix decomposition**: split $A$ into simple pieces once, then reuse them. This chapter covers the three that do almost all practical work: **LU**, **Cholesky** and **QR**."
+          "content": "Meena's accountant balances the stall's books with the same set of equations every week: the same coefficients $A$ (recipes, prices, supplier ratios), with only the right-hand side $\\mathbf{b}$ changing (this week's totals). Re-running full elimination every Monday repeats the same expensive work again and again.\n\nThe fix: do the elimination **once**, write down what it did as two triangular matrices, and from then on each week's solve is cheap. That's a **matrix decomposition**: split $A$ into simple pieces once, then reuse them. This chapter covers the three that do almost all practical work: **LU**, **Cholesky** and **QR**."
         },
         {
           "id": "u-idea",
@@ -59,7 +59,7 @@
           "data": {
             "variant": "definition",
             "label": "Definition (LU decomposition)",
-            "body": "Gaussian elimination (A1.3) turns $A$ into an upper-triangular $U$ by subtracting multiples $\\ell_{ik}$ of row $k$ from row $i$. Storing those multipliers below the diagonal of an identity matrix gives a unit lower-triangular $L$, and\n\n$$A = LU.$$\n\nThis is the **[[LU decomposition]]**. To solve $A\\mathbf{x} = \\mathbf{b}$: first $L\\mathbf{y} = \\mathbf{b}$ (forward), then $U\\mathbf{x} = \\mathbf{y}$ (back). Factoring costs about $\\tfrac23 n^3$ operations **once**; every new $\\mathbf{b}$ costs only about $2n^2$."
+            "body": "Gaussian elimination (A1.3) turns $A$ into an upper-triangular $U$ by subtracting multiples $\\ell_{ik}$ of row $k$ from row $i$. Storing those multipliers below the diagonal of an identity matrix gives a unit lower-triangular $L$, and\n\n$$A = LU.$$\n\nThis is the **[[LU decomposition]]**. To solve $A\\mathbf{x} = \\mathbf{b}$, first solve $L\\mathbf{y} = \\mathbf{b}$ by forward substitution, then solve $U\\mathbf{x} = \\mathbf{y}$ by back substitution. Factoring costs about $\\tfrac23 n^3$ operations **once**; every new $\\mathbf{b}$ costs only about $2n^2$."
           }
         },
         {
@@ -73,11 +73,11 @@
             },
             {
               "label": "Column 1",
-              "content": "$R_2 \\leftarrow R_2 - 2R_1$ and $R_3 \\leftarrow R_3 - 1R_1$: rows become $(0, 1, 1)$ and $(0, 2, 3)$. Multipliers $\\ell_{21} = 2$, $\\ell_{31} = 1$."
+              "content": "$R_2 \\leftarrow R_2 - 2R_1$ and $R_3 \\leftarrow R_3 - 1R_1$ turn the rows into $(0, 1, 1)$ and $(0, 2, 3)$, with multipliers $\\ell_{21} = 2$ and $\\ell_{31} = 1$."
             },
             {
               "label": "Column 2",
-              "content": "$R_3 \\leftarrow R_3 - 2R_2$: row 3 becomes $(0, 0, 1)$. Multiplier $\\ell_{32} = 2$."
+              "content": "$R_3 \\leftarrow R_3 - 2R_2$ turns row 3 into $(0, 0, 1)$, with multiplier $\\ell_{32} = 2$."
             },
             {
               "label": "Read off",
@@ -170,7 +170,7 @@
             },
             {
               "label": "Next week",
-              "content": "A new $\\mathbf{b}$ reuses the same $L$ and $U$: two cheap triangular solves, no elimination."
+              "content": "For a new $\\mathbf{b}$, reuse the same $L$ and $U$: just two cheap triangular solves and no elimination."
             }
           ],
           "meta": {
@@ -188,7 +188,7 @@
           "data": {
             "variant": "theorem",
             "label": "Theorem (Cholesky decomposition)",
-            "body": "A symmetric matrix $A$ is positive definite (A2.2) **exactly when** it can be written as\n\n$$A = LL^\\top$$\n\nwith $L$ lower triangular with positive diagonal entries. This **[[Cholesky decomposition]]** is unique, needs no pivoting, and costs about $\\tfrac13 n^3$: half of LU. Trying to compute it is also the standard **test** for positive definiteness: it fails (a square root of a negative number appears) exactly when $A$ isn't positive definite.",
+            "body": "A symmetric matrix $A$ is positive definite (A2.2) **exactly when** it can be written as\n\n$$A = LL^\\top$$\n\nwhere $L$ is lower triangular with positive diagonal entries. This **[[Cholesky decomposition]]** is unique, needs no pivoting, and costs about $\\tfrac13 n^3$: half of LU. Trying to compute it is also the standard **test** for positive definiteness: it fails (a square root of a negative number appears) exactly when $A$ isn't positive definite.",
             "proof": "If $A = LL^\\top$ with invertible $L$, then $\\mathbf{x}^\\top A\\mathbf{x} = \\lVert L^\\top\\mathbf{x}\\rVert^2 > 0$ for $\\mathbf{x} \\neq \\mathbf{0}$. Conversely, compare entries of $LL^\\top$ with $A$ column by column: $a_{11} = \\ell_{11}^2$ gives $\\ell_{11}$; $a_{i1} = \\ell_{i1}\\ell_{11}$ gives the rest of column 1; then $a_{22} = \\ell_{21}^2 + \\ell_{22}^2$ gives $\\ell_{22}$, and so on. Positive definiteness guarantees every number under a square root is positive."
           }
         },
@@ -210,7 +210,7 @@
             ]
           },
           "meta": {
-            "insight": "Each entry of $L$ is found by matching one entry of $LL^\\top$ to $A$. If a diagonal step needs $\\sqrt{\\text{negative}}$, $A$ wasn't positive definite: stop."
+            "insight": "Each entry of $L$ is found by matching one entry of $LL^\\top$ to $A$. If a diagonal step needs $\\sqrt{\\text{negative}}$, then $A$ wasn't positive definite and you stop."
           }
         },
         {
@@ -270,7 +270,7 @@
         {
           "id": "u-qr",
           "type": "text",
-          "content": "**QR, the third workhorse.** From A2.4–A2.5: $A = QR$ with orthonormal columns in $Q$ and upper-triangular $R$, for **any** matrix with independent columns, square or tall. Solving is $R\\mathbf{x} = Q^\\top\\mathbf{b}$ by back substitution. It costs about twice as much as LU for square matrices, but orthogonal matrices never amplify errors, which is why it's the safe choice for least squares (A2.5)."
+          "content": "**QR, the third workhorse.** As seen in A2.4–A2.5, $A = QR$ factors **any** square or tall matrix with independent columns into a matrix $Q$ with orthonormal columns and an upper-triangular matrix $R$. Solving is $R\\mathbf{x} = Q^\\top\\mathbf{b}$ by back substitution. It costs about twice as much as LU for square matrices, but orthogonal matrices never amplify errors, which is why it's the safe choice for least squares (A2.5)."
         },
         {
           "id": "u-compare",
@@ -355,7 +355,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Gaussian processes** (a classic model for uncertainty-aware regression) need to solve systems with an $n \\times n$ kernel matrix and compute its log-determinant: both done with one Cholesky factorisation, $\\log\\det K = 2\\sum_i \\log\\ell_{ii}$. A common practical error, \"matrix not positive definite\", is fixed by adding a tiny \"jitter\" $10^{-6}I$. **Sampling** from multivariate Gaussians (simulation, data augmentation, Bayesian models) uses $\\boldsymbol{\\mu} + L\\mathbf{z}$. **Second-order optimisers** solve Hessian systems with Cholesky. And **least-squares solvers** for linear regression use QR (or SVD, A3.5) rather than the normal equations."
+          "content": "**Gaussian processes** (a classic model for uncertainty-aware regression) need to solve systems with an $n \\times n$ kernel matrix and compute its log-determinant: both can be done with a single Cholesky factorisation, using $\\log\\det K = 2\\sum_i \\log\\ell_{ii}$. A common practical error, \"matrix not positive definite\", is fixed by adding a tiny \"jitter\" $10^{-6}I$. **Sampling** from multivariate Gaussians (simulation, data augmentation, Bayesian models) uses $\\boldsymbol{\\mu} + L\\mathbf{z}$. **Second-order optimisers** solve Hessian systems with Cholesky. And **least-squares solvers** for linear regression use QR (or SVD, A3.5) rather than the normal equations."
         },
         {
           "id": "u-summary",
@@ -363,10 +363,10 @@
           "data": {
             "points": [
               "Decompositions split $A$ into simple factors once; then solves are cheap triangular substitutions.",
-              "LU: elimination with the multipliers saved, $A = LU$ (or $PA = LU$ with row swaps). Factor $\\approx \\tfrac23 n^3$, each solve $\\approx 2n^2$.",
-              "Cholesky: $A = LL^\\top$ exactly for symmetric positive definite $A$; half the cost of LU, no pivoting, and a test for positive definiteness.",
+              "LU is elimination with the multipliers saved: $A = LU$ (or $PA = LU$ with row swaps). Factoring costs $\\approx \\tfrac23 n^3$, and each solve costs $\\approx 2n^2$.",
+              "Cholesky writes $A = LL^\\top$ for symmetric positive definite $A$; it takes half the cost of LU, needs no pivoting, and doubles as a test for positive definiteness.",
               "Sampling: $\\mathbf{x} = \\boldsymbol{\\mu} + L\\mathbf{z}$ has covariance $LL^\\top = \\Sigma$.",
-              "QR: $A = QR$ for any independent columns; the stable choice for least squares.",
+              "QR writes $A = QR$ for any matrix with independent columns and is the stable choice for least squares.",
               "Don't compute $A^{-1}$ to solve a system; pivot to avoid tiny pivots."
             ],
             "formulas": [
@@ -543,7 +543,7 @@
                 4
               ]
             ],
-            "explanation": "The right tool for each job."
+            "explanation": "Each decomposition is suited to a specific matrix structure and task."
           }
         },
         {
@@ -605,7 +605,7 @@
           "id": "r-p1",
           "iconName": "calculator",
           "instruction": "Find the LU decomposition of $\\begin{bmatrix} 2 & 1 \\\\ 6 & 4 \\end{bmatrix}$.",
-          "solution": "Multiplier $\\ell_{21} = 6/2 = 3$; $R_2 - 3R_1 = (0, 1)$. So $L = \\begin{bmatrix} 1 & 0 \\\\ 3 & 1 \\end{bmatrix}$, $U = \\begin{bmatrix} 2 & 1 \\\\ 0 & 1 \\end{bmatrix}$."
+          "solution": "The multiplier is $\\ell_{21} = 6/2 = 3$, and $R_2 - 3R_1 = (0, 1)$, so $L = \\begin{bmatrix} 1 & 0 \\\\ 3 & 1 \\end{bmatrix}$ and $U = \\begin{bmatrix} 2 & 1 \\\\ 0 & 1 \\end{bmatrix}$."
         },
         {
           "id": "r-p2",
@@ -805,7 +805,7 @@
               1
             ]
           ],
-          "explanation": "Multiplier $4/2 = 2$; $U = \\begin{bmatrix} 2 & 1 \\\\ 0 & 3 \\end{bmatrix}$."
+          "explanation": "The multiplier is $4/2 = 2$, leaving $U = \\begin{bmatrix} 2 & 1 \\\\ 0 & 3 \\end{bmatrix}$."
         },
         {
           "id": "q3",
@@ -906,7 +906,7 @@
             0,
             3
           ],
-          "explanation": "Factor once, forward, back, and reuse."
+          "explanation": "Factor once, run forward substitution, run back substitution, and reuse the factors for new right-hand sides."
         },
         {
           "id": "q10",
@@ -918,7 +918,7 @@
             "QR for least squares / tall matrices / numerical stability",
             "A practical detail: factor once and reuse, never invert explicitly, Cholesky as a PD test or Gaussian sampling/log-det"
           ],
-          "explanation": "Which decomposition for which matrix, and why."
+          "explanation": "Cover which decomposition fits each matrix type and why."
         }
       ]
     },

@@ -9,11 +9,11 @@
     },
     {
       "term": "vocabulary",
-      "definition": "All the different tokens from the training texts. Each one belongs to a column."
+      "definition": "All the distinct tokens from the training texts, each assigned its own column."
     },
     {
       "term": "document-term matrix",
-      "definition": "A table with one row per text and one column per token. It contains the counts or weights."
+      "definition": "A table with one row per text and one column per token, containing the counts or weights."
     },
     {
       "term": "term frequency",
@@ -26,15 +26,15 @@
     },
     {
       "term": "TF-IDF",
-      "definition": "Term frequency times inverse document frequency: large if a word is frequent here and rare elsewhere."
+      "definition": "Term frequency multiplied by inverse document frequency: large when a word is frequent in one text and rare across the rest."
     },
     {
       "term": "n-gram",
-      "definition": "A sequence of n neighbouring tokens (or letters)."
+      "definition": "A sequence of n adjacent tokens (or characters)."
     },
     {
       "term": "Jaccard similarity",
-      "definition": "What two sets have in common, divided by everything they have together.",
+      "definition": "The number of elements two sets have in common, divided by the total number of distinct elements across both.",
       "latex": "\\tfrac{|A \\cap B|}{|A \\cup B|}"
     }
   ],
@@ -45,7 +45,7 @@
           "id": "u-story",
           "type": "story",
           "title": "The Guest Book",
-          "content": "Meena has put a guest book on the counter. After three months, there are four hundred notes in it. She'd like to know which guests were unhappy, and why. But who's going to read all that?\n\n\"I'll count the words,\" says the helper. In the evening, he comes back proudly. \"The most frequent word is *chai*! It's in nearly every note. Then *the*, *was* and *and*.\"\n\n\"Wonderful,\" says Meena. \"Now I know that people drink chai at my tea stall.\"\n\nThe niece takes the book. \"A word that everybody uses doesn't tell you anything about *one* note,\" she says. \"Look for words that are rare in the whole book, but appear in *this* note.\" She turns the pages. \"Here. *Cockroach*. Only one single note in three months has this word.\"\n\nMeena turns pale.\n\n\"You see,\" says the niece, \"one rare word can be worth more than a hundred frequent ones.\""
+          "content": "Meena has put a guest book on the counter. After three months, there are four hundred notes in it. She'd like to know which guests were unhappy, and why. But who's going to read all that?\n\n\"I'll count the words,\" says the helper. In the evening, he comes back proudly. \"The most frequent word is *chai*! It's in nearly every note, followed by *the*, *was*, and *and*.\"\n\n\"Wonderful,\" says Meena. \"Now I know that people drink chai at my tea stall.\"\n\nThe niece takes the book. \"A word that everybody uses doesn't tell you anything about *one* note,\" she says. \"Look for words that are rare in the whole book, but appear in *this* note.\" She turns the pages. \"Here: *cockroach*. Only a single note in three months contains this word.\"\n\nMeena turns pale.\n\n\"You see,\" says the niece, \"one rare word can be worth more than a hundred frequent ones.\""
         },
         {
           "id": "u-map",
@@ -53,7 +53,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "All our models want a table with numbers. A text isn't one. In this chapter, you'll build the bridge, and it's surprisingly simple. Five parts:\n\n1. **From words to a table:** count, and forget the order.\n2. **TF-IDF:** which words really matter?\n3. **What you can do with it:** search, compare, classify.\n4. **Better pieces:** word pairs against \"not good\", and letter pieces against typing errors.\n5. **Limits:** what gets lost, and what comes after this.\n\nYou need the cosine (A2.3) and the logarithm. If you know naive Bayes (B3.2), you've already met the bag of words. A good place for a break is after part 3."
+            "body": "All our models expect a table of numbers, which raw text is not. In this chapter, you'll build the bridge between them, and it's surprisingly simple. There are five parts:\n\n1. **From words to a table:** count the words and ignore their order.\n2. **TF-IDF:** which words really matter?\n3. **What you can do with it:** search, compare, and classify.\n4. **Better pieces:** word pairs to handle \"not good\", and character chunks to handle typos.\n5. **Limits:** what gets lost, and what comes next.\n\nYou'll need cosine similarity (A2.3) and logarithms. If you know naive Bayes (B3.2), you've already met the bag of words. Part 3 is a good place to take a break."
           }
         },
         {
@@ -62,7 +62,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: The bag of words",
-            "body": "The recipe has three steps:\n\n1. **Cut the text into pieces.** Such a piece is called a **[[token]]**. The simplest rule: write everything in small letters, leave out the punctuation marks, and cut at the spaces.\n2. **Collect the [[vocabulary]]:** all the different tokens that occur in the training texts. Each one gets a column.\n3. **Count.** One row per text, one column per word. In the table, you write how often the word occurs in this text.\n\nThat's the **[[document-term matrix]]**. \"Bag\" means: the words are thrown into a bag and shaken. *\"The dog bites the man\"* and *\"the man bites the dog\"* get exactly the same row.\n\nThat sounds brutal. And yet, for many tasks (what's it about? is it spam? is the guest happy?), it's astonishingly good, because the *choice* of the words already reveals most of it."
+            "body": "The recipe has three steps:\n\n1. **Cut the text into pieces.** Each piece is called a **[[token]]**. The simplest rule is to convert everything to lowercase, strip out punctuation, and split on spaces.\n2. **Collect the [[vocabulary]]:** gather all the distinct tokens that appear in the training texts, giving each one a column.\n3. **Count.** Create one row per text and one column per word, recording how often each word appears in that text.\n\nThat table is the **[[document-term matrix]]**. \"Bag\" means the words are tossed into a bag and shaken up: *\"The dog bites the man\"* and *\"the man bites the dog\"* produce the exact same row.\n\nThat sounds drastic, yet for many tasks (what is this about? is it spam? is the guest happy?), it works astonishingly well, because word *choice* alone already reveals most of the answer."
           }
         },
         {
@@ -76,7 +76,7 @@
             },
             {
               "label": "The vocabulary",
-              "content": "Sorted: chai, cold, good, price, snacks. Five columns."
+              "content": "Sorted alphabetically: chai, cold, good, price, snacks — five columns in total."
             },
             {
               "label": "Note 1",
@@ -88,11 +88,11 @@
             },
             {
               "label": "A new note arrives: \"hot chai\"",
-              "content": "*Hot* isn't in the vocabulary, so it has no column. It's simply left out: $(1, 0, 0, 0, 0)$."
+              "content": "*Hot* isn't in the vocabulary, so it has no column and is simply ignored: $(1, 0, 0, 0, 0)$."
             }
           ],
           "meta": {
-            "insight": "The columns are fixed at training time. Whatever the model has never seen, it can't use later. That's why the vocabulary should come from many texts."
+            "insight": "The columns are fixed at training time. Anything the model has never seen before cannot be used later, which is why the vocabulary should be built from many texts."
           }
         },
         {
@@ -271,8 +271,8 @@
           "type": "callout",
           "data": {
             "variant": "note",
-            "label": "Nearly only zeros",
-            "body": "Real tables are gigantic. 10,000 notes with 30,000 different words are 300 million cells. As normal numbers, that's $2.4$ gigabytes.\n\nBut a note only has about 20 words. So more than 99.9% of the cells are 0! That's why nobody stores this table completely, but only the list of the cells that aren't 0: a *sparse matrix*. In our example, 200,000 entries instead of 300 million.\n\nYou have to know this for two reasons. In scikit-learn, you get such a sparse matrix, and `X.toarray()` can blow up your memory. And subtracting the mean of each column (as in PCA or in standardizing) turns all the zeros into other numbers, and the advantage is gone."
+            "label": "Almost all zeros",
+            "body": "Real tables are gigantic. 10,000 notes with 30,000 distinct words make 300 million cells — about $2.4$ gigabytes if stored as ordinary numbers.\n\nYet a typical note has only about 20 words, so more than 99.9% of the cells are 0! That's why nobody stores the entire table; instead, we store only the non-zero entries in a *sparse matrix*. In our example, that's 200,000 entries instead of 300 million.\n\nYou need to keep this in mind for two reasons. First, scikit-learn returns a sparse matrix, and calling `X.toarray()` can blow up your memory. Second, subtracting the mean of each column (as in PCA or standardizing) turns all those zeros into non-zero numbers, wiping out the memory advantage."
           }
         },
         {
@@ -281,7 +281,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Which words matter?",
-            "body": "Two thoughts, two numbers:\n\n- **[[term frequency]] (tf):** a word that's repeated *in this text* is important for it. So: how often does it occur here?\n- **[[inverse document frequency]] (idf):** a word that occurs in *many* texts doesn't distinguish anything. With $N$ texts, of which $\\text{df}$ contain the word:\n\n$$\\text{idf} = \\ln\\frac{N}{\\text{df}}.$$\n\nIf it's in every text, that's $\\ln 1 = 0$. If it's in one of a thousand, it's $\\ln 1000 \\approx 6.9$.\n\nMultiply the two, and you get **[[TF-IDF]]**:\n\n$$\\text{tf-idf} = \\text{tf} \\cdot \\ln\\frac{N}{\\text{df}}.$$\n\nA large value means: *frequent here, rare elsewhere*. That's exactly the niece's rule.\n\nWhy the logarithm? The difference between 1 and 10 texts is important, and the one between 1,001 and 1,010 isn't. And there's a deeper reason: $\\ln\\frac{N}{\\text{df}}$ is the *surprise* (A5.11) of meeting this word in a text drawn at random."
+            "body": "Two ideas, two numbers:\n\n- **[[term frequency]] (tf):** a word repeated *in this text* matters to it, so we count how often it appears here.\n- **[[inverse document frequency]] (idf):** a word that appears in *many* texts doesn't distinguish one from another. With $N$ texts in total, of which $\\text{df}$ contain the word:\n\n$$\\text{idf} = \\ln\\frac{N}{\\text{df}}.$$\n\nIf the word is in every text, that gives $\\ln 1 = 0$. If it's in one out of a thousand, it gives $\\ln 1000 \\approx 6.9$.\n\nMultiply the two together and you get **[[TF-IDF]]**:\n\n$$\\text{tf-idf} = \\text{tf} \\cdot \\ln\\frac{N}{\\text{df}}.$$\n\nA large value means *frequent here, rare elsewhere* — exactly the niece's rule.\n\nWhy use the logarithm? The difference between appearing in 1 text versus 10 matters a lot, whereas the difference between 1,001 and 1,010 barely matters at all. There's also a deeper reason: $\\ln\\frac{N}{\\text{df}}$ is the *surprise* (A5.11) of encountering this word in a randomly chosen text."
           }
         },
         {
@@ -307,11 +307,11 @@
             },
             {
               "label": "And the chai?",
-              "content": "It's in every note, so it disappears completely. Nobody had to write a list of boring words. The data has found it by itself."
+              "content": "It appears in every note, so it disappears completely. Nobody had to write a list of boring words — the data found them on its own."
             }
           ],
           "meta": {
-            "insight": "Words like *the*, *and* and *was* vanish in the same way. Many people delete such *stop words* with a ready-made list. With TF-IDF, that's rarely necessary, and it's sometimes harmful: *not* is on many of these lists."
+            "insight": "Words like *the*, *and*, and *was* vanish in the same way. Many people remove such *stop words* using a ready-made list, but with TF-IDF that's rarely necessary and sometimes harmful — *not* appears on many of those lists."
           }
         },
         {
@@ -370,7 +370,7 @@
           "id": "u-qc-idf",
           "type": "quick-check",
           "data": {
-            "question": "500 texts, and 5 of them contain the word *refund*. In one text, it occurs 3 times. What's its TF-IDF value there? (With $\\ln\\frac{N}{\\text{df}}$, 1 decimal)",
+            "question": "Out of 500 texts, 5 contain the word *refund*. In one of those texts, it appears 3 times. What is its TF-IDF value there? (Use $\\ln\\frac{N}{\\text{df}}$, rounded to 1 decimal place.)",
             "format": "numeric",
             "answer": "13.8",
             "tolerance": 0.06,
@@ -382,8 +382,8 @@
           "type": "callout",
           "data": {
             "variant": "warning",
-            "label": "Why does scikit-learn show other numbers?",
-            "body": "If you check our numbers with `TfidfVectorizer`, you'll get different ones. That's not a mistake. The library changes two things:\n\n**1. A smoother idf:** $\\ln\\frac{1 + N}{1 + \\text{df}} + 1$. It's as if there were one additional text with all the words in it, so you never divide by 0. And because of the $+1$, a word that's in *every* text keeps the weight 1 and doesn't vanish. In our example: chai $1$, good $1.51$, price $1.92$.\n\n**2. Each row gets the length 1** (it's divided by its norm, A2.1). Otherwise, a long note would have larger numbers than a short one, only because it's longer.\n\nThere are more variants, for example $1 + \\ln(\\text{tf})$ instead of tf: whoever writes *good* ten times isn't ten times as happy. So always say *which* TF-IDF you mean."
+            "label": "Why does scikit-learn produce different numbers?",
+            "body": "If you check our numbers with `TfidfVectorizer`, you'll get different values. That's not a bug — the library changes two things:\n\n**1. A smoother idf:** $\\ln\\frac{1 + N}{1 + \\text{df}} + 1$. This acts as if there were one extra text containing every word, so you never divide by 0. Because of the $+1$, a word that appears in *every* text keeps a weight of 1 instead of vanishing. In our example: chai gets $1$, good gets $1.51$, and price gets $1.92$.\n\n**2. Each row is scaled to length 1** (divided by its norm, A2.1). Otherwise, a long note would have larger numbers than a short one simply because it's longer.\n\nOther variants exist too, such as $1 + \\ln(\\text{tf})$ instead of raw tf: someone who writes *good* ten times isn't ten times as happy. Always state *which* version of TF-IDF you mean."
           }
         },
         {
@@ -392,7 +392,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: What can you do with it?",
-            "body": "Now every text is an arrow in a space with thousands of directions. And with arrows, you know what to do:\n\n- **Compare:** the cosine of the angle (A2.3) says how similar two texts are. 1: the same mixture of words. 0: no common word that matters.\n- **Search:** treat the question like a very short text, and sort all the texts by their cosine with it. That's a search engine!\n- **Classify:** put the table into logistic regression (B2.5), naive Bayes (B3.2), or a linear SVM (B3.3).\n\nFor texts, *linear* models are especially popular. With thousands of columns, there's nearly always a plane that separates the classes. They're fast with sparse tables, and you can read off which words speak for what."
+            "body": "Now every text is a vector in a space with thousands of dimensions, and you already know what to do with vectors:\n\n- **Compare:** the cosine of the angle between them (A2.3) measures how similar two texts are. A value of 1 means the same mix of words; 0 means no meaningful words in common.\n- **Search:** treat the query as a very short text and sort all texts by their cosine similarity to it. That's a search engine!\n- **Classify:** feed the table into logistic regression (B2.5), naive Bayes (B3.2), or a linear SVM (B3.3).\n\nFor text, *linear* models are especially popular. With thousands of columns, there's almost always a hyperplane that separates the classes. They run fast on sparse tables, and you can easily inspect which words point toward which class."
           }
         },
         {
@@ -406,7 +406,7 @@
             },
             {
               "label": "The same with TF-IDF",
-              "content": "The chai has the weight 0. There's nothing else in common: $\\cos = 0$. That's right: one is a compliment, and the other one a complaint."
+              "content": "*Chai* has weight 0, leaving nothing else in common: $\\cos = 0$. That makes sense — one is a compliment, and the other is a complaint."
             },
             {
               "label": "Counts: notes 1 and 3",
@@ -418,7 +418,7 @@
             },
             {
               "label": "Interpretation",
-              "content": "In both cases, some of the similarity was only due to the fact that all the notes are about chai."
+              "content": "In both cases, part of the raw similarity came solely from the fact that every note is about chai."
             }
           ],
           "meta": {
@@ -431,8 +431,8 @@
           "title": "A search engine with four notes",
           "data": [
             {
-              "label": "The question",
-              "content": "*\"cold snacks\"*. As a row: cold $0.693$, snacks $0.693$, and the rest 0."
+              "label": "The query",
+              "content": "*\"cold snacks\"*. As a row, cold is $0.693$, snacks is $0.693$, and everything else is 0."
             },
             {
               "label": "Note 3: good chai cold snacks",
@@ -448,11 +448,11 @@
             },
             {
               "label": "Note 1: good chai good price",
-              "content": "No common word: $0$. It isn't shown."
+              "content": "No words in common: $0$, so it isn't shown."
             },
             {
               "label": "The result",
-              "content": "3, then 2 and 4. Exactly the order that a person would choose."
+              "content": "Note 3 first, then notes 2 and 4 — exactly the order a person would choose."
             }
           ],
           "meta": {
@@ -471,7 +471,7 @@
               "It adds the new words to the vocabulary"
             ],
             "answer": "The row consists only of zeros, and it answers with its bias, so with what's more frequent in general.",
-            "explanation": "With $\\mathbf{x} = \\mathbf{0}$, only $b$ is left from $\\mathbf{w}^\\top\\mathbf{x} + b$. The model gives an answer *without knowing anything*, and nobody notices. In practice, it's worth counting: how many of the words were known? If it's hardly any, better say \"I don't know\"."
+            "explanation": "With $\\mathbf{x} = \\mathbf{0}$, only $b$ remains from $\\mathbf{w}^\\top\\mathbf{x} + b$. The model still outputs an answer *without knowing anything*, and nobody notices. In practice, it's worth checking how many words were actually recognized — if almost none were, it's better to say \"I don't know\"."
           }
         },
         {
@@ -480,7 +480,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: Better pieces",
-            "body": "Two of the bag's weaknesses can be repaired by choosing other pieces.\n\n**Word pairs.** *\"The chai was not good, it was bad\"* and *\"the chai was not bad, it was good\"* have the same bag. But they have different *pairs*: *not good* against *not bad*. Sequences of $n$ tokens are called **[[n-gram]]s**: single words are 1-grams, and pairs 2-grams. Usually, you take both together.\n\nThe price: many more columns. A vocabulary of 10,000 words could form 100 million pairs. Fortunately, most of them never occur, but the table still becomes several times as wide.\n\n**Letter pieces.** *Cardamom* and *cardamon* are two completely different words for the bag. But they have nearly all their *3-letter pieces* in common. These pieces also help with word endings (*wait, waited, waiting*) and with languages that write words together.\n\nBoth work with exactly the same formulas. Only step 1 of the recipe changes: what's a token?"
+            "body": "Two weaknesses of the bag of words can be fixed by choosing different tokens.\n\n**Word pairs.** *\"The chai was not good, it was bad\"* and *\"the chai was not bad, it was good\"* produce the exact same bag of words, but they have different *pairs*: *not good* versus *not bad*. Sequences of $n$ adjacent tokens are called **[[n-gram]]s**: single words are 1-grams (unigrams), and pairs are 2-grams (bigrams). Usually, you include both.\n\nThe trade-off is many more columns. A vocabulary of 10,000 words could theoretically form 100 million pairs. Fortunately, most never occur, though the table still grows several times wider.\n\n**Character n-grams.** *Cardamom* and *cardamon* look like two completely unrelated words to a word-level bag, yet they share almost all of their *3-letter chunks*. These chunks also help with word endings (*wait, waited, waiting*) and with languages that form long compound words.\n\nBoth approaches use the exact same formulas — only step 1 of the recipe changes: what counts as a token?"
           }
         },
         {
@@ -490,7 +490,7 @@
           "data": [
             {
               "label": "As whole words",
-              "content": "Different. Similarity 0."
+              "content": "Different words, so similarity is 0."
             },
             {
               "label": "Pieces of cardamom",
@@ -502,11 +502,11 @@
             },
             {
               "label": "In common",
-              "content": "Five."
+              "content": "Five pieces in common."
             },
             {
               "label": "The Jaccard similarity",
-              "content": "What they share, divided by everything they have together: $\\frac{5}{7} \\approx 0.71$."
+              "content": "The pieces they share, divided by all distinct pieces across both: $\\frac{5}{7} \\approx 0.71$."
             }
           ],
           "meta": {
@@ -519,7 +519,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Keep the table small",
-            "body": "With pairs and pieces, the vocabulary quickly explodes, and many columns occur only once. There, a model can learn by heart (\"whoever writes *Tuesday* is happy\"). These settings help:\n\n- **`min_df=2`** (or 5): leave out words that occur in fewer texts. That often removes half of the columns, and hardly any knowledge.\n- **`max_df=0.9`:** leave out words that occur in more than 90% of the texts.\n- **`max_features=20000`:** keep only the most frequent ones.\n- **Regularization** (B2.4): with more columns than texts, it's not optional.\n\nWhy do so many words occur only once? In all languages, a few words are extremely frequent, and most are extremely rare: the second most frequent one is about half as frequent as the first, the third one a third, and so on (*Zipf's law*)."
+            "body": "With word pairs and character chunks, the vocabulary quickly explodes, and many columns appear only once. That makes it easy for a model to memorize coincidences (\"whoever writes *Tuesday* is happy\"). These settings help keep it under control:\n\n- **`min_df=2`** (or 5): drop tokens that appear in fewer texts. That often removes half the columns while losing almost no useful information.\n- **`max_df=0.9`:** drop tokens that appear in more than 90% of the texts.\n- **`max_features=20000`:** keep only the most frequent tokens.\n- **Regularization** (B2.4): when you have more columns than texts, this is not optional.\n\nWhy do so many words appear only once? Across all human languages, a handful of words are extremely frequent while most are very rare: the second most frequent word appears about half as often as the first, the third about a third as often, and so on (*Zipf's law*)."
           }
         },
         {
@@ -580,7 +580,7 @@
           "data": {
             "variant": "note",
             "label": "A test with invented notes",
-            "body": "To see what each trick achieves, we let the computer write guest-book notes, happy and unhappy ones, with some disturbances. The advantage of invented notes: we know exactly what's difficult about them. We made three kinds:\n\n- **Simple:** *the samosa was crisp today again*\n- **With \"not\":** in 40% of the judgements, it says *was not cold* instead of *was hot*\n- **With typing errors:** in 30% of the words, a letter is missing, doubled or swapped\n\nEach model learned from 200 notes, and then had to judge 2,000 new ones. (Even a perfect reader wouldn't get 100%: some happy guests also complain about something.)"
+            "body": "To see what each trick achieves, we had the computer generate synthetic guest-book notes — both happy and unhappy — with controlled challenges. The advantage of synthetic notes is that we know exactly what makes them hard. We created three versions:\n\n- **Simple:** *the samosa was crisp today again*\n- **With \"not\":** in 40% of the opinions, it says *was not cold* instead of *was hot*\n- **With typos:** in 30% of the words, a letter is missing, doubled, or swapped\n\nEach model trained on 200 notes and was tested on 2,000 new ones. (Even a perfect reader wouldn't score 100%, since some happy guests still complain about one detail.)"
           }
         },
         {
@@ -629,27 +629,27 @@
           "data": [
             {
               "label": "Simple notes",
-              "content": "TF-IDF brings 3 points more than counting. That's not much, but it costs nothing."
+              "content": "TF-IDF adds 3 percentage points over raw counts — a modest gain, but it costs nothing."
             },
             {
               "label": "With \"not\"",
-              "content": "Single words: $53\\%$. That's a coin toss! *Hot* now appears in *hot* and in *not hot*. The word alone tells you nothing any more."
+              "content": "Single words score $53\\%$ — barely better than a coin toss! Because *hot* now appears in both *hot* and *not hot*, the word alone no longer tells you anything."
             },
             {
               "label": "The rescue",
-              "content": "With pairs: $78\\%$. The column *not hot* knows what's meant."
+              "content": "Adding word pairs jumps accuracy to $78\\%$, because the column *not hot* captures the negation."
             },
             {
               "label": "Typing errors",
-              "content": "The letter pieces are ahead, with $83\\%$."
+              "content": "Character n-grams lead here at $83\\%$."
             },
             {
               "label": "But look again",
-              "content": "The letter pieces don't help with *not*, and the pairs hardly help with typing errors. Each trick repairs exactly *one* weakness."
+              "content": "Character n-grams don't help with *not*, and word pairs barely help with typos. Each trick fixes one specific weakness."
             }
           ],
           "meta": {
-            "insight": "So first read 50 texts yourself, and write down what goes wrong. Then you'll know which trick you need. Trying out everything blindly takes longer."
+            "insight": "Start by reading 50 texts yourself and noting what goes wrong. Then you'll know which trick you actually need, rather than trying everything blindly."
           }
         },
         {
@@ -658,7 +658,7 @@
           "title": "More columns, more knowledge?",
           "meta": {
             "misconception": "I'll take single words, pairs, triples and all the letter pieces together. The model can then choose what it needs.",
-            "correction": "With 200 notes, you'd have tens of thousands of columns. Nearly all of them occur once or twice, and the model can't tell whether they mean anything. In our test with 1,000 simple notes, adding the pairs even cost one point: 86% instead of 87%, because there was no \"not\" that would have made them necessary. Each additional kind of column has to earn its place in cross-validation. Many good text classifiers in practice consist of nothing but single words, pairs, and a linear model."
+            "correction": "With 200 notes, you'd end up with tens of thousands of columns, almost all appearing only once or twice, so the model can't tell which ones are meaningful. In our test on 1,000 simple notes, adding word pairs actually cost a percentage point — 86% instead of 87% — because there was no negation to justify them. Every extra feature type has to earn its place in cross-validation. In practice, many strong text classifiers use nothing more than single words, word pairs, and a linear model."
           }
         },
         {
@@ -667,7 +667,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: What gets lost",
-            "body": "Even with all the tricks, a table of words has limits. You should know them, so that you notice when you've reached them:\n\n1. **No relationship between words.** *Tasty* and *delicious* are two columns that have nothing to do with each other. If the training notes only contain *tasty*, *delicious* is worthless.\n2. **Hardly any order.** Pairs only see direct neighbours. In *\"not once in ten years was the chai bad\"*, the *not* is far away from the *bad*.\n3. **Several meanings.** The *bank* by the river and the *bank* with the money share one column.\n4. **No irony.** *\"Great, cold chai again.\"* Here, even people sometimes fail.\n\nThe way out is to give each word not a column of its own, but a *place in a space*, where similar words are close together: **embeddings** (Part D). They need much more data or a ready-made model.\n\nBut don't skip the simple way! It's ready in a minute, it runs on any computer, you can explain it, and with clear topics, it's often nearly as good. Whoever uses a language model without having tried TF-IDF doesn't know whether it was worth the money."
+            "body": "Even with all these tricks, word tables have clear limits that you should recognize when you hit them:\n\n1. **No sense of synonymy.** *Tasty* and *delicious* are two unrelated columns. If the training notes only contain *tasty*, then *delicious* is useless.\n2. **Very limited word order.** Pairs only see immediate neighbours. In *\"not once in ten years was the chai bad\"*, *not* is far away from *bad*.\n3. **Multiple meanings.** The *bank* of a river and the *bank* holding your money share a single column.\n4. **No sarcasm or irony.** *\"Great, cold chai again.\"* Even humans sometimes miss this.\n\nThe way forward is to give each word not its own isolated column, but a *position in a shared space* where similar words sit close together: **embeddings** (Part D). These require far more data or a pretrained model.\n\nStill, don't skip the simple approach! It takes a minute to build, runs on any computer, is easy to explain, and for clear topics is often nearly as accurate. Anyone who jumps straight to a large language model without trying TF-IDF first has no idea whether the extra cost was worth it."
           }
         },
         {
@@ -760,7 +760,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "I first calculate TF-IDF for all my texts, and then I split them into training and test data.",
-            "correction": "Then the vocabulary and the idf values have already seen the test texts. In real life, new texts contain unknown words, and your test hides this from you. So split first. `fit_transform` is only for the training texts, and `transform` for all the others. The safest way is a pipeline (B6.3): `make_pipeline(TfidfVectorizer(), LogisticRegression())`. Then it's also right in cross-validation."
+            "correction": "Then the vocabulary and idf values have already seen the test texts. In real life, new texts contain unknown words, and leaking the test set hides that problem. Always split first: call `fit_transform` only on the training texts, and `transform` on everything else. The safest approach is a pipeline (B6.3): `make_pipeline(TfidfVectorizer(), LogisticRegression())`, which also keeps cross-validation leak-free."
           }
         },
         {
@@ -768,7 +768,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "My classifier recognises complaints with 99% accuracy. The most important word is \"ref\".",
-            "correction": "Always look at the weights! Here, all the complaints came from the online form, which writes \"ref:\" and a number at the top. So the model recognises the *form*, and not the complaint. Email signatures, greetings, names of employees, and dates are typical traps of this kind. The good thing about word tables is that you can find this in a minute: sort the words by their weight and read the first thirty. Whatever has nothing to do with the topic should be deleted before the training."
+            "correction": "Always inspect the weights! Here, every complaint came from an online form that prepends \"ref:\" and a ticket number, so the model learned to recognize the *form* rather than the complaint. Email signatures, greetings, employee names, and dates are classic traps of this kind. The beauty of word tables is that you can catch this in a minute: sort the words by weight, read the top thirty, and strip out anything unrelated to the topic before training."
           }
         },
         {
@@ -778,13 +778,13 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**Hashing: a table without a vocabulary.** With endless streams of text, you don't want to keep a vocabulary at all. Then calculate the column directly from the word, with a *hash function*. A toy version: add up the positions of the letters in the alphabet, and take the remainder after dividing by the number of columns, say 8. *hot*: $8 + 15 + 20 = 43$, remainder 3. *tea*: $20 + 5 + 1 = 26$, remainder 2. *cold*: $34$, remainder 2 as well: a *collision*. (*eat* always collides with *tea* here. Real hash functions scatter much better.) With $2^{20}$ columns, collisions are rare and do surprisingly little harm. The price: you can no longer read off which word belongs to a column.\n\n**BM25.** The standard in search engines since the 1990s changes TF-IDF in two places. The influence of repetition *levels off*: $\\frac{\\text{tf} \\cdot (k + 1)}{\\text{tf} + k}$ never gets larger than $k + 1$, and with $k \\approx 1.5$, the fifth *chai* adds hardly anything. And long texts are corrected according to how much longer than the average they are.\n\n**Where does the idf come from?** Karen Spärck Jones suggested it in 1972, as a rule of thumb. A justification came later: under simple assumptions, it's (approximately) the logarithm of a likelihood ratio between relevant and irrelevant texts. So it's a relative of the weights in naive Bayes (B3.2), which are also logarithms of ratios.\n\n**NB-SVM.** Wang and Manning (2012) multiplied word columns by the naive Bayes ratios and then trained a linear model. For a long time, this few-line trick was a very strong opponent on many datasets.\n\n**LSA: PCA for words.** If you apply the SVD (A3.5) to the document-term matrix, words that occur in similar texts get similar directions. *Tasty* and *delicious* move closer together, without any language model. In scikit-learn, it's `TruncatedSVD`, which works without subtracting the mean, so that the table stays sparse. It's the historical bridge between word tables and embeddings."
+          "content": "**Hashing: a table without a vocabulary.** With endless streams of text, you may not want to maintain a vocabulary at all. Instead, you can compute the column index directly from each word using a *hash function*. A toy version: add up the alphabetical positions of the letters and take the remainder when dividing by the number of columns, say 8. *hot*: $8 + 15 + 20 = 43$, remainder 3. *tea*: $20 + 5 + 1 = 26$, remainder 2. *cold*: $34$, also remainder 2 — a *collision*. (*eat* always collides with *tea* here; real hash functions scatter values much more evenly.) With $2^{20}$ columns, collisions are rare and do surprisingly little harm. The trade-off is that you can no longer look up which word belongs to a given column.\n\n**BM25.** The search-engine standard since the 1990s modifies TF-IDF in two ways. First, the effect of repetition *levels off*: $\\frac{\\text{tf} \\cdot (k + 1)}{\\text{tf} + k}$ never exceeds $k + 1$, so with $k \\approx 1.5$, a fifth mention of *chai* adds almost nothing. Second, long texts are adjusted based on how much longer they are than the average document.\n\n**Where does idf come from?** Karen Spärck Jones proposed it in 1972 as a practical heuristic. A theoretical justification came later: under simple assumptions, idf is approximately the logarithm of a likelihood ratio between relevant and irrelevant texts, making it a close relative of the weights in naive Bayes (B3.2), which are also log-ratios.\n\n**NB-SVM.** Wang and Manning (2012) scaled word columns by their naive Bayes log-ratios and then trained a linear model. For years, this few-line trick was a tough baseline to beat across many datasets.\n\n**LSA: PCA for words.** Applying SVD (A3.5) to the document-term matrix gives similar directions to words that appear in similar texts, pulling *tasty* and *delicious* closer together without any language model. In scikit-learn, `TruncatedSVD` does this without subtracting the mean so the matrix stays sparse. It served as the historical bridge between word tables and modern embeddings."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Your spam folder.** For many years, filters worked with word counts and a linear model or naive Bayes. Even today, such a stage often comes first, because it can judge millions of messages per second. Only the doubtful cases go to a larger model.\n\n**The search in the app.** Whether it's an online shop, a wiki or a mailbox: in many of them, BM25 is at work. Modern systems that let language models answer questions about your own documents often combine both: BM25 finds exact names and numbers, and embeddings find similar meanings.\n\n**Which department?** A support centre receives 5,000 messages a day. A TF-IDF model with a linear classifier sends each one to the right team. It takes a few milliseconds, and when somebody asks why, you show the three words that decided it.\n\n**Who's the author?** In 1964, Mosteller and Wallace examined who had written twelve disputed *Federalist Papers*. They didn't count the interesting words, but the boring ones, such as *upon* and *while*, since nobody controls how often they use them. So whether a word is \"unimportant\" depends on the question!\n\n**Your own first text project.** Take 200 texts, label them yourself, and train this pipeline. After one afternoon, you'll have a result, a list of the most important words, and an idea of what's difficult. That's the best preparation for everything larger."
+          "content": "**Your spam folder.** For years, spam filters relied on word counts paired with a linear model or naive Bayes. Even today, a fast filter like this often runs first because it can score millions of messages per second, sending only borderline cases to a larger model.\n\n**In-app search.** Online shops, wikis, and email clients widely use BM25 under the hood. Modern systems that let language models answer questions over your documents often combine both approaches: BM25 catches exact names and numbers, while embeddings capture similar meanings.\n\n**Routing support tickets.** A support centre receiving 5,000 messages a day can use TF-IDF with a linear classifier to route each message to the right team in milliseconds — and whenever someone asks why, you can point to the three words that drove the decision.\n\n**Authorship attribution.** In 1964, Mosteller and Wallace investigated who wrote twelve disputed *Federalist Papers*. Rather than counting topical words, they counted everyday ones like *upon* and *while*, since authors use them unconsciously. Whether a word is \"unimportant\" always depends on the question!\n\n**Your first text project.** Gather 200 texts, label them yourself, and train this pipeline. In a single afternoon, you'll have a working baseline, a list of the most influential words, and a clear sense of what makes the task hard — the best possible preparation before moving on to bigger models."
         },
         {
           "id": "u-summary",
@@ -797,8 +797,8 @@
               "Compare texts with the cosine. A search engine sorts by it.",
               "Pairs of words help with \"not good\", and letter pieces with typing errors.",
               "Fit the vocabulary and the idf values only on the training texts.",
-              "Linear models are strong here, and you can read which words decide. Do it!",
-              "Similar meanings remain invisible. For these, you need embeddings."
+              "Linear models work well here and let you inspect which words drive each decision — always check them.",
+              "Synonyms and similar meanings remain invisible; for those, you need embeddings."
             ],
             "formulas": [
               "\\text{idf} = \\ln\\frac{N}{\\text{df}}",
@@ -882,7 +882,7 @@
               },
               {
                 "line": 5,
-                "note": "So many columns does this single note fill.",
+                "note": "That's how many columns this single note fills.",
                 "vars": {
                   "note": "not bad not cold",
                   "words": [
@@ -917,7 +917,7 @@
         {
           "id": "r-code-table",
           "type": "runnable-code",
-          "title": "The table from the lesson, calculated",
+          "title": "Calculating the lesson table in Python",
           "data": {
             "code": "import numpy as np\nnotes = ['good chai good price', 'cold chai', 'good chai cold snacks', 'chai snacks']\nwords = sorted({w for note in notes for w in note.split()})\nX = np.array([[note.split().count(w) for w in words] for note in notes])\ndf = (X > 0).sum(axis=0)                       # in how many notes does the word occur?\nidf = np.log(len(notes) / df)\n\nprint(f\"{'':<10}\" + ''.join(f'{w:>8}' for w in words))\nfor name, row in [('df', df), ('idf', idf.round(2))] + [(f'note {i + 1}', (x * idf).round(2)) for i, x in enumerate(X)]:\n    print(f'{name:<10}' + ''.join(f'{v:>8}' for v in row))\n\nT = X * idf\ndef cosine(a, b):\n    return a @ b / np.linalg.norm(a) / np.linalg.norm(b)\nprint('notes 1 and 2, counts:', round(cosine(X[0], X[1]), 2), '  TF-IDF:', round(cosine(T[0], T[1]), 2))\nprint('notes 1 and 3, counts:', round(cosine(X[0], X[2]), 2), '  TF-IDF:', round(cosine(T[0], T[2]), 2))",
             "editable": true,
@@ -1032,7 +1032,7 @@
                 "back": "If the word is frequent in this text and rare in the others."
               },
               {
-                "front": "The idf of a word that's in every text?",
+                "front": "What is the idf of a word that appears in every text?",
                 "back": "ln 1 = 0"
               },
               {
@@ -1044,12 +1044,12 @@
                 "back": "The cosine of their rows."
               },
               {
-                "front": "What helps against \"not good\"?",
-                "back": "n-grams, so pairs of words."
+                "front": "What helps handle \"not good\"?",
+                "back": "n-grams, such as word pairs."
               },
               {
                 "front": "What happens with unknown words?",
-                "back": "They're left out, without any message."
+                "back": "They're silently ignored."
               }
             ]
           }
@@ -1082,7 +1082,7 @@
           "id": "r-p2",
           "iconName": "help",
           "instruction": "A search in recipes uses TF-IDF. Somebody types *\"a soup without onions\"*. The first results are onion soups. Explain why. Which three improvements would you suggest, from simple to expensive?",
-          "solution": "**Why?** For the bag, the question consists of *a, soup, without, onions*. *A* gets nearly no weight. *Soup* and *onions* are relatively rare, so they weigh a lot, and an onion soup contains both of them, several times. That *without* turns the meaning round is invisible, since the order is lost.\n\n**1. Rules (an afternoon):** recognise *without X* and *no X* in the question, and use X as a filter: show only recipes that do *not* contain it. For ingredients, this is the best solution anyway, because it's reliable.\n\n**2. Fields (a few days):** search the list of ingredients separately from the text. \"Onions\" in the ingredients means something different from \"Serve without onions\".\n\n**3. A language model (expensive):** it turns the question into a structured search: dish = soup, excluded = onions. But the search itself can remain simple.\n\nPairs like *without onions* hardly help here: recipes don't usually say what they *don't* contain."
+          "solution": "**Why?** For the bag, the question consists of *a, soup, without, onions*. *A* gets nearly no weight. *Soup* and *onions* are relatively rare, so they weigh a lot, and an onion soup contains both of them, several times. The fact that *without* flips the meaning is invisible, since word order is lost.\n\n**1. Rules (an afternoon):** recognise *without X* and *no X* in the question, and use X as a filter: show only recipes that do *not* contain it. For ingredients, this is the best solution anyway, because it's reliable.\n\n**2. Fields (a few days):** search the list of ingredients separately from the text. \"Onions\" in the ingredients means something different from \"Serve without onions\".\n\n**3. A language model (expensive):** it turns the question into a structured search: dish = soup, excluded = onions. But the search itself can remain simple.\n\nPairs like *without onions* hardly help here: recipes don't usually say what they *don't* contain."
         },
         {
           "id": "r-p3",
@@ -1100,7 +1100,7 @@
           "id": "r-p5",
           "iconName": "help",
           "instruction": "**An open problem. There's no recipe this time.** A newspaper has an archive of 300,000 articles. The editors want a button for each new article: *\"Show me similar older articles.\"* Plan the solution. What does \"similar\" mean here? How do you make it fast? What will go wrong with names, with very short articles, and with very old ones? And how can you measure whether the suggestions are any good, although nobody has ever written down what's similar to what?",
-          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. What's similar?** The same event, the same topic, or the same persons? Ask the editors, with ten examples. For \"the same event\", names and places are decisive, and TF-IDF is strong there, since they're rare words. For \"the same topic with other words\", you'd need embeddings.\n\n**2. A first version.** TF-IDF with single words and pairs, `min_df=5`, each row of length 1. Then the similarities are one sparse matrix product. For 300,000 articles, that takes well under a second.\n\n**3. Traps.** *Names:* \"Sharma\" is frequent and means many people; pairs (*Meena Sharma*) help. *Short articles:* a weather report consists of a few words, and two of them are always \"similar\"; require a minimum number of common words. *Old articles:* other spelling and other vocabulary, so perhaps show the date and prefer more recent ones. *Agency texts:* nearly identical copies fill the whole list. Everything above 0.95 should only be shown once.\n\n**4. Measuring without labels.** Look for traces: which older articles did the editors link *by hand* in the past? These are free examples of \"similar\". How often is one of them among the first ten suggestions? In addition, show 50 suggestions from two versions next to each other without saying which is which, and let three editors choose. Later: are the suggestions clicked?\n\n**5. Compare.** Without a simple opponent (articles from the same section in the same week), you don't know whether your work was worth it.\n\nIf your plan contains the points 1, 2 and 4, it's good. The idea with the old links makes it excellent."
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. What's similar?** The same event, the same topic, or the same persons? Ask the editors, with ten examples. For \"the same event\", names and places are decisive, and TF-IDF is strong there, since they're rare words. For \"the same topic with other words\", you'd need embeddings.\n\n**2. A first version.** TF-IDF with single words and pairs, `min_df=5`, each row of length 1. Then the similarities are one sparse matrix product. For 300,000 articles, that takes well under a second.\n\n**3. Traps.** *Names:* \"Sharma\" is frequent and means many people; pairs (*Meena Sharma*) help. *Short articles:* a weather report consists of a few words, and two of them are always \"similar\"; require a minimum number of common words. *Old articles:* other spelling and other vocabulary, so perhaps show the date and prefer more recent ones. *Agency texts:* nearly identical copies fill the whole list. Everything above 0.95 should only be shown once.\n\n**4. Measuring without labels.** Look for traces: which older articles did the editors link *by hand* in the past? These are free examples of \"similar\". How often is one of them among the first ten suggestions? In addition, show 50 suggestions from two versions next to each other without saying which is which, and let three editors choose. Later: are the suggestions clicked?\n\n**5. Compare.** Without a simple opponent (articles from the same section in the same week), you don't know whether your work was worth it.\n\nIf your plan covers points 1, 2, and 4, it's solid; thinking of the old manual links makes it excellent."
         }
       ]
     },
@@ -1143,7 +1143,7 @@
             {
               "id": "pm-5",
               "type": "math-numerical",
-              "question": "100 texts. How many of them may contain a word, so that its idf is exactly $\\ln 20$?",
+              "question": "Out of 100 texts, how many must contain a word for its idf to be exactly $\\ln 20$?",
               "answer": "5",
               "tolerance": 0.001,
               "hint": "Set $\\ln(N / \\text{df})$ equal to the target IDF and solve for $\\text{df}$."
@@ -1151,7 +1151,7 @@
             {
               "id": "pm-6",
               "type": "math-numerical",
-              "question": "scikit-learn's idf for $N = 9$ and $\\text{df} = 9$?",
+              "question": "What is scikit-learn's idf for $N = 9$ and $\\text{df} = 9$?",
               "answer": "1",
               "tolerance": 0.001,
               "hint": "Use scikit-learn's smoothed formula: $\\text{idf} = \\ln\\frac{N + 1}{\\text{df} + 1} + 1$."
@@ -1187,7 +1187,7 @@
             {
               "id": "pc-1",
               "type": "code-completion",
-              "instruction": "Write `tokenize(text)`: small letters, and only the words, without any punctuation. A word consists of letters `a`–`z` and digits. Return a list.",
+              "instruction": "Write `tokenize(text)` to convert text to lowercase and extract only words (sequences of letters `a`–`z` and digits), stripping punctuation. Return a list.",
               "initialCode": "def tokenize(text):\n    # TODO\n    pass\n\nprint(tokenize('Two chais, please... and 2 samosas!'))",
               "solution": "import re\n\ndef tokenize(text):\n    return re.findall('[a-z0-9]+', text.lower())\n\nprint(tokenize('Two chais, please... and 2 samosas!'))",
               "expected": "['two', 'chais', 'please', 'and', '2', 'samosas']",
@@ -1292,7 +1292,7 @@
           "id": "q2",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "1,000 texts, and a word occurs in 10 of them. In one text, it occurs twice. What's its TF-IDF value there, with $\\ln\\frac{N}{\\text{df}}$? (1 decimal)",
+          "question": "Out of 1,000 texts, a word appears in 10 of them. In one text, it appears twice. What is its TF-IDF value there using $\\ln\\frac{N}{\\text{df}}$? (1 decimal)",
           "correctAnswer": "9.2",
           "explanation": "$2 \\cdot \\ln 100 \\approx 2 \\cdot 4.605 = 9.2$.",
           "tolerance": 0.06
@@ -1362,7 +1362,7 @@
           "dimension": "Practical",
           "question": "In a classifier for job applications, the words with the largest positive weights are \"python\", \"team\", and \"she\". What do you do?",
           "correctAnswer": 2,
-          "explanation": "The word table makes visible what the model has learned. \"she\" is a hint of discrimination or of a one-sided training set, and it mustn't decide about applications.",
+          "explanation": "Inspecting the word weights reveals what the model has learned. \"she\" points to bias or a skewed training set, and it shouldn't influence hiring decisions.",
           "options": [
             "Nothing, the data is always right",
             "Add more pairs of words",
@@ -1404,7 +1404,7 @@
       ]
     },
     "apply": {
-      "instruction": "**Build a search engine and a classifier for the guest book.** Without scikit-learn, only with NumPy.\n\n1. `tokens` and `vocabulary`: cut the texts into pieces, and give each piece a column.\n2. `count_table`, `idf_weights` and `tfidf`: from words to weighted numbers, in scikit-learn's version.\n3. `search`, `fit_centres` and `classify`: find the best notes, and recognise unhappy guests with the *mean note* of each class.\n\nLook at the last line of the output: *\"The chai was not cold\"* is classified as unhappy. Why? Change the demo so that it uses pairs of words (`n=2`) everywhere. Does this repair it? If not, what's missing? (Think of the training notes.) Then add three notes of your own to `GUESTS` that fix the mistake.",
+      "instruction": "**Build a search engine and a classifier for the guest book** using only NumPy (no scikit-learn).\n\n1. `tokens` and `vocabulary`: split the texts into tokens and assign each one a column.\n2. `count_table`, `idf_weights`, and `tfidf`: turn words into weighted numbers using scikit-learn's formula.\n3. `search`, `fit_centres`, and `classify`: find the best matching notes and identify unhappy guests using each class's *mean note*.\n\nLook at the last line of the output: *\"The chai was not cold\"* is classified as unhappy. Why? Update the demo to use word pairs (`n=2`) everywhere. Does that fix it? If not, what's still missing? (Think about the training notes.) Then add three notes of your own to `GUESTS` to fix the mistake.",
       "initialCode": "import re\n\nimport numpy as np\n\n\ndef tokens(text, n=1):\n    # TODO: small letters, only words made of a-z and 0-9. Return the list of all the single words,\n    # followed by all the pairs (if n >= 2), then all the triples (if n >= 3), ... The words of a pair are joined by a space.\n    pass\n\n\ndef vocabulary(texts, n=1, min_df=1):\n    # TODO: a dictionary token -> column. Only tokens that occur in at least min_df texts, in alphabetical order.\n    pass\n\n\ndef count_table(texts, vocab, n=1):\n    # TODO: an array with one row per text and one column per token. Unknown tokens are left out.\n    pass\n\n\ndef idf_weights(X):\n    # TODO: one weight per column of the count table: ln((1 + N) / (1 + df)) + 1\n    pass\n\n\ndef tfidf(X, idf):\n    # TODO: counts times weights, and then each row scaled to the length 1. Rows with only zeros stay as they are.\n    pass\n\n\ndef search(query, texts, k=3):\n    # TODO: the k texts that fit best, as a list of pairs (number of the text, cosine), best first.\n    # Leave out texts with the cosine 0.\n    pass\n\n\ndef fit_centres(T, y):\n    # TODO: the mean row of each class, scaled to the length 1. Return (classes, centres).\n    pass\n\n\ndef classify(T, model):\n    # TODO: for each row, the class whose centre has the largest cosine with it\n    pass\n\n\n# ---- the demo ----\nGUESTS = [\n    (\"The chai was hot and the samosa was crisp\", 1), (\"Lovely chai, friendly helper\", 1), (\"Fresh biscuits and good chai\", 1),\n    (\"The samosa was perfect, the chai too\", 1), (\"Quick service, and the cups were clean\", 1), (\"Friendly people and fresh pakoras\", 1),\n    (\"The chai was cold and the helper was rude\", 0), (\"Cold samosa, slow service\", 0), (\"Dirty cups, never again\", 0),\n    (\"We waited for an hour, and then the chai was cold\", 0), (\"The toast was burnt and the milk was sour\", 0), (\"Slow and rude, and the table was dirty\", 0)]\n\ntexts, y = [t for t, _ in GUESTS], np.array([v for _, v in GUESTS])\nvocab = vocabulary(texts)\nif vocab is not None and search(\"cold\", texts) is not None:\n    print(len(vocab), \"words, with pairs\", len(vocabulary(texts, n=2)), \"and only the repeated ones\", len(vocabulary(texts, n=2, min_df=2)))\n    for question in (\"cold chai\", \"dirty cups\", \"is the helper friendly?\", \"parking\"):\n        print(f\"{question!r}\")\n        for i, score in search(question, texts):\n            print(f\"    {score:.2f}  {texts[i]}\")\n    X = count_table(texts, vocab)\n    idf = idf_weights(X)\n    model = fit_centres(tfidf(X, idf), y)\n    if model is not None:\n        new = [\"Rude helper and cold toast\", \"Hot chai and crisp pakoras\", \"The table was clean and the samosa fresh\", \"The chai was not cold\"]\n        for text, answer in zip(new, classify(tfidf(count_table(new, vocab), idf), model)):\n            print(\"happy  \" if answer else \"unhappy\", text)\n",
       "tests": "assert tokens('Hot chai, hot milk!') is not None, 'tokens returns nothing yet'\nassert tokens('Hot chai, hot milk!') == ['hot', 'chai', 'hot', 'milk']\nassert tokens('Hot chai, hot milk!', 2) == ['hot', 'chai', 'hot', 'milk', 'hot chai', 'chai hot', 'hot milk']\nassert tokens('2 chais') == ['2', 'chais'], 'numbers are words, too'\nassert tokens('one', 3) == ['one'] and tokens('  ...  ') == [] and tokens('a b c', 3) == ['a', 'b', 'c', 'a b', 'b c', 'a b c']\n_t = ['good chai good price', 'cold chai', 'good chai cold snacks', 'chai snacks']\n_v = vocabulary(_t)\nassert _v is not None, 'vocabulary returns nothing yet'\nassert _v == {'chai': 0, 'cold': 1, 'good': 2, 'price': 3, 'snacks': 4}\nassert vocabulary(_t, min_df=2) == {'chai': 0, 'cold': 1, 'good': 2, 'snacks': 3}\nassert vocabulary(['good good', 'bad'], min_df=2) == {}, 'twice in ONE text is not enough: count the texts'\nassert vocabulary(_t, 2, 2) == {'chai': 0, 'cold': 1, 'good': 2, 'good chai': 3, 'snacks': 4}\nimport numpy as np\n_t = ['good chai good price', 'cold chai', 'good chai cold snacks', 'chai snacks']\n_v = vocabulary(_t)\n_X = count_table(_t, _v)\nassert _X is not None, 'count_table returns nothing yet'\nassert np.array_equal(_X, [[1, 0, 2, 1, 0], [1, 1, 0, 0, 0], [1, 1, 1, 0, 1], [1, 0, 0, 0, 1]])\nassert np.array_equal(count_table(['hot chai', 'nothing known'], _v), [[1, 0, 0, 0, 0], [0] * 5]), 'unknown words are left out'\n_i = idf_weights(_X)\nassert _i is not None, 'idf_weights returns nothing yet'\nassert np.allclose(_i, [1, 1.5108256, 1.5108256, 1.9162907, 1.5108256])\n_T = tfidf(np.vstack([_X, np.zeros(5)]), _i)\nassert _T is not None and not np.isnan(_T).any(), 'a row with only zeros must not become nan'\nassert np.allclose(np.linalg.norm(_T, axis=1), [1, 1, 1, 1, 0]) and np.isclose(_T[0, 2] / _T[0, 3], 2 * 1.5108256 / 1.9162907)\nassert np.array_equal(_X[0], [1, 0, 2, 1, 0]), 'the count table must stay as it is'\nimport numpy as np\n_t = ['good chai good price', 'cold chai', 'good chai cold snacks', 'chai snacks', 'warm milk']\n_r = search('Cold snacks?', _t)\nassert _r is not None, 'search returns nothing yet'\nassert [i for i, _ in _r] == [2, 1, 3] and np.isclose(_r[1][1], _r[2][1]) and 0.6 < _r[0][1] < 1\nassert [i for i, _ in search('milk', _t)] == [4], 'texts without any common word are left out'\nassert search('zebra', _t) == [] and len(search('chai', _t, k=2)) == 2\nassert np.isclose(search('chai cold', _t)[0][1], 1) and search('chai cold', _t)[0][0] == 1, 'the same words in another order: cosine 1'\n_X = np.array([[3.0, 0, 1], [1, 0, 0], [0, 2, 0], [0, 1, 1]])\n_m = fit_centres(tfidf(_X, np.ones(3)), np.array(['a', 'a', 'b', 'b']))\nassert _m is not None, 'fit_centres returns nothing yet'\nassert list(_m[0]) == ['a', 'b'] and np.allclose(np.linalg.norm(_m[1], axis=1), 1)\nassert np.allclose(_m[1][0], np.array([1 + 3 / 10 ** 0.5, 0, 1 / 10 ** 0.5]) / np.hypot(1 + 3 / 10 ** 0.5, 1 / 10 ** 0.5))\nassert list(classify(tfidf(np.array([[5.0, 1, 0], [0, 1, 0], [1, 9, 0]]), np.ones(3)), _m)) == ['a', 'b', 'b']",
       "milestones": [

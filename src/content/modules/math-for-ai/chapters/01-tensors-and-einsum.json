@@ -17,7 +17,7 @@
     },
     {
       "term": "strides",
-      "definition": "How many places in the memory does one step along each axis skip?"
+      "definition": "How many positions in memory one step along each axis skips."
     },
     {
       "term": "broadcasting",
@@ -25,7 +25,7 @@
     },
     {
       "term": "einsum",
-      "definition": "Notation for products and sums of tensors. The same letters go together, and what's missing after the arrow is summed.",
+      "definition": "Notation for products and sums of tensors. Matching letters are paired together, and any letter missing after the arrow is summed over.",
       "latex": "C_{ik} = \\sum_j A_{ij} B_{jk}"
     }
   ],
@@ -36,7 +36,7 @@
           "id": "u-story",
           "type": "story",
           "title": "The Egg Boxes",
-          "content": "The helper is learning how to stack egg boxes. \"One egg,\" says Meena, \"is an egg. Six in a row are a row. Five rows are a tray. Ten trays are a box. And twenty boxes are a delivery.\"\n\n\"And where's the egg that broke yesterday?\"\n\n\"Box 3, tray 7, row 2, place 5.\" She doesn't even look up. \"Four numbers. Always in the same order.\"\n\nIn the evening, the helper sits at the laptop. His first program for a neural network runs without any error message. But it always predicts the same value, whatever goes in. He's been looking for the mistake for four hours.\n\nThe niece looks over his shoulder. She prints two lines: `(200, 1)` and `(200,)`.\n\n\"There's your broken egg,\" she says. \"You've subtracted 200 rows with one egg each from *one* row with 200 eggs. The computer was too polite to complain. It simply subtracted *every* egg from *every* egg.\""
+          "content": "The helper is learning how to stack egg boxes. \"One egg,\" says Meena, \"is an egg. Six in a row are a row. Five rows are a tray. Ten trays are a box. And twenty boxes are a delivery.\"\n\n\"And where's the egg that broke yesterday?\"\n\n\"Box 3, tray 7, row 2, place 5.\" She doesn't even look up. \"Four numbers. Always in the same order.\"\n\nIn the evening, the helper sits at the laptop. His first neural network program runs without any error message, but it always predicts the same value no matter what goes in. He's been looking for the bug for four hours.\n\nThe niece looks over his shoulder. She prints two lines: `(200, 1)` and `(200,)`.\n\n\"There's your broken egg,\" she says. \"You've subtracted 200 rows with one egg each from *one* row with 200 eggs. The computer was too polite to complain. It simply subtracted *every* egg from *every* egg.\""
         },
         {
           "id": "u-map",
@@ -44,7 +44,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "Neural networks calculate with tables that have three, four or five directions. Whoever can handle their shapes writes in one line what others need a page for, and finds mistakes in minutes instead of hours. Five parts:\n\n1. **Axes and shapes:** from a number to a tensor.\n2. **How a tensor lies in the memory,** and why `reshape` isn't a transpose.\n3. **Broadcasting:** calculating with shapes that don't match. Practical, and dangerous.\n4. **Einsum:** one notation for every product in this course.\n5. **What does it cost?** The same result, 100 times faster.\n\nYou need matrix multiplication (A1.2), and a bit of gradient descent (A6.1) for the example with the mistake. A good place for a break is after part 3."
+            "body": "Neural networks calculate with tables that have three, four, or five directions. Once you can handle their shapes, you can write in one line what others need a page for, and find mistakes in minutes instead of hours. This chapter has five parts:\n\n1. **Axes and shapes:** from a single number to a tensor.\n2. **How a tensor is laid out in memory,** and why `reshape` isn't a transpose.\n3. **Broadcasting:** calculating with shapes that don't match—practical, yet dangerous.\n4. **Einsum:** one notation for every product in this course.\n5. **What does it cost?** The same result, 100 times faster.\n\nYou need matrix multiplication (A1.2), and a bit of gradient descent (A6.1) for the example with the mistake. A good place for a break is after part 3."
           }
         },
         {
@@ -53,7 +53,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Axes",
-            "body": "A **[[tensor]]** is a table of numbers with any number of directions. Each direction is called an **[[axis]]**. The **[[shape]]** says how long each axis is:\n\n- One number: shape `()`, no axis. *One egg.*\n- A vector: shape `(6,)`, one axis. *A row.*\n- A matrix: shape `(5, 6)`, two axes. *A tray with 5 rows of 6.*\n- Three axes: `(10, 5, 6)`. *A box with 10 trays.*\n\nYou read a shape from the outside to the inside: 10 trays, *each* with 5 rows, *each* with 6 eggs. The number of eggs is the product: $10 \\cdot 5 \\cdot 6 = 300$.\n\n(In physics, \"tensor\" means more than that: there, it also matters how the numbers change when you turn the axes. In machine learning, it's simply the word for a table with several axes.)"
+            "body": "A **[[tensor]]** is a table of numbers with any number of directions. Each direction is called an **[[axis]]**. The **[[shape]]** tells you how long each axis is:\n\n- One number: shape `()`, no axis. *One egg.*\n- A vector: shape `(6,)`, one axis. *A row.*\n- A matrix: shape `(5, 6)`, two axes. *A tray with 5 rows of 6.*\n- Three axes: `(10, 5, 6)`. *A box with 10 trays.*\n\nYou read a shape from the outside to the inside: 10 trays, *each* with 5 rows, *each* with 6 eggs. The number of eggs is the product: $10 \\cdot 5 \\cdot 6 = 300$.\n\n(In physics, \"tensor\" means more than that: it also matters how the numbers change when you rotate the axes. In machine learning, it's simply the word for a table with multiple axes.)"
           }
         },
         {
@@ -75,7 +75,7 @@
             },
             {
               "label": "What does position [2, 5] mean?",
-              "content": "In the text tensor: text number 2, word number 5. What's left is an axis with 512 numbers: the vector of this word."
+              "content": "In the text tensor, that means text 2, word 5. What's left is an axis of 512 numbers: the vector for that word."
             },
             {
               "label": "The most important habit",
@@ -132,11 +132,11 @@
           "id": "u-qc-shape",
           "type": "quick-check",
           "data": {
-            "question": "A tensor has the shape (4, 5, 6). You take the sum over the *middle* axis. How many numbers does the result have?",
+            "question": "A tensor has shape (4, 5, 6). You sum over the *middle* axis. How many numbers does the result have?",
             "format": "numeric",
             "answer": "24",
             "tolerance": 0.001,
-            "explanation": "The axis with the length 5 disappears: the shape is $(4, 6)$, so $4 \\cdot 6 = 24$ numbers."
+            "explanation": "The axis of length 5 disappears, leaving shape $(4, 6)$, which has $4 \\cdot 6 = 24$ numbers."
           }
         },
         {
@@ -144,8 +144,8 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Part 2: In the memory, everything is one long line",
-            "body": "The computer's memory has only one direction. So a tensor lies there as *one long row*: first everything from box 0, then everything from box 1. Within a box, tray by tray, and within a tray, row by row. The *last* axis runs fastest.\n\nTo find a number, you need the **[[strides]]**: how many places do I have to go on if I take one step along an axis? For the shape $(2, 3, 4)$:\n\n- one step along the last axis: $1$ place\n- one step along the middle one: $4$ places (a whole row)\n- one step along the first one: $3 \\cdot 4 = 12$ places (a whole tray)\n\n$$\\text{place} = i_0 \\cdot 12 + i_1 \\cdot 4 + i_2 \\cdot 1$$"
+            "label": "Part 2: In memory, everything is one long line",
+            "body": "A computer's memory has only one direction, so a tensor is stored there as *one long row*: first everything from box 0, then everything from box 1. Within a box, it goes tray by tray, and within a tray, row by row. The *last* axis runs fastest.\n\nTo find a number, you need the **[[strides]]**: how many positions forward you have to jump when taking one step along an axis. For shape $(2, 3, 4)$:\n\n- one step along the last axis: $1$ place\n- one step along the middle one: $4$ places (a whole row)\n- one step along the first one: $3 \\cdot 4 = 12$ places (a whole tray)\n\n$$\\text{place} = i_0 \\cdot 12 + i_1 \\cdot 4 + i_2 \\cdot 1$$"
           }
         },
         {
@@ -155,11 +155,11 @@
           "data": [
             {
               "label": "The shape",
-              "content": "$(2, 3, 4)$. The strides: $(12, 4, 1)$."
+              "content": "Shape $(2, 3, 4)$ gives strides $(12, 4, 1)$."
             },
             {
               "label": "Position [1, 2, 3]",
-              "content": "$1 \\cdot 12 + 2 \\cdot 4 + 3 \\cdot 1 = 23$. That's the last one of 24 numbers (we count from 0). Right!"
+              "content": "$1 \\cdot 12 + 2 \\cdot 4 + 3 \\cdot 1 = 23$. That's the last of the 24 numbers (since we count from 0), which checks out."
             },
             {
               "label": "Position [0, 1, 0]",
@@ -167,15 +167,15 @@
             },
             {
               "label": "The other way round: place 17",
-              "content": "$17 = 1 \\cdot 12 + 5$, and $5 = 1 \\cdot 4 + 1$. So position $[1, 1, 1]$."
+              "content": "$17 = 1 \\cdot 12 + 5$, and $5 = 1 \\cdot 4 + 1$, which gives position $[1, 1, 1]$."
             },
             {
               "label": "Why should I care?",
-              "content": "Because `reshape` and `transpose` usually don't move any number at all. They only change shape and strides. That's why they cost practically nothing."
+              "content": "Because `reshape` and `transpose` usually don't move any numbers at all—they only change the shape and strides. That's why they cost practically nothing."
             }
           ],
           "meta": {
-            "insight": "This also explains why it's faster to go through a matrix row by row: neighbours in the row are neighbours in the memory."
+            "insight": "This also explains why it's faster to go through a matrix row by row: neighbors in a row are neighbors in memory."
           },
           "content": "Given shape $(2, 3, 4)$ and strides $(12, 4, 1)$, find the exact flat-memory slot of a 3D index."
         },
@@ -185,7 +185,7 @@
           "data": {
             "variant": "warning",
             "label": "Reshape isn't a transpose",
-            "body": "Take $\\begin{bmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\end{bmatrix}$ with the shape $(2, 3)$. You need $(3, 2)$. There are two ways, and they give *different* results:\n\n- **Transpose:** rows become columns. $\\begin{bmatrix} 1 & 4 \\\\ 2 & 5 \\\\ 3 & 6 \\end{bmatrix}$\n- **Reshape:** the long line $1, 2, 3, 4, 5, 6$ is only cut differently. $\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\\\ 5 & 6 \\end{bmatrix}$\n\nBoth have the \"right\" shape, so there's no error message. If the rows were customers and the columns features, then after the wrong reshape, customer 0's feature stands next to customer 1's. The model trains on mixed-up data, and only learns badly.\n\n**The rule:** `reshape` is only for *splitting* or *joining* neighbouring axes: $(8, 128, 512) \\to (1024, 512)$, \"all words one below the other\". To *swap* axes, use `transpose`."
+            "body": "Take $\\begin{bmatrix} 1 & 2 & 3 \\\\ 4 & 5 & 6 \\end{bmatrix}$ with shape $(2, 3)$. Suppose you need $(3, 2)$. There are two ways to get there, and they give *different* results:\n\n- **Transpose:** rows become columns: $\\begin{bmatrix} 1 & 4 \\\\ 2 & 5 \\\\ 3 & 6 \\end{bmatrix}$\n- **Reshape:** the long line $1, 2, 3, 4, 5, 6$ is simply sliced differently: $\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\\\ 5 & 6 \\end{bmatrix}$\n\nBoth have the \"right\" shape, so there's no error message. If the rows were customers and the columns were features, then after the wrong reshape, customer 0's feature sits next to customer 1's. The model trains on scrambled data and learns poorly.\n\n**The rule:** `reshape` is only for *splitting* or *joining* neighboring axes: $(8, 128, 512) \\to (1024, 512)$, stacking all words one below the other. To *swap* axes, use `transpose`."
           }
         },
         {
@@ -194,7 +194,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Broadcasting",
-            "body": "You want to subtract the mean of each column from a matrix $(100, 3)$. The means have the shape $(3,)$. Strictly speaking, they don't fit. NumPy and PyTorch help: they *imagine* the smaller one repeated as often as necessary. That's called **[[broadcasting]]**. The rules:\n\n1. Write the two shapes one below the other, *flush right*.\n2. If axes are missing on the left, add ones.\n3. Compare column by column: both the same → fine. One of them is 1 → it's stretched. Otherwise → error.\n\n```\n(100, 3)         (4, 1)         (4, 3)\n(     3)         (1, 3)         (   4)\n--------         ------         ------\n(100, 3)         (4, 3)         error: 3 and 4\n```"
+            "body": "You want to subtract the mean of each column from a matrix $(100, 3)$. The means have shape $(3,)$. Strictly speaking, the shapes don't match, so NumPy and PyTorch help out: they *imagine* the smaller array repeated as many times as needed. That's called **[[broadcasting]]**. Here are the rules:\n\n1. Write the two shapes one below the other, *right-aligned*.\n2. If axes are missing on the left, pad with ones.\n3. Compare column by column: if both match, that's fine; if one is 1, it gets stretched; otherwise, you get an error.\n\n```\n(100, 3)         (4, 1)         (4, 3)\n(     3)         (1, 3)         (   4)\n--------         ------         ------\n(100, 3)         (4, 3)         error: 3 and 4\n```"
           }
         },
         {
@@ -291,27 +291,27 @@
           "data": [
             {
               "label": "(5, 4) and (4,)",
-              "content": "Flush right: 4 and 4 are the same. On the left, a 1 is added and stretched to 5. Result: $(5, 4)$. The vector is applied to *each row*."
+              "content": "Aligned on the right, 4 and 4 match. On the left, a 1 is added and stretched to 5, giving $(5, 4)$. The vector is applied to *each row*."
             },
             {
               "label": "(5, 4) and (5,)",
-              "content": "Flush right: 4 and 5. Error! Do you want to apply it to each *column*? Then make $(5, 1)$ out of it: `v[:, None]`."
+              "content": "Aligned on the right, 4 and 5 clash, causing an error. If you want to apply it to each *column*, turn it into shape $(5, 1)$ with `v[:, None]`."
             },
             {
               "label": "(8, 1, 6) and (7, 1)",
-              "content": "Becomes $(1, 7, 1)$. Column by column: 8 and 1 → 8, 1 and 7 → 7, 6 and 1 → 6. Result: $(8, 7, 6)$."
+              "content": "The second shape becomes $(1, 7, 1)$. Column by column: 8 and 1 → 8, 1 and 7 → 7, 6 and 1 → 6. The result is $(8, 7, 6)$."
             },
             {
               "label": "Adding an axis",
-              "content": "`v[:, None]` adds an axis of length 1. No number is copied, it only changes how the vector is standing."
+              "content": "`v[:, None]` adds an axis of length 1. No numbers are copied; it only changes how the vector is oriented."
             },
             {
               "label": "Keeping an axis",
-              "content": "`x.sum(axis=1)` turns $(5, 4)$ into $(5,)$. With `keepdims=True`, it stays $(5, 1)$, and dividing by it fits immediately."
+              "content": "`x.sum(axis=1)` turns $(5, 4)$ into $(5,)$. With `keepdims=True`, it stays $(5, 1)$, so dividing by it works right away."
             }
           ],
           "meta": {
-            "insight": "A (5,) is neither standing nor lying. In broadcasting, it always counts as LYING, as a row. That's the source of the most famous bug of all."
+            "insight": "A (5,) vector is neither vertical nor horizontal on its own, but in broadcasting it is always treated as a row. That's the source of the most famous broadcasting bug of all."
           }
         },
         {
@@ -320,7 +320,7 @@
           "data": {
             "variant": "warning",
             "label": "The most expensive polite gesture",
-            "body": "The model returns predictions with the shape $(n, 1)$. The true values have the shape $(n,)$. You calculate `error = p - y`, and then `(error ** 2).mean()`.\n\nBy the rules: $(n, 1)$ and $(1, n)$ become $(n, n)$. *Every* prediction is subtracted from *every* true value. No error message. A number comes out. It even falls during training!"
+            "body": "The model returns predictions with shape $(n, 1)$, while the true values have shape $(n,)$. You calculate `error = p - y`, and then `(error ** 2).mean()`.\n\nBy the broadcasting rules, $(n, 1)$ and $(1, n)$ become $(n, n)$. *Every* prediction is subtracted from *every* true value. There is no error message—a single number comes out, and it even decreases during training!"
           }
         },
         {
@@ -447,11 +447,11 @@
             },
             {
               "label": "What would the best prediction be?",
-              "content": "Each prediction is compared with *all* the true values. So the best one is always the mean of all of them: $2$. For everybody!"
+              "content": "Each prediction is compared against *all* the true values, so the best prediction is always the overall mean, $2$, for every example."
             },
             {
               "label": "Our experiment",
-              "content": "Linear regression, 200 examples. With the right shapes: $R^2 = 0.93$. With the mistake: $R^2 = 0$. The weights of all the features are 0, and only the intercept is left."
+              "content": "In a linear regression on 200 examples, the right shapes give $R^2 = 0.93$, while the mismatched shapes give $R^2 = 0$. All feature weights collapse to 0, leaving only the intercept."
             },
             {
               "label": "The remedy",
@@ -466,7 +466,7 @@
         {
           "id": "u-prediction-none",
           "type": "prediction-prompt",
-          "content": "You have a matrix $X$ with the shape (100, 3), and want to divide each ROW by its own sum. What do you write?",
+          "content": "You have a matrix $X$ with shape (100, 3) and want to divide each ROW by its own sum. What do you write?",
           "data": {
             "options": [
               "`X / X.sum(axis=1)`",
@@ -475,7 +475,7 @@
               "`X / X.sum(axis=1, keepdims=True)`"
             ],
             "answer": "`X / X.sum(axis=1, keepdims=True)`.",
-            "explanation": "`X.sum(axis=1)` has the shape (100,), and this doesn't fit (100, 3): 3 and 100 collide. With `keepdims=True`, it's (100, 1), and each row gets its own divisor. Be careful with square matrices: with (3, 3) and (3,), the first version would run without an error, and divide the *columns*!"
+            "explanation": "`X.sum(axis=1)` has shape (100,), which doesn't match (100, 3) because 3 and 100 collide. With `keepdims=True`, the shape is (100, 1), so each row gets its own divisor. Be careful with square matrices: with (3, 3) and (3,), the first version runs without an error and silently divides the *columns* instead!"
           }
         },
         {
@@ -484,7 +484,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: Einsum, one language for everything",
-            "body": "Matrix times vector, trace, scalar product, attention: for each of them, there's a function of its own, and with each one, you have to think about which axis goes where. **[[Einsum]]** says it with letters. Every axis gets a letter:\n\n$$C_{ik} = \\sum_j A_{ij} B_{jk} \\qquad \\longrightarrow \\qquad \\texttt{einsum('ij,jk->ik', A, B)}$$\n\nThree rules are enough:\n\n1. **Before the arrow:** a letter for each axis of each input.\n2. **The same letter means:** go along these axes *together*, and multiply.\n3. **Whatever is missing after the arrow is summed up.**\n\nAlbert Einstein was tired of writing sum signs, and simply left them out in 1916: if an index appears twice, it's summed. Hence the name."
+            "body": "Matrix-vector products, traces, dot products, attention: each has its own function, and with each one you have to remember which axis goes where. **[[Einsum]]** expresses all of them with letters, giving every axis its own letter:\n\n$$C_{ik} = \\sum_j A_{ij} B_{jk} \\qquad \\longrightarrow \\qquad \\texttt{einsum('ij,jk->ik', A, B)}$$\n\nThree rules are enough:\n\n1. **Before the arrow:** a letter for each axis of each input.\n2. **A repeated letter means:** move along those axes *together* and multiply.\n3. **Any letter missing after the arrow is summed over.**\n\nAlbert Einstein grew tired of writing summation signs and simply omitted them in 1916: if an index appears twice, it is summed over. That is where the name comes from."
           }
         },
         {
@@ -514,7 +514,7 @@
             }
           ],
           "meta": {
-            "insight": "Imagine one for loop per letter. Inside the innermost loop: multiply, and add to the place that's on the right of the arrow. Einsum is nothing else."
+            "insight": "Imagine one for loop per letter. Inside the innermost loop, multiply the entries and add the product to the output position listed on the right of the arrow. That's all einsum is."
           }
         },
         {
@@ -582,19 +582,19 @@
             },
             {
               "label": "Give names",
-              "content": "Questions: $(b, q, d)$. Keys: $(b, k, d)$. Wanted: $(b, q, k)$."
+              "content": "Questions: $(b, q, d)$. Keys: $(b, k, d)$. Target output: $(b, q, k)$."
             },
             {
               "label": "Write it down",
-              "content": "`einsum('bqd,bkd->bqk', Q, K)`. Finished."
+              "content": "`einsum('bqd,bkd->bqk', Q, K)`—and you're done."
             },
             {
               "label": "Check it",
-              "content": "$b$ appears everywhere: text by text. $d$ disappears: it's a scalar product. $q$ and $k$ stay: every question with every key."
+              "content": "$b$ appears everywhere, so each text is handled separately. $d$ disappears, giving a scalar product. $q$ and $k$ remain, pairing every question with every key."
             },
             {
               "label": "The alternative",
-              "content": "`Q @ K.transpose(0, 2, 1)`. It does the same, but you have to think for a moment about whether 1 and 2 are the right numbers."
+              "content": "`Q @ K.transpose(0, 2, 1)` does the same thing, but you have to pause and check whether 1 and 2 are the right axes to swap."
             }
           ],
           "meta": {
@@ -607,7 +607,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: What does it cost?",
-            "body": "The price of an einsum with two inputs is easy to read: **multiply the lengths of all the *different* letters.** There's one loop per letter!\n\n- `ij,jk->ik` with $(10, 1000)$ and $(1000, 5)$: $10 \\cdot 1000 \\cdot 5 = 50{,}000$ multiplications.\n- `bqd,bkd->bqk` with $b = 8$, $q = k = 128$, $d = 64$: $8 \\cdot 128 \\cdot 128 \\cdot 64 \\approx 8.4$ million.\n\nNotice the $q \\cdot k$: a text that's twice as long costs *four times* as much. That's the famous weakness of transformers with long texts, and you can see it in the formula.\n\nWith *three or more* inputs, the order decides, too."
+            "body": "The cost of an einsum with two inputs is easy to read off: **multiply the lengths of all *distinct* letters,** since there is one loop per letter.\n\n- `ij,jk->ik` with $(10, 1000)$ and $(1000, 5)$: $10 \\cdot 1000 \\cdot 5 = 50{,}000$ multiplications.\n- `bqd,bkd->bqk` with $b = 8$, $q = k = 128$, $d = 64$: $8 \\cdot 128 \\cdot 128 \\cdot 64 \\approx 8.4$ million.\n\nNotice the $q \\cdot k$: a text that's twice as long costs *four times* as much. That's the famous weakness of transformers with long texts, and you can see it right in the formula.\n\nWith *three or more* inputs, the order of operations matters too."
           }
         },
         {
@@ -617,23 +617,23 @@
           "data": [
             {
               "label": "The task",
-              "content": "$A \\cdot B \\cdot C$ with the shapes $(10, 1000)$, $(1000, 5)$, $(5, 500)$. The result is $(10, 500)$."
+              "content": "Compute $A \\cdot B \\cdot C$ with shapes $(10, 1000)$, $(1000, 5)$, and $(5, 500)$. The final result has shape $(10, 500)$."
             },
             {
               "label": "First (AB)",
-              "content": "$10 \\cdot 1000 \\cdot 5 = 50{,}000$, result $(10, 5)$. Then times $C$: $10 \\cdot 5 \\cdot 500 = 25{,}000$. Together: $75{,}000$."
+              "content": "$10 \\cdot 1000 \\cdot 5 = 50{,}000$ multiplications, giving shape $(10, 5)$. Multiplying by $C$ takes $10 \\cdot 5 \\cdot 500 = 25{,}000$, for a total of $75{,}000$."
             },
             {
               "label": "First (BC)",
-              "content": "$1000 \\cdot 5 \\cdot 500 = 2.5$ million, result $(1000, 500)$. Then: $10 \\cdot 1000 \\cdot 500 = 5$ million. Together: $7.5$ million."
+              "content": "$1000 \\cdot 5 \\cdot 500 = 2.5$ million multiplications, giving shape $(1000, 500)$. Multiplying by $A$ takes $10 \\cdot 1000 \\cdot 500 = 5$ million, for a total of $7.5$ million."
             },
             {
               "label": "Compare",
-              "content": "The same numbers come out (matrix multiplication is associative, A1.2), but one way is $100$ times as expensive."
+              "content": "Both give the exact same numbers (matrix multiplication is associative, A1.2), yet one order is $100$ times more expensive."
             },
             {
               "label": "The rule of thumb",
-              "content": "Do whatever makes the intermediate result *small* first. If there's a vector at the end, always calculate from there: $A(Bv)$, never $(AB)v$."
+              "content": "First perform whichever multiplication produces a *smaller* intermediate result. If there is a vector at the end, always multiply from the right: $A(Bv)$, never $(AB)v$."
             }
           ],
           "meta": {
@@ -696,8 +696,8 @@
           "type": "counterexample",
           "title": "No error message, so the shapes are right",
           "meta": {
-            "misconception": "My program runs, and the result has the shape that I expected. So the calculation is right.",
-            "correction": "The shape can be right by accident. A reshape instead of a transpose gives the right shape with mixed-up numbers. With square matrices, every mistake with an axis goes unnoticed. And a batch size of 1 hides broadcasting bugs, because 1 fits everything. So test with sizes that are all DIFFERENT, for example a batch of 2, 3 words, 5 features. Then a mistake nearly always leads to an error message. And calculate one single number by hand."
+            "misconception": "My program runs and the result has the shape I expected, so the calculation must be right.",
+            "correction": "The shape can be right by accident. Using reshape instead of transpose produces the right shape with scrambled numbers. With square matrices, axis mistakes go unnoticed, and a batch size of 1 hides broadcasting bugs because 1 matches everything. Instead, test with sizes that are all DIFFERENT—for example, a batch of 2, 3 words, and 5 features—so a mistake almost always triggers an error message, and verify one single output entry by hand."
           }
         },
         {
@@ -787,7 +787,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "`X.mean(axis=0)` gives me the mean of row 0.",
-            "correction": "`axis=0` doesn't mean \"take row 0\", but \"make axis 0 *disappear*\". With the shape (100, 3), the 100 disappears, and three numbers are left: the mean of each *column*. So always ask: which axis should be gone afterwards? In einsum, you see it immediately: `'ij->j'`."
+            "correction": "`axis=0` doesn't mean \"take row 0\"—it means \"collapse axis 0 so it *disappears*\". With shape (100, 3), the 100 disappears and three numbers remain: the mean of each *column*. Always ask which axis should be gone afterward. In einsum, you can see it immediately: `'ij->j'`."
           }
         },
         {
@@ -795,7 +795,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "I always write `squeeze()` so that the ones disappear, and everything fits.",
-            "correction": "`squeeze()` removes *all* axes of length 1, including the batch axis, if there happens to be only one example in it! For months, everything works, and then the last batch of an evening has size 1, and the program crashes or, worse, goes on calculating wrongly. Always say which axis: `x.squeeze(-1)` or `x[:, 0]`."
+            "correction": "`squeeze()` removes *all* axes of length 1—including the batch axis if there happens to be only one example in it! Everything can work fine for months until the final batch of a run has size 1, at which point the program crashes or, worse, silently computes the wrong result. Always specify which axis to remove: `x.squeeze(-1)` or `x[:, 0]`."
           }
         },
         {
@@ -805,27 +805,27 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**A view, not a copy.** `transpose`, slices and (usually) `reshape` give you a new description of *the same* memory: shape, strides and a starting point. So `B = A.T; B[0, 0] = 99` also changes `A`. Even broadcasting is only a trick with strides: an axis with the stride 0 reads the same number again and again. (`np.broadcast_to` shows this.) After a transpose, the numbers no longer lie in order. A reshape then has to copy, and PyTorch's `view` refuses with an error message: that's the famous \"call .contiguous()\".\n\n**The gradient of an einsum** is an einsum again. Let $L$ be the loss and $\\bar C = \\frac{\\partial L}{\\partial C}$. For $C_{ik} = \\sum_j A_{ij} B_{jk}$:\n\n$$\\bar A_{ij} = \\sum_k \\bar C_{ik}\\, B_{jk} \\qquad \\texttt{'ik,jk->ij'}$$\n\nThe recipe for each input: swap its letters with those of the output. In matrix notation, that's $\\bar A = \\bar C B^\\top$, exactly the rule from A4.6, only this time without having to remember where the transpose sign goes. If a letter only occurs in this input (it was summed there), the gradient is repeated along this axis: broadcasting. That's why the two are *opposites*: **the gradient of a broadcast is a sum, and the gradient of a sum is a broadcast.** Every framework relies on this when it brings the gradients back to the right shape.\n\n**The best order.** For a chain of matrices, dynamic programming finds the optimum in $O(n^3)$: $m_{ij} = \\min_k\\, (m_{ik} + m_{k+1,j} + d_i d_{k+1} d_{j+1})$. You'll build that in the Apply stage. For *general* networks of tensors, the problem is NP-hard. Libraries such as `opt_einsum` then use greedy heuristics. In the simulation of quantum computers, finding the order is often half of the work: a good one saves a factor of millions.\n\n**Why the letters are more than convenience.** With a transformation of the basis, some axes change with $P$, and others with $P^{-1}$. In physics, one kind of index is written at the top and the other at the bottom, and only *one of each* may be summed. Then the result doesn't depend on the basis: that's the actual definition of a tensor. In machine learning, this is nearly always ignored, and nearly always, no harm is done."
+          "content": "**A view, not a copy.** `transpose`, slices, and (usually) `reshape` give you a new description of *the same* memory: shape, strides, and a starting point. So `B = A.T; B[0, 0] = 99` also changes `A`. Even broadcasting is just a trick with strides: an axis with stride 0 reads the same number over and over. (`np.broadcast_to` shows this.) After a transpose, the numbers no longer lie in order. A reshape then has to copy, and PyTorch's `view` refuses with an error message—that's the famous \"call .contiguous()\".\n\n**The gradient of an einsum** is an einsum again. Let $L$ be the loss and $\\bar C = \\frac{\\partial L}{\\partial C}$. For $C_{ik} = \\sum_j A_{ij} B_{jk}$:\n\n$$\\bar A_{ij} = \\sum_k \\bar C_{ik}\\, B_{jk} \\qquad \\texttt{'ik,jk->ij'}$$\n\nThe recipe for each input is to swap its letters with those of the output. In matrix notation, that's $\\bar A = \\bar C B^\\top$, the exact rule from A4.6, only this time without having to remember where the transpose sign goes. If a letter only occurs in this input (meaning it was summed there), the gradient is repeated along this axis via broadcasting. That's why the two are *opposites*: **the gradient of a broadcast is a sum, and the gradient of a sum is a broadcast.** Every framework relies on this when bringing gradients back to the right shape.\n\n**The best order.** For a chain of matrices, dynamic programming finds the optimum in $O(n^3)$: $m_{ij} = \\min_k\\, (m_{ik} + m_{k+1,j} + d_i d_{k+1} d_{j+1})$. You'll build that in the Apply stage. For *general* networks of tensors, the problem is NP-hard, so libraries such as `opt_einsum` use greedy heuristics. When simulating quantum computers, finding the right contraction order is often half the work, because a good order can save a factor of millions.\n\n**Why the letters are more than convenience.** Under a change of basis, some axes transform with $P$ and others with $P^{-1}$. In physics, one kind of index is written at the top and the other at the bottom, and only *one of each* may be summed. Then the result doesn't depend on the basis—that's the actual definition of a tensor. In machine learning, this distinction is almost always ignored, and almost always without harm."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Attention.** In a transformer, words are turned into tensors with the shape (batch, heads, words, features). In nearly every implementation, there's a `reshape` directly followed by a `transpose`, in order to divide the features among the *heads*. If you swap the two, the program runs, and learns, only noticeably worse. Whoever understands part 2 of this chapter sees the mistake in the code.\n\n**Named axes.** Because so many mistakes come from numbers such as \"axis 1\", libraries like *einops* write the names down: `rearrange(x, 'b (h d) w -> b h w d')`. It's the einsum idea, applied to reshaping. Many research groups now write nearly all of their models in this way.\n\n**LoRA.** To adapt a language model with matrices of $4096 \\times 4096$ (16.8 million numbers each), people don't learn a change to the entire matrix, but two narrow matrices of $4096 \\times 8$ and $8 \\times 4096$: 65,536 numbers, 256 times fewer. When calculating, you take care to go *through the bottleneck*: the order from part 5.\n\n**In an interview,** a popular warm-up is: \"Write the multi-head attention, and say the shape after each line.\" Whoever writes the letters beside it has already won half of the battle."
+          "content": "**Attention.** In a transformer, words are turned into tensors with shape (batch, heads, words, features). In nearly every implementation, a `reshape` is immediately followed by a `transpose` to split the features across the *heads*. If you swap the two, the program still runs and trains, just noticeably worse. Anyone who understands part 2 of this chapter can spot the bug right away.\n\n**Named axes.** Because so many mistakes come from raw numbers such as \"axis 1\", libraries like *einops* write the names down: `rearrange(x, 'b (h d) w -> b h w d')`. It's the einsum idea applied to reshaping, and many research groups now write almost all of their models this way.\n\n**LoRA.** To adapt a language model with matrices of $4096 \\times 4096$ (16.8 million numbers each), people don't learn a change to the entire matrix, but instead two narrow matrices of $4096 \\times 8$ and $8 \\times 4096$: 65,536 numbers, 256 times fewer. When multiplying, you make sure to go *through the bottleneck*—the exact ordering rule from part 5.\n\n**In an interview,** a popular warm-up is: \"Write multi-head attention, and state the shape after each line.\" Writing the axis letters beside each step already wins half the battle."
         },
         {
           "id": "u-summary",
           "type": "summary",
           "data": {
             "points": [
-              "A tensor is a table with several axes. The shape is read from the outside to the inside.",
-              "In the memory, everything is one long line. The strides say how far one step along an axis goes.",
-              "Reshape only cuts the line differently. Transpose swaps axes.",
-              "Broadcasting: flush right, the same or 1. An axis of length 1 is stretched.",
-              "(n, 1) minus (n,) becomes (n, n). Then the model only learns the mean.",
-              "Einsum: the same letters go together, and what's missing on the right is summed.",
-              "Costs: multiply the lengths of all the different letters. With several inputs, the order decides.",
-              "Test with sizes that are all different, and compare the shapes before every loss."
+              "A tensor is a table with several axes, and its shape is read from the outside in.",
+              "In memory, everything is stored as one long line, and the strides tell you how far one step along each axis jumps.",
+              "Reshape only slices the line differently, whereas transpose swaps axes.",
+              "Broadcasting aligns shapes on the right: matching sizes work, and an axis of length 1 is stretched.",
+              "(n, 1) minus (n,) becomes (n, n), causing the model to learn only the mean.",
+              "In einsum, matching letters are paired together, and any letter missing on the right is summed over.",
+              "To estimate cost, multiply the lengths of all distinct letters; with three or more inputs, the contraction order also matters.",
+              "Test with sizes that are all different, and verify that shapes match before every loss calculation."
             ],
             "formulas": [
               "\\text{place} = \\sum_a i_a \\cdot \\text{stride}_a",
@@ -841,7 +841,7 @@
         {
           "id": "r-trace",
           "type": "code-trace",
-          "title": "From the position to the place in the memory",
+          "title": "From coordinates to the memory position",
           "data": {
             "code": "shape = (2, 3, 4)\nstrides = (3 * 4, 4, 1)\nindex = (1, 2, 3)\nparts = [i * s for i, s in zip(index, strides)]\nplace = sum(parts)",
             "trace": [
@@ -1026,7 +1026,7 @@
               "At the end, we check with `assert` that the shape is still $(100, 3)$."
             ],
             "errorLine": 2,
-            "explanation": "$(100, 3)$ and $(100,)$ don't fit: flush right, 3 and 100 collide, so there's an error message (fortunately!). You need $(100, 1)$, with `keepdims=True` or `[:, None]`. In line 2, it works, because $(3,)$ fits the *last* axis."
+            "explanation": "$(100, 3)$ and $(100,)$ don't match: aligned on the right, 3 and 100 collide, raising an error (fortunately!). You need shape $(100, 1)$, using `keepdims=True` or `[:, None]`. Line 2 works because $(3,)$ matches the *last* axis."
           }
         },
         {
@@ -1086,7 +1086,7 @@
               },
               {
                 "front": "What are strides?",
-                "back": "How many places in the memory one step along each axis skips."
+                "back": "How many positions in memory one step along each axis skips."
               },
               {
                 "front": "reshape or transpose for swapping two axes?",
@@ -1110,7 +1110,7 @@
               },
               {
                 "front": "What does keepdims=True do?",
-                "back": "The axis that was summed stays with the length 1, so that broadcasting fits."
+                "back": "The summed axis is kept with length 1 so that broadcasting still works."
               }
             ]
           }
@@ -1122,7 +1122,7 @@
           "data": {
             "prompt": "In 3–5 sentences, explain to a friend why a program with a wrong shape often runs without an error message.",
             "minChars": 100,
-            "modelAnswer": "NumPy and PyTorch are helpful: if two shapes don't quite fit, they imagine the smaller one repeated. That's called broadcasting. If one of them has the shape (n, 1) and the other one (n,), each element of one is calculated with each element of the other, and a large square table is the result. The program doesn't know that you didn't want this, and the mean of the table is a normal number. That's why you should compare the shapes before every loss and test with sizes that are all different.",
+            "modelAnswer": "NumPy and PyTorch try to be helpful: when two shapes don't quite match, they automatically stretch the smaller one by repeating it, a feature called broadcasting. If one array has shape (n, 1) and the other has shape (n,), every element of the first is combined with every element of the second, producing a large square table. The program has no way of knowing you didn't intend this, and taking the mean of that table still returns a normal-looking number. That's why you should verify that shapes match before every loss calculation and test with distinct axis sizes.",
             "rubric": [
               "Broadcasting stretches shapes automatically",
               "(n, 1) and (n,) give (n, n)",
@@ -1137,31 +1137,31 @@
           "id": "r-p1",
           "iconName": "calculator",
           "instruction": "A tensor $T$ has the shape $(3, 4, 2)$ and contains the numbers $0, 1, \\dots, 23$ in order. (a) Which number is at position $[2, 1, 0]$? (b) At which position is the number $13$? (c) You reshape to $(4, 6)$. At which position is the 13 now? (d) And after swapping the first two axes of $T$ (shape $(4, 3, 2)$)?",
-          "solution": "**The strides** of $(3, 4, 2)$: $(8, 2, 1)$.\n\n**(a)** $2 \\cdot 8 + 1 \\cdot 2 + 0 = 18$.\n\n**(b)** $13 = 1 \\cdot 8 + 5$, $5 = 2 \\cdot 2 + 1$: position $[1, 2, 1]$.\n\n**(c)** Strides of $(4, 6)$: $(6, 1)$. $13 = 2 \\cdot 6 + 1$: position $[2, 1]$. The *place* in the memory hasn't changed.\n\n**(d)** The first two positions are swapped: $[2, 1, 1]$. Here, the *name* changes, and no number moves: the strides are now $(2, 8, 1)$, and $2 \\cdot 2 + 1 \\cdot 8 + 1 = 13$ ✓.\n\nIf after (d) you looked at the numbers in the new order, you'd read $0, 1, 8, 9, 16, 17, 2, 3, \\dots$: no longer one after the other. A following reshape would have to copy."
+          "solution": "**The strides** of $(3, 4, 2)$ are $(8, 2, 1)$.\n\n**(a)** $2 \\cdot 8 + 1 \\cdot 2 + 0 = 18$.\n\n**(b)** $13 = 1 \\cdot 8 + 5$, $5 = 2 \\cdot 2 + 1$: position $[1, 2, 1]$.\n\n**(c)** Strides of $(4, 6)$ are $(6, 1)$. $13 = 2 \\cdot 6 + 1$: position $[2, 1]$. Its position in memory hasn't changed.\n\n**(d)** The first two indices are swapped: $[2, 1, 1]$. Here only the indexing changes and no numbers move: the strides are now $(2, 8, 1)$, and $2 \\cdot 2 + 1 \\cdot 8 + 1 = 13$ ✓.\n\nIf after (d) you read the numbers in the new order, you'd see $0, 1, 8, 9, 16, 17, 2, 3, \\dots$—no longer contiguous. A subsequent reshape would have to make a copy."
         },
         {
           "id": "r-p2",
           "iconName": "calculator",
           "instruction": "Write these as an einsum, and give the number of multiplications: (a) for 50 customers with 20 features each, all the scalar products between the customers; (b) for a batch of 16 pictures $(16, 3, 32, 32)$, the mean of each colour per picture (without the division); (c) $x^\\top A y$ with 1000 features each, for a whole batch of 64 pairs $(x, y)$ and *one* matrix $A$. For (c), also look for the cheaper order.",
-          "solution": "**(a)** `'if,jf->ij'` with $X$ twice. $50 \\cdot 50 \\cdot 20 = 50{,}000$.\n\n**(b)** `'bchw->bc'`. No multiplications, only $16 \\cdot 3 \\cdot 32 \\cdot 32 = 49{,}152$ additions. Then divide by $1024$.\n\n**(c)** `'bi,ij,bj->b'`. All at once: $64 \\cdot 1000 \\cdot 1000 = 64$ million places, with 2 multiplications each.\n\n**Step by step:** first `'bi,ij->bj'`: $64 \\cdot 1000 \\cdot 1000 = 64$ million. Then `'bj,bj->b'`: $64 \\cdot 1000 = 64{,}000$. Together: about $64$ million, so half of it. Nothing more can be gained here, because the matrix $A$ has to be read completely for each pair.\n\n**The trap:** the order \"first $x$ and $y$\" gives `'bi,bj->bij'` with $64$ million *numbers in the memory*, half a gigabyte with 8 bytes each. The costs aren't only multiplications!"
+          "solution": "**(a)** `'if,jf->ij'` with $X$ twice: $50 \\cdot 50 \\cdot 20 = 50{,}000$.\n\n**(b)** `'bchw->bc'`. No multiplications, only $16 \\cdot 3 \\cdot 32 \\cdot 32 = 49{,}152$ additions. Then divide by $1024$.\n\n**(c)** `'bi,ij,bj->b'`. All at once, that's $64 \\cdot 1000 \\cdot 1000 = 64$ million terms, with 2 multiplications each.\n\n**Step by step:** first `'bi,ij->bj'` takes $64 \\cdot 1000 \\cdot 1000 = 64$ million multiplications; then `'bj,bj->b'` takes $64 \\cdot 1000 = 64{,}000$. Together, that's about $64$ million—roughly half as many. Nothing more can be saved here, because the matrix $A$ has to be read completely for each pair.\n\n**The trap:** multiplying $x$ and $y$ first gives `'bi,bj->bij'`, which creates $64$ million *numbers in memory*—half a gigabyte at 8 bytes each. Cost isn't just about multiplications!"
         },
         {
           "id": "r-p3",
           "iconName": "help",
           "instruction": "A colleague shows you this code: `logits` has the shape (32, 10), `labels` has the shape (32, 1), and the accuracy is calculated with `(logits.argmax(axis=1) == labels).mean()`. The result is always about 0.1, although the loss is falling nicely. What's happening? How would you have found it in one minute?",
-          "solution": "**What happens:** `argmax(axis=1)` gives the shape $(32,)$. `labels` has $(32, 1)$. The comparison is broadcast to $(32, 32)$: *every* prediction is compared with *every* label. With 10 equally frequent classes, two random ones are the same in about 10% of the cases. That's exactly the 0.1.\n\nThe model may be excellent. Only the *measurement* is broken.\n\n**Found in one minute:** `print((logits.argmax(axis=1) == labels).shape)`. You expect 32 and see (32, 32).\n\nEven without printing: 0.1 is the chance level with 10 classes. If the loss falls but the accuracy stays *exactly* at chance, the calculation of the accuracy is the first suspect.\n\n**The remedy:** `labels[:, 0]`, and an assert. Best of all, once, in the function that loads the data: labels always leave it with the shape $(n,)$. Then no one has to think about it any more.\n\n**A general trick:** test every metric with a case that you know. If you put in the labels themselves as the prediction, the accuracy must be 1.0. Here, it would have been about 0.1."
+          "solution": "**What happens:** `argmax(axis=1)` gives shape $(32,)$, while `labels` has shape $(32, 1)$. The comparison is broadcast to $(32, 32)$, so *every* prediction is compared with *every* label. With 10 equally frequent classes, two random ones match about 10% of the time—giving that exact 0.1.\n\nThe model itself may be excellent; only the *measurement* is broken.\n\n**Found in one minute:** `print((logits.argmax(axis=1) == labels).shape)`. You expect `(32,)` and see `(32, 32)`.\n\nEven without printing, 0.1 is random-chance accuracy for 10 classes. If the loss drops while accuracy stays *stuck* at chance, the accuracy calculation is the first suspect.\n\n**The remedy:** use `labels[:, 0]` and add an assert. Best of all, fix it once in the data loader so labels always come out with shape $(n,)$, and nobody has to think about it again.\n\n**A general trick:** test every metric on a known case. If you pass the labels themselves as the predictions, accuracy must be 1.0—here, it would have been about 0.1."
         },
         {
           "id": "r-p4",
           "iconName": "help",
           "instruction": "In a transformer, `x` has the shape (batch, words, 512) and is to be divided into 8 heads with 64 features each. Two suggestions: (1) `x.reshape(b, w, 8, 64).transpose(0, 2, 1, 3)`, (2) `x.reshape(b, 8, w, 64)`. Both give the shape (b, 8, w, 64). Which one is right, and what does the other one do?",
-          "solution": "**(1) is right.** The last axis (512) is *split* into 8 × 64. That's allowed: a neighbouring axis is divided, and each word keeps its own numbers. Then the axes *words* and *heads* are swapped with a transpose.\n\n**(2) cuts the long line differently.** Take $w = 128$. In the memory, 512 numbers of word 0 come first, then 512 of word 1, and so on. The first axis after the batch, \"head 0\", gets the first $w \\cdot 64 = 8{,}192$ numbers. These are *all* 512 numbers of the first 16 words. So \"head 0, word 0\" contains the features 0–63 of word 0, \"head 0, word 1\" contains the features 64–127 *also of word 0*, and so on. Head 0 only sees the first 16 words, and head 1 only the next 16.\n\n**The mean thing:** nothing crashes. During training, the network even learns *something*, because the linear layers before and after it can make up for part of the mess. It's only worse, and you'd look for the reason in the learning rate.\n\n**How to test it:** `x = np.arange(...)` with small, different sizes, for example $b = 1, w = 3$, 2 heads, 2 features each. Then look at whether head 0 contains the numbers $0, 1, 4, 5, 8, 9$ (the first half of each word). Two minutes, and you're certain for ever."
+          "solution": "**(1) is right.** The last axis (512) is *split* into 8 × 64. That's allowed because a single axis is divided and each word keeps its own numbers. Then the *words* and *heads* axes are swapped with a transpose.\n\n**(2) slices the long line differently.** Take $w = 128$. In memory, the 512 numbers of word 0 come first, then the 512 numbers of word 1, and so on. The first axis after the batch, \"head 0\", gets the first $w \\cdot 64 = 8{,}192$ numbers—which are *all* 512 numbers of the first 16 words. So \"head 0, word 0\" contains features 0–63 of word 0, \"head 0, word 1\" contains features 64–127 *also of word 0*, and so on. Head 0 only sees the first 16 words, and head 1 only sees the next 16.\n\n**The nasty part:** nothing crashes. During training, the network even learns *something*, because the linear layers before and after can partially compensate for the mess. It just performs worse, and you'd probably blame the learning rate.\n\n**How to test it:** create `x = np.arange(...)` with small, distinct sizes—for example $b = 1, w = 3$, 2 heads, 2 features each—and check whether head 0 contains $0, 1, 4, 5, 8, 9$ (the first half of each word). Two minutes, and you can be certain for good."
         },
         {
           "id": "r-p5",
           "iconName": "help",
           "instruction": "**An open problem. There's no recipe this time.** You inherit a project with 3,000 lines of code for a neural network. Nobody has written down any shapes, there are `reshape(-1, 64)` and `squeeze()` everywhere, and the results are slightly worse than in the paper. You suspect a mistake with an axis somewhere. You have two days. How do you proceed? How do you find mistakes that don't cause any error message? And what do you change so that it doesn't happen again?",
-          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Make the shapes visible (two hours).** Send one small batch through, and print name and shape at each layer. With sizes that are *all different and unusual*: batch 2, 7 words, vocabulary 11. Many silent mistakes now become loud, because nothing fits by accident any more.\n\n**2. Tests that find silent mistakes (half a day).**\n\n- *Batch independence:* the result for example 0 mustn't change if you replace example 1. If it does, axes are being mixed. This single test finds most of these mistakes.\n- *Gradient test:* calculate the derivative of the output of example 0 with respect to all the inputs. It must be exactly 0 for the other examples. For a language model as well: word 5 mustn't depend on word 6.\n- *Batch of size 1 against batch of size 4:* the same example must give the same result.\n- *Exchange:* if you permute the examples, the outputs must be permuted in the same way.\n- *Overfitting:* a batch with 8 examples must be learnable to 100%. If it isn't, something fundamental is broken.\n\n**3. Suspects first.** Search for `squeeze()` without an argument, `reshape` with a `-1` in the middle, `transpose` directly before or after `reshape`, loss functions (compare the shapes), `mean()` without an axis, and masks that are broadcast.\n\n**4. Compare with the original (if there is one).** The same weights, the same input, and compare layer by layer. The first layer that's different is it.\n\n**5. So that it doesn't happen again.** Write the axes as a comment on every line that changes them. Einsum or named axes instead of numbers. An `assert` at the entrance of each large function. And the tests from step 2 run automatically with every change.\n\n**What I wouldn't do:** rewrite everything. In two days, you'd produce new mistakes, and then nobody knows any more which ones are the old ones.\n\nThe batch-independence test is the pearl of this list: five lines, and it works with every network."
+          "solution": "There isn't only one right answer. A good plan includes these steps:\n\n**1. Make the shapes visible (two hours).** Send one small batch through and print the name and shape at each layer. Use sizes that are *all different and unusual*—batch 2, 7 words, vocabulary 11—so silent mistakes become loud errors instead of matching by accident.\n\n**2. Tests that catch silent mistakes (half a day).**\n\n- *Batch independence:* the result for example 0 mustn't change if you replace example 1. If it does, axes are being mixed. This single test catches most axis bugs.\n- *Gradient test:* calculate the derivative of example 0's output with respect to all inputs. It must be exactly 0 for the other examples (and in a language model, word 5 mustn't depend on word 6).\n- *Batch of size 1 against batch of size 4:* the same example must produce the same result.\n- *Permutation:* if you reorder the examples, the outputs must be reordered in the same way.\n- *Overfitting:* a batch of 8 examples must be learnable to 100%. If it isn't, something fundamental is broken.\n\n**3. Check the usual suspects first.** Search for `squeeze()` without an argument, `reshape` with a `-1` in the middle, `transpose` directly before or after `reshape`, loss functions (compare the shapes), `mean()` without an axis, and masks that get broadcast.\n\n**4. Compare with the original (if there is one).** Use the same weights and the same input, and compare layer by layer. The first layer that differs is your culprit.\n\n**5. Prevent it from happening again.** Comment the axis names on every line that changes them, use einsum or named axes instead of raw axis numbers, add an `assert` at the entry of each major function, and run the tests from step 2 automatically on every change.\n\n**What I wouldn't do:** rewrite everything. In two days you would only introduce new bugs, and then nobody would know which bugs were there originally.\n\nThe batch-independence test is the gem of this list: five lines of code, and it works on every network."
         }
       ]
     },
@@ -1188,7 +1188,7 @@
             {
               "id": "pm-3",
               "type": "math-numerical",
-              "question": "The same shape. At which place in the memory is position $[1, 2, 3]$?",
+              "question": "With the same shape, at which position in memory is index $[1, 2, 3]$?",
               "answer": "45",
               "tolerance": 0.001,
               "hint": "Compute the flat memory index as the dot product of the coordinates with the tensor's strides."
@@ -1340,7 +1340,7 @@
             2,
             4
           ],
-          "explanation": "(4, 3) and (4,) don't fit: flush right, 3 and 4 collide. And reshape never changes the order of the numbers.",
+          "explanation": "(4, 3) and (4,) don't match: aligned on the right, 3 and 4 collide. And reshape never changes the order of the numbers.",
           "options": [
             "(4, 1) plus (3,) gives the shape (4, 3)",
             "(4, 3) plus (4,) gives the shape (4, 3)",
@@ -1353,7 +1353,7 @@
           "id": "q2",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "A tensor has the shape (3, 5, 7). At which place in the memory (counted from 0) is position [2, 0, 4]?",
+          "question": "A tensor has shape (3, 5, 7). At which position in memory (starting from 0) is index [2, 0, 4]?",
           "correctAnswer": "74",
           "explanation": "Strides $(35, 7, 1)$: $70 + 0 + 4 = 74$.",
           "tolerance": 0.001
@@ -1442,10 +1442,10 @@
             0,
             2
           ],
-          "explanation": "Flush right, fill up, compare, stretch.",
+          "explanation": "Right-align, pad with ones, compare, stretch.",
           "items": [
-            "Compare axis by axis: the same, or one of them is 1?",
-            "Write the shapes one below the other, flush right",
+            "Compare axis by axis: do they match, or is one of them 1?",
+            "Write the shapes one below the other, right-aligned",
             "Stretch the axes of length 1",
             "Add ones on the left where axes are missing"
           ]
@@ -1465,7 +1465,7 @@
       ]
     },
     "apply": {
-      "instruction": "**Build the engine room of NumPy.** In small, but with the real rules.\n\n1. `strides`, `flat_index` and `broadcast_shape`: how tensors lie in the memory, and when two shapes fit.\n2. `sizes` and `my_einsum`: an einsum for *any* formula, with one loop per letter.\n3. `cost` and `best_chain`: what does it cost, and in which order is it cheapest?\n\nThen read the output. Compare your strides with those of NumPy. How does the price of attention grow when the text becomes twice as long? And try `best_chain` with five matrices of your choice: can you find one in which the best order is neither from the left nor from the right?",
+      "instruction": "**Build the engine room of NumPy**—in miniature, but following the real rules.\n\n1. `strides`, `flat_index`, and `broadcast_shape`: how tensors are laid out in memory, and when two shapes are compatible.\n2. `sizes` and `my_einsum`: an einsum for *any* formula, using one loop per letter.\n3. `cost` and `best_chain`: how much an operation costs, and which order is cheapest.\n\nThen read the output. Compare your strides with NumPy's. How does the cost of attention grow when the text becomes twice as long? And try `best_chain` with five matrices of your choice: can you find a case where the best order is neither left-to-right nor right-to-left?",
       "initialCode": "import itertools\nimport numpy as np\n\n\ndef strides(shape):\n    # TODO: how many places does one step along each axis skip? Example: (2, 3, 4) -> (12, 4, 1). The empty shape gives ().\n    pass\n\n\ndef flat_index(index, shape):\n    # TODO: the place in the memory of this position\n    pass\n\n\ndef broadcast_shape(a, b):\n    # TODO: the shape of the result, or a ValueError if the two don't fit\n    pass\n\n\ndef sizes(formula, arrays):\n    # TODO: dictionary letter -> length for a formula such as 'ij,jk->ik'.\n    # ValueError if an array has the wrong number of axes, or if a letter gets two different lengths.\n    pass\n\n\ndef my_einsum(formula, *arrays):\n    # TODO: one loop per letter (itertools.product makes it easy). In the innermost one: multiply the numbers of all\n    # the inputs at their positions, and add the product to the position in the result that the letters after the arrow give.\n    pass\n\n\ndef cost(formula, *shapes):\n    # TODO: the product of the lengths of all the DIFFERENT letters\n    pass\n\n\ndef best_chain(dims):\n    # TODO: the matrices M0, M1, ... have the shapes (dims[0], dims[1]), (dims[1], dims[2]), ...\n    # What's the smallest number of multiplications for the product of all of them?\n    # best[i, j] = the minimum over k of  best[i, k] + best[k + 1, j] + dims[i] * dims[k + 1] * dims[j + 1]\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(0)\nif strides((2, 3, 4)) is not None and flat_index((1, 2, 3), (2, 3, 4)) is not None:\n    T = np.arange(24).reshape(2, 3, 4)\n    print(\"strides\", strides(T.shape), \"  NumPy says\", tuple(s // T.itemsize for s in T.strides), \"  place of [1, 2, 3]:\", flat_index((1, 2, 3), T.shape), \"  number there:\", T[1, 2, 3])\nif broadcast_shape((4, 1), (3,)) is not None:\n    for a, b in (((100, 3), (3,)), ((200, 1), (200,)), ((8, 1, 6), (7, 1))):\n        print(f\"{a} and {b} -> {broadcast_shape(a, b)}\")\nA, B = rng.normal(size=(3, 4)), rng.normal(size=(4, 2))\nif sizes(\"ij,jk->ik\", (A, B)) is not None and my_einsum(\"ij,jk->ik\", A, B) is not None:\n    Q, K = rng.normal(size=(2, 3, 4)), rng.normal(size=(2, 5, 4))\n    for f, arrays in ((\"ij,jk->ik\", (A, B)), (\"ij->j\", (A,)), (\"i,ij,j->\", (A[:, 0], A, B[:, 0])), (\"bqd,bkd->bqk\", (Q, K))):\n        print(f\"{f:<14} same as NumPy: {np.allclose(my_einsum(f, *arrays), np.einsum(f, *arrays))}\")\nif cost(\"ij,jk->ik\", (1, 1), (1, 1)) is not None:\n    for n in (512, 1024, 2048):\n        print(f\"attention with {n:>4} words: {cost('bqd,bkd->bqk', (8, n, 64), (8, n, 64)):>13,} multiplications\")\nif best_chain([1, 2, 3]) is not None:\n    dims = [10, 1000, 5, 500]\n    print(f\"chain {dims}: best {best_chain(dims):,}, from the right {1000 * 5 * 500 + 10 * 1000 * 500:,}\")\n",
       "tests": "import numpy as np\n_s = strides((2, 3, 4))\nassert _s is not None, 'strides returns nothing yet'\nassert tuple(_s) == (12, 4, 1) and tuple(strides((5,))) == (1,) and tuple(strides(())) == () and tuple(strides((2, 1, 6, 3))) == (18, 18, 3, 1)\n_f = flat_index((1, 2, 3), (2, 3, 4))\nassert _f is not None, 'flat_index returns nothing yet'\n_T = np.arange(120).reshape(2, 3, 4, 5)\nassert _f == 23 and all(flat_index(_i, _T.shape) == _T[_i] for _i in np.ndindex(_T.shape))\n_b = broadcast_shape((8, 1, 6), (7, 1))\nassert _b is not None, 'broadcast_shape returns nothing yet'\nassert tuple(_b) == (8, 7, 6) and tuple(broadcast_shape((3,), (4, 3))) == (4, 3) and tuple(broadcast_shape((5, 1), (5,))) == (5, 5) and tuple(broadcast_shape((), (2,))) == (2,)\nfor _x, _y in (((4, 3), (4,)), ((2, 3), (3, 2))):\n    try:\n        broadcast_shape(_x, _y)\n        _ok = False\n    except ValueError:\n        _ok = True\n    assert _ok, f'{_x} and {_y} do not fit'\nimport numpy as np\n_r = np.random.default_rng(1)\n_A, _B, _v = _r.normal(size=(3, 4)), _r.normal(size=(4, 2)), _r.normal(size=4)\n_z = sizes('ij,jk->ik', (_A, _B))\nassert _z is not None, 'sizes returns nothing yet'\nassert _z == {'i': 3, 'j': 4, 'k': 2}\nfor _f, _x in (('ij,jk->ik', (_A, _A)), ('ijk->i', (_A,)), ('ii->', (_A,))):\n    try:\n        sizes(_f, _x)\n        _ok = False\n    except ValueError:\n        _ok = True\n    assert _ok, 'this formula does not fit the arrays: ' + _f\n_e = my_einsum('ij,jk->ik', _A, _B)\nassert _e is not None, 'my_einsum returns nothing yet'\nassert np.allclose(_e, _A @ _B)\n_S, _Q, _K = _r.normal(size=(3, 3)), _r.normal(size=(2, 3, 4)), _r.normal(size=(2, 5, 4))\nfor _f, _x in (('ij->ji', (_A,)), ('ij->', (_A,)), ('ii->', (_S,)), ('ii->i', (_S,)), ('ij,j->ij', (_A, _v)), ('i,j->ji', (_v, _v)), ('bqd,bkd->bqk', (_Q, _K)), ('i,ij,jk->k', (_A[:, 0], _A, _B))):\n    assert np.allclose(my_einsum(_f, *_x), np.einsum(_f, *_x)), _f\n_c = cost('ij,jk->ik', (10, 1000), (1000, 5))\nassert _c is not None, 'cost returns nothing yet'\nassert _c == 50000 and cost('bqd,bkd->bqk', (2, 10, 5), (2, 20, 5)) == 2000 and cost('ii->', (7, 7)) == 7, 'each letter only once'\n_m = best_chain([10, 1000, 5, 500])\nassert _m is not None, 'best_chain returns nothing yet'\nassert _m == 75000 and best_chain([3, 4]) == 0 and best_chain([2, 3, 4]) == 24 and best_chain([500, 5, 1000, 10]) == 75000\nassert best_chain([30, 35, 15, 5, 10, 20, 25]) == 15125 and best_chain([5, 10, 3, 12, 5, 50, 6]) == 2010\nimport itertools as _it\ndef _all(d):\n    return 0 if len(d) < 3 else min(d[0] * d[k] * d[-1] + _all(d[:k + 1]) + _all(d[k:]) for k in range(1, len(d) - 1))\nassert all(best_chain(list(d)) == _all(d) for d in _it.product((1, 4, 9), repeat=5))",
       "milestones": [

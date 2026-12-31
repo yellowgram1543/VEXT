@@ -5,41 +5,41 @@
   "glossary": [
     {
       "term": "graph",
-      "definition": "Things (nodes) and the connections between them (edges)."
+      "definition": "Entities (nodes) and the connections between them (edges)."
     },
     {
       "term": "degree",
-      "definition": "The number of edges of a node."
+      "definition": "The number of edges connected to a node."
     },
     {
       "term": "adjacency matrix",
-      "definition": "A table with a 1 at (i, j) if there's an edge from i to j."
+      "definition": "A matrix with a 1 at entry (i, j) when there is an edge from i to j."
     },
     {
       "term": "walks",
-      "definition": "Sequences of edges, in which nodes may appear several times. The powers of the adjacency matrix count them.",
+      "definition": "Sequences of edges in which nodes may be revisited. Powers of the adjacency matrix count them.",
       "latex": "(A^k)_{ij}"
     },
     {
       "term": "breadth-first search",
-      "definition": "Visits a graph ring by ring, and so finds the smallest number of steps."
+      "definition": "Explores a graph ring by ring, guaranteeing the shortest path in number of steps."
     },
     {
       "term": "PageRank",
-      "definition": "The share of time that somebody who clicks at random spends on a page. A page is important if important pages link to it."
+      "definition": "The fraction of time a random surfer spends on a page; a page is important if other important pages link to it."
     },
     {
       "term": "graph Laplacian",
-      "definition": "The matrix of degrees minus the adjacency matrix. Measures how much neighbours differ.",
+      "definition": "The degree matrix minus the adjacency matrix; it measures how much neighbouring nodes differ.",
       "latex": "L = D - A"
     },
     {
       "term": "Spectral clustering",
-      "definition": "Connects neighbouring points to a graph, and groups them by the eigenvectors of the Laplacian."
+      "definition": "Connects nearby points into a graph and groups them using the eigenvectors of the Laplacian."
     },
     {
       "term": "Message passing",
-      "definition": "Each node collects the vectors of its neighbours, combines them, and transforms them. The basic step of graph neural networks."
+      "definition": "Each node gathers its neighbours' feature vectors, combines them, and transforms the result — the core step of graph neural networks."
     }
   ],
   "stages": {
@@ -634,11 +634,11 @@
           "id": "u-qc-walk",
           "type": "quick-check",
           "data": {
-            "question": "Anita has 5 friends. How large is the entry on the diagonal of A² that belongs to her?",
+            "question": "Anita has 5 friends. What is the value of her diagonal entry in A²?",
             "format": "numeric",
             "answer": "5",
             "tolerance": 0.001,
-            "explanation": "To each friend and back again: 5 walks with two steps."
+            "explanation": "Out to each friend and back again: 5 two-step walks."
           }
         },
         {
@@ -768,10 +768,10 @@
           "type": "fill-step",
           "title": "Your turn: one round of PageRank",
           "data": {
-            "explanation": "The sum: $0.25 + 0.15 + 0.55 + 0.05 = 1$ ✓. Nothing gets lost. Now you'd continue with these numbers.",
+            "explanation": "The sum is $0.25 + 0.15 + 0.55 + 0.05 = 1$ ✓ — nothing is lost. From here, you'd repeat the update with these new numbers.",
             "steps": [
               {
-                "content": "The four pages from the picture. All start with $0.25$. $d = 0.8$ (easier to calculate)."
+                "content": "Take the four pages from the diagram. All start with $0.25$, with $d = 0.8$ (easier to calculate)."
               },
               {
                 "blank": true,
@@ -1874,7 +1874,7 @@
         {
           "id": "u-prediction-deep",
           "type": "prediction-prompt",
-          "content": "400 people in two groups. Everybody has 10 weak clues, and for 40, we know the group. Asking friends for a few rounds raises the accuracy a lot. What happens after 32 rounds?",
+          "content": "400 people belong to two groups. Everyone has 10 weak clues, and we know the group for 40 of them. Averaging with friends for a few rounds raises accuracy sharply. What happens after 32 rounds?",
           "data": {
             "options": [
               "It gets better and better",
@@ -1883,7 +1883,7 @@
               "The numbers become infinitely large"
             ],
             "answer": "It's no better than guessing.",
-            "explanation": "After so many rounds, everybody has nearly the same mixture. The differences by which one could have recognized the groups have been averaged away."
+            "explanation": "After so many rounds, everyone ends up with nearly the same mixture. The differences that distinguished the two groups have been averaged away."
           }
         },
         {
@@ -2043,8 +2043,8 @@
           "id": "u-pitfall-split",
           "type": "pitfall",
           "meta": {
-            "misconception": "We've divided the nodes at random into training and test. The accuracy is 97%, so we're ready to go live.",
-            "correction": "In a graph, the rows aren't independent. Test nodes sit right next to training nodes, and through message passing, they've exchanged information. If the task is to judge *new* accounts in future, you must test in this way: train with the graph up to June, and test with nodes that only appeared in July. For link prediction: the edges that you want to predict must be *removed* from the graph beforehand. Otherwise, the answer is in the input."
+            "misconception": "We split the nodes at random into training and test sets. Accuracy is 97%, so we're ready to go live.",
+            "correction": "In a graph, the rows aren't independent: test nodes sit right next to training nodes and exchange information during message passing. If the goal is to classify *new* accounts in the future, test that way — train on the graph up to June and test on nodes that appear in July. For link prediction, remove the edges you want to predict from the graph beforehand, or the answer will leak straight into the input."
           }
         },
         {
@@ -2253,13 +2253,13 @@
           "data": {
             "mode": "math",
             "lines": [
-              "An undirected graph has 5 nodes with the degrees $1, 2, 2, 3, 2$.",
+              "An undirected graph has 5 nodes with degrees $1, 2, 2, 3, 2$.",
               "The sum of the degrees is 10, so there are 5 edges.",
               "The entry $(A^2)_{12} = 3$ means that node 1 and node 2 are directly connected by 3 edges.",
-              "On the diagonal of $A^2$ are the numbers $1, 2, 2, 3, 2$."
+              "The diagonal of $A^2$ contains the numbers $1, 2, 2, 3, 2$."
             ],
             "errorLine": 2,
-            "explanation": "$A^2$ counts walks with *two* steps. 3 would mean: they have 3 common friends. Whether they're directly connected is in $A$, not in $A^2$. (And here, 3 is impossible anyway: node 1 has only one friend.)"
+            "explanation": "$A^2$ counts *two-step* walks, so a 3 means they share 3 common friends. Direct connections live in $A$, not $A^2$. (And 3 is impossible here anyway, since node 1 only has one friend.)"
           }
         },
         {
@@ -2268,10 +2268,10 @@
           "title": "Which tool?",
           "data": {
             "left": [
-              "Fewest changes of train between two cities",
-              "Most influential article in a network of citations",
+              "Fewest train transfers between two cities",
+              "Most influential article in a citation network",
               "Find groups in a network without labels",
-              "Predict whether a molecule is poisonous",
+              "Predict whether a molecule is toxic",
               "Suggest new friends, quickly and simply"
             ],
             "right": [
@@ -2314,24 +2314,24 @@
             "shuffle": true,
             "cards": [
               {
-                "front": "What's in the adjacency matrix?",
+                "front": "What does the adjacency matrix store?",
                 "back": "A 1 at (i, j) if there's an edge from i to j."
               },
               {
                 "front": "What does (Aᵏ)ᵢⱼ count?",
-                "back": "The walks from i to j with exactly k steps."
+                "back": "The number of k-step walks from i to j."
               },
               {
-                "front": "What's PageRank, in one picture?",
-                "back": "The share of time that somebody who clicks at random spends on a page."
+                "front": "What is the intuition behind PageRank?",
+                "back": "The fraction of time a random surfer spends on a page."
               },
               {
-                "front": "What's the random jump for?",
-                "back": "So that nobody gets stuck in dead ends or closed groups."
+                "front": "Why does PageRank include a random jump?",
+                "back": "So the surfer never gets trapped in dead ends or closed loops."
               },
               {
                 "front": "What does fᵀLf measure?",
-                "back": "The sum of the squared differences across all edges."
+                "back": "The sum of squared differences across all edges."
               },
               {
                 "front": "What does the second eigenvector of L show?",
@@ -2339,11 +2339,11 @@
               },
               {
                 "front": "What happens in one GNN layer?",
-                "back": "Collect from the neighbours, average, multiply by shared weights, ReLU."
+                "back": "Collect from neighbours, aggregate (e.g., average), multiply by shared weights, and apply ReLU."
               },
               {
-                "front": "What's oversmoothing?",
-                "back": "After many layers, all the nodes have nearly the same vector."
+                "front": "What is oversmoothing?",
+                "back": "After too many layers, all nodes converge to nearly the same vector."
               }
             ]
           }
@@ -2353,9 +2353,9 @@
           "type": "explain-back",
           "title": "Explain it back",
           "data": {
-            "prompt": "In 3–5 sentences, explain to a friend how a search engine knows which websites are important, without understanding a single word on them.",
+            "prompt": "In 3–5 sentences, explain to a friend how a search engine identifies important websites without understanding a single word on them.",
             "minChars": 100,
-            "modelAnswer": "Imagine somebody who does nothing all day but click on links at random. From time to time, they get bored, and start again on any page at all. On some pages, they end up again and again, because many others link there, and above all because pages that are often visited themselves link there. The share of time they spend on a page is its importance. So a link from a well-known newspaper counts for more than a thousand links from pages that nobody ever visits.",
+            "modelAnswer": "Imagine someone who spends all day clicking links at random, occasionally getting bored and jumping to a completely random page. They end up on certain pages again and again — because many sites link there, and especially because other frequently visited pages link there. The fraction of time spent on a page is its importance. As a result, one link from a well-known newspaper counts for far more than a thousand links from pages nobody visits.",
             "rubric": [
               "Somebody clicks at random",
               "Sometimes they jump anywhere",
@@ -2369,32 +2369,32 @@
         {
           "id": "r-p1",
           "iconName": "calculator",
-          "instruction": "Four people sit in a circle: 1–2, 2–3, 3–4, 4–1. Write down $A$ and calculate $A^2$. What does the 2 at position $(1, 3)$ mean? Then calculate the unrest $f^\\top L f$ for $f = (1, 1, -1, -1)$ and for $f = (1, -1, 1, -1)$. Which one is calmer, and why?",
-          "solution": "$$A = \\begin{pmatrix} 0&1&0&1\\\\1&0&1&0\\\\0&1&0&1\\\\1&0&1&0 \\end{pmatrix}, \\qquad A^2 = \\begin{pmatrix} 2&0&2&0\\\\0&2&0&2\\\\2&0&2&0\\\\0&2&0&2 \\end{pmatrix}$$\n\n**The 2 at $(1, 3)$:** there are two walks with two steps from 1 to 3: 1–2–3 and 1–4–3. So the two have two common friends, but don't know each other.\n\n**The zeros** are interesting, too: in two steps, you never get to a direct neighbour. With an even number of steps, you always land on *your* side. (Such a graph is called *bipartite*.)\n\n**Unrest** (sum over the 4 edges):\n\n- $f = (1, 1, -1, -1)$: edge 1–2: $0$. 2–3: $(1 + 1)^2 = 4$. 3–4: $0$. 4–1: $4$. Together **8**.\n- $f = (1, -1, 1, -1)$: each edge $4$. Together **16**.\n\nThe first one is calmer: it only crosses the border twice. The second one changes at every edge. These are also eigenvectors, with $\\frac{8}{4} = 2$ and $\\frac{16}{4} = 4$ as eigenvalues. They're the slow and the fastest wave on a ring with 4 places, exactly as in A7.6."
+          "instruction": "Four people sit in a circle: 1–2, 2–3, 3–4, 4–1. Write down $A$ and calculate $A^2$. What does the 2 at position $(1, 3)$ mean? Then calculate the smoothness energy $f^\\top L f$ for $f = (1, 1, -1, -1)$ and for $f = (1, -1, 1, -1)$. Which one is smoother, and why?",
+          "solution": "$$A = \\begin{pmatrix} 0&1&0&1\\\\1&0&1&0\\\\0&1&0&1\\\\1&0&1&0 \\end{pmatrix}, \\qquad A^2 = \\begin{pmatrix} 2&0&2&0\\\\0&2&0&2\\\\2&0&2&0\\\\0&2&0&2 \\end{pmatrix}$$\n\n**The 2 at $(1, 3)$:** there are two 2-step walks from 1 to 3 (1–2–3 and 1–4–3), meaning they share two common friends without knowing each other directly.\n\n**The zeros** are interesting too: in two steps, you never land on a direct neighbour. With any even number of steps, you always end up on *your* side. (A graph like this is called *bipartite*.)\n\n**Smoothness energy** (summed over the 4 edges):\n\n- $f = (1, 1, -1, -1)$: edge 1–2 gives $0$, 2–3 gives $(1 + 1)^2 = 4$, 3–4 gives $0$, and 4–1 gives $4$ — total **8**.\n- $f = (1, -1, 1, -1)$: every edge gives $4$ — total **16**.\n\nThe first assignment is smoother because it crosses the boundary only twice, whereas the second flips sign across every edge. Both are eigenvectors of $L$, with eigenvalues $\\frac{8}{4} = 2$ and $\\frac{16}{4} = 4$ — the slow and fastest waves on a 4-node ring, just as in A7.6."
         },
         {
           "id": "r-p2",
           "iconName": "calculator",
-          "instruction": "Three pages: A links to B, B links to A, and C links to A. Calculate the exact PageRank with $d = 0.8$ by solving the equations. What would happen if A linked to C as well? Estimate first who gains and who loses.",
-          "solution": "**The equations** ($\\frac{1 - d}{n} = \\frac{0.2}{3} = 0.0667$):\n\n- $c = 0.0667$ (nobody links to C).\n- $b = 0.0667 + 0.8a$.\n- $a = 0.0667 + 0.8b + 0.8c = 0.0667 + 0.8b + 0.0533 = 0.12 + 0.8b$.\n\nSubstitute: $a = 0.12 + 0.8(0.0667 + 0.8a) = 0.1733 + 0.64a$, so $a = \\frac{0.1733}{0.36} = 0.481$.\n\nThen $b = 0.0667 + 0.385 = 0.452$. Sum: $0.481 + 0.452 + 0.067 = 1$ ✓.\n\n**If A also links to C:** A now shares its vote between B and C. So *C gains a lot, and B loses*. And A? C passes everything it receives back to A, just like B. So nothing is lost for A.\n\nCalculated: $b = c = 0.0667 + 0.4a$, and $a = 0.0667 + 0.8(b + c) = 0.0667 + 0.1067 + 0.64a$. So again $a = 0.481$, and $b = c = 0.259$.\n\n**The lesson:** with a link, you don't give away your *own* rank. You only decide who your vote goes to."
+          "instruction": "Consider three pages: A links to B, B links to A, and C links to A. Calculate the exact PageRank with $d = 0.8$ by solving the equations. What would happen if A also linked to C? First estimate who gains and who loses.",
+          "solution": "**The equations** ($\\frac{1 - d}{n} = \\frac{0.2}{3} = 0.0667$):\n\n- $c = 0.0667$ (nobody links to C).\n- $b = 0.0667 + 0.8a$.\n- $a = 0.0667 + 0.8b + 0.8c = 0.0667 + 0.8b + 0.0533 = 0.12 + 0.8b$.\n\nSubstituting gives $a = 0.12 + 0.8(0.0667 + 0.8a) = 0.1733 + 0.64a$, so $a = \\frac{0.1733}{0.36} = 0.481$.\n\nThen $b = 0.0667 + 0.385 = 0.452$. Sum: $0.481 + 0.452 + 0.067 = 1$ ✓.\n\n**If A also links to C:** A now splits its vote between B and C, so *C gains a lot and B loses*. What about A? Since C forwards everything it receives straight back to A just like B does, A loses nothing.\n\nChecking the math: $b = c = 0.0667 + 0.4a$, and $a = 0.0667 + 0.8(b + c) = 0.0667 + 0.1067 + 0.64a$, giving $a = 0.481$ again, with $b = c = 0.259$.\n\n**The lesson:** adding an outgoing link doesn't give away your *own* rank — it only decides who receives your vote."
         },
         {
           "id": "r-p3",
           "iconName": "help",
-          "instruction": "An online shop discovers that a competitor ranks far above it in a small product search engine that uses PageRank. The competitor has created 500 pages without content that all link to its shop. Why does this work, in spite of the damping? What would you change in the algorithm?",
-          "solution": "**Why it works:** each page, even an empty one, gets the base amount $\\frac{1 - d}{n}$ from the random jumps. An empty page that only has one link passes on 85% of it. 500 of them: $500 \\cdot 0.85 \\cdot \\frac{0.15}{n}$. In a small network with, say, $n = 10{,}000$ pages, that's as much as 64 times the base amount. Even better for the cheat: let the shop link back to the 500 pages. Then the rank goes round in circles, and hardly any of it leaks out.\n\nThis is called a *link farm*, and that's exactly how people cheated around the year 2000.\n\n**What do you change?**\n\n1. **Don't jump anywhere, but only to trusted pages.** Let the random jump lead to, say, 200 pages checked by hand. The 500 empty pages then get no base amount at all: nobody trustworthy links to them, so they have the rank 0, and pass on 0. (*Personalized PageRank*, or TrustRank.) That's the most effective measure.\n2. **Look at the shape.** Real pages have incoming links from different groups, and triangles. A farm is a star with no connections to the rest. The number of triangles or the size of the edge towards the outside gives it away.\n3. **Count several pages of the same owner only once.** 500 pages on the same server, created on the same day: one vote.\n\n**And in general:** as soon as a number is worth money, people work on the number instead of on the thing itself (*Goodhart's law*). So today, PageRank is only one of hundreds of signals for Google."
+          "instruction": "An online shop discovers that a competitor ranks far above it in a small product search engine using PageRank. The competitor created 500 empty pages that all link to its shop. Why does this work despite the damping factor? What would you change in the algorithm?",
+          "solution": "**Why it works:** every page — even an empty one — receives the base share $\\frac{1 - d}{n}$ from random jumps. An empty page with a single outgoing link passes on 85% of that share, so 500 of them send $500 \\cdot 0.85 \\cdot \\frac{0.15}{n}$. In a small network of, say, $n = 10{,}000$ pages, that's 64 times the base share. Even better for the cheater: have the shop link back to the 500 pages so the rank circulates in a loop and barely leaks out.\n\nThis is called a *link farm*, and it's exactly how people gamed search rankings around the year 2000.\n\n**What to change:**\n\n1. **Jump only to trusted pages, not anywhere.** Restrict random jumps to, say, 200 manually vetted pages. The 500 empty pages then receive zero base share: because no trusted page links to them, their rank stays 0 and they pass on 0 (*Personalized PageRank* or TrustRank). This is the most effective fix.\n2. **Inspect the graph structure.** Genuine pages have incoming links from diverse communities and triangles, whereas a link farm looks like an isolated star. Triangle counts or cut size give it away.\n3. **Count multiple pages from the same owner only once.** 500 pages hosted on the same server and created on the same day should count as one vote.\n\n**More broadly:** as soon as a metric is worth money, people optimize the metric instead of the underlying quality (*Goodhart's law*). That's why PageRank is only one of hundreds of signals Google uses today."
         },
         {
           "id": "r-p4",
           "iconName": "help",
-          "instruction": "A colleague builds a graph network with 8 layers for finding fake accounts. Accuracy: 90%. Without the graph, a gradient boosting achieves 93%. \"Then graphs are useless for us,\" he says. What do you check, in which order?",
-          "solution": "**1. What does 90% mean?** If 8% of the accounts are fake, then *always say real* already has 92%! So both numbers are possibly worthless. First take the area under the precision–recall curve, or: how many fakes do we find among the 1,000 most suspicious ones? (B1.6)\n\n**2. Eight layers are too many.** After 8 rounds, everybody has been mixed with everybody else, especially in a social network, where you reach almost everyone in 4 to 6 steps. Try 1, 2 and 3. And look at how much the vectors of two accounts still differ: if it's hardly anything, rescaling or a residual connection helps. This is a frequent cause, and checking it costs five minutes.\n\n**3. Are neighbours similar at all?** Count: what share of the edges of a fake account goes to other fakes? With friend requests, often hardly any: fakes write to *real* people! The mean over the neighbours then makes them *look* real. That does harm.\n\n**4. Is it the right graph?** Perhaps not \"is friends with\", but: *the same device, the same IP address, created in the same minute, the same profile picture*. In *these* edges, fakes stick together like glue. Choosing the edges is often more important than choosing the network.\n\n**5. Keep one's own properties separate from those of the neighbours.** Don't average them together, but put them next to each other: *me* and *the mean of my friends*. Then the network can learn that a difference between the two is suspicious.\n\n**6. The combination.** Calculate simple features from the graph (number of accounts per device, triangles, distance to the nearest known fake), and add them to the gradient boosting that already works. I'd bet that this beats both, and it can go live next week.\n\n**Point 4 is the one that good people think of first**, and beginners last."
+          "instruction": "A colleague builds an 8-layer graph neural network to detect fake accounts. Accuracy is 90%, while gradient boosting without the graph achieves 93%. \"Then graphs are useless for us,\" he says. What do you check, and in what order?",
+          "solution": "**1. What does 90% even mean?** If 8% of accounts are fake, then *always predicting real* already gets 92% accuracy! Both numbers may be meaningless. Start with the area under the precision–recall curve, or check how many fakes appear among the 1,000 most suspicious accounts (B1.6).\n\n**2. Eight layers are too many.** After 8 rounds, everyone has been blended with everyone else — especially in a social network, where nearly everyone is within 4 to 6 hops. Try 1, 2, and 3 layers, and check how much node vectors still differ; if they've collapsed, normalization or residual connections help. This is a common issue and takes five minutes to test.\n\n**3. Are connected neighbours actually similar?** Measure what fraction of a fake account's edges go to other fakes. In a friend-request graph, it's often almost none: fakes message *real* users! Averaging over neighbours then makes fakes *look* real, which actively hurts performance.\n\n**4. Are you using the right graph?** Maybe \"is friends with\" isn't the right edge — try *shared device, shared IP address, created in the same minute, or identical profile photo*. On *those* edges, fake accounts stick together like glue. Choosing the right edges is often far more important than choosing the model architecture.\n\n**5. Keep a node's own features separate from its neighbours'.** Instead of averaging them together, concatenate them side by side (*me* and *the mean of my neighbours*) so the network can learn that a mismatch between the two is suspicious.\n\n**6. Combine both approaches.** Compute simple graph features (accounts per device, triangles, shortest-path distance to known fraud) and feed them into the gradient-boosting model that already works. Odds are it beats both standalone models and can ship next week.\n\n**Point 4 is the one experienced practitioners think of first**, and beginners last."
         },
         {
           "id": "r-p5",
           "iconName": "help",
-          "instruction": "**An open problem. There's no recipe this time.** In a district with 3,000 farmers, a new irrigation method is to be introduced that saves 40% of the water. There's money to train 30 farmers. The hope is that the others will copy it from their neighbours. Which 30 do you choose? Nobody knows who talks to whom. How do you get hold of the network, what do you calculate, and how do you find out in the end whether your choice was better than one by lot?",
-          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Do you need the whole network?** Asking 3,000 people about their friends is expensive. Cheap substitutes:\n\n- *Ask about it directly:* \"If something about farming should become known here, who would you tell it to?\" Ask 5 people per village at random. Studies from India have shown that villagers know this astonishingly well.\n- *Use the friendship paradox:* choose 100 farmers at random, and let each name one friend from whom they get advice. Those who are named are better connected on average.\n- *Substitute edges:* neighbouring fields, the same water channel, the same cooperative.\n\n**2. How does something like this spread?** A rumour jumps over after one contact. A *new method that costs money* doesn't: most people wait until two or three acquaintances have success with it. That changes the choice completely! With rumours, you spread the 30 as widely as possible. With methods that need courage, you train *several who know each other* in the same place, so that a neighbour sees it more than once.\n\n**3. Not simply the 30 with the most friends.** They probably all know each other, and reach the same people. Better go step by step: choose the one who reaches the most *new* people, then the next one, and so on. (This greedy procedure is provably not much worse than the best choice.) And spread over all the villages; otherwise 20 villages go away empty-handed.\n\n**4. Who gets forgotten?** The best-connected ones are often the richer ones, men, with large fields. If only they are trained, women and small farmers may never hear of it, or they think: *that's only for the rich.* So fix a minimum share beforehand.\n\n**5. How do you find out whether it has helped?** By *villages*, not by farmers, because within a village, everybody influences everybody. Say 60 villages, drawn by lot: in 30, the trained ones are chosen by the network, in 30 by lot, with 15 trainees for each group in total (or better, more money). Measure after one and two seasons: how many use the method? With so few villages, only a large difference is recognizable (A7.4): work this out beforehand.\n\n**6. The simplest comparison.** Would the money perhaps have more effect if you gave 300 farmers a discount on the pipes? Networks are exciting, but perhaps the price is the problem, and not a lack of knowledge.\n\nPoint 2 is the one that decides. And ask the 30 themselves first: *what would have to happen for you to copy this from a neighbour?*"
+          "instruction": "**An open problem — there's no fixed recipe this time.** In a district of 3,000 farmers, a new irrigation method that saves 40% of water is being introduced, and there is budget to train 30 farmers in the hope that others will copy it from their neighbours. Which 30 do you choose when nobody knows who talks to whom? How do you uncover the network, what do you compute, and how do you test whether your selection beat choosing at random?",
+          "solution": "There isn't a single right answer. A strong plan covers points like these:\n\n**1. Do you need the whole network?** Surveying 3,000 people about all their contacts is expensive. Cheaper proxies include:\n\n- *Ask directly:* \"If news about farming needs to spread here, who would you tell?\" Ask 5 random people per village — field studies in India have shown that villagers identify key connectors surprisingly well.\n- *Use the friendship paradox:* pick 100 farmers at random and ask each to name one friend they go to for advice. The nominated farmers are better connected on average.\n- *Proxy edges:* adjacent fields, shared irrigation channels, or shared cooperatives.\n\n**2. How does adoption actually spread?** A rumour jumps after a single contact, whereas a *new method that costs money* doesn't — most people wait until two or three peers succeed with it first. That completely changes your strategy: for rumours, spread the 30 trainees as widely as possible; for costly innovations, train *several people who know each other* in the same village so neighbours see multiple examples.\n\n**3. Don't just pick the 30 with the most friends.** They likely all know each other and overlap in who they reach. Instead, select greedily step by step: pick whoever reaches the most *new* people, then the next best, and so on (this greedy strategy is provably close to optimal). Also spread selections across villages so 20 villages aren't left out entirely.\n\n**4. Who gets left out?** The best-connected farmers are often wealthier men with larger plots. Training only them risks excluding women and smallholder farmers, who may never hear about it or assume *it's only for the rich*. Set minimum representation quotas upfront.\n\n**5. How do you evaluate whether it worked?** Randomize by *village*, never by individual farmer, since people within a village influence one another. For instance, split 60 villages at random: 30 using network-based selection and 30 using random selection, with 15 trainees per arm (or more if budget allows). Measure adoption after one and two seasons — and run a power calculation beforehand (A7.4), since with 60 villages only a fairly large effect will be detectable.\n\n**6. The simplest baseline.** Would the budget achieve more if you gave 300 farmers a subsidy on irrigation pipes instead? Networks are fascinating, but sometimes cost — not information — is the real bottleneck.\n\nPoint 2 is the decisive one. And ask the 30 farmers themselves first: *what would it take for you to copy a new method from a neighbour?*"
         }
       ]
     },
@@ -2405,7 +2405,7 @@
             {
               "id": "pm-1",
               "type": "math-numerical",
-              "question": "An undirected graph has 5 nodes and 6 edges. What's the sum of all the degrees?",
+              "question": "An undirected graph has 5 nodes and 6 edges. What is the sum of all node degrees?",
               "answer": "12",
               "tolerance": 0.001,
               "hint": "By the handshaking lemma, every undirected edge contributes to the degree of both its endpoints: $\\sum_v \\deg(v) = 2|E|$."
@@ -2413,7 +2413,7 @@
             {
               "id": "pm-2",
               "type": "math-numerical",
-              "question": "6 people, and everybody knows everybody. How many edges are there?",
+              "question": "In a group of 6 people where everyone knows everyone else, how many edges are there?",
               "answer": "15",
               "tolerance": 0.001,
               "hint": "In a complete graph $K_n$, count the unordered pairs of distinct vertices: $\\binom{n}{2} = \\frac{n(n - 1)}{2}$."
@@ -2421,7 +2421,7 @@
             {
               "id": "pm-3",
               "type": "math-numerical",
-              "question": "A star: one node in the middle, 5 around it. How many walks with 2 steps lead from the middle back to the middle?",
+              "question": "In a star graph with one centre node and 5 surrounding nodes, how many 2-step walks start and end at the centre?",
               "answer": "5",
               "tolerance": 0.001,
               "hint": "Each 2-step closed walk leaves the centre to one neighbour and returns immediately — equal to the centre's degree."
@@ -2429,7 +2429,7 @@
             {
               "id": "pm-4",
               "type": "math-numerical",
-              "question": "A page has the rank $0.3$ and 3 links. $d = 0.8$. How much does it pass on to each of them?",
+              "question": "A page has rank $0.3$ and 3 outgoing links, with $d = 0.8$. How much rank does it pass to each linked page?",
               "answer": "0.08",
               "tolerance": 0.0005,
               "hint": "With damping factor $d$, a page splits $d \\cdot \\text{rank}$ equally across all of its outgoing links."
@@ -2437,7 +2437,7 @@
             {
               "id": "pm-5",
               "type": "math-numerical",
-              "question": "50 pages, $d = 0.85$. What does each page get at least?",
+              "question": "In a network of 50 pages with $d = 0.85$, what is the minimum rank every page receives?",
               "answer": "0.003",
               "tolerance": 0.0001,
               "hint": "The teleportation term distributes the remaining $(1 - d)$ probability mass uniformly across all $N$ pages."
@@ -2445,7 +2445,7 @@
             {
               "id": "pm-6",
               "type": "math-numerical",
-              "question": "The row a – b – c with $f = (3, 1, 2)$. What's $f^\\top L f$?",
+              "question": "For the chain $a - b - c$ with $f = (3, 1, 2)$, what is $f^\\top L f$?",
               "answer": "5",
               "tolerance": 0.001,
               "hint": "Use the Laplacian quadratic form: $f^\\top L f = \\sum_{(u,v) \\in E} (f_u - f_v)^2$, summing squared differences across every edge."
@@ -2453,7 +2453,7 @@
             {
               "id": "pm-7",
               "type": "math-numerical",
-              "question": "A Laplacian has the eigenvalue 0 exactly 3 times. Into how many separate pieces does the graph fall?",
+              "question": "A graph Laplacian has eigenvalue 0 with multiplicity 3. How many separate connected components does the graph have?",
               "answer": "3",
               "tolerance": 0.001,
               "hint": "The multiplicity of eigenvalue $0$ of the graph Laplacian equals the number of connected components."
@@ -2461,7 +2461,7 @@
             {
               "id": "pm-8",
               "type": "math-numerical",
-              "question": "A node has the value 2, and its three neighbours have 4, 6 and 8. New value (mean including itself)?",
+              "question": "A node has value 2, and its three neighbours have values 4, 6, and 8. What is its new value (taking the mean including itself)?",
               "answer": "5",
               "tolerance": 0.001,
               "hint": "With self-loops included, average the node's own value together with all of its neighbours' values."
@@ -2469,7 +2469,7 @@
             {
               "id": "pm-9",
               "type": "math-numerical",
-              "question": "A GNN looks at 10 neighbours per layer (sampled). How many nodes in the outermost ring does one prediction need at most with 3 layers?",
+              "question": "A GNN samples 10 neighbours per layer. With 3 layers, how many nodes at most are in the outermost ring for a single prediction?",
               "answer": "1000",
               "tolerance": 0.5,
               "hint": "At each GNN layer the receptive field multiplies by the fan-out $k$, so $L$ layers reach up to $k^L$ boundary nodes."
@@ -2523,7 +2523,7 @@
           "questions": [
             {
               "id": "pcon-1",
-              "question": "Why does a graph network with many layers often become worse?",
+              "question": "Why does a graph neural network with many layers often perform worse?",
               "options": [
                 "The gradients become too large",
                 "It runs out of memory",
@@ -2535,7 +2535,7 @@
             },
             {
               "id": "pcon-2",
-              "question": "What does the second-smallest eigenvalue of the Laplacian say if it's nearly 0?",
+              "question": "What does it mean when the second-smallest eigenvalue of the Laplacian is nearly 0?",
               "options": [
                 "The graph almost falls into two pieces",
                 "The graph has hardly any nodes",
@@ -2547,7 +2547,7 @@
             },
             {
               "id": "pcon-3",
-              "question": "Why can the same GNN be used for a graph with 10 nodes and one with 10 million?",
+              "question": "Why can the same GNN be applied to both a 10-node graph and a 10-million-node graph?",
               "options": [
                 "Because it fills up small graphs with zeros",
                 "Because the adjacency matrix is learned",
@@ -2586,7 +2586,7 @@
           "id": "q2",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "A graph has 7 nodes with degree 4 each. How many edges are there?",
+          "question": "A graph has 7 nodes, each with degree 4. How many edges does it have?",
           "correctAnswer": "14",
           "explanation": "$\\frac{7 \\cdot 4}{2} = 14$.",
           "tolerance": 0.001
@@ -2595,9 +2595,9 @@
           "id": "q3",
           "type": "true-false",
           "dimension": "Theory",
-          "question": "Spectral clustering finds two rings inside each other, because it looks for round heaps in the coordinates.",
+          "question": "Spectral clustering finds two concentric rings because it looks for round clusters in the raw coordinates.",
           "correctAnswer": 1,
-          "explanation": "False: k-means looks for round heaps, and fails. Spectral clustering follows the chain of neighbours.",
+          "explanation": "False: k-means looks for round clusters and fails, whereas spectral clustering follows the chain of neighbours.",
           "options": [
             "True",
             "False"
@@ -2607,7 +2607,7 @@
           "id": "q4",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "A triangle a, b, c with the values $f = (1, 2, 4)$. What's $f^\\top L f$?",
+          "question": "For a triangle $a, b, c$ with values $f = (1, 2, 4)$, what is $f^\\top L f$?",
           "correctAnswer": "14",
           "explanation": "$(1-2)^2 + (2-4)^2 + (1-4)^2 = 1 + 4 + 9 = 14$.",
           "tolerance": 0.001
@@ -2616,9 +2616,9 @@
           "id": "q5",
           "type": "mcq",
           "dimension": "Intuition",
-          "question": "What happens with PageRank if you leave out the random jump, and a page has no outgoing links at all?",
+          "question": "In PageRank, what happens if you remove the random jump and a page has no outgoing links?",
           "correctAnswer": 3,
-          "explanation": "The wanderer goes in, and doesn't come out again. In the calculation, the rank that arrives there disappears.",
+          "explanation": "The random surfer enters and can never leave; mathematically, all rank flowing into that page disappears.",
           "options": [
             "Nothing",
             "All the pages become equally important",
@@ -2630,7 +2630,7 @@
           "id": "q6",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "One GNN round with the mean (including itself): a node has the value 9, and its two neighbours have 0 and 3. New value?",
+          "question": "In one round of mean-aggregation message passing (including self-loops), a node has value 9 and its two neighbours have 0 and 3. What is its new value?",
           "correctAnswer": "4",
           "explanation": "$\\frac{9 + 0 + 3}{3} = 4$.",
           "tolerance": 0.001
@@ -2639,9 +2639,9 @@
           "id": "q7",
           "type": "debugging",
           "dimension": "Coding",
-          "question": "This round of message passing gives wrong numbers. Why?",
+          "question": "This message-passing step produces the wrong numbers. Why?",
           "correctAnswer": 1,
-          "explanation": "Node 1 already calculates with the NEW value of node 0. You need a separate list for the new values.",
+          "explanation": "Node 1 already uses the NEW value of node 0. You need a separate list to store the updated values.",
           "code": "for node in range(n):\n    value[node] = np.mean([value[node]] + [value[k] for k in friends[node]])",
           "options": [
             "The mean is the wrong function",
@@ -2654,9 +2654,9 @@
           "id": "q8",
           "type": "interpretation",
           "dimension": "Practical",
-          "question": "Logistic regression without a graph: 71%. The same after one round of averaging over the neighbours: 58%. What does this suggest?",
+          "question": "Logistic regression without a graph gets 71% accuracy, while the same model after one round of neighbour averaging drops to 58%. What does this suggest?",
           "correctAnswer": 2,
-          "explanation": "Then the mean over the neighbours mixes the classes. Check the share of edges between equal labels.",
+          "explanation": "Averaging over neighbours is mixing the classes together. Check what fraction of edges connect nodes with the same label.",
           "options": [
             "The graph is too small",
             "More rounds are needed",
@@ -2693,12 +2693,12 @@
             "Explains message passing: collect from the neighbours, combine regardless of the order, transform with shared weights; k layers see k steps",
             "Names limits: oversmoothing, unlike neighbours, leakage when splitting; and compares first with simple graph features plus gradient boosting"
           ],
-          "explanation": "The last point shows experience. Many production systems for fraud are exactly that."
+          "explanation": "That last point shows practical experience — many production fraud-detection systems work exactly that way."
         }
       ]
     },
     "apply": {
-      "instruction": "**The village as a matrix.** Build the tools for networks yourself: from the shortest path to the first layer of a graph neural network.\n\n1. `adjacency`, `distances` and `pagerank`: who knows whom, how far is it, and who's important?\n2. `laplacian`, `components` and `split`: where does the network fall apart?\n3. `normalize`, `gnn_layer` and `spread`: messages travel from neighbour to neighbour.\n\nThen read the output. Asha is for the new recipe, and Gita is against it. What do the others think, and at which edge does the opinion change the most? With how many rounds does message passing work best, and what happens after 20?",
+      "instruction": "**The village as a matrix.** Build the core tools for networks yourself — from shortest paths to the first layer of a graph neural network.\n\n1. `adjacency`, `distances`, and `pagerank`: who knows whom, how far apart they are, and who is most important.\n2. `laplacian`, `components`, and `split`: where the network naturally splits apart.\n3. `normalize`, `gnn_layer`, and `spread`: passing messages from neighbour to neighbour.\n\nThen inspect the output. Asha is for the new recipe and Gita is against it — what do the others think, and across which edge does opinion shift the most? With how many rounds does message passing work best, and what happens after 20?",
       "initialCode": "import numpy as np\n\n\ndef adjacency(n, edges, directed=False):\n    # TODO: an (n, n) matrix with A[i, j] = 1 for each edge (i, j). Undirected: also A[j, i] = 1\n    pass\n\n\ndef distances(A, start):\n    # TODO: breadth-first search: the number of steps from start to every node, as an array. Unreachable: -1\n    pass\n\n\ndef pagerank(A, damping=0.85, rounds=100):\n    # TODO: start with 1 / n everywhere, then repeat: rank = (1 - damping) / n + damping * (what arrives over the links)\n    # A page shares its rank equally among its links. A page without links shares it among ALL the pages.\n    pass\n\n\ndef laplacian(A):\n    # TODO: the degrees on the diagonal, minus A\n    pass\n\n\ndef components(A):\n    # TODO: the number of separate pieces: count the eigenvalues of the Laplacian that are (nearly) 0\n    pass\n\n\ndef split(A):\n    # TODO: two groups by the sign of the second eigenvector. An array of True / False, with True for the group of node 0\n    pass\n\n\ndef normalize(A):\n    # TODO: B = A + I, then divide B[i, j] by the square roots of the degrees (in B) of i and of j\n    pass\n\n\ndef gnn_layer(A, H, W):\n    # TODO: ReLU(normalize(A) @ H @ W)\n    pass\n\n\ndef spread(A, known, rounds=200):\n    # TODO: known = {node: value}. All the others start at 0. In each round, everybody gets the mean of their neighbours\n    # (without themselves; a node without neighbours gets 0), but the known values are set back every time.\n    pass\n\n\n# ---- the demo ----\nnames = [\"Asha\", \"Babu\", \"Chitra\", \"Dev\", \"Esha\", \"Firoz\", \"Gita\"]\nA = adjacency(7, [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (3, 5), (4, 5), (5, 6)])\nif A is not None and distances(A, 0) is not None:\n    print(\"steps from Asha:\", dict(zip(names, distances(A, 0).tolist())))\nif A is not None and pagerank(A) is not None:\n    web = adjacency(4, [(0, 1), (0, 2), (1, 2), (2, 0), (3, 2)], directed=True)\n    print(\"PageRank of the four pages:\", pagerank(web).round(3))\nif A is not None and laplacian(A) is not None and split(A) is not None:\n    print(\"pieces:\", components(A), \"| Asha's group:\", [n for n, s in zip(names, split(A)) if s])\nif A is not None and spread(A, {0: 1.0}) is not None:\n    opinion = spread(A, {0: 1.0, 6: -1.0})\n    print(\"Asha is for the new recipe (+1), Gita against it (-1):\", dict(zip(names, opinion.round(2).tolist())))\nif A is not None and normalize(A) is not None:\n    rng = np.random.default_rng(0)\n    y = np.repeat([0, 1], 150)\n    village = np.triu(rng.random((300, 300)) < np.where(y[:, None] == y, 0.06, 0.012), 1)\n    village = (village | village.T).astype(float)\n    H = rng.normal(size=(300, 8))\n    H[:, 0] += 0.5 * (2 * y - 1)\n    known = rng.permutation(300)[:40]\n    rest = np.setdiff1d(np.arange(300), known)\n    for rounds in (0, 1, 2, 3, 8, 20):\n        X = H.copy()\n        for _ in range(rounds):\n            X = normalize(village) @ X\n        one = X[known[y[known] == 1]].mean(axis=0)\n        zero = X[known[y[known] == 0]].mean(axis=0)\n        guess = X @ (one - zero) > (one + zero) @ (one - zero) / 2\n        print(f\"{rounds:>2} rounds of message passing: {np.mean(guess[rest] == y[rest]):.0%} correct\")\n",
       "tests": "import numpy as np\n_A = adjacency(3, [(0, 1), (1, 2)])\nassert _A is not None, 'adjacency returns nothing yet'\nassert np.array_equal(_A, [[0, 1, 0], [1, 0, 1], [0, 1, 0]]), 'undirected: both directions'\nassert np.array_equal(adjacency(3, [(0, 1), (1, 2)], directed=True), [[0, 1, 0], [0, 0, 1], [0, 0, 0]])\n_V = adjacency(8, [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (3, 5), (4, 5), (5, 6)])\n_d = distances(_V, 0)\nassert _d is not None, 'distances returns nothing yet'\nassert list(_d) == [0, 1, 1, 2, 3, 3, 4, -1], 'the last node cannot be reached'\nassert list(distances(adjacency(5, [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)]), 0)) == [0, 1, 2, 2, 1], 'ring by ring: first all the friends, then their friends'\nassert list(distances(adjacency(4, [(0, 1), (1, 2), (2, 3), (0, 3)], directed=True), 1)) == [-1, 0, 1, 2], 'follow the direction of the edges'\n_p = pagerank(adjacency(4, [(0, 1), (0, 2), (1, 2), (2, 0), (3, 2)], directed=True))\nassert _p is not None, 'pagerank returns nothing yet'\nassert np.allclose(_p, [0.3725, 0.1958, 0.3941, 0.0375], atol=1e-3)\n_q = pagerank(adjacency(3, [(0, 1), (2, 1)], directed=True), 0.8)\nassert np.isclose(_q.sum(), 1), 'a page without links must not swallow any rank'\nassert np.allclose(_q, [0.2174, 0.5652, 0.2174], atol=1e-3)\nassert np.allclose(pagerank(adjacency(3, [(0, 1), (1, 2), (2, 0), (0, 2)], directed=True), 0.5, 1), [0.3333, 0.25, 0.4167], atol=1e-3)\nimport numpy as np\n_A = adjacency(3, [(0, 1), (1, 2)])\n_L = laplacian(_A)\nassert _L is not None, 'laplacian returns nothing yet'\nassert np.array_equal(_L, [[1, -1, 0], [-1, 2, -1], [0, -1, 1]])\n_c = components(_A)\nassert _c is not None, 'components returns nothing yet'\nassert _c == 1 and components(adjacency(6, [(0, 1), (1, 2), (3, 4)])) == 3, 'a node on its own is a piece as well'\n_V = adjacency(7, [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (3, 5), (4, 5), (5, 6)])\n_s = split(_V)\nassert _s is not None, 'split returns nothing yet'\nassert [bool(v) for v in _s] == [True] * 3 + [False] * 4, 'node 0 belongs to the True group'\n_order = [6, 3, 0, 5, 1, 4, 2]\n_t = split(_V[np.ix_(_order, _order)])\nassert [bool(v) for v in _t] == [True, True, False, True, False, True, False], 'the numbering must not matter'\nfor _k in range(12):\n    _o = np.random.default_rng(_k).permutation(7)\n    assert [bool(v) for v in split(_V[np.ix_(_o, _o)])] == [(v < 3) == (_o[0] < 3) for v in _o], 'the group of node 0 is always True'\nimport numpy as np\n_A = adjacency(3, [(0, 1), (1, 2)])\n_N = normalize(_A)\nassert _N is not None, 'normalize returns nothing yet'\nassert np.allclose(_N, [[1 / 2, 6 ** -0.5, 0], [6 ** -0.5, 1 / 3, 6 ** -0.5], [0, 6 ** -0.5, 1 / 2]])\nassert np.array_equal(_A, adjacency(3, [(0, 1), (1, 2)])), 'do not change the input'\n_h = gnn_layer(_A, np.array([[1.0, 0], [0, 2], [3, 0]]), np.array([[1.0, -1], [0, 1]]))\nassert _h is not None, 'gnn_layer returns nothing yet'\n_e = np.maximum(0, _N @ np.array([[1.0, 0], [0, 2], [3, 0]]) @ np.array([[1.0, -1], [0, 1]]))\nassert np.allclose(_h, _e) and _h.min() == 0 and np.isclose(_h[0, 1], 2 / 6 ** 0.5 - 0.5)\n_s = spread(adjacency(5, [(0, 1), (1, 2), (2, 3)]), {0: 3.0, 3: 0.0})\nassert _s is not None, 'spread returns nothing yet'\nassert np.allclose(_s, [3, 2, 1, 0, 0]), 'the known values stay, and in between it becomes a straight line'\nassert np.allclose(spread(adjacency(3, [(0, 1), (1, 2)]), {0: 4.0}, 1), [4, 2, 0]), 'after one round, only the neighbours have heard of it'",
       "milestones": [

@@ -19,15 +19,15 @@
     },
     {
       "term": "Metropolis algorithm",
-      "definition": "A random walk that always goes uphill, and downhill with the probability new divided by old. Every place is visited as often as it deserves."
+      "definition": "A random walk that always moves uphill and moves downhill with probability new divided by old, visiting every place in proportion to its target probability."
     },
     {
       "term": "temperature",
-      "definition": "The number by which the scores are divided before the softmax. Small: more certain. Large: more varied."
+      "definition": "The number by which scores are divided before the softmax: lower values make choices more certain, higher values make them more varied."
     },
     {
       "term": "top-p",
-      "definition": "Keep the most probable words until together they have at least the share p. Also called nucleus sampling."
+      "definition": "Keeping the most probable words until their combined probability reaches at least p; also called nucleus sampling."
     }
   ],
   "stages": {
@@ -45,7 +45,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "Many questions can't be calculated, but they can be *tasted*: you draw random examples, and look. This is how probabilities are estimated, how statistical models are fitted, and how every language model writes its next word. Five parts:\n\n1. **Monte Carlo:** a mean instead of an integral.\n2. **Making samples:** from a simple random number to any distribution.\n3. **Importance sampling:** looking where it matters.\n4. **Metropolis:** a walk that visits each place as often as it deserves.\n5. **How a language model rolls its dice:** temperature, top-k, top-p.\n\nYou need expected values (A5.5), the law of large numbers (A5.8), and a stable softmax (A7.2). A good place for a break is after part 3."
+            "body": "Many quantities can't be computed directly, but they can be *tasted*: you draw random examples and observe what happens. This is how probabilities are estimated, how statistical models are fitted, and how every language model chooses its next word. This chapter has five parts:\n\n1. **Monte Carlo:** a mean instead of an integral.\n2. **Making samples:** from a simple random number to any distribution.\n3. **Importance sampling:** looking where it matters.\n4. **Metropolis:** a walk that visits each place as often as it deserves.\n5. **How a language model rolls its dice:** temperature, top-k, top-p.\n\nYou need expected values (A5.5), the law of large numbers (A5.8), and a stable softmax (A7.2). A good place for a break is after part 3."
           }
         },
         {
@@ -54,7 +54,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Monte Carlo",
-            "body": "You want to know the mean of $f(x)$ if $x$ follows a distribution $p$. Exactly, that's an integral (or an endless sum). The **[[Monte Carlo]]** way: draw $n$ examples from $p$, and take the ordinary mean:\n\n$$E[f(x)] = \\int f(x)\\, p(x)\\, dx \\;\\approx\\; \\frac1n \\sum_{i=1}^{n} f(x_i)$$\n\n(The method was invented in the 1940s for calculations in nuclear physics, and named after the casino.)\n\n**How accurate is that?** From A5.8, you know the standard error: $\\frac{\\sigma}{\\sqrt n}$. This has two consequences:\n\n- *The bad one:* one more decimal place costs 100 times as many examples.\n- *The good one:* the number of dimensions doesn't appear in the formula at all! A grid with 10 points per direction needs $10^{100}$ points in 100 dimensions. The spoon doesn't care how big the pot is."
+            "body": "Suppose you want the mean of $f(x)$ when $x$ follows a distribution $p$. Written out exactly, that's an integral (or an infinite sum). The **[[Monte Carlo]]** approach is to draw $n$ examples from $p$ and take their ordinary mean:\n\n$$E[f(x)] = \\int f(x)\\, p(x)\\, dx \\;\\approx\\; \\frac1n \\sum_{i=1}^{n} f(x_i)$$\n\n(The method was invented in the 1940s for calculations in nuclear physics, and named after the casino.)\n\n**How accurate is that?** From A5.8, you know the standard error: $\\frac{\\sigma}{\\sqrt n}$. This has two consequences:\n\n- *The bad one:* one more decimal place costs 100 times as many examples.\n- *The good one:* the number of dimensions doesn't appear in the formula at all! A grid with 10 points per direction needs $10^{100}$ points in 100 dimensions. The spoon doesn't care how big the pot is."
           }
         },
         {
@@ -64,11 +64,11 @@
           "data": [
             {
               "label": "The idea",
-              "content": "A square with the side 1, and in it a quarter circle with the radius 1. Its area is $\\frac{\\pi}{4}$."
+              "content": "Take a square of side 1 containing a quarter circle of radius 1, whose area is $\\frac{\\pi}{4}$."
             },
             {
               "label": "Let it rain",
-              "content": "$n$ random points in the square. The share in the quarter circle is about $\\frac\\pi4$. Times 4, and you have $\\pi$."
+              "content": "Drop $n$ random points into the square. The fraction inside the quarter circle is about $\\frac\\pi4$; multiply by 4, and you get $\\pi$."
             },
             {
               "label": "By hand",
@@ -76,11 +76,11 @@
             },
             {
               "label": "The accuracy",
-              "content": "With 10,000 points, the standard error is about $0.016$. So $3.14 \\pm 0.02$."
+              "content": "With 10,000 points, the standard error is about $0.016$, giving $3.14 \\pm 0.02$."
             },
             {
               "label": "For six decimal places",
-              "content": "you'd need about a thousand billion points. Nobody calculates $\\pi$ like this. But for integrals that can't be solved in any other way, it's unbeatable."
+              "content": "You'd need about a trillion points. Nobody computes $\\pi$ this way, but for integrals that can't be solved any other way, it's unbeatable."
             }
           ],
           "meta": {
@@ -130,7 +130,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Where do the samples come from?",
-            "body": "A computer has only *one* source: random numbers $u$, evenly spread between 0 and 1. Everything else is made from them.\n\n**Way 1: the wheel of fortune** (*inverse CDF*, A5.4). Three words with the probabilities $0.2, 0.5, 0.3$. Lay them side by side on the line from 0 to 1. The borders: $0.2, 0.7, 1.0$. Where does $u$ land?\n\n- $u = 0.64$: between 0.2 and 0.7, so the second word.\n\n**Way 2: throw and reject** (**[[rejection sampling]]**). You know the *shape* $f(x)$ of the distribution, but you can't sample from it. So put a simple shape over it, a box, for example. Throw darts evenly into the box. Keep those that land *under* the curve. Their $x$-values have exactly the right distribution!"
+            "body": "A computer has only *one* source: random numbers $u$, evenly spread between 0 and 1. Everything else is made from them.\n\n**Way 1: the wheel of fortune** (*inverse CDF*, A5.4). Suppose three words have probabilities $0.2, 0.5, 0.3$. Lay them side by side on the interval from 0 to 1, giving borders at $0.2, 0.7, 1.0$. Where does $u$ land?\n\n- $u = 0.64$ falls between 0.2 and 0.7, so you pick the second word.\n\n**Way 2: throw and reject** (**[[rejection sampling]]**). You know the *shape* $f(x)$ of the distribution, but you can't sample from it. So put a simple shape over it, a box, for example. Throw darts evenly into the box. Keep those that land *under* the curve. Their $x$-values have exactly the right distribution!"
           }
         },
         {
@@ -202,19 +202,19 @@
             },
             {
               "label": "Two dimensions",
-              "content": "The circle fills $78.5\\%$ of the square. Wonderful."
+              "content": "The circle fills $78.5\\%$ of the square—great."
             },
             {
               "label": "Five dimensions",
-              "content": "$16\\%$."
+              "content": "Only $16\\%$ of the box lies inside the ball."
             },
             {
               "label": "Ten dimensions",
-              "content": "$0.25\\%$. Of 400 darts, only one may stay."
+              "content": "Down to $0.25\\%$: out of 400 darts, only one is kept."
             },
             {
               "label": "Twenty dimensions",
-              "content": "About one in 40 million. You could wait for years."
+              "content": "About one in 40 million—you could wait for years."
             }
           ],
           "meta": {
@@ -248,7 +248,7 @@
           "data": [
             {
               "label": "The task",
-              "content": "The mean of a *fair* die ($3.5$). But we only have a loaded one: the 6 comes with $\\frac12$, and the others with $0.1$ each."
+              "content": "Estimate the mean of a *fair* die ($3.5$), using only a loaded die that rolls 6 with probability $\\frac12$ and each other face with probability $0.1$."
             },
             {
               "label": "The weights",
@@ -256,11 +256,11 @@
             },
             {
               "label": "In the long run",
-              "content": "$0.5 \\cdot \\frac13 \\cdot 6 + 0.1 \\cdot 1.67 \\cdot (1 + 2 + 3 + 4 + 5) = 1 + 2.5 = 3.5$. Right!"
+              "content": "$0.5 \\cdot \\frac13 \\cdot 6 + 0.1 \\cdot 1.67 \\cdot (1 + 2 + 3 + 4 + 5) = 1 + 2.5 = 3.5$—exact!"
             },
             {
               "label": "With three throws: 6, 6, 2",
-              "content": "$\\frac{\\frac13 \\cdot 6 + \\frac13 \\cdot 6 + 1.67 \\cdot 2}{3} = \\frac{2 + 2 + 3.33}{3} = 2.44$. A rough estimate, but without a systematic error."
+              "content": "$\\frac{\\frac13 \\cdot 6 + \\frac13 \\cdot 6 + 1.67 \\cdot 2}{3} = \\frac{2 + 2 + 3.33}{3} = 2.44$—a rough estimate, but unbiased."
             },
             {
               "label": "The condition",
@@ -301,7 +301,7 @@
           "data": {
             "variant": "warning",
             "label": "When a few examples do all the work",
-            "body": "Importance sampling has a dangerous side. If $q$ is *narrower* than $p$, then somewhere far out, there are places that $q$ hardly ever visits, but that are important for $p$. If a sample does land there, it gets a *huge* weight, and the whole estimate hangs on this single one.\n\nThe warning lamp is the **effective sample size**:\n\n$$n_{\\text{eff}} = \\frac{\\left(\\sum w_i\\right)^2}{\\sum w_i^2}$$\n\nIf all the weights are equal, it's $n$. If a single one carries everything, it's 1."
+            "body": "Importance sampling has a dangerous side. If $q$ is *narrower* than $p$, then somewhere far out, there are places that $q$ hardly ever visits, but that are important for $p$. If a sample does land there, it gets a *huge* weight, and the entire estimate ends up resting on that single point.\n\nThe warning lamp is the **effective sample size**:\n\n$$n_{\\text{eff}} = \\frac{\\left(\\sum w_i\\right)^2}{\\sum w_i^2}$$\n\nIf all the weights are equal, it's $n$. If a single one carries everything, it's 1."
           }
         },
         {
@@ -406,7 +406,7 @@
             },
             {
               "label": "Spread 0.5",
-              "content": "1.19: worthless. In theory, the variance here is even infinite. In a *single* run, you often don't notice it: the estimate looks calm, and is simply too small. Even the effective sample size (370 of 2,000) sounds halfway harmless, because it can only judge the places that $q$ has *visited*."
+              "content": "Fluctuation of 1.19—worthless, and in theory the variance is infinite. In a *single* run you often don't notice: the estimate looks calm and is simply too low. Even the effective sample size (370 of 2,000) sounds somewhat reassuring, because it can only judge the places $q$ actually *visited*."
             },
             {
               "label": "The rule",
@@ -424,7 +424,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: Metropolis, the wise walker",
-            "body": "Often, you only know a distribution *up to a factor*: \"this place is twice as good as that one\", but not how good all of them are together. (With Bayes, the denominator is nearly always an unsolvable sum.) And in 100 dimensions, everything we've had so far fails.\n\nThe idea of 1953: don't throw darts blindly, but **walk**. From where you're standing, suggest a small random step. Then compare the heights:\n\n- It goes *uphill*: go.\n- It goes *downhill*: go with the probability $\\frac{f(\\text{new})}{f(\\text{old})}$. Otherwise, stay, *and count the old place once more*.\n\nThis is called the **[[Metropolis algorithm]]**. If you run it for long enough, you visit every place exactly as often as it deserves. Only the *ratio* is needed, so the unknown factor cancels out.\n\nMethods in which each step depends only on the last place are called *Markov chains*. Hence the name **MCMC**: *Markov chain Monte Carlo*. (A7.8 shows why it works.)"
+            "body": "Often, you only know a distribution *up to a constant factor*: \"this place is twice as likely as that one,\" without knowing the normalizing total. (With Bayes' rule, the denominator is almost always an unsolvable sum.) And in 100 dimensions, everything we've seen so far fails.\n\nThe 1953 idea: instead of throwing darts blindly, **walk**. From where you're standing, propose a small random step and compare the heights:\n\n- If it goes *uphill*, take the step.\n- If it goes *downhill*, take it with probability $\\frac{f(\\text{new})}{f(\\text{old})}$. Otherwise, stay where you are, *and count the old place once more*.\n\nThis is called the **[[Metropolis algorithm]]**. If you run it long enough, you visit every place in exact proportion to its probability. Only the *ratio* is needed, so the unknown factor cancels out.\n\nMethods in which each step depends only on the last place are called *Markov chains*—hence the name **MCMC**, for *Markov chain Monte Carlo*. (A7.8 shows why it works.)"
           }
         },
         {
@@ -442,11 +442,11 @@
             },
             {
               "label": "From A to B",
-              "content": "$\\frac21 = 2 \\ge 1$: go in any case."
+              "content": "$\\frac21 = 2 \\ge 1$, so always move."
             },
             {
               "label": "From C to A",
-              "content": "$\\frac13$: only go in every third case. Otherwise, stay another day in C, and that day *counts*."
+              "content": "$\\frac13$, so move only one-third of the time. Otherwise, stay another day in C, and that day *counts*."
             },
             {
               "label": "Is the balance right?",
@@ -507,11 +507,11 @@
             },
             {
               "label": "Medium steps",
-              "content": "44% and 26% accepted. All eight agree. Good."
+              "content": "With 44% and 26% accepted, all eight walkers agree—that's what we want."
             },
             {
               "label": "Giant steps",
-              "content": "Only 5%. Nearly every suggestion lands in the desert, and the walker stands still for ages."
+              "content": "Only 5% are accepted: almost every proposal lands in the desert, so the walker stands still for ages."
             },
             {
               "label": "The rule of thumb",
@@ -532,7 +532,7 @@
           "data": {
             "variant": "note",
             "label": "Gibbs: one after the other",
-            "body": "A relative that never rejects anything: **Gibbs sampling**. If you have several variables, always draw only *one* anew, given the current values of all the others. Then the next one. And so on in a circle.\n\nThis is useful when the full distribution is complicated, but each individual question is easy: *what's the weather like, if I know that the stall is full?* and *is the stall full, if I know what the weather is like?* This was used for a long time to find topics in texts."
+            "body": "A close relative that never rejects a step is **Gibbs sampling**. When you have several variables, resample just *one* at a time given the current values of all the others, then move to the next one, cycling through them.\n\nThis is useful when the full distribution is complicated, but each individual conditional question is easy: *what's the weather like, given that the stall is full?* and *is the stall full, given what the weather is like?* For a long time, this was used to discover topics in text collections."
           }
         },
         {
@@ -541,7 +541,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: How a language model rolls its dice",
-            "body": "A language model gives a score to each word of its vocabulary: how well does it fit as the next one? The softmax turns this into probabilities. Then it *rolls the dice*. That's why the same question gets different answers. There are three knobs:\n\n**[[Temperature]] $T$:** divide all the scores by $T$ before the softmax.\n\n$$p_i = \\frac{e^{x_i / T}}{\\sum_j e^{x_j / T}}$$\n\n$T < 1$: the favourites become stronger. $T \\to 0$: always the best word. $T > 1$: everything becomes more equal, and more surprising.\n\n**Top-k:** only the $k$ best words may take part.\n\n**[[Top-p]]** (*nucleus sampling*): take the best words until together they have at least the share $p$ (for example 90%). The rest is cut off. If the model is certain, only 1 or 2 are left, and if it's unsure, 200."
+            "body": "A language model gives a score to each word of its vocabulary: how well does it fit as the next one? The softmax turns this into probabilities. Then it *rolls the dice*. That's why the same question gets different answers. There are three knobs:\n\n**[[Temperature]] $T$:** divide all the scores by $T$ before the softmax.\n\n$$p_i = \\frac{e^{x_i / T}}{\\sum_j e^{x_j / T}}$$\n\n$T < 1$: the favourites become stronger. $T \\to 0$: always the best word. $T > 1$: everything becomes more equal, and more surprising.\n\n**Top-k:** only the $k$ highest-scoring words are allowed to participate.\n\n**[[Top-p]]** (*nucleus sampling*): keep the top words until their combined probability reaches at least $p$ (for example 90%), and cut off the rest. When the model is certain, only 1 or 2 words remain; when it's unsure, 200 might stay."
           }
         },
         {
@@ -559,11 +559,11 @@
             },
             {
               "label": "T = 0.5",
-              "content": "The scores become $4, 2, 0$. Shares: $0.87, 0.12, 0.02$. More certain."
+              "content": "The scores become $4, 2, 0$, giving shares $0.87, 0.12, 0.02$—much more certain."
             },
             {
               "label": "T = 2",
-              "content": "$1, 0.5, 0$. Shares: $0.51, 0.31, 0.19$. More open."
+              "content": "The scores become $1, 0.5, 0$, giving shares $0.51, 0.31, 0.19$—much more spread out."
             },
             {
               "label": "What stays the same?",
@@ -649,11 +649,11 @@
             },
             {
               "label": "Collect",
-              "content": "$0.5$. Not enough. $0.75$. Not enough. $0.90$: enough! Three words remain."
+              "content": "$0.5$ isn't enough; $0.75$ still isn't enough; $0.90$ crosses the threshold, so three words remain."
             },
             {
               "label": "Divide again",
-              "content": "By $0.9$: $0.556, \\; 0.278, \\; 0.167$."
+              "content": "Renormalize by dividing by $0.9$: $0.556, \\; 0.278, \\; 0.167$."
             },
             {
               "label": "Why not simply top-k?",
@@ -785,15 +785,15 @@
           "type": "pitfall",
           "meta": {
             "misconception": "With Metropolis, I only write down the *accepted* steps. The others weren't any, after all.",
-            "correction": "Staying is an answer, too! If the walker remains at a high place for five days, precisely this expresses how good the place is. Whoever only counts the moves gets a distribution that's too flat: the bad places appear as often as the good ones. In the example with the villages: C is only right if the days of waiting are counted."
+            "correction": "Staying is an answer, too! If the walker remains at a high place for five days, that's precisely how it expresses how good the place is. If you only count the moves, you get a distribution that's too flat, where poor places appear just as often as good ones. In the village example, C only gets its proper share if the days spent waiting are counted."
           }
         },
         {
           "id": "u-pitfall-seed",
           "type": "pitfall",
           "meta": {
-            "misconception": "I set `np.random.seed(0)` at the top, and get a nice result. Finished.",
-            "correction": "One seed is *one* spoon. Perhaps you were lucky. Repeat the whole experiment with 10 or 20 seeds, and give the mean *and* the spread. If the ranking of two methods changes with the seed, there's no winner. Use a generator of your own for each repetition: `rng = np.random.default_rng(seed)`. Then nobody interferes with anybody else's dice."
+            "misconception": "I set `np.random.seed(0)` at the top, got a nice result, and called it done.",
+            "correction": "One seed is just *one* spoonful—perhaps you got lucky. Repeat the whole experiment with 10 or 20 seeds, and report both the mean *and* the spread. If the ranking of two methods flips with the seed, there's no real winner. Give each repetition its own generator—`rng = np.random.default_rng(seed)`—so nothing interferes with anything else's random draws."
           }
         },
         {
@@ -803,13 +803,13 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**Rolling the dice with a maximum.** Add independent Gumbel noise $g_i = -\\ln(-\\ln u_i)$ to each score, and take the *largest* one. The result has exactly the softmax probabilities! ($P(\\arg\\max_i (x_i + g_i) = k) = \\frac{e^{x_k}}{\\sum_j e^{x_j}}$.) No sum, no normalization, and it can be done in parallel. If you take the $k$ largest ones, you get $k$ draws *without replacement*. With a \"soft\" maximum instead (*Gumbel-softmax*), you can even calculate derivatives through a random choice.\n\n**A gradient through chance.** Suppose that you want to change the parameters of a distribution so that $E_{x \\sim \\mathcal N(\\mu, \\sigma^2)}[f(x)]$ becomes smaller. How do you differentiate through \"draw\"? The *reparameterization trick*: write $x = \\mu + \\sigma \\varepsilon$ with $\\varepsilon \\sim \\mathcal N(0, 1)$. Now the chance is outside, and $\\frac{\\partial}{\\partial \\mu} f(\\mu + \\sigma\\varepsilon) = f'(x)$. Variational autoencoders and diffusion models live on it. If $x$ is discrete, only the *score function* remains: $\\nabla_\\theta E[f] = E[f(x)\\, \\nabla_\\theta \\ln p_\\theta(x)]$. It always works, but fluctuates strongly. It's the basis of policy gradients in reinforcement learning.\n\n**Walking with momentum.** A random walker needs about $n^2$ steps to cover the distance $n$ (A7.8). *Hamiltonian Monte Carlo* gives him a push, and lets him roll over the landscape $-\\ln f$ like a ball, with the help of the *gradient*. So he reaches distant places in one go, and yet nearly every suggestion is accepted, because the energy is conserved. It's the engine inside Stan and PyMC. *Langevin dynamics* is the simple version: $x \\leftarrow x + \\frac{\\eta}{2} \\nabla \\ln f(x) + \\sqrt\\eta\\, \\varepsilon$. A gradient step plus noise. If you look closely, that's what a diffusion model does when it draws a picture.\n\n**Less chance is sometimes better.** *Control variates*, *antithetic pairs* ($u$ and $1 - u$) and *quasi-random points* (Sobol) reduce the variance without more calculations. With smooth functions and few dimensions, the error of Sobol points falls nearly like $\\frac1n$ instead of $\\frac{1}{\\sqrt n}$."
+          "content": "**Rolling the dice with a maximum.** Add independent Gumbel noise $g_i = -\\ln(-\\ln u_i)$ to each score, and take the *largest* one. The result has exactly the softmax probabilities! ($P(\\arg\\max_i (x_i + g_i) = k) = \\frac{e^{x_k}}{\\sum_j e^{x_j}}$.) No sum, no normalization, and it can be done in parallel. If you take the $k$ largest ones, you get $k$ draws *without replacement*. With a \"soft\" maximum instead (*Gumbel-softmax*), you can even calculate derivatives through a random choice.\n\n**A gradient through chance.** Suppose that you want to change the parameters of a distribution so that $E_{x \\sim \\mathcal N(\\mu, \\sigma^2)}[f(x)]$ becomes smaller. How do you differentiate through \"draw\"? The *reparameterization trick*: write $x = \\mu + \\sigma \\varepsilon$ with $\\varepsilon \\sim \\mathcal N(0, 1)$. Now the chance is outside, and $\\frac{\\partial}{\\partial \\mu} f(\\mu + \\sigma\\varepsilon) = f'(x)$. Variational autoencoders and diffusion models rely on it. If $x$ is discrete, only the *score function* remains: $\\nabla_\\theta E[f] = E[f(x)\\, \\nabla_\\theta \\ln p_\\theta(x)]$. It always works, though it has high variance. It's the basis of policy gradients in reinforcement learning.\n\n**Walking with momentum.** A random walker needs about $n^2$ steps to cover the distance $n$ (A7.8). *Hamiltonian Monte Carlo* gives him a push, and lets him roll over the landscape $-\\ln f$ like a ball, with the help of the *gradient*. So he reaches distant places in one go, and yet nearly every suggestion is accepted, because the energy is conserved. It's the engine inside Stan and PyMC. *Langevin dynamics* is the simple version: $x \\leftarrow x + \\frac{\\eta}{2} \\nabla \\ln f(x) + \\sqrt\\eta\\, \\varepsilon$. A gradient step plus noise. If you look closely, that's what a diffusion model does when it draws a picture.\n\n**Less chance is sometimes better.** *Control variates*, *antithetic pairs* ($u$ and $1 - u$) and *quasi-random points* (Sobol) reduce the variance without more calculations. With smooth functions and few dimensions, the error of Sobol points falls nearly like $\\frac1n$ instead of $\\frac{1}{\\sqrt n}$."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Los Alamos, 1946.** While recovering from an illness, Stanisław Ulam was playing patience, and wondered what the chance was that a game would work out. He couldn't calculate it. So he thought: play a hundred times, and count. Together with John von Neumann, he turned this into a method for neutrons. In 1953, the Metropolis algorithm followed, and today, it's regularly counted among the most important algorithms of the twentieth century.\n\n**Every chatbot.** Each word that you read from a language model was rolled with a wheel of fortune. The settings *temperature* and *top_p* in the programming interfaces of all the large providers are exactly part 5 of this chapter. To make an answer more reliable, you can roll several times, and take the most frequent result (*self-consistency*): Monte Carlo again.\n\n**AlphaGo** (2016) beat the best Go player in the world. At its core was a tree search that plays out possible continuations of a game by chance, and looks more often where it's promising: *Monte Carlo tree search*.\n\n**Diffusion models** begin with pure noise and turn it into a picture, step by step, each time with a little new noise. In principle, it's a long walk over the landscape of all possible pictures.\n\n**In everyday work,** the simplest one is the most important: the *bootstrap* (A5.9). Draw your own data again and again with replacement, and see how much your result fluctuates. Three lines of code, and you never have to give a number without an uncertainty again."
+          "content": "**Los Alamos, 1946.** While recovering from an illness, Stanisław Ulam was playing solitaire and wondered what the chance was of winning a hand. He couldn't calculate it directly, so he thought: play a hundred times and count. Together with John von Neumann, he turned this into a method for simulating neutrons. In 1953, the Metropolis algorithm followed, and today it is regularly counted among the most important algorithms of the twentieth century.\n\n**Every chatbot.** Every word you read from a language model was drawn using a wheel of fortune, and the *temperature* and *top_p* parameters in every major API are directly from part 5 of this chapter. To make an answer more reliable, you can sample several times and take the most frequent result (*self-consistency*)—Monte Carlo again.\n\n**AlphaGo** (2016) beat the best Go player in the world. At its core was a tree search that plays out possible continuations of a game at random and focuses more effort where it looks promising: *Monte Carlo tree search*.\n\n**Diffusion models** begin with pure noise and turn it into an image, step by step, each time adding a little new noise. In essence, it's a long walk across the landscape of all possible images.\n\n**In everyday work,** the simplest technique is the most important: the *bootstrap* (A5.9). Resample your own data again and again with replacement, and see how much your result fluctuates. Three lines of code, and you never have to report a number without an uncertainty again."
         },
         {
           "id": "u-summary",
@@ -1009,7 +1009,7 @@
               "If a suggestion is refused, he writes down his old place once more."
             ],
             "errorLine": 2,
-            "explanation": "The ratio is the wrong way round. It's *new divided by old*: $\\frac{3}{9} = \\frac13$. He goes downhill only in every third case. With the wrong ratio, he'd always go downhill, and end up in the desert."
+            "explanation": "The ratio is upside down—it should be *new divided by old*: $\\frac{3}{9} = \\frac13$. He moves downhill only one-third of the time. With the wrong ratio, he'd always move downhill and end up in the desert."
           }
         },
         {
@@ -1105,7 +1105,7 @@
           "data": {
             "prompt": "In 3–5 sentences, explain to a friend what the temperature of a chatbot does.",
             "minChars": 100,
-            "modelAnswer": "The model gives each possible next word a score, and turns the scores into probabilities. Then it rolls the dice. Before that, all the scores are divided by the temperature. With a small temperature, the differences become larger, so nearly always the favourite wins, and the answers are similar and predictable. With a large one, the differences shrink, and rarer words get a chance: more surprising, but also more often nonsense.",
+            "modelAnswer": "The model gives each possible next word a score, turns those scores into probabilities, and then rolls the dice. Before converting to probabilities, all scores are divided by the temperature. With a low temperature, the gaps between scores widen, so the top choice almost always wins and the answers are consistent and predictable. With a high temperature, the gaps shrink and rarer words get a chance, producing more variety—but also more nonsense.",
             "rubric": [
               "Scores become probabilities",
               "Then the dice are rolled",
@@ -1132,19 +1132,19 @@
           "id": "r-p3",
           "iconName": "help",
           "instruction": "A colleague uses Metropolis to estimate the average waiting time in a model. He starts at 0, takes 2,000 steps with an acceptance rate of 97%, and gives the mean of all the values: 4.1 minutes, \"with a standard error of 0.02, calculated from 2,000 values\". Name at least four problems. What would you ask him to do?",
-          "solution": "**1. An acceptance rate of 97%** means tiny steps. He creeps. Presumably he has only explored the neighbourhood of 0.\n\n**2. The start counts.** 0 was chosen arbitrarily. The first few hundred values belong to the way *to* the interesting region, and pull the mean down.\n\n**3. The standard error is wrong.** $\\frac{\\sigma}{\\sqrt n}$ assumes independent values. Neighbours in a chain are very similar. With such small steps, 2,000 values may be worth as much as 10 independent ones. Then the true standard error is $\\sqrt{200} \\approx 14$ times larger: 0.28.\n\n**4. Only one chain.** If there are two hills, he wouldn't notice.\n\n**5. One seed**, no repetition.\n\n**What I'd ask for:** steps that are 5 to 10 times larger, until about 30 to 40% are accepted. Four chains from very different starting points (0, 2, 10, 50). Throw away the first half of each. Compare: is the spread *between* the chains about as large as *within* them? (That's the idea of $\\hat R$.) Draw the path: it should look like a hairy caterpillar, and not like a river. Give the effective sample size, and use it for the standard error.\n\nOnly when the four chains agree does the number mean anything."
+          "solution": "**1. An acceptance rate of 97%** means tiny steps—he's barely creeping along and has probably only explored the neighborhood of 0.\n\n**2. The start counts.** 0 was chosen arbitrarily. The first few hundred values belong to the way *to* the interesting region, and pull the mean down.\n\n**3. The standard error is wrong.** $\\frac{\\sigma}{\\sqrt n}$ assumes independent values. Neighbours in a chain are very similar. With such small steps, 2,000 values may be worth as much as 10 independent ones. Then the true standard error is $\\sqrt{200} \\approx 14$ times larger: 0.28.\n\n**4. Only one chain.** If there are two hills, he wouldn't notice.\n\n**5. One seed**, no repetition.\n\n**What I'd ask for:** steps that are 5 to 10 times larger, until about 30 to 40% are accepted. Four chains from very different starting points (0, 2, 10, 50). Throw away the first half of each. Compare: is the spread *between* the chains about as large as *within* them? (That's the idea of $\\hat R$.) Draw the path: it should look like a hairy caterpillar, and not like a river. Give the effective sample size, and use it for the standard error.\n\nOnly when the four chains agree does the number mean anything."
         },
         {
           "id": "r-p4",
           "iconName": "help",
           "instruction": "In your company, a chatbot answers customers' questions about invoices. The manager complains: \"It gives different answers to the same question! Set the temperature to 0.\" What do you gain, what do you lose? Is the problem then solved? What else would you suggest?",
-          "solution": "**What you gain:** (nearly) the same answer to the *identical* question. Easier to test, easier to explain. For invoices, creativity isn't wanted anyway. So a low temperature is sensible.\n\n**What you lose:** a bit of naturalness. At 0, there's a tendency towards repetition in long texts.\n\n**Is the problem solved? No:**\n\n- \"Where's my invoice?\" and \"Where is my invoice\" (without the question mark) are different inputs, and can still get different answers.\n- If an answer was wrong in 30% of the cases before, it's now *always* wrong, or always right, by accident. The temperature removes the variation, not the mistake!\n- Even at 0, small differences can occur, because on graphics cards the order of additions varies (A7.2).\n\n**The actual question:** why did the model fluctuate at all? If several answers were similarly probable, it was *unsure*. That's valuable information: use it! Ask the same question five times at $T = 0.7$. If all the answers agree in content, it's probably reliable. If they contradict each other, hand over to a human.\n\n**What I'd suggest:** a low temperature, look up the facts in the database (not in the memory of the model), a fixed form for the figures, and a set of 200 test questions with the right answers that runs every week. Not \"does it always say the same?\", but \"is it right?\"."
+          "solution": "**What you gain:** (nearly) the same answer to the *identical* question. Easier to test, easier to explain. For invoices, creativity isn't wanted anyway. So a low temperature is sensible.\n\n**What you lose:** a bit of naturalness. At 0, there's a tendency towards repetition in long texts.\n\n**Is the problem solved? No:**\n\n- \"Where's my invoice?\" and \"Where is my invoice\" (without the question mark) are different inputs, and can still get different answers.\n- If an answer was wrong in 30% of the cases before, it's now *always* wrong, or always right, by accident. The temperature removes the variation, not the mistake!\n- Even at 0, small differences can occur, because on graphics cards the order of additions varies (A7.2).\n\n**The actual question:** why did the model fluctuate at all? If several answers were similarly probable, it was *unsure*. That's valuable information: use it! Ask the same question five times at $T = 0.7$. If all the answers agree in content, it's probably reliable. If they contradict each other, hand over to a human.\n\n**What I'd suggest:** a low temperature, look up the facts in the database (not in the memory of the model), a fixed form for the figures, and a set of 200 test questions with the right answers that runs every week. The goal isn't \"does it always say the same thing?\", it's \"is it right?\"."
         },
         {
           "id": "r-p5",
           "iconName": "help",
           "instruction": "**An open problem. There's no recipe this time.** An insurance company wants to know how likely it is that in one year more than 10% of its 100,000 houses are damaged by floods at the same time. In 30 years of data, this has never happened. Plan a simulation. What do you have to model? Why does \"each house floods independently with a probability of 1%\" give a dangerously wrong answer? How do you estimate something that has never happened? How would you explain your uncertainty to the board?",
-          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Independence is the mistake.** With 100,000 independent houses at 1%, there are on average 1,000 damaged ones, with a spread of about 31. 10,000 would be 290 standard deviations away: practically impossible, for ever. In reality, one river floods *all* the houses along it at once. So the common causes have to be modelled: weather, rivers, dams.\n\n**2. Simulate the cause, not the houses.** First draw a *year*: how many heavy rainfalls, where, how strong? Then the water levels. Then, per region, which houses are affected. The houses are only independent *given* the water level.\n\n**3. Rare years.** If such a year comes once in 500 years, you'd need tens of thousands of simulated years for a stable estimate. That may be affordable. If not: importance sampling. Draw years with heavy rain ten times as often, and weight them with $\\frac{p}{q}$. Check the effective sample size.\n\n**4. Where do the tails come from?** The crucial assumption is: how strong can the rain be? 30 years of data say hardly anything about a 500-year event. The normal distribution massively underestimates extremes. There are distributions of their own for this (extreme value theory), and longer records (old flood marks on churches, sediments). Use neighbouring rivers with similar behaviour.\n\n**5. Climate.** The past is no longer a sample from the future. So calculate several scenarios.\n\n**6. For the board.** Not \"0.23%\", but: \"Under these assumptions, between 0.05% and 1.2% per year. What it depends on most is the assumption about how strong the rain can get (factor 8), and hardly at all on the number of simulations (factor 1.1).\" More simulation makes the *second* uncertainty smaller, and never the first.\n\nAnd a sentence that everybody understands: \"It has never happened in 30 years. That's also exactly what we'd see if it happens once in 100 years.\"\n\nThe heart of it is point 1. In 2007, banks made the same mistake with home loans: each default on its own was rare, but they didn't come alone."
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Independence is the mistake.** With 100,000 independent houses at 1%, there are on average 1,000 damaged ones, with a spread of about 31. 10,000 would be 290 standard deviations away—practically impossible forever. In reality, one river floods *all* the houses along it at once. So the common causes have to be modelled: weather, rivers, dams.\n\n**2. Simulate the cause, not the houses.** First draw a *year*: how many heavy rainfalls, where, how strong? Then the water levels. Then, per region, which houses are affected. The houses are only independent *given* the water level.\n\n**3. Rare years.** If such a year comes once in 500 years, you'd need tens of thousands of simulated years for a stable estimate. That may be affordable. If not: importance sampling. Draw years with heavy rain ten times as often, and weight them with $\\frac{p}{q}$. Check the effective sample size.\n\n**4. Where do the tails come from?** The crucial assumption is: how strong can the rain be? 30 years of data say hardly anything about a 500-year event. The normal distribution massively underestimates extremes. There are distributions of their own for this (extreme value theory), and longer records (old flood marks on churches, sediments). Use neighbouring rivers with similar behaviour.\n\n**5. Climate.** The past is no longer a sample from the future. So calculate several scenarios.\n\n**6. For the board.** Not \"0.23%\", but: \"Under these assumptions, between 0.05% and 1.2% per year. What it depends on most is the assumption about how strong the rain can get (factor 8), and hardly at all on the number of simulations (factor 1.1).\" More simulation makes the *second* uncertainty smaller, and never the first.\n\nAnd a sentence that everybody understands: \"It has never happened in 30 years. That's also exactly what we'd see if it happens once in 100 years.\"\n\nThe heart of it is point 1. In 2007, banks made the same mistake with home loans: each default on its own was rare, but they didn't come alone."
         }
       ]
     },
@@ -1281,7 +1281,7 @@
                 "His steps are too large"
               ],
               "correctAnswer": 2,
-              "explanation": "Whoever only takes tiny steps hardly ever goes noticeably downhill, so nearly everything is accepted. Make the steps larger."
+              "explanation": "A walker taking tiny steps almost never goes noticeably downhill, so nearly every move is accepted. Increase the step size."
             },
             {
               "id": "pcon-2",
@@ -1380,7 +1380,7 @@
           "id": "q6",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "The probabilities are 0.45, 0.25, 0.2, 0.1. Top-p with 0.7. What's the new probability of the best word? (2 decimals)",
+          "question": "The probabilities are 0.45, 0.25, 0.2, and 0.1, and you apply top-p with 0.7. What's the new probability of the best word? (2 decimals)",
           "correctAnswer": "0.64",
           "explanation": "$0.45 + 0.25 = 0.7$ is enough: $\\frac{0.45}{0.7} = 0.643$.",
           "tolerance": 0.006

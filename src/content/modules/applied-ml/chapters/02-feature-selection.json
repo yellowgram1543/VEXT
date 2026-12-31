@@ -9,7 +9,7 @@
     },
     {
       "term": "filter method",
-      "definition": "Gives each column a mark without any model, for example its correlation with the target."
+      "definition": "Scores each column independently without a model, for example by its correlation with the target."
     },
     {
       "term": "mutual information",
@@ -22,11 +22,11 @@
     },
     {
       "term": "forward selection",
-      "definition": "Start without any columns, and add the one that helps most in each round."
+      "definition": "Start with no columns and add the one that helps most in each round."
     },
     {
       "term": "recursive feature elimination",
-      "definition": "Start with all the columns, and throw out the least important one in each round (RFE)."
+      "definition": "Start with all columns and drop the least important one in each round (RFE)."
     },
     {
       "term": "embedded method",
@@ -48,7 +48,7 @@
           "id": "u-story",
           "type": "story",
           "title": "The Forty Columns",
-          "content": "The helper has become ambitious. He wants to predict how many cups Meena will sell tomorrow, and so he's been writing down *everything* for twenty days. Forty columns: temperature, rain, market day, the price of milk. But also the colour of his socks, the number of crows on the roof, and what his aunt had for lunch.\n\n\"I've found the secret!\" he calls. \"The crows! The correlation is 0.61! On days with many crows, we sell more.\"\n\nMeena looks up at the roof, a little impressed.\n\n\"How many columns did you try?\" asks the niece.\n\n\"All forty.\"\n\n\"Then you'd have found something in any case.\" She takes twenty coins out of the till, and throws them. \"If forty people throw coins, one of them will throw a whole row of heads. Does he have a gift?\"\n\nThe helper looks at his crows. \"So what do I do?\"\n\n\"Throw out what doesn't deserve its place,\" says the niece. \"But choose *cleverly*. And above all, never check the choice with the same days with which you made it.\""
+          "content": "The helper has become ambitious. He wants to predict how many cups Meena will sell tomorrow, and so he's been writing down *everything* for twenty days. Forty columns: temperature, rain, market day, the price of milk. But also the colour of his socks, the number of crows on the roof, and what his aunt had for lunch.\n\n\"I've found the secret!\" he calls. \"The crows! The correlation is 0.61! On days with many crows, we sell more.\"\n\nMeena looks up at the roof, a little impressed.\n\n\"How many columns did you try?\" asks the niece.\n\n\"All forty.\"\n\n\"Then you were bound to find something either way.\" She takes twenty coins out of the till, and throws them. \"If forty people throw coins, one of them will throw a whole row of heads. Does he have a gift?\"\n\nThe helper looks at his crows. \"So what do I do?\"\n\n\"Throw out what doesn't deserve its place,\" says the niece. \"But choose *cleverly*. And above all, never test your selection on the same days you used to make it.\""
         },
         {
           "id": "u-map",
@@ -56,7 +56,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "More columns sound like more knowledge. In reality, each useless column is one more chance to be fooled. Five parts:\n\n1. **Why fewer can be better**, and why you can't simply try out everything.\n2. **Filters:** look at each column on its own. Fast, but short-sighted.\n3. **Wrappers:** try out combinations with the model.\n4. **Embedded:** let the model decide, and ask it afterwards.\n5. **The great trap:** how 2,000 columns of pure noise seem to be 93% right.\n\nYou need the correlation (A5.6), entropy (A5.11), lasso (B2.4), and cross-validation (B1.7). A good place for a break is after part 3."
+            "body": "More columns might sound like more knowledge, but in reality every useless column is another chance to be fooled. There are five parts:\n\n1. **Why fewer can be better**, and why you can't simply try every combination.\n2. **Filters:** score each column on its own — fast, but short-sighted.\n3. **Wrappers:** test combinations directly with the model.\n4. **Embedded methods:** let the model choose while training, or ask it afterwards.\n5. **The great trap:** how 2,000 columns of pure noise can appear 93% accurate.\n\nYou'll need correlation (A5.6), entropy (A5.11), lasso (B2.4), and cross-validation (B1.7). Part 3 is a good place to take a break."
           }
         },
         {
@@ -65,7 +65,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Why leave something out?",
-            "body": "**[[Feature selection]]** means: keep some columns, and throw out the rest. There are four good reasons:\n\n- **Accuracy.** Each additional column gives the model another knob, and with few data, it turns useless knobs, too (variance, B1.3).\n- **Cost.** Each column has to be collected, checked and delivered, every day, for years. Perhaps one of them costs money for each request.\n- **Understanding.** You can explain a model with 8 columns to your boss. With 300, you can't.\n- **Robustness.** Each column can break: a sensor fails, a form changes. Fewer columns, fewer calls at night.\n\nAnd one reason *against* it: modern models with regularization (B2.4) and forests (B4.1) can live with a few dozen useless columns quite well. So don't expect a miracle for the accuracy. Often, the other three reasons are the more important ones.\n\nIt isn't the same as PCA (B5.3)! PCA *mixes* all the columns into new ones, so you still have to collect all of them. Selection really throws some out."
+            "body": "**[[Feature selection]]** means keeping some columns and dropping the rest. There are four good reasons to do it:\n\n- **Accuracy.** Each additional column gives the model another knob, and with limited data, it adjusts useless knobs too (variance, B1.3).\n- **Cost.** Each column has to be collected, checked, and delivered every day for years; some may even cost money per API request.\n- **Understanding.** You can explain a model with 8 columns to your boss, but not one with 300.\n- **Robustness.** Every column can break when a sensor fails or a form changes. Fewer columns mean fewer midnight alerts.\n\nAnd one reason *against* it: modern models with regularization (B2.4) and forests (B4.1) handle a few dozen useless columns quite well. So don't expect a miracle in accuracy — often, the other three reasons matter more.\n\nThis isn't the same as PCA (B5.3): PCA *combines* all columns into new ones, so you still have to collect every original feature, whereas feature selection genuinely drops some."
           }
         },
         {
@@ -107,12 +107,12 @@
               "content": "$1.02$. The noise in the data itself is $1$. It can't get much better."
             },
             {
-              "label": "8 useless ones more",
-              "content": "$1.09$. Hardly any damage."
+              "label": "8 extra useless columns",
+              "content": "$1.09$ — barely any damage."
             },
             {
               "label": "60 useless ones",
-              "content": "$2.09$. More than twice the error, although *all* the useful information is still in there!"
+              "content": "$2.09$ — more than double the error, even though *all* the useful information is still there!"
             },
             {
               "label": "Why?",
@@ -181,7 +181,7 @@
           "data": {
             "variant": "warning",
             "label": "Why not simply try out all the combinations?",
-            "body": "With 20 columns, there are $2^{20} \\approx$ one million combinations: each column is either in or out. If each test takes a second, that's 12 days. With 40 columns, it's 35,000 years.\n\nAnd there's a second reason, which is even more important. If you test a million combinations and take the best one, then it's the *luckiest* one. It has adapted to the coincidences in your data, just like the crows.\n\nSo we need methods that look for good combinations without trying out everything. There are three families, and you should know one of each."
+            "body": "With 20 columns, there are $2^{20} \\approx$ one million combinations: each column is either in or out. If each test takes a second, that's 12 days. With 40 columns, it's 35,000 years.\n\nThere's an even more important second reason: if you test a million combinations and pick the best, you've simply picked the *luckiest* one, overfitted to coincidences in your data just like the crows.\n\nSo we need methods that search for good combinations without trying everything. There are three families, and you should know one from each."
           }
         },
         {
@@ -190,7 +190,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Filters",
-            "body": "A **[[filter method]]** gives each column a mark, *without* any model. Then you keep the best ones. That's fast, even with 100,000 columns. Three filters, in the order in which you use them:\n\n**1. Does it change at all?** A column that has the same value in 99.9% of the rows can't explain anything. (*Variance threshold*. Be careful with rare but important events!)\n\n**2. Is it a copy?** If two columns have a correlation above, say, 0.95, keep only one of them: temperature in °C and °F, or price with and without tax.\n\n**3. Does it have anything to do with the target?** Calculate the correlation with $y$. But it only sees *straight* relationships. A better question is: how much does the column tell me about $y$, in whatever form?"
+            "body": "A **[[filter method]]** scores each column *without* training a model, and then keeps the top scorers. It's fast even with 100,000 columns. Here are three filters, in the order you typically apply them:\n\n**1. Does it change at all?** A column that has the same value in 99.9% of rows can't explain anything. (*Variance threshold* — though be careful with rare but important events!)\n\n**2. Is it a copy?** If two columns have a correlation above, say, 0.95, keep only one of them: temperature in °C and °F, or price with and without tax.\n\n**3. Does it have anything to do with the target?** Compute the correlation with $y$, though it only detects *linear* relationships. A better question is: how much does the column tell me about $y$, regardless of the shape?"
           }
         },
         {
@@ -229,7 +229,7 @@
             }
           ],
           "meta": {
-            "insight": "Correlation 0 doesn't mean \"no relationship\", but only \"no straight one\". So look at a scatter plot before you throw a column out."
+            "insight": "A correlation of 0 doesn't mean \"no relationship\" — only \"no linear one\". Always check a scatter plot before dropping a column."
           }
         },
         {
@@ -566,7 +566,7 @@
           "data": {
             "variant": "note",
             "label": "Look at the picture with only one eye",
-            "body": "Purple means *busy*, and orange means *quiet*. With both columns, you see the rule at once: same signs, busy.\n\nNow look only from below, so that you only know the *first* column. On the left, purple and orange are mixed. On the right, too. You can't say anything. The same happens if you look only from the side. This isn't a weakness of one particular filter: the information really isn't there in a single column. It only exists *between* the two."
+            "body": "Purple means *busy*, and orange means *quiet*. With both columns, you see the rule at once: same signs, busy.\n\nNow look only along the horizontal axis, so you see just the *first* column: purple and orange are mixed on the left and mixed on the right, telling you nothing. The same happens if you look only along the vertical axis. This isn't a weakness of one particular filter — the information genuinely isn't in any single column. It only exists *between* the two."
           }
         },
         {
@@ -575,7 +575,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Wrappers",
-            "body": "A **[[wrapper method]]** asks the model itself: how good are you with *these* columns? The error in cross-validation decides. Two directions:\n\n**[[Forward selection]]:** start with nothing.\n\n1. Try each column on its own. Keep the best one.\n2. Try each of the remaining ones *in addition*. Keep the best one.\n3. Go on until nothing gets better any more.\n\n**[[Recursive feature elimination]] (RFE):** start with everything. Train, throw out the column with the smallest weight (or importance), train again, and so on. (The columns must be scaled first, or else the sizes of the weights can't be compared.)\n\nWith 20 columns, forward selection needs at most $20 + 19 + \\dots + 1 = 210$ tests instead of a million. The price: both are *greedy*. They never take back a decision."
+            "body": "A **[[wrapper method]]** asks the model itself: how good are you with *these* columns? The error in cross-validation decides. Two directions:\n\n**[[Forward selection]]:** start with nothing.\n\n1. Try each column on its own. Keep the best one.\n2. Try each of the remaining ones *in addition*. Keep the best one.\n3. Continue until no remaining column improves the score.\n\n**[[Recursive feature elimination]] (RFE):** start with everything. Train, throw out the column with the smallest weight (or importance), train again, and so on. (The columns must be scaled first, or else the sizes of the weights can't be compared.)\n\nWith 20 columns, forward selection needs at most $20 + 19 + \\dots + 1 = 210$ tests instead of a million. The price: both are *greedy*. They never take back a decision."
           }
         },
         {
@@ -597,15 +597,15 @@
             },
             {
               "label": "Compare with a filter",
-              "content": "A filter would have given the marks \"very good, very good, weak\", and it would have kept both temperatures."
+              "content": "A filter would have rated them \"very good, very good, weak\" and kept both temperature columns."
             },
             {
               "label": "Round 3",
-              "content": "All three: 35. It doesn't get any better, so stop. Result: °C and market."
+              "content": "All three together give 35. Since the error doesn't improve, we stop and keep °C and market."
             }
           ],
           "meta": {
-            "insight": "The question isn't \"how good is this column?\", but \"how much does it bring *in addition* to what I already have?\" That's the great strength of the wrappers."
+            "insight": "The real question isn't \"how good is this column?\", but \"how much does it add *on top of* what I already have?\" That is the main strength of wrapper methods."
           }
         },
         {
@@ -635,7 +635,7 @@
             }
           ],
           "meta": {
-            "insight": "RFE begins with everything, so it sees teams from the start. For this reason, it's often the better choice if there aren't too many columns. (Some programs do both: one step forward, and then check whether an old one can go.)"
+            "insight": "RFE starts with all columns, so it sees teams right away. That often makes it the better choice when you don't have too many columns. (Some algorithms combine both: add one column, then check whether an older one can be dropped.)"
           }
         },
         {
@@ -655,7 +655,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: Embedded, and asking afterwards",
-            "body": "With an **[[embedded method]]**, the selection happens *while* the model is learning:\n\n- **Lasso** (B2.4) sets the weights of useless columns to exactly 0. For many columns and linear relationships, it's the standard.\n- **Trees and forests** simply never use a useless column, or only rarely.\n\nAnd there's a way that works with *every* finished model, **[[permutation importance]]** (B4.1): shuffle one column in the *validation* data, and measure how much worse the model gets. If nothing happens, it doesn't need the column.\n\nWhy shuffle, and not simply set it to 0? Because then the column keeps its typical values, and only loses its connection with the row. The model gets inputs that look normal, but are wrong."
+            "body": "With an **[[embedded method]]**, the selection happens *while* the model is learning:\n\n- **Lasso** (B2.4) sets the weights of useless columns to exactly 0. For many columns and linear relationships, it's the standard.\n- **Trees and forests** simply never use a useless column, or only rarely.\n\nAnd there's a way that works with *every* finished model, **[[permutation importance]]** (B4.1): shuffle one column in the *validation* data, and measure how much worse the model gets. If nothing happens, it doesn't need the column.\n\nWhy shuffle instead of setting the column to 0? Shuffling preserves the column's realistic distribution of values while breaking its link to each row, so the model sees normal-looking but meaningless inputs."
           }
         },
         {
@@ -685,7 +685,7 @@
             }
           ],
           "meta": {
-            "insight": "So deal with copies first, and then ask for the importance. And always throw out one column at a time, and measure again."
+            "insight": "Remove duplicate or near-duplicate columns first, then measure importance — and drop one column at a time, re-measuring after each step."
           }
         },
         {
@@ -694,7 +694,7 @@
           "data": {
             "variant": "note",
             "label": "A test with a known truth",
-            "body": "We've invented data with 20 columns, in which we know exactly which ones matter:\n\n- **Line:** a strong, straight relationship\n- **Twin:** nearly a copy of the first one\n- **Curve:** only the square counts\n- **Team:** two columns that only work together (it matters whether they have the *same sign*)\n- **Weak:** a straight, but small influence\n- and 14 columns of pure noise.\n\nFour methods gave their marks. ✓ means: clearly above the best of the 14 noise columns (at least one and a half times as high)."
+            "body": "We've invented data with 20 columns, in which we know exactly which ones matter:\n\n- **Line:** a strong, straight relationship\n- **Twin:** nearly a copy of the first one\n- **Curve:** only the square counts\n- **Team:** two columns that only work together (it matters whether they have the *same sign*)\n- **Weak:** a straight, but small influence\n- and 14 columns of pure noise.\n\nFour methods scored the columns. A ✓ means the column scored clearly above the best of the 14 noise columns (at least 1.5 times as high)."
           }
         },
         {
@@ -765,7 +765,7 @@
             },
             {
               "label": "And the twin?",
-              "content": "All of them give the twin a good mark. None of them says: \"this one is superfluous\". For that, you need the filter for copies, or a wrapper."
+              "content": "Every method gives the twin a high score; none flags it as redundant. For that, you need a duplicate filter or a wrapper."
             },
             {
               "label": "The price",
@@ -782,7 +782,7 @@
           "data": {
             "variant": "warning",
             "label": "Part 5: The great trap",
-            "body": "Now we'll do something absurd. We take 60 patients and 2,000 lab values, and *all of these are random numbers*. The diagnosis is a coin toss, too. There's nothing to find here.\n\n1. We calculate the correlation of each column with the diagnosis, and keep the 20 best ones.\n2. With these 20 columns, we test a logistic regression *very properly*, with 5-fold cross-validation.\n\nThe result: **93% accuracy.**\n\nFor random numbers! How can that be? Step 1 used the diagnoses of *all* 60 patients, including those who are later in the test fold. Among 2,000 columns, some always fit the 60 diagnoses by chance, and we've picked out exactly those. The cross-validation then only checks whether they fit. Of course they do.\n\nIf you choose the columns again *inside* each fold, only from the training part, you get **51%**. That's the truth: a coin toss.\n\nThis mistake isn't a beginner's mistake. It has been found in published medical studies again and again."
+            "body": "Now we'll do something absurd. We take 60 patients and 2,000 lab values, and *all of these are random numbers*. The diagnosis is a coin toss, too. There's nothing to find here.\n\n1. We calculate the correlation of each column with the diagnosis, and keep the 20 best ones.\n2. Using those 20 columns, we evaluate a logistic regression *carefully* with 5-fold cross-validation.\n\nThe result: **93% accuracy.**\n\nFor random numbers! How can that be? Step 1 used the diagnoses of *all* 60 patients, including those who are later in the test fold. Among 2,000 columns, some always fit the 60 diagnoses by chance, and we've picked out exactly those. The cross-validation then only checks whether they fit. Of course they do.\n\nIf you choose the columns again *inside* each fold, only from the training part, you get **51%**. That's the truth: a coin toss.\n\nThis isn't just a beginner's mistake — it has turned up repeatedly in published medical studies."
           }
         },
         {
@@ -869,7 +869,7 @@
           "title": "But I've used cross-validation",
           "meta": {
             "misconception": "I chose the columns with all the data, but the model itself was tested with cross-validation. So my result is honest.",
-            "correction": "Cross-validation only protects the steps that are repeated INSIDE it. Everything that has seen the labels belongs in there: choosing columns, target encoding, tuning, LDA. The selection is a part of the training, and often the most dangerous one. In scikit-learn, you put it into a pipeline, and then it's repeated in every fold automatically. By the way, the final columns may be chosen from all the data at the end. That's fine. Only the MARK for your method has to come from the honest version."
+            "correction": "Cross-validation only protects the steps that are repeated INSIDE it. Everything that has seen the labels belongs in there: choosing columns, target encoding, tuning, LDA. The selection is a part of the training, and often the most dangerous one. In scikit-learn, you put it into a pipeline, and then it's repeated in every fold automatically. By the way, the final columns may be chosen from all the data at the end. That's fine. Only the SCORE for your method has to come from the honest version."
           }
         },
         {
@@ -878,7 +878,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Is your choice stable?",
-            "body": "Even an honest choice can be random: with slightly different data, you'd have got other columns. There's a simple test for this, **[[stability selection]]**:\n\n1. Draw half of your rows at random.\n2. Choose the columns with them.\n3. Repeat this 100 times, and count how often each column was chosen.\n\nColumns that appear in 90 of 100 rounds are reliable. Those that appear in 15 are a matter of luck, even if they were in your *one* final list.\n\nThis is also the honest answer to the question \"which factors influence our sales?\". Don't show a list, but a list *with frequencies*.\n\n**A recipe for everyday life:**\n\n1. Throw out constant columns and copies.\n2. With thousands of columns: a fast filter down to a few hundred.\n3. Lasso for linear models, or a forest with permutation importance.\n4. Compare in cross-validation with \"all the columns\". If the difference is tiny, take the smaller set.\n5. Everything inside one pipeline."
+            "body": "Even an honest choice can be random: with slightly different data, you might have picked different columns. There's a simple test for this, **[[stability selection]]**:\n\n1. Draw half of your rows at random.\n2. Choose the columns with them.\n3. Repeat this 100 times, and count how often each column was chosen.\n\nColumns that appear in 90 of 100 rounds are reliable. Those that appear in 15 are a matter of luck, even if they were in your *one* final list.\n\nThis is also the honest answer to the question \"which factors influence our sales?\". Don't show a plain list — show a list *with selection frequencies*.\n\n**A practical recipe:**\n\n1. Throw out constant columns and copies.\n2. With thousands of columns: apply a fast filter down to a few hundred.\n3. Use lasso for linear models, or a forest with permutation importance.\n4. Compare in cross-validation against \"all columns\". If the difference is tiny, take the smaller set.\n5. Put everything inside one pipeline."
           }
         },
         {
@@ -1000,7 +1000,7 @@
               "Family",
               "Asks",
               "Strong",
-              "Blind for"
+              "Blind to"
             ],
             "items": [
               [
@@ -1059,13 +1059,13 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**Relevant, but not redundant.** The *mRMR* method (Peng, Long and Ding, 2005) combines two of our filters into one mark: $I(X_j; Y) - \\frac{1}{|S|}\\sum_{i \\in S} I(X_j; X_i)$. The first part rewards what the column says about the target, and the second one punishes what it repeats from the columns $S$ that have already been chosen. It's a filter that behaves a little like a wrapper.\n\n**How many false discoveries are among them?** *Knockoffs* (Barber and Candès, 2015) have a beautiful idea: for each column, build a fake twin that has the same relationships with all the *other* columns, but nothing to do with $y$. Then let the originals and the fakes compete. If a fake wins as often as its original, the original isn't worth anything. In this way, you can control what share of your chosen columns is wrong on average. *Boruta* does something similar with shuffled copies and a forest.\n\n**Fair shares: SHAP.** Permutation importance measures what's lost if you take *one* column away. With copies, that's unfair. The Shapley value from game theory (1953) adds each column in *all the possible orders* and takes the mean of its contributions. For copies, the value is divided fairly. For trees, there's a fast exact algorithm, and for other models only approximations. But be careful: SHAP explains the model, too, and not the world.\n\n**Why does the lasso choose at random between twins?** With two identical columns, every distribution of the weight between them has the same penalty and the same error, so small coincidences decide. *Elastic net* (B2.4) adds a little ridge penalty and then prefers to give both of them the same weight.\n\n**When is the lasso right?** With enough data, it finds exactly the right columns only if the useless ones aren't correlated too strongly with the useful ones (the *irrepresentable condition*). In practice, you never know that. It's one more reason for stability selection (Meinshausen and Bühlmann, 2010)."
+          "content": "**Relevant, but not redundant.** The *mRMR* method (Peng, Long and Ding, 2005) combines two of our filters into one score: $I(X_j; Y) - \\frac{1}{|S|}\\sum_{i \\in S} I(X_j; X_i)$. The first part rewards what the column says about the target, and the second one punishes what it repeats from the columns $S$ that have already been chosen. It's a filter that behaves a little like a wrapper.\n\n**How many false discoveries are among them?** *Knockoffs* (Barber and Candès, 2015) have a beautiful idea: for each column, build a fake twin that has the same relationships with all the *other* columns, but nothing to do with $y$. Then let the originals and the fakes compete. If a fake wins as often as its original, the original isn't worth anything. In this way, you can control what share of your chosen columns is wrong on average. *Boruta* does something similar with shuffled copies and a forest.\n\n**Fair shares: SHAP.** Permutation importance measures what's lost if you take *one* column away. With copies, that's unfair. The Shapley value from game theory (1953) adds each column in *all the possible orders* and takes the mean of its contributions. For copies, the value is divided fairly. For trees, there's a fast exact algorithm, and for other models only approximations. But be careful: SHAP explains the model, too, and not the world.\n\n**Why does the lasso choose at random between twins?** With two identical columns, every distribution of the weight between them has the same penalty and the same error, so small coincidences decide. *Elastic net* (B2.4) adds a little ridge penalty and then prefers to give both of them the same weight.\n\n**When is the lasso right?** With enough data, it finds exactly the right columns only if the useless ones aren't correlated too strongly with the useful ones (the *irrepresentable condition*). In practice, you never know that. It's one more reason for stability selection (Meinshausen and Bühlmann, 2010)."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Genes.** 100 patients, 20,000 genes: here, without a selection, nothing works. And here, the great trap has done the most damage. In 2002, Ambroise and McLachlan recalculated well-known studies on cancer genes. When they repeated the selection inside each fold, the sensational error rates near 0% turned out to be clearly higher.\n\n**Each column has a price.** A bank buys information about its customers for each application. If the model is just as good without two of the five sources, that saves a lot of money every year. There, \"which column can go?\" is a question for the management.\n\n**Which columns are allowed?** Selection isn't only a technical matter. The postcode can be a stand-in for origin, and the first name for gender. That a column makes the prediction better isn't a sufficient reason to use it.\n\n**In deep learning,** nobody chooses pixels by hand: the first layers do it themselves. But as soon as tables come into play (customers, sensors, sales), everything in this chapter is up to date again.\n\n**The best filter is a conversation.** Ask somebody who knows the subject about your list. \"The column *status* is only filled in after the machine has broken down.\" One sentence, and you've been spared a leak (B1.2) that no algorithm would have found."
+          "content": "**Genes.** 100 patients, 20,000 genes: here, without feature selection, nothing works — and here, the great trap has done the most damage. In 2002, Ambroise and McLachlan re-analyzed well-known cancer gene studies. Once they repeated feature selection inside each fold, the sensational near-0% error rates turned out to be noticeably higher.\n\n**Each column has a price.** A bank buys information about its customers for each application. If the model is just as good without two of the five data sources, that saves a lot of money every year. In that setting, \"which column can we drop?\" becomes a business decision.\n\n**Which columns are allowed?** Selection isn't only a technical matter. A postcode can act as a proxy for origin, and a first name for gender. The fact that a column improves predictions isn't enough reason to use it.\n\n**In deep learning,** nobody chooses pixels by hand — the first layers do it themselves. But as soon as tabular data come into play (customers, sensors, sales), everything in this chapter is relevant again.\n\n**The best filter is a conversation.** Ask somebody who knows the domain about your list. \"The column *status* is only filled in after the machine has broken down.\" One sentence, and you've avoided a leak (B1.2) that no algorithm would have found."
         },
         {
           "id": "u-summary",
@@ -1073,13 +1073,13 @@
           "data": {
             "points": [
               "Useless columns do harm, especially with few examples. Fewer columns are also cheaper, easier to explain, and more robust.",
-              "Filters judge each column on its own: fast, but blind for teams and copies.",
+              "Filters judge each column on its own: fast, but blind to teams and copies.",
               "Mutual information measures any kind of relationship in bits. The correlation only sees straight ones.",
-              "Forward selection and RFE ask what a column brings in addition.",
+              "Forward selection and RFE ask what a column adds on top of the others.",
               "Lasso chooses while it learns. Permutation importance works for every model, but only with validation data.",
               "The selection belongs INSIDE the cross-validation. Otherwise, pure noise looks like 93%.",
               "The best of many columns always looks good. Ask how many were tried.",
-              "Important for the model doesn't mean: a cause in the world."
+              "Important to the model doesn't mean a real-world cause."
             ],
             "formulas": [
               "I(X; Y) = H(Y) - H(Y \\mid X)",
@@ -1094,7 +1094,7 @@
         {
           "id": "r-trace",
           "type": "code-trace",
-          "title": "What does it bring in addition?",
+          "title": "What does a column add?",
           "data": {
             "code": "errors = {'temp': 60, 'temp in F': 60, 'market': 90}\nfirst = min(errors, key=errors.get)\nsecond = {'temp in F': 60, 'market': 35}\ngain_twin = 60 - second['temp in F']\ngain_market = 60 - second['market']",
             "trace": [
@@ -1139,7 +1139,7 @@
               },
               {
                 "line": 4,
-                "note": "What does the copy bring in addition? Nothing.",
+                "note": "What does the duplicate add? Nothing.",
                 "vars": {
                   "errors": {
                     "temp": 60,
@@ -1369,13 +1369,13 @@
           "id": "r-p4",
           "iconName": "help",
           "instruction": "A start-up promises: \"From 300 answers to our questionnaire, our AI has found the 12 that predict success at work. Accuracy 88%!\" The data: 90 employees. Which five questions do you ask? What result would you expect if all the answers were random?",
-          "solution": "**Five questions:**\n\n1. Were the 12 answers chosen with the *same* 90 employees with whom the 88% were measured? Was the choice repeated inside each fold?\n2. How frequent is \"successful\"? If 80% are successful, 88% isn't much.\n3. Who decided on \"success\", and did this person know the answers?\n4. Do the same 12 answers appear if you repeat it with random halves? (Stability.)\n5. Has it been tested in *another* company, with new people?\n\n**With random answers:** the best of 300 noise columns with 90 people reach correlations of about $\\sqrt{\\frac{2 \\ln 300}{90}} = \\sqrt{\\frac{11.4}{90}} \\approx 0.36$. Twelve of these together easily give over 75% or 80% accuracy *if* the choice wasn't repeated in the folds. So 88% doesn't prove much.\n\n**A cheap test** that they could do today: shuffle the column \"success\" and run the whole procedure again. If it still says 80%, the method is broken."
+          "solution": "**Five questions:**\n\n1. Were the 12 answers selected using the *same* 90 employees on whom the 88% accuracy was measured? Was the choice repeated inside each fold?\n2. How frequent is \"successful\"? If 80% are successful, 88% isn't much.\n3. Who decided on \"success\", and did this person know the answers?\n4. Do the same 12 answers appear if you repeat it with random halves? (Stability.)\n5. Has it been tested in *another* company, with new people?\n\n**With random answers:** the best of 300 noise columns with 90 people reach correlations of about $\\sqrt{\\frac{2 \\ln 300}{90}} = \\sqrt{\\frac{11.4}{90}} \\approx 0.36$. Twelve of these together easily give over 75% or 80% accuracy *if* the choice wasn't repeated in the folds. So 88% doesn't prove much.\n\n**A cheap test** that they could do today: shuffle the column \"success\" and run the whole procedure again. If it still says 80%, the method is broken."
         },
         {
           "id": "r-p5",
           "iconName": "help",
           "instruction": "**An open problem. There's no recipe this time.** A hospital wants to predict which patients will come back within 30 days. There are 400 columns: lab values, diagnoses, text notes, and organizational data (ward, doctor, day of discharge). The model is to run at the bedside, and a doctor has to be able to understand it. Each lab value costs money, and some take a day. Plan how you choose the columns. What do you throw out without any statistics? How do you weigh accuracy against cost and time? How do you convince the doctors?",
-          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Throw out without statistics.** Everything that isn't known yet at the moment of the prediction (the final diagnosis code is often entered days *after* the discharge: a leak!). Everything that you're not allowed to use. Everything that's missing in 95% of the cases, unless the *missing* itself says something: that a test was ordered at all shows that somebody was worried.\n\n**2. Groups instead of single columns.** Lab values often come as a package: one blood sample gives ten of them. So the question isn't \"which value?\", but \"which *test*?\". Choose groups, with their price and their waiting time.\n\n**3. A curve instead of one number.** Start with the free columns (age, earlier stays, diagnoses known so far). Add one group at a time: the one with the largest gain per rupee. Draw accuracy against cost. The doctors can then decide where to stop. Usually, the curve gets flat very soon.\n\n**4. An honest measurement.** Everything inside the cross-validation, with the folds divided by *patient* (the same person can appear several times), and a final test with the most recent months. In addition, stability: which columns are chosen in 90 of 100 rounds?\n\n**5. Convincing.** A small model with 10 to 15 columns, whose signs make medical sense. Show it to doctors *before* it's finished: \"The model says that more earlier stays increase the risk, and that a planned admission reduces it.\" If a column has a strange sign, they'll find the reason faster than you.\n\n**6. The question behind it.** What happens with patients at high risk? If there's no nurse who can call them, the best selection is useless.\n\nIf your plan contains 1, 3 and 4, it's good. The idea with groups and prices makes it excellent."
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Throw out without statistics.** Everything that isn't known yet at the moment of the prediction (the final diagnosis code is often entered days *after* the discharge: a leak!). Everything that you're not allowed to use. Everything that's missing in 95% of the cases, unless the *missing* itself says something: that a test was ordered at all shows that somebody was worried.\n\n**2. Groups instead of single columns.** Lab values often come as a package: one blood sample gives ten of them. So the question isn't \"which value?\", but \"which *test*?\". Choose groups, with their price and their waiting time.\n\n**3. A curve instead of one number.** Start with the free columns (age, earlier stays, diagnoses known so far). Add one group at a time: the one with the largest gain per rupee. Draw accuracy against cost. The doctors can then decide where to stop. Usually, the curve gets flat very soon.\n\n**4. An honest measurement.** Everything inside the cross-validation, with the folds divided by *patient* (the same person can appear several times), and a final test with the most recent months. In addition, stability: which columns are chosen in 90 of 100 rounds?\n\n**5. Convincing.** A small model with 10 to 15 columns, whose signs make medical sense. Show it to doctors *before* it's finished: \"The model says that more earlier stays increase the risk, and that a planned admission reduces it.\" If a column has a strange sign, they'll find the reason faster than you.\n\n**6. The question behind it.** What happens with patients at high risk? If there's no nurse who can call them, the best selection is useless.\n\nIf your plan covers points 1, 3, and 4, it's solid; thinking in terms of test groups and costs makes it excellent."
         }
       ]
     },
@@ -1488,7 +1488,7 @@
             {
               "id": "pc-3",
               "type": "code-completion",
-              "instruction": "Write `drop_copies(scores, corr, limit)`: `scores` is a dictionary column → mark, and `corr(a, b)` returns the correlation of two columns. Go through the columns from the best mark to the worst one. Keep a column only if its correlation with every column that's *already kept* is at most `limit` in absolute value. Return the kept columns in this order.",
+              "instruction": "Write `drop_copies(scores, corr, limit)`: `scores` is a dictionary mapping each column to its score, and `corr(a, b)` returns the correlation of two columns. Go through the columns from highest score to lowest. Keep a column only if its correlation with every column that's *already kept* is at most `limit` in absolute value. Return the kept columns in this order.",
               "initialCode": "def drop_copies(scores, corr, limit):\n    # TODO\n    pass\n\npairs = {('c', 'f'): 0.99, ('c', 'm'): 0.1, ('f', 'm'): 0.1}\ncorr = lambda a, b: pairs[tuple(sorted((a, b)))]\nprint(drop_copies({'f': 0.7, 'm': 0.3, 'c': 0.8}, corr, 0.95))",
               "solution": "def drop_copies(scores, corr, limit):\n    kept = []\n    for c in sorted(scores, key=scores.get, reverse=True):\n        if all(abs(corr(c, k)) <= limit for k in kept):\n            kept.append(c)\n    return kept\n\npairs = {('c', 'f'): 0.99, ('c', 'm'): 0.1, ('f', 'm'): 0.1}\ncorr = lambda a, b: pairs[tuple(sorted((a, b)))]\nprint(drop_copies({'f': 0.7, 'm': 0.3, 'c': 0.8}, corr, 0.95))",
               "expected": "['c', 'm']",
@@ -1533,7 +1533,7 @@
                 "No, that's the great trap",
                 "Only if the accuracy is measured again with them",
                 "Only if exactly the same columns come out",
-                "Yes: the 71% are the mark for the procedure, and the final model is allowed to use all the data"
+                "Yes: the 71% is the honest score for the procedure, and the final model may use all the data"
               ],
               "correctAnswer": 3,
               "explanation": "The trap is only to measure *with* these columns again and to report that result. The honest number is the 71% from before."
@@ -1656,7 +1656,7 @@
             2,
             1
           ],
-          "explanation": "From cheap to expensive. And at the end, the comparison with \"everything\", so that you know whether it was worth it.",
+          "explanation": "Work from cheapest to most expensive, and compare against using all columns at the end so you know whether selection paid off.",
           "items": [
             "Use a fast filter to get down to a few hundred",
             "Compare in cross-validation with the version that uses all the columns",
@@ -1679,7 +1679,7 @@
       ]
     },
     "apply": {
-      "instruction": "**Bring order to the helper's notebook.** Eight columns, three of them important, one copy, and four that are nonsense.\n\n1. `bins`, `mutual_information` and `drop_twins`: a filter that also sees curves, and gets rid of copies.\n2. `cv_error` and `forward`: ask what each column brings *in addition*.\n3. `permutation_importance` and `honest_error`: question a finished model, and choose without falling into the great trap.\n\nThen read the output. *mild?* has a tiny correlation, but many bits. Forward selection takes it last, and the error hardly moves. Why can't a *linear* model use these bits? Look at what happens when its square is added as a new column. In the last line, compare the two numbers for pure noise: one of them promises that you can predict chance.",
+      "instruction": "**Bring order to the helper's notebook.** Eight columns, three of them important, one copy, and four that are nonsense.\n\n1. `bins`, `mutual_information` and `drop_twins`: a filter that also sees curves, and gets rid of copies.\n2. `cv_error` and `forward`: measure what each column adds *on top of* the others.\n3. `permutation_importance` and `honest_error`: question a finished model, and choose without falling into the great trap.\n\nThen read the output. *mild?* has a tiny correlation, but many bits. Forward selection takes it last, and the error hardly moves. Why can't a *linear* model use these bits? Look at what happens when its square is added as a new column. In the last line, compare the two numbers for pure noise: one of them promises that you can predict chance.",
       "initialCode": "import numpy as np\n\n\ndef bins(x, k):\n    # TODO: cut the values into k groups with (about) the same number of values: 0, 1, ..., k-1.\n    # The limits are the quantiles 1/k, 2/k, ... of x. A value that lies exactly on a limit belongs to the lower group.\n    pass\n\n\ndef mutual_information(a, b):\n    # TODO: for two arrays with labels, in bits\n    pass\n\n\ndef drop_twins(X, scores, limit):\n    # TODO: go through the columns from the best score to the worst. Keep a column only if its correlation\n    # with every column that you've already kept is at most the limit (in absolute value). Return a list of column numbers.\n    pass\n\n\ndef cv_error(X, y, columns, folds=5):\n    # TODO: mean squared error of a linear regression (with an intercept) with these columns, in cross-validation.\n    # Row i belongs to the fold i % folds. An empty list of columns is allowed: then only the intercept is left.\n    pass\n\n\ndef forward(X, y, folds=5):\n    # TODO: greedy forward selection with cv_error. Stop when no column makes the error smaller.\n    pass\n\n\ndef permutation_importance(predict, X, y, rng, repeats=5):\n    # TODO: for each column, by how much does the mean squared error rise if you shuffle it?\n    # Use rng.permutation, take the mean over the repeats, and leave X as it is.\n    pass\n\n\ndef honest_error(X, y, k, folds=5):\n    # TODO: like cv_error, but in each fold, first choose the k best columns with top_columns, using ONLY the training rows\n    pass\n\n\ndef top_columns(X, y, k):\n    # given: the k columns with the largest correlation (in absolute value) with y\n    c = np.abs([np.corrcoef(X[:, j], y)[0, 1] for j in range(X.shape[1])])\n    return [int(j) for j in np.argsort(-c, kind=\"stable\")[:k]]\n\n\n# ---- the demo ----\nNAMES = [\"temp C\", \"temp F\", \"market\", \"mild?\", \"crows\", \"socks\", \"aunt\", \"moon\"]\nrng = np.random.default_rng(0)\nX = rng.normal(size=(300, 8))\nX[:, 1] = X[:, 0] + 0.05 * rng.normal(size=300)\ny = 3 * X[:, 0] + 1.5 * X[:, 2] + 2 * (X[:, 3] ** 2 - 1) + rng.normal(size=300)       # nobody knows this rule!\n\nif mutual_information(bins(X[:, 0], 6), bins(y, 6)) is not None:\n    info = [mutual_information(bins(X[:, j], 6), bins(y, 6)) for j in range(8)]\n    print(\"column      correlation   bits\")\n    for j in np.argsort(info)[::-1]:\n        print(f\"{NAMES[j]:<10} {np.corrcoef(X[:, j], y)[0, 1]:>10.2f} {info[j]:>9.3f}\")\n    print(\"without copies:\", [NAMES[j] for j in drop_twins(X, info, 0.95) or []][:4])\nif forward(X, y) is not None:\n    print(\"forward:\", [NAMES[j] for j in forward(X, y)], \" error\", round(cv_error(X, y, forward(X, y)), 2), \" with everything\", round(cv_error(X, y, range(8)), 2))\n    better = np.column_stack([X, X[:, 3] ** 2])\n    print(\"with 'mild?' squared as a new column:\", round(cv_error(better, y, forward(better, y)), 2))\nif honest_error(X, y, 3) is not None:\n    noise, target = rng.normal(size=(60, 1000)), rng.normal(size=60)\n    print(f\"pure noise, variance of the target {target.var():.2f}:  trap {cv_error(noise, target, top_columns(noise, target, 10)):.2f}   honest {honest_error(noise, target, 10):.2f}\")\n",
       "tests": "import numpy as np\n_b = bins(np.array([5.0, 1, 2, 8, 7, 3, 4, 6]), 4)\nassert _b is not None, 'bins returns nothing yet'\nassert list(_b) == [2, 0, 0, 3, 3, 1, 1, 2]\n_x = np.random.default_rng(0).normal(size=1000)\nassert list(bins(np.array([0.0, 1, 2, 3, 4]), 2)) == [0, 0, 0, 1, 1], 'exactly on the limit: the lower group'\nassert np.bincount(bins(_x, 5)).tolist() == [200] * 5, 'groups of the same size, not of the same width'\n_m = mutual_information(np.array([1, 1, 1, 1, 0, 0, 0, 0]), np.array([1, 1, 1, 0, 1, 0, 0, 0]))\nassert _m is not None, 'mutual_information returns nothing yet'\nassert np.isclose(_m, 0.18872188)\nassert np.isclose(mutual_information(np.array([-1, -1, 0, 0, 0, 0, 1, 1]), np.array([1, 1, 0, 0, 0, 0, 1, 1])), 1)\nassert abs(mutual_information(np.array([0, 0, 1, 1]), np.array([0, 1, 0, 1]))) < 1e-12\nassert np.isclose(mutual_information(np.arange(8), np.arange(8)), 3), 'bits: logarithm to the base 2'\n_X = np.column_stack([_x, -_x, np.random.default_rng(1).normal(size=1000)])\n_d = drop_twins(_X, [0.5, 0.9, 0.7], 0.9)\nassert _d is not None, 'drop_twins returns nothing yet'\nassert list(_d) == [1, 2], 'a negative copy is a copy, too, and the one with the better score stays'\nassert list(drop_twins(_X, [0.5, 0.4, 0.7], 0.9)) == [2, 0]\nimport numpy as np\n_r = np.random.default_rng(0)\n_X = _r.normal(size=(200, 6))\n_X[:, 1] = _X[:, 0] + 0.01 * _r.normal(size=200)\n_y = 5 + 3 * _X[:, 0] + 1 * _X[:, 4] + 0.5 * _r.normal(size=200)\n_e = cv_error(_X, _y, [])\nassert _e is not None, 'cv_error returns nothing yet'\n_f = np.arange(200) % 5\nassert np.isclose(_e, np.mean([(_y[i] - _y[_f != _f[i]].mean()) ** 2 for i in range(200)])), 'without columns: predict the mean of the training part'\nassert 0.2 < cv_error(_X, _y, [0, 4]) < 0.35 < cv_error(_X, _y, [0]), 'an intercept is needed'\n_t = np.array([0.0, 1, 2, 3, 4, 100])\nassert cv_error(_t[:, None], _t * 2 + 1, [0], folds=3) < 1e-15\n_c = forward(_X, _y)\nassert _c is not None, 'forward returns nothing yet'\nassert _c[0] in (0, 1) and _c[1] == 4, 'first the temperature, and then what brings something in ADDITION'\nassert all(cv_error(_X, _y, _c[:i + 1]) < cv_error(_X, _y, _c[:i]) for i in range(len(_c)))\n_rest = [j for j in range(6) if j not in _c]\nassert all(cv_error(_X, _y, list(_c) + [j]) >= cv_error(_X, _y, _c) for j in _rest), 'stop only when nothing helps any more'\nassert list(forward(_X[:, 2:4], np.ones(200))) == [], 'perhaps no column helps at all'\nimport numpy as np\n_r = np.random.default_rng(0)\n_X = _r.normal(size=(400, 3))\n_old = _X.copy()\n_p = permutation_importance(lambda Z: 2 * Z[:, 0] + Z[:, 1], _X, 2 * _X[:, 0] + _X[:, 1], np.random.default_rng(1))\nassert _p is not None, 'permutation_importance returns nothing yet'\nassert np.array_equal(_X, _old), 'X must stay as it is'\nassert 7 < _p[0] < 9 and 1.7 < _p[1] < 2.3 and _p[2] == 0, 'shuffling doubles the variance: 2 * 4 and 2 * 1'\n_q = permutation_importance(lambda Z: Z[:, 0], _X, _X[:, 0] + 5, np.random.default_rng(1))\nassert 1.7 < _q[0] < 2.3, 'the increase, not the error itself'\n_N, _t = _r.normal(size=(60, 2000)), _r.normal(size=60)\n_h = honest_error(_N, _t, 10)\nassert _h is not None, 'honest_error returns nothing yet'\nassert _h > 0.95 * _t.var(), 'with pure noise, an honest result can not be better than the mean'\nassert cv_error(_N, _t, top_columns(_N, _t, 10)) < 0.85 * _t.var(), 'and that is the trap'\n_y = 3 * _X[:, 1] + 0.1 * _r.normal(size=400)\nassert np.isclose(honest_error(_X, _y, 1), cv_error(_X, _y, [1])), 'if the choice is clear, both are the same'",
       "milestones": [
@@ -1691,7 +1691,7 @@
         },
         {
           "id": "m2",
-          "title": "What does it bring in addition?",
+          "title": "What does it add?",
           "description": "Cross-validation and forward selection.",
           "tests": "import numpy as np\n_r = np.random.default_rng(0)\n_X = _r.normal(size=(200, 6))\n_X[:, 1] = _X[:, 0] + 0.01 * _r.normal(size=200)\n_y = 5 + 3 * _X[:, 0] + 1 * _X[:, 4] + 0.5 * _r.normal(size=200)\n_e = cv_error(_X, _y, [])\nassert _e is not None, 'cv_error returns nothing yet'\n_f = np.arange(200) % 5\nassert np.isclose(_e, np.mean([(_y[i] - _y[_f != _f[i]].mean()) ** 2 for i in range(200)])), 'without columns: predict the mean of the training part'\nassert 0.2 < cv_error(_X, _y, [0, 4]) < 0.35 < cv_error(_X, _y, [0]), 'an intercept is needed'\n_t = np.array([0.0, 1, 2, 3, 4, 100])\nassert cv_error(_t[:, None], _t * 2 + 1, [0], folds=3) < 1e-15\n_c = forward(_X, _y)\nassert _c is not None, 'forward returns nothing yet'\nassert _c[0] in (0, 1) and _c[1] == 4, 'first the temperature, and then what brings something in ADDITION'\nassert all(cv_error(_X, _y, _c[:i + 1]) < cv_error(_X, _y, _c[:i]) for i in range(len(_c)))\n_rest = [j for j in range(6) if j not in _c]\nassert all(cv_error(_X, _y, list(_c) + [j]) >= cv_error(_X, _y, _c) for j in _rest), 'stop only when nothing helps any more'\nassert list(forward(_X[:, 2:4], np.ones(200))) == [], 'perhaps no column helps at all'"
         },

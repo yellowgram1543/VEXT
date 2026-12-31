@@ -5,12 +5,12 @@
   "glossary": [
     {
       "term": "singular value decomposition",
-      "definition": "$A = U\\Sigma V^\\top$ for **any** $m \\times n$ matrix: $U$ ($m \\times m$) and $V$ ($n \\times n$) orthogonal, $\\Sigma$ ($m \\times n$) diagonal with $\\sigma_1 \\geq \\sigma_2 \\geq \\dots \\geq 0$.",
+      "definition": "$A = U\\Sigma V^\\top$ for **any** $m \\times n$ matrix, where $U$ ($m \\times m$) and $V$ ($n \\times n$) are orthogonal and $\\Sigma$ ($m \\times n$) is diagonal with $\\sigma_1 \\geq \\sigma_2 \\geq \\dots \\geq 0$.",
       "latex": "A = U\\Sigma V^\\top"
     },
     {
       "term": "singular value",
-      "definition": "A diagonal entry $\\sigma_i \\geq 0$ of $\\Sigma$: how much $A$ stretches along its $i$-th input direction. $\\sigma_i^2$ are the eigenvalues of $A^\\top A$.",
+      "definition": "A diagonal entry $\\sigma_i \\geq 0$ of $\\Sigma$, measuring how much $A$ stretches along its $i$-th input direction. The squared values $\\sigma_i^2$ are the eigenvalues of $A^\\top A$.",
       "latex": "\\sigma_i"
     },
     {
@@ -24,7 +24,7 @@
     },
     {
       "term": "condition number",
-      "definition": "$\\kappa(A) = \\sigma_{\\max}/\\sigma_{\\min}$: how much relative errors in the data can be amplified when solving with $A$. 1 is perfect; huge means unreliable answers.",
+      "definition": "$\\kappa(A) = \\sigma_{\\max}/\\sigma_{\\min}$: how much relative errors in the data can be amplified when solving with $A$. A value of 1 is ideal, while a huge value means unreliable answers.",
       "latex": "\\kappa(A)"
     },
     {
@@ -34,7 +34,7 @@
     },
     {
       "term": "thin SVD",
-      "definition": "The economy version for tall $A$ ($m > n$): keep only the first $n$ columns of $U$, so $U$ is $m \\times n$ and $\\Sigma$ is $n \\times n$. `full_matrices=False` in NumPy."
+      "definition": "The economy version for tall $A$ ($m > n$): keep only the first $n$ columns of $U$, so $U$ is $m \\times n$ and $\\Sigma$ is $n \\times n$. Use `full_matrices=False` in NumPy."
     }
   ],
   "stages": {
@@ -44,7 +44,7 @@
           "id": "u-story",
           "type": "story",
           "title": "The Decomposition That Always Works",
-          "content": "Meena keeps a table of how many cups of each item her regulars buy per month: customers in the rows, items in the columns. It isn't square, so it has no eigenvalues, and even square matrices sometimes refuse to be diagonalised (the shear in A3.4). Yet hidden in that table is structure: a \"buys a lot\" pattern, a \"sweet tooth vs savoury\" pattern, and noise.\n\nOne decomposition finds such structure in **every** matrix, any shape, no conditions attached: the **singular value decomposition**. It's the most useful factorisation in data science, and it also answers two practical questions from earlier chapters: how close to singular is a matrix really (A3.1), and what do you do when the normal equations break (A2.5)?"
+          "content": "Meena keeps a table of how many cups of each item her regulars buy per month: customers in the rows, items in the columns. It isn't square, so it has no eigenvalues, and even square matrices sometimes refuse to be diagonalised (the shear in A3.4). Yet hidden in that table is structure: a \"buys a lot\" pattern, a \"sweet tooth vs savoury\" pattern, and noise.\n\nOne decomposition finds such structure in **every** matrix, regardless of shape and with no conditions attached: the **singular value decomposition**. It's the most useful factorisation in data science, and it also answers two practical questions from earlier chapters: how close to singular is a matrix really (A3.1), and what do you do when the normal equations break (A2.5)?"
         },
         {
           "id": "u-def",
@@ -166,7 +166,7 @@
           "data": {
             "variant": "key-idea",
             "label": "How to compute it (by hand)",
-            "body": "1. Form $A^\\top A$ (symmetric, $n \\times n$).\n2. Its eigenvalues are $\\sigma_i^2$; its orthonormal eigenvectors are the $\\mathbf{v}_i$. Sort largest first.\n3. $\\sigma_i = \\sqrt{\\lambda_i}$ and $\\mathbf{u}_i = A\\mathbf{v}_i / \\sigma_i$.\n\nLibraries use cleverer algorithms that never form $A^\\top A$ (it squares the condition number, see below), but the result is the same."
+            "body": "1. Form $A^\\top A$ (symmetric, $n \\times n$).\n2. Its eigenvalues are $\\sigma_i^2$; its orthonormal eigenvectors are the $\\mathbf{v}_i$. Sort them from largest to smallest.\n3. $\\sigma_i = \\sqrt{\\lambda_i}$ and $\\mathbf{u}_i = A\\mathbf{v}_i / \\sigma_i$.\n\nLibraries use cleverer algorithms that never form $A^\\top A$ (doing so squares the condition number, as we'll see below), but the result is the same."
           }
         },
         {
@@ -184,7 +184,7 @@
             },
             {
               "label": "Left vectors",
-              "content": "$A\\mathbf{v}_1 = \\tfrac{1}{\\sqrt2}(4, 0)$, divided by $2\\sqrt2$: $\\mathbf{u}_1 = (1, 0)$. $\\;A\\mathbf{v}_2 = \\tfrac{1}{\\sqrt2}(0, -2)$, divided by $\\sqrt2$: $\\mathbf{u}_2 = (0, -1)$."
+              "content": "$A\\mathbf{v}_1 = \\tfrac{1}{\\sqrt2}(4, 0)$, so dividing by $2\\sqrt2$ gives $\\mathbf{u}_1 = (1, 0)$. Similarly, $A\\mathbf{v}_2 = \\tfrac{1}{\\sqrt2}(0, -2)$, so dividing by $\\sqrt2$ gives $\\mathbf{u}_2 = (0, -1)$."
             },
             {
               "label": "Assemble",
@@ -226,7 +226,7 @@
           "data": {
             "variant": "theorem",
             "label": "What the singular values tell you",
-            "body": "- **Rank** = the number of nonzero singular values.\n- **Largest stretch:** $\\max_{\\lVert\\mathbf{x}\\rVert = 1}\\lVert A\\mathbf{x}\\rVert = \\sigma_1$, the **[[spectral norm]]** $\\lVert A\\rVert_2$. Smallest stretch (square $A$): $\\sigma_n$.\n- **Frobenius norm:** $\\lVert A\\rVert_F^2 = \\sum_{ij}a_{ij}^2 = \\sum_i\\sigma_i^2$.\n- **Determinant (square):** $|\\det A| = \\sigma_1\\sigma_2\\cdots\\sigma_n$.\n- **Sum of rank-1 pieces:** $A = \\sum_i \\sigma_i\\mathbf{u}_i\\mathbf{v}_i^\\top$, ordered by importance. Keeping only the first few is the topic of A3.6."
+            "body": "- **Rank** = the number of nonzero singular values.\n- **Largest stretch:** $\\max_{\\lVert\\mathbf{x}\\rVert = 1}\\lVert A\\mathbf{x}\\rVert = \\sigma_1$, the **[[spectral norm]]** $\\lVert A\\rVert_2$. For square $A$, the smallest stretch is $\\sigma_n$.\n- **Frobenius norm:** $\\lVert A\\rVert_F^2 = \\sum_{ij}a_{ij}^2 = \\sum_i\\sigma_i^2$.\n- **Determinant (square):** $|\\det A| = \\sigma_1\\sigma_2\\cdots\\sigma_n$.\n- **Sum of rank-1 pieces:** $A = \\sum_i \\sigma_i\\mathbf{u}_i\\mathbf{v}_i^\\top$, ordered by importance. Keeping only the first few is the topic of A3.6."
           }
         },
         {
@@ -284,7 +284,7 @@
           "content": "The shear $\\begin{bmatrix} 1 & 1 \\\\ 0 & 1 \\end{bmatrix}$ has eigenvalues $1, 1$, but singular values $\\varphi \\approx 1.618$ and $1/\\varphi \\approx 0.618$ (the golden ratio again!). It stretches some direction by 62% and squashes another, even though no direction is just scaled.",
           "meta": {
             "misconception": "The singular values are just the absolute values of the eigenvalues.",
-            "correction": "That's true only for symmetric matrices (e.g. $\\begin{bmatrix} 2 & 3 \\\\ 3 & 2 \\end{bmatrix}$: eigenvalues $5, -1$, singular values $5, 1$). In general compute them from $A^\\top A$."
+            "correction": "That's true only for symmetric matrices (e.g. $\\begin{bmatrix} 2 & 3 \\\\ 3 & 2 \\end{bmatrix}$: eigenvalues $5, -1$, singular values $5, 1$). In general, compute them from $A^\\top A$."
           }
         },
         {
@@ -293,7 +293,7 @@
           "data": {
             "variant": "definition",
             "label": "Definition (Condition number)",
-            "body": "For an invertible square $A$ (or any full-rank $A$), the **[[condition number]]** is\n\n$$\\kappa(A) = \\frac{\\sigma_{\\max}}{\\sigma_{\\min}} \\geq 1.$$\n\nWhen solving $A\\mathbf{x} = \\mathbf{b}$, a relative error in $\\mathbf{b}$ can grow by up to a factor $\\kappa$ in $\\mathbf{x}$: $\\frac{\\lVert\\Delta\\mathbf{x}\\rVert}{\\lVert\\mathbf{x}\\rVert} \\leq \\kappa(A)\\frac{\\lVert\\Delta\\mathbf{b}\\rVert}{\\lVert\\mathbf{b}\\rVert}$. Rule of thumb: you lose about $\\log_{10}\\kappa$ correct digits. Orthogonal matrices have $\\kappa = 1$; singular ones $\\kappa = \\infty$. **This** is the honest measure of \"nearly singular\" that A3.1 promised: $0.1\\,I_{10}$ has determinant $10^{-10}$ but $\\kappa = 1$."
+            "body": "For an invertible square $A$ (or any full-rank $A$), the **[[condition number]]** is\n\n$$\\kappa(A) = \\frac{\\sigma_{\\max}}{\\sigma_{\\min}} \\geq 1.$$\n\nWhen solving $A\\mathbf{x} = \\mathbf{b}$, a relative error in $\\mathbf{b}$ can grow by up to a factor $\\kappa$ in $\\mathbf{x}$: $\\frac{\\lVert\\Delta\\mathbf{x}\\rVert}{\\lVert\\mathbf{x}\\rVert} \\leq \\kappa(A)\\frac{\\lVert\\Delta\\mathbf{b}\\rVert}{\\lVert\\mathbf{b}\\rVert}$. As a rule of thumb, you lose about $\\log_{10}\\kappa$ correct digits. Orthogonal matrices have $\\kappa = 1$, while singular ones have $\\kappa = \\infty$. **This** is the honest measure of \"nearly singular\" that A3.1 promised: $0.1\\,I_{10}$ has determinant $10^{-10}$ but $\\kappa = 1$."
           }
         },
         {
@@ -311,7 +311,7 @@
             },
             {
               "label": "Why",
-              "content": "$\\begin{bmatrix} 1 & 1 \\\\ 1 & 1.0001 \\end{bmatrix}$ has $\\sigma_1 \\approx 2$ and $\\sigma_2 \\approx 0.00005$, so $\\kappa \\approx 40{,}000$: errors get amplified about 40,000 times. The lines are so nearly parallel that a tiny shift moves their crossing point far."
+              "content": "$\\begin{bmatrix} 1 & 1 \\\\ 1 & 1.0001 \\end{bmatrix}$ has $\\sigma_1 \\approx 2$ and $\\sigma_2 \\approx 0.00005$, so $\\kappa \\approx 40{,}000$: errors get amplified about 40,000 times. The lines are so nearly parallel that a tiny shift moves their crossing point far away."
             },
             {
               "label": "Lesson",
@@ -334,7 +334,7 @@
               "None"
             ],
             "answer": "About 4.",
-            "explanation": "$\\kappa = 10 / 0.001 = 10^4$, and you lose about $\\log_{10}\\kappa = 4$ digits. Through the normal equations, $\\kappa^2 = 10^8$: about 8 digits."
+            "explanation": "$\\kappa = 10 / 0.001 = 10^4$, and you lose about $\\log_{10}\\kappa = 4$ digits. Through the normal equations, $\\kappa^2 = 10^8$, so you lose about 8 digits."
           }
         },
         {
@@ -384,7 +384,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Why not just eigen-decompose AᵀA?",
-          "content": "Mathematically the singular values are the square roots of the eigenvalues of $A^\\top A$. Numerically that's a trap: forming $A^\\top A$ squares the condition number, so singular values smaller than about $\\sqrt{10^{-16}}\\,\\sigma_1 = 10^{-8}\\sigma_1$ get lost in rounding. Production SVD algorithms (Golub–Kahan bidiagonalisation, then a QR-like iteration) work on $A$ directly and recover tiny singular values accurately. For huge matrices, **randomised SVD** finds just the top few singular vectors by multiplying $A$ with a handful of random vectors: the workhorse behind large-scale PCA and recommendation.",
+          "content": "Mathematically, the singular values are the square roots of the eigenvalues of $A^\\top A$. Numerically, that's a trap: forming $A^\\top A$ squares the condition number, so singular values smaller than about $\\sqrt{10^{-16}}\\,\\sigma_1 = 10^{-8}\\sigma_1$ get lost in rounding. Production SVD algorithms (Golub–Kahan bidiagonalisation, then a QR-like iteration) work on $A$ directly and recover tiny singular values accurately. For huge matrices, **randomised SVD** finds just the top few singular vectors by multiplying $A$ with a handful of random vectors: the workhorse behind large-scale PCA and recommendation.",
           "data": {
             "level": "optional"
           }
@@ -393,7 +393,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**PCA** (B5) is usually computed as the SVD of the centred data matrix: the right singular vectors are the principal directions and $\\sigma_i^2/(n-1)$ the variances, with no need to form the covariance matrix. **Recommender systems** factor the user × item matrix into latent \"taste\" dimensions, the idea that won the Netflix Prize. **Latent semantic analysis** finds topics as singular vectors of a word × document matrix. The **condition number** of your feature matrix tells you whether regression coefficients can be trusted (huge $\\kappa$ = collinear features: regularise or drop some). Spectral normalisation in GANs divides weights by $\\sigma_1$ to keep training stable, and **LoRA** fine-tunes large language models with low-rank updates, the topic of A3.6."
+          "content": "**PCA** (B5) is usually computed as the SVD of the centred data matrix: the right singular vectors are the principal directions and $\\sigma_i^2/(n-1)$ are the variances, with no need to form the covariance matrix. **Recommender systems** factor the user × item matrix into latent \"taste\" dimensions, the idea that won the Netflix Prize. **Latent semantic analysis** finds topics as singular vectors of a word × document matrix. The **condition number** of your feature matrix tells you whether regression coefficients can be trusted (a huge $\\kappa$ means collinear features, so regularise or drop some). Spectral normalisation in GANs divides weights by $\\sigma_1$ to keep training stable, and **LoRA** fine-tunes large language models with low-rank updates, the topic of A3.6."
         },
         {
           "id": "u-note-numpy-svd",
@@ -409,11 +409,11 @@
           "type": "summary",
           "data": {
             "points": [
-              "Every matrix: $A = U\\Sigma V^\\top$ with orthogonal $U, V$ and singular values $\\sigma_1 \\geq \\dots \\geq 0$.",
+              "Every matrix can be written as $A = U\\Sigma V^\\top$ with orthogonal $U, V$ and singular values $\\sigma_1 \\geq \\dots \\geq 0$.",
               "Geometry: rotate ($V^\\top$), stretch along axes ($\\Sigma$), rotate ($U$); the unit circle becomes an ellipse with semi-axes $\\sigma_i\\mathbf{u}_i$.",
-              "By hand: $\\sigma_i^2$ and $\\mathbf{v}_i$ from the eigen-decomposition of $A^\\top A$; $\\mathbf{u}_i = A\\mathbf{v}_i/\\sigma_i$.",
+              "By hand, find $\\sigma_i^2$ and $\\mathbf{v}_i$ from the eigendecomposition of $A^\\top A$, then set $\\mathbf{u}_i = A\\mathbf{v}_i/\\sigma_i$.",
               "Rank = number of nonzero $\\sigma_i$; $\\lVert A\\rVert_2 = \\sigma_1$; $A = \\sum\\sigma_i\\mathbf{u}_i\\mathbf{v}_i^\\top$.",
-              "Condition number $\\kappa = \\sigma_{\\max}/\\sigma_{\\min}$: error amplification, the real measure of \"nearly singular\"; $\\kappa(A^\\top A) = \\kappa(A)^2$.",
+              "The condition number $\\kappa = \\sigma_{\\max}/\\sigma_{\\min}$ measures error amplification and how close a matrix is to singular; $\\kappa(A^\\top A) = \\kappa(A)^2$.",
               "Pseudo-inverse $A^+ = V\\Sigma^+U^\\top$: the shortest least-squares solution, even for rank-deficient $A$.",
               "NumPy returns $V^\\top$; use `full_matrices=False` for non-square matrices."
             ],
@@ -775,7 +775,7 @@
             {
               "id": "pc-1",
               "type": "code-completion",
-              "instruction": "Write `singular_values(A)` **without** `np.linalg.svd`: the square roots of the eigenvalues of $A^\\top A$ (use `np.linalg.eigvalsh`), largest first. Clip tiny negative eigenvalues from rounding to 0 before the square root.",
+              "instruction": "Write `singular_values(A)` **without** `np.linalg.svd` by taking the square roots of the eigenvalues of $A^\\top A$ (using `np.linalg.eigvalsh`), sorted largest first. Clip any tiny negative eigenvalues from rounding to 0 before taking the square root.",
               "initialCode": "import numpy as np\n\ndef singular_values(A):\n    # TODO: eigvalsh(A^T A), clip at 0, sqrt, sort descending\n    pass\n\nprint(np.round(singular_values(np.array([[2.0, 2.0], [-1.0, 1.0]])), 4))",
               "solution": "import numpy as np\n\ndef singular_values(A):\n    A = np.asarray(A, dtype=float)\n    lam = np.clip(np.linalg.eigvalsh(A.T @ A), 0, None)\n    return np.sqrt(lam)[::-1]\n\nprint(np.round(singular_values(np.array([[2.0, 2.0], [-1.0, 1.0]])), 4))",
               "expected": "[2.8284 1.4142]",
@@ -788,7 +788,7 @@
             {
               "id": "pc-2",
               "type": "code-completion",
-              "instruction": "Write `condition_number(A)`: $\\sigma_{\\max}/\\sigma_{\\min}$ from `np.linalg.svd(A, compute_uv=False)`, returning `np.inf` when the smallest singular value is (numerically) 0, i.e. below `1e-12 * sigma_max`.",
+              "instruction": "Write `condition_number(A)` to compute $\\sigma_{\\max}/\\sigma_{\\min}$ from `np.linalg.svd(A, compute_uv=False)`, returning `np.inf` when the smallest singular value is (numerically) 0, i.e. below `1e-12 * sigma_max`.",
               "initialCode": "import numpy as np\n\ndef condition_number(A):\n    # TODO: ratio of largest to smallest singular value\n    pass\n\nprint(round(condition_number(np.array([[1.0, 1.0], [1.0, 1.0001]]))))",
               "solution": "import numpy as np\n\ndef condition_number(A):\n    s = np.linalg.svd(np.asarray(A, dtype=float), compute_uv=False)\n    if s[-1] <= 1e-12 * s[0]:\n        return np.inf\n    return float(s[0] / s[-1])\n\nprint(round(condition_number(np.array([[1.0, 1.0], [1.0, 1.0001]]))))",
               "expected": "40002",
@@ -970,7 +970,7 @@
             2,
             0
           ],
-          "explanation": "$A^\\top A$, its eigen-pairs, square roots, then the left singular vectors."
+          "explanation": "Form $A^\\top A$, find its eigen-pairs, take the square roots of the eigenvalues, and then compute the left singular vectors."
         },
         {
           "id": "q10",
@@ -982,12 +982,12 @@
             "Geometry or meaning: rotate–stretch–rotate, rank, largest stretch, or sum of rank-1 pieces",
             "Uses: PCA, low-rank approximation / recommenders, pseudo-inverse / least squares, condition number"
           ],
-          "explanation": "Definition, intuition, and applications."
+          "explanation": "Cover the definition, the intuition, and key applications."
         }
       ]
     },
     "apply": {
-      "instruction": "**Build the SVD and use it as a diagnostic tool.** Compute singular value decompositions from the spectral theorem, measure how trustworthy a linear system is, and rescue the rank-deficient regression from A2.5 with a pseudo-inverse.\n\n1. `my_svd(A)`: a thin SVD from `eigh(A^T A)` (no `np.linalg.svd`), checked against NumPy.\n2. `condition_number(A)` and `error_amplification(A, b, db)`: see a 0.005% change in $\\mathbf{b}$ blow up by tens of thousands, and check it never beats $\\kappa$.\n3. `pinv(A)` from the SVD: invert only the meaningful singular values, then solve the rupees-and-paise regression.",
+      "instruction": "**Build the SVD and use it as a diagnostic tool.** Compute singular value decompositions from the spectral theorem, measure how trustworthy a linear system is, and rescue the rank-deficient regression from A2.5 with a pseudo-inverse.\n\n1. Implement `my_svd(A)` to compute a thin SVD from `eigh(A^T A)` (without `np.linalg.svd`), checked against NumPy.\n2. Implement `condition_number(A)` and `error_amplification(A, b, db)` to see a 0.005% change in $\\mathbf{b}$ blow up by tens of thousands, and verify that it never exceeds $\\kappa$.\n3. Implement `pinv(A)` from the SVD by inverting only the meaningful singular values, then solve the rupees-and-paise regression.",
       "initialCode": "import numpy as np\n\ndef my_svd(A):\n    # TODO: thin SVD for A (m x n, m >= n) with independent columns, WITHOUT np.linalg.svd:\n    # eigh(A^T A) gives the eigenvalues (sigma^2) and V; sort them largest first;\n    # sigma = sqrt(eigenvalues); u_i = A v_i / sigma_i.  Return (U, s, V) with U m x n.\n    pass\n\ndef condition_number(A):\n    # TODO: sigma_max / sigma_min (use np.linalg.svd(A, compute_uv=False)); np.inf if sigma_min is 0\n    pass\n\ndef error_amplification(A, b, db):\n    # TODO: solve A x = b and A x2 = b + db; return\n    # (|x2 - x| / |x|) / (|db| / |b|)  -- how much the relative error grew\n    pass\n\ndef pinv(A, tol=1e-10):\n    # TODO: pseudo-inverse V Sigma^+ U^T via np.linalg.svd(A, full_matrices=False):\n    # invert singular values larger than tol * sigma_max, set the rest to 0\n    pass\n\nA = np.array([[2.0, 2.0], [-1.0, 1.0]])\nprint(my_svd(A))\n",
       "milestones": [
         {

@@ -20,7 +20,7 @@
     },
     {
       "term": "PSI",
-      "definition": "Population stability index: how strongly do the shares of the groups differ between old and new?",
+      "definition": "Population stability index: measures how much the share of data in each bin differs between old and new distributions.",
       "latex": "\\sum_i (q_i - p_i) \\ln \\tfrac{q_i}{p_i}"
     },
     {
@@ -29,7 +29,7 @@
     },
     {
       "term": "CUSUM",
-      "definition": "Adds up what's missing to the target, minus an allowance, and never falls below 0. Finds small, lasting declines."
+      "definition": "Adds up how far each value falls short of a target (minus a small allowance), never dropping below 0. Detects small, lasting declines."
     }
   ],
   "stages": {
@@ -39,7 +39,7 @@
           "id": "u-story",
           "type": "story",
           "title": "The Quiet Mistake",
-          "content": "For half a year, the model for late deliveries has been running without a hitch. All the lamps are green. The answers come within 40 milliseconds.\n\nThen Meena's phone rings. An old customer. \"I've been waiting for an hour. And nobody told me anything! It always used to work.\"\n\nThe helper checks. No error message. No crash. Everything is green.\n\n\"How many of our warnings were right last week?\" asks the niece.\n\nHe calculates for a while, and then turns pale. \"Only half as many as in spring.\"\n\n\"Since when?\"\n\n\"Since ... I don't know. Nobody looked.\"\n\nTogether they find it. Three months ago, a bridge was closed. Since then, short distances have been the slow ones, because everybody is standing in a jam in the old town. The model still believes: *near means punctual*.\n\n\"A broken stove smokes,\" says Meena. \"A broken model smiles, and goes on talking.\""
+          "content": "For half a year, the model for late deliveries has been running without a hitch. All the lamps are green. The answers come within 40 milliseconds.\n\nThen Meena's phone rings. An old customer. \"I've been waiting for an hour. And nobody told me anything! It always used to work.\"\n\nThe helper checks. No error message. No crash. Everything is green.\n\n\"How many of our warnings were right last week?\" asks the niece.\n\nHe calculates for a while, and then turns pale. \"Only half as many as in spring.\"\n\n\"Since when?\"\n\n\"Since ... I don't know. Nobody looked.\"\n\nTogether they find it. Three months ago, a bridge was closed. Since then, short distances have been the slow ones because everyone is stuck in traffic in the old town. The model still believes *near means punctual*.\n\n\"A broken stove smokes,\" says Meena. \"A broken model smiles, and goes on talking.\""
         },
         {
           "id": "u-map",
@@ -47,7 +47,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "Normal software breaks loudly. A model breaks quietly: it goes on giving answers, only worse ones. This chapter shows how you notice it. Five parts:\n\n1. **What can change?** Three kinds of drift, and simple breakdowns.\n2. **Measuring change:** PSI and the KS distance, by hand.\n3. **Does it matter at all?** A changed column isn't yet a problem. And the worst problem changes no column.\n4. **Alarms** that wake you up at the right moment, and not every night.\n5. **Retraining:** when, and with which data?\n\nYou need Bayes (A5.2), hypothesis tests (A5.10), and B7.5. A good place for a break is after part 3."
+            "body": "Normal software breaks loudly. A model breaks quietly: it keeps giving answers, just worse ones. This chapter shows how to catch it. Five parts:\n\n1. **What can change?** Three kinds of drift, plus simple pipeline breakdowns.\n2. **Measuring change:** computing PSI and KS distance by hand.\n3. **Does it matter at all?** A shifted column isn't automatically a problem—and the worst problem shifts no column at all.\n4. **Alarms** that wake you up at the right moment instead of every night.\n5. **Retraining:** when to retrain, and with which data?\n\nYou need Bayes (A5.2), hypothesis tests (A5.10), and B7.5. A good place for a break is after part 3."
           }
         },
         {
@@ -56,7 +56,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: What can change?",
-            "body": "A model learns the relationship between $x$ (the inputs) and $y$ (the target). Three things can shift:\n\n- **[[Data drift]]:** $P(x)$ changes. *More people order from the suburbs.* The rule has stayed the same, but it's now used in another region.\n- **[[Label drift]]:** $P(y)$ changes. *In the monsoon, 20% are late instead of 5%.*\n- **[[Concept drift]]:** $P(y \\mid x)$ changes. *Since the bridge was closed, short distances have been slow.* The rule itself is different. That's the worst one.\n\nAnd there's a fourth reason, which is by far the most frequent one:\n\n- **Something has broken.** An app update sends kilometres instead of metres. A sensor always reports 0. A column is suddenly empty.\n\nSo before you talk about drift, check the water pipes."
+            "body": "A model learns the relationship between $x$ (the inputs) and $y$ (the target). Three things can shift:\n\n- **[[Data drift]]:** $P(x)$ changes. *More people order from the suburbs.* The rule has stayed the same, but it's now used in another region.\n- **[[Label drift]]:** $P(y)$ changes. *In the monsoon, 20% are late instead of 5%.*\n- **[[Concept drift]]:** $P(y \\mid x)$ changes. *Since the bridge was closed, short distances have been slow.* The rule itself is different. That's the worst one.\n\nAnd there is a fourth cause, which is by far the most common:\n\n- **Something has broken.** An app update sends kilometers instead of meters, a sensor gets stuck at 0, or a column suddenly arrives empty.\n\nSo before talking about drift, check the plumbing."
           }
         },
         {
@@ -129,7 +129,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: The PSI",
-            "body": "How different are two distributions? You compare the *old* data (from the training) with the *new* ones (from last week). The most common number for this in practice is the **[[PSI]]** (*population stability index*):\n\n1. Divide the old data into 10 equally full groups.\n2. Count: what share $p_i$ of the old and what share $q_i$ of the new data lies in each group?\n3. Add up:\n\n$$\\text{PSI} = \\sum_{i} (q_i - p_i)\\, \\ln \\frac{q_i}{p_i}$$\n\nNo summand can be negative: if $q_i$ is larger, both factors are positive, and if it's smaller, both are negative. (It's the KL divergence from A5.11, once in each direction, added together.)\n\nThe usual rule of thumb: below $0.1$ calm, up to $0.25$ look at it, above $0.25$ clear change."
+            "body": "How different are two distributions? You compare the *old* data (from training) with the *new* data (from last week). The most common metric for this in practice is the **[[PSI]]** (*population stability index*):\n\n1. Divide the old data into 10 equal-sized bins.\n2. Count the share $p_i$ of old data and the share $q_i$ of new data in each bin.\n3. Add them up:\n\n$$\\text{PSI} = \\sum_{i} (q_i - p_i)\\, \\ln \\frac{q_i}{p_i}$$\n\nNo term can be negative: if $q_i$ is larger, both factors are positive; if it's smaller, both are negative. (It is the KL divergence from A5.11 computed in both directions and added together.)\n\nThe usual rule of thumb: below $0.1$ is stable, $0.1$ to $0.25$ is worth investigating, and above $0.25$ signals a clear shift."
           }
         },
         {
@@ -154,8 +154,8 @@
               "content": "$(0.4 - 0.2) \\cdot \\ln\\frac{0.4}{0.2} = 0.2 \\cdot 0.693 = 0.139$."
             },
             {
-              "label": "Together",
-              "content": "$0.24$. By the rule of thumb: nearly a clear change. Look at it!"
+              "label": "Total",
+              "content": "$0.24$. By the rule of thumb, that's almost a clear shift—worth looking into!"
             }
           ],
           "meta": {
@@ -169,7 +169,7 @@
           "data": [
             {
               "label": "The idea",
-              "content": "Without groups: for each value, compare what share of the old data and what share of the new data lies *at or below* it. The largest gap is the **[[KS distance]]** (after Kolmogorov and Smirnov)."
+              "content": "Without binning: for each value, compare the share of old data and the share of new data that lie *at or below* it. The largest gap is the **[[KS distance]]** (named after Kolmogorov and Smirnov)."
             },
             {
               "label": "The data",
@@ -240,8 +240,8 @@
           "type": "callout",
           "data": {
             "variant": "warning",
-            "label": "Too few data, too many data",
-            "body": "**With few data, you see ghosts.** We've drawn both groups from *the same* distribution. With 50 new values, the PSI is 0.25 on average, with 100 it's 0.1, and with 1,000 it's 0.01. So with 50 values per day, the lamp is always on, although nothing is happening! (Rule of thumb for the noise with 10 groups: $9 \\cdot \\left(\\frac1n + \\frac1m\\right)$.)\n\n**With many data, the p-value becomes useless.** With a million rows, a KS test finds *every* difference \"significant\", even one that nobody would ever notice. A p-value answers \"is there a difference at all?\". With enough data, the answer is always yes.\n\nSo with large amounts of data, look at the *size* of the change (PSI, KS distance), and not at the p-value."
+            "label": "Too little data, too much data",
+            "body": "**With too little data, you see ghosts.** Even when both groups are drawn from *the exact same* distribution, 50 new values give an average PSI of 0.25, 100 give 0.1, and 1,000 give 0.01. With only 50 values per day, the alarm stays on even when nothing is happening! (Rule of thumb for the noise with 10 bins: $9 \\cdot \\left(\\frac1n + \\frac1m\\right)$.)\n\n**With too much data, the p-value becomes useless.** With a million rows, a KS test flags *every* tiny difference as \"significant,\" even one nobody would ever notice. A p-value only answers \"is there any difference at all?\"—and with enough data, the answer is always yes.\n\nSo with large datasets, look at the *size* of the change (PSI or KS distance), not the p-value."
           }
         },
         {
@@ -400,7 +400,7 @@
             }
           ],
           "meta": {
-            "insight": "So the most important sensor isn't the PSI, but fresh labels. Everything else is a substitute for as long as you're waiting for them."
+            "insight": "The most important sensor isn't PSI—it's fresh labels. Everything else is just a stand-in while you wait for them."
           },
           "content": "Compare PSI alarms with actual accuracy drops to see why feature drift only matters when the drifting feature drives predictions."
         },
@@ -410,7 +410,7 @@
           "data": {
             "variant": "definition",
             "label": "And if the truth comes late?",
-            "body": "Whether a delivery was late is known after an hour. Whether a loan is paid back, only after years. What can you do until then? From good to weak:\n\n1. **Label a small sample yourself.** 100 cases per week, checked by a human, are worth more than any statistic.\n2. **Faster stand-ins.** The loan: is the *first* instalment late? You know that after a month.\n3. **The PSI of the predictions.** If the model suddenly predicts \"late\" twice as often, something has happened in columns that it *uses*.\n4. **The PSI of the inputs**, sorted by how important the column is (B7.2). Useful for looking for the cause, but weak as an alarm.\n\nAnd look at *groups*: a district with 3% of the orders can break completely without the overall accuracy moving."
+            "body": "You know whether a delivery was late after an hour, but whether a loan is repaid only after years. What can you do in the meantime? From strongest to weakest:\n\n1. **Label a small sample yourself.** 100 cases per week, checked by a human, are worth more than any statistic.\n2. **Faster stand-ins.** For a loan, is the *first* installment late? You know that after a month.\n3. **The PSI of the predictions.** If the model suddenly predicts \"late\" twice as often, something has happened in columns that it *uses*.\n4. **The PSI of the inputs**, sorted by how important the column is (B7.2). Useful for looking for the cause, but weak as an alarm.\n\nAnd monitor *subgroups*: a district with 3% of orders can break completely without noticeably moving overall accuracy."
           }
         },
         {
@@ -427,7 +427,7 @@
               "content": "(A5.2) The model's odds: $\\frac{0.6}{0.4} = 1.5$."
             },
             {
-              "label": "Old and new basis",
+              "label": "Old and new base rates",
               "content": "Odds before: $\\frac{0.1}{0.9} = 0.111$. Now: $\\frac{0.25}{0.75} = 0.333$. Three times as large."
             },
             {
@@ -515,7 +515,7 @@
               "About 17"
             ],
             "answer": "About 17.",
-            "explanation": "$50 \\cdot 0.05 \\cdot 7 = 17.5$. After two weeks, nobody reads the messages any more. And then the real alarm comes, and is number 18. This is called alarm fatigue, and it's the most frequent reason why monitoring fails."
+            "explanation": "$50 \\cdot 0.05 \\cdot 7 = 17.5$. After two weeks, nobody reads the alerts anymore—so when the real alarm arrives, it's just number 18. This is called alarm fatigue, and it's the most common reason monitoring fails."
           }
         },
         {
@@ -524,7 +524,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: Good alarms",
-            "body": "An alarm is only good if it (a) comes rarely, (b) is right, and (c) says what to do. The difficulty: the daily accuracy fluctuates by itself. With 100 labels per day and 80% accuracy, the standard error is $\\sqrt{\\frac{0.8 \\cdot 0.2}{100}} = 4$ percentage points! So 75% on one day means nothing.\n\n**The trick is patience.** One bad day is chance. Ten *slightly* bad days aren't. That's what **[[CUSUM]]** (*cumulative sum*) uses: it adds up what's missing, minus a small allowance:\n\n$$S_t = \\max\\bigl(0,\\; S_{t-1} + (\\text{target} - \\text{value}_t) - \\text{allowance}\\bigr)$$\n\nIf $S$ rises above a limit: alarm. Good days pull the sum down again, but never below 0. So old successes can't hide a new problem."
+            "body": "An alarm is only useful if it (a) fires rarely, (b) is accurate, and (c) tells you what to do. The challenge is that daily accuracy fluctuates on its own. With 100 labels per day and 80% accuracy, the standard error is $\\sqrt{\\frac{0.8 \\cdot 0.2}{100}} = 4$ percentage points, so 75% on a single day means nothing.\n\n**The trick is patience.** One bad day is chance; ten *slightly* bad days are not. That's the idea behind **[[CUSUM]]** (*cumulative sum*): it adds up each day's shortfall below the target, minus a small allowance:\n\n$$S_t = \\max\\bigl(0,\\; S_{t-1} + (\\text{target} - \\text{value}_t) - \\text{allowance}\\bigr)$$\n\nWhen $S$ crosses a threshold, it triggers an alarm. Good days pull the sum back down, but never below 0, so past successes can't hide a new problem."
           }
         },
         {
@@ -563,7 +563,7 @@
           "data": {
             "variant": "note",
             "label": "What belongs on the board?",
-            "body": "Four floors, from the bottom to the top. If something is wrong, look from the bottom up:\n\n1. **The machine:** does it answer? How fast (p99, B7.5)? How often does the fallback jump in?\n2. **The data:** missing, impossible, constant, too few rows.\n3. **The model:** distribution of the predictions, PSI of the *important* columns, share of unknown categories.\n4. **The truth:** accuracy, recall and calibration with fresh labels, per group. And the number that the boss is interested in.\n\nFor each alarm, there's a note beside it: *who* looks, *what* do they check first, and *how* do they switch back to the old model?"
+            "body": "Four layers, from bottom to top. When something goes wrong, investigate from the bottom up:\n\n1. **The service:** is it responding? How fast is it (p99, B7.5)? How often does the fallback kick in?\n2. **The data:** missing, impossible, or constant values, and sudden drops in row count.\n3. **The model:** prediction distribution, PSI of the *important* columns, and share of unknown categories.\n4. **The truth:** accuracy, recall, and calibration on fresh labels, broken down by group—plus the business metric the boss cares about.\n\nEvery alarm should come with a short runbook beside it: *who* investigates, *what* they check first, and *how* they roll back to the old model."
           }
         },
         {
@@ -613,7 +613,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: Retraining",
-            "body": "There are three strategies: *at fixed times* (every Monday), *after an alarm*, or *all the time*. And always the same question: with which data? A long history gives many examples, but also old rules.\n\nWe've let the rule of the world turn, once suddenly (the bridge on day 30), and once a little every day (a fashion). 100 orders per day, for 60 days."
+            "body": "There are three strategies: *at fixed times* (every Monday), *after an alarm*, or *all the time*. And always the same question: with which data? A long history gives many examples, but also old rules.\n\nWe simulated the underlying rule shifting—once suddenly (like the bridge closing on day 30), and once gradually each day (like a changing trend)—with 100 orders per day over 60 days."
           }
         },
         {
@@ -698,7 +698,7 @@
           "title": "Automatic retraining, and everything is fine",
           "meta": {
             "misconception": "We simply retrain every night automatically. Then we don't need any monitoring.",
-            "correction": "Then you automatically learn every mistake as well. If a pipe breaks and all the distances are 0, the new model learns from this garbage, and goes live at night while everybody is asleep. The old one would at least have remained the old one. So every new model has to pass an exam before it's allowed to go live: better than the old one on the same, most recent data, no worse in any important group, and inputs that have been checked. If it fails, the old one stays, and somebody gets a message. Automatic retraining needs MORE monitoring, not less."
+            "correction": "Then you also automatically learn every data bug. If a pipeline breaks and all distances arrive as 0, the new model trains on garbage and goes live overnight while everyone is asleep—whereas the old model would at least have stayed intact. Every newly trained model must pass a check before going live: it has to beat the old model on the same recent data, not regress on any important group, and be trained on validated inputs. If it fails, the old model stays up and someone gets alerted. Automatic retraining needs MORE monitoring, not less."
           }
         },
         {
@@ -755,7 +755,7 @@
             "headers": [
               "Sensor",
               "Finds",
-              "Blind for",
+              "Blind to",
               "Delay"
             ],
             "items": [
@@ -797,7 +797,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "I compare this week with last week. The PSI is always tiny, so nothing is changing.",
-            "correction": "Slow drift hides like this: 1% per week is invisible, and after a year, everything is different. You climb a mountain, and look only at the last step each time. Compare with a *fixed* point: the data with which the model that's running was trained. And for series with a season, compare with the same month last year as well, or else you'll sound the alarm every autumn."
+            "correction": "Slow drift hides this way: 1% per week looks invisible, yet after a year everything has changed. It's like climbing a mountain while only ever looking at your last step. Compare against a *fixed* baseline: the training data of the model currently in production. And for seasonal data, compare against the same month last year too, or you'll trigger false alarms every autumn."
           }
         },
         {
@@ -815,13 +815,13 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**CUSUM is optimal.** Behind it lies a likelihood ratio: if you add up $\\ln\\frac{p_1(x_t)}{p_0(x_t)}$ and never let the sum fall below 0, then among all the methods with the same rate of false alarms, you have the shortest worst-case delay (Lorden 1971, Moustakides 1986). For normal data, $\\ln\\frac{p_1}{p_0}$ is exactly \"deviation minus allowance\", with the allowance *halfway* between the good and the bad value. So choose the allowance as half of the decline that you want to find.\n\n**A classifier as a detector.** Univariate tests look at each column on its own. If distance and rain have each remained the same, but are now *connected*, they see nothing. The trick: label old data with 0 and new ones with 1, and train a classifier. If its AUC is 0.5, nobody can tell them apart. If it's 0.8, something has changed, and the feature importance tells you what. It's one of the most useful tools in practice, and you'll run it in the next stage.\n\n**Repairing data drift without new labels.** If only $P(x)$ has changed, weight the training examples with $w(x) = \\frac{p_{\\text{new}}(x)}{p_{\\text{old}}(x)}$. The error weighted in this way is an unbiased estimate of the error in the *new* world. And you don't have to estimate the densities: the classifier from the previous paragraph gives you $w(x) = \\frac{P(\\text{new} \\mid x)}{P(\\text{old} \\mid x)}$ (with equally large groups). The limit: where there were no old data, weights don't help, and extreme weights make everything noisy.\n\n**Label drift without labels.** If only $P(y)$ has changed, you can find the new shares from the *predictions*: with the confusion matrix $C_{ij} = P(\\hat y = i, y = j)$ from the validation data and the frequencies $\\mu_i$ of the new predictions, solve $C w = \\mu$. Then $w_j$ is the factor $\\frac{q(y = j)}{p(y = j)}$ (*black box shift estimation*, Lipton and others, 2018).\n\n**And concept drift?** There's no trick for it. $P(y \\mid x)$ can't be seen in $x$ alone. Whoever promises you \"concept drift detection without labels\" is measuring something else."
+          "content": "**CUSUM is optimal.** Behind it lies a likelihood ratio: if you add up $\\ln\\frac{p_1(x_t)}{p_0(x_t)}$ and never let the sum fall below 0, then among all the methods with the same rate of false alarms, you have the shortest worst-case delay (Lorden 1971, Moustakides 1986). For normal data, $\\ln\\frac{p_1}{p_0}$ is exactly \"deviation minus allowance\", with the allowance *halfway* between the good and the bad value. So choose the allowance as half of the decline that you want to find.\n\n**A classifier as a detector.** Univariate tests look at each column on its own. If distance and rain have each remained the same, but are now *connected*, they see nothing. The trick: label old data with 0 and new ones with 1, and train a classifier. If its AUC is 0.5, nobody can tell them apart. If it's 0.8, something has changed, and the feature importance tells you what. It's one of the most useful tools in practice, and you'll run it in the next stage.\n\n**Repairing data drift without new labels.** If only $P(x)$ has changed, weight each training example by $w(x) = \\frac{p_{\\text{new}}(x)}{p_{\\text{old}}(x)}$. The weighted error gives an unbiased estimate of the error in the *new* world. You don't even need to estimate densities directly: the domain classifier from the previous paragraph gives $w(x) = \\frac{P(\\text{new} \\mid x)}{P(\\text{old} \\mid x)}$ (assuming equal group sizes). The catch: weights can't help in regions where there was no old data, and extreme weights make estimates noisy.\n\n**Label drift without labels.** If only $P(y)$ has changed, you can find the new shares from the *predictions*: with the confusion matrix $C_{ij} = P(\\hat y = i, y = j)$ from the validation data and the frequencies $\\mu_i$ of the new predictions, solve $C w = \\mu$. Then $w_j$ is the factor $\\frac{q(y = j)}{p(y = j)}$ (*black box shift estimation*, Lipton and others, 2018).\n\n**And concept drift?** There's no trick for it. $P(y \\mid x)$ can't be seen in $x$ alone. Whoever promises you \"concept drift detection without labels\" is measuring something else."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Spring 2020.** Within a few weeks, people all over the world bought toilet paper, yeast and dumbbells instead of suitcases and suits. Forecasting models for shops, airlines and power grids had never seen anything like it. Teams that had monitoring and a short training window were back on their feet after days. Others went on ordering suitcases for weeks.\n\n**Zillow** bought houses in the USA automatically, on the basis of its own price model. In 2021, the market changed more quickly than the model did. The company had bought many houses at too high a price, wrote off several hundred million dollars, closed the business, and let a quarter of its employees go.\n\n**In hospitals,** a widely used warning system for blood poisoning was checked with new data in 2021. Instead of the AUC of at least 0.76 that had been promised, the researchers found 0.63. Another place, other patients, other habits: drift in space instead of in time. So measure every model that you take over *in your own place* first.\n\n**In deep learning and with language models,** the same questions remain. Users ask other things than a year ago. A provider changes the model behind the same name. So there, too: write down the inputs and outputs, have a sample checked regularly, and keep a fixed set of test questions that you run every day."
+          "content": "**Spring 2020.** Within a few weeks, people all over the world bought toilet paper, yeast and dumbbells instead of suitcases and suits. Forecasting models for shops, airlines and power grids had never seen anything like it. Teams that had monitoring and a short training window were back on their feet after days. Others went on ordering suitcases for weeks.\n\n**Zillow** bought houses in the USA automatically, on the basis of its own price model. In 2021, the market changed more quickly than the model did. The company had bought many houses at too high a price, wrote off several hundred million dollars, closed the business, and let a quarter of its employees go.\n\n**In hospitals,** a widely used sepsis warning system was evaluated on new data in 2021. Instead of the promised AUC of at least 0.76, researchers measured 0.63. Different hospital, different patients, different clinical habits—drift across space rather than time. Always evaluate any adopted model *in your own setting* first.\n\n**In deep learning and with language models,** the same issues apply. Users ask different questions than they did a year ago, and providers quietly update models behind the same name. There, too, log inputs and outputs, review a sample regularly, and run a fixed set of test questions every day."
         },
         {
           "id": "u-summary",
@@ -831,7 +831,7 @@
               "Models fail quietly. Without monitoring, the customers notice it first.",
               "Three kinds of drift: the inputs, the frequency of the classes, or the rule itself. And most frequently: something has broken.",
               "Simple data checks come first: missing, impossible, constant, too few.",
-              "The PSI and the KS distance measure how far two distributions are apart. Mind the amount of data.",
+              "PSI and KS distance measure how far apart two distributions are—always account for sample size.",
               "A changed column isn't yet a problem. A changed rule is one, and no column shows it.",
               "Fresh labels are the best sensor. For label drift, a correction of the odds is often enough.",
               "Good alarms are patient: CUSUM adds up small shortfalls.",
@@ -1084,7 +1084,7 @@
                 "back": "The relationship between inputs and target changes: the same input now has another right answer."
               },
               {
-                "front": "From what PSI on does one speak of a clear change?",
+                "front": "Above what PSI value is a change considered clear?",
                 "back": "From about 0.25. Below 0.1, it's calm."
               },
               {
@@ -1136,31 +1136,31 @@
           "id": "r-p1",
           "iconName": "calculator",
           "instruction": "Calculate the PSI for four groups. Training: $25\\%$ each. Now: $10\\%, 20\\%, 30\\%, 40\\%$. Which group contributes most, and why isn't it the one with 40%, although both differ by 15 points?",
-          "solution": "The summands $(q - p) \\ln\\frac{q}{p}$:\n\n- $-0.15 \\cdot \\ln 0.4 = -0.15 \\cdot (-0.916) = 0.137$\n- $-0.05 \\cdot \\ln 0.8 = -0.05 \\cdot (-0.223) = 0.011$\n- $0.05 \\cdot \\ln 1.2 = 0.05 \\cdot 0.182 = 0.009$\n- $0.15 \\cdot \\ln 1.6 = 0.15 \\cdot 0.470 = 0.071$\n\n**Sum: $0.228$.** Nearly a clear change.\n\n**The first group contributes most** ($0.137$ against $0.071$). The logarithm looks at the *ratio*: from 25 to 10, it's been divided by 2.5, and from 25 to 40, it's only been multiplied by 1.6. Losing something nearly completely is a stronger change than growing by the same number of points.\n\nThis has a consequence for practice: groups that become nearly empty dominate the PSI. So don't choose too many groups, and look at which one is responsible."
+          "solution": "The summands $(q - p) \\ln\\frac{q}{p}$:\n\n- $-0.15 \\cdot \\ln 0.4 = -0.15 \\cdot (-0.916) = 0.137$\n- $-0.05 \\cdot \\ln 0.8 = -0.05 \\cdot (-0.223) = 0.011$\n- $0.05 \\cdot \\ln 1.2 = 0.05 \\cdot 0.182 = 0.009$\n- $0.15 \\cdot \\ln 1.6 = 0.15 \\cdot 0.470 = 0.071$\n\n**Sum: $0.228$.** Nearly a clear change.\n\n**The first group contributes most** ($0.137$ against $0.071$). The logarithm measures the *ratio*: going from 25 to 10 divides the share by 2.5, whereas going from 25 to 40 only multiplies it by 1.6. Nearly wiping out a group is a stronger shift than growing one by the same number of percentage points.\n\nThis has a consequence for practice: groups that become nearly empty dominate the PSI. So don't choose too many groups, and look at which one is responsible."
         },
         {
           "id": "r-p2",
           "iconName": "calculator",
-          "instruction": "Your accuracy is 90%, and you get 400 labels per week. How large is the standard error for one week? The accuracy really falls to 87%. After how many weeks does the mean lie two standard errors below 90% on average? What does the answer change if the 3 points all come from one customer group that makes up 10% of the orders?",
+          "instruction": "Your accuracy is 90%, and you get 400 labels per week. How large is the standard error for one week? The accuracy really falls to 87%. After how many weeks does the mean lie two standard errors below 90% on average? How does the answer change if the entire 3-point drop comes from a single customer group making up 10% of orders?",
           "solution": "**Standard error for one week:** $\\sqrt{\\frac{0.9 \\cdot 0.1}{400}} = 0.015$, so 1.5 points.\n\n**After one week**, 87% lies exactly $\\frac{3}{1.5} = 2$ standard errors below. So one week is just enough *on average* (that is, in about half of the cases). After two weeks: $1.5 / \\sqrt 2 = 1.06$, so $2.8$ standard errors: quite certain.\n\n**The group.** If 10% of the orders cause a decline of 3 points in total, then in this group the accuracy has fallen by $\\frac{3}{0.1} = 30$ points: from 90% to 60%!\n\nIn the group, there are 40 labels per week. Standard error: $\\sqrt{\\frac{0.9 \\cdot 0.1}{40}} \\approx 4.7$ points. The decline is $\\frac{30}{4.7} \\approx 6.3$ standard errors. Although there are ten times fewer labels, you see it *much* more clearly, after a single week.\n\n**The lesson:** averages dilute. Monitor the important groups separately. But not 500 of them, or else you'll have the problem with the false alarms."
         },
         {
           "id": "r-p3",
           "iconName": "help",
           "instruction": "On Monday morning, there's an alarm: the model predicts \"late\" for 31% of the orders, instead of the usual 8%. You're on duty. Write down your first six steps, in order. When do you switch back to the fallback?",
-          "solution": "1. **Look at the time and the size.** Since when exactly? A jump at 3:00 at night smells of a new version or a changed pipe, and a slow rise since 7:00 of the weather or a strike.\n\n2. **Is it perhaps true?** Look out of the window: a flood, a marathon, a strike? Look at the orders that have already arrived. If 30% really were late, the model is right!\n\n3. **What was changed?** New app version, new model, new data source, all since Friday. In most cases, you've found it now.\n\n4. **Check the pipes:** missing values, units, constant columns, number of rows, time zone.\n\n5. **Which column is driving it?** Compare the most important columns with last Monday (not with Sunday!). Look at three individual cases completely, by hand.\n\n6. **Write it down and inform people,** even if you don't know the reason yet.\n\n**When do you switch back?** At once if steps 2 to 4 suggest that the inputs are wrong: then every answer is worthless, and each minute costs vouchers. Not if the model is right about a real event: that's exactly when it's needed most.\n\nIf you don't know after 15 minutes: compare the damage. Too many warnings cost 5 rupees each, and missed ones 40. Here, it might even be better to let it go on running. This consideration belongs in the note *beside* the alarm, written on a quiet afternoon, and not on Monday at 7."
+          "solution": "1. **Look at the time and the size.** Since when exactly? A sudden jump at 3:00 a.m. points to a new release or a broken pipeline, whereas a gradual rise since 7:00 a.m. points to weather or a strike.\n\n2. **Is it perhaps true?** Look out of the window: a flood, a marathon, a strike? Look at the orders that have already arrived. If 30% really were late, the model is right!\n\n3. **What was changed?** New app version, new model, new data source, all since Friday. In most cases, you've found it now.\n\n4. **Check the pipes:** missing values, units, constant columns, number of rows, time zone.\n\n5. **Which column is driving it?** Compare the most important columns with last Monday (not with Sunday!). Look at three individual cases completely, by hand.\n\n6. **Write it down and inform people,** even if you don't know the reason yet.\n\n**When do you switch back?** At once if steps 2 to 4 suggest that the inputs are wrong: then every answer is worthless, and each minute costs vouchers. Not if the model is right about a real event: that's exactly when it's needed most.\n\nIf you don't know after 15 minutes: compare the damage. Too many warnings cost 5 rupees each, and missed ones 40. Here, it might even be better to let it go on running. This consideration belongs in the note *beside* the alarm, written on a quiet afternoon, and not on Monday at 7."
         },
         {
           "id": "r-p4",
           "iconName": "help",
           "instruction": "A bank asks you to monitor a model for loans. The truth (paid back or not) is only known after two years. Which sensors do you build in, what does each of them tell you, and what does it not tell you? And there's one more problem: the bank only gives loans to people with a good score. What does this mean for the labels?",
-          "solution": "**Sensors, from fast to slow:**\n\n- *Data checks, daily:* broken pipes. Say nothing about the rule.\n- *PSI of the applications and of the scores, weekly:* are other people applying? Is the share of approvals changing? Doesn't show whether the rule still holds.\n- *First instalment late, after 1 to 2 months; three months behind, after half a year:* early stand-ins. Not the truth itself, but strongly related to it. Compare always the same *age*: the loans from January after 3 months with those from last January after 3 months.\n- *Economic indicators:* unemployment, interest rates. A warning that the rule could change, before it's visible in the data.\n- *The truth, after two years:* complete evaluation, per group.\n\n**The second problem: rejected applicants have no label.** Nobody knows whether they would have paid it back. So:\n\n- The accuracy is only measured with approved people. About the others, you know nothing at all.\n- If you retrain only with the approved ones, the model never learns what bad applications look like. After a few rounds, it becomes careless.\n- Whoever was wrongly rejected never appears in any statistic as a mistake.\n\n**What helps:** give a small random share of the applications just below the limit a (small) loan. That costs a little, but it's the only honest source of information. Or buy data from a credit agency: did the rejected person pay back a loan somewhere else?\n\nIt's the same thought as the 5% of random displays in B7.5: whoever wants to learn must sometimes act differently from what the model says."
+          "solution": "**Sensors, from fast to slow:**\n\n- *Data checks, daily:* broken pipes. Say nothing about the rule.\n- *PSI of the applications and of the scores, weekly:* are other people applying? Is the share of approvals changing? Doesn't show whether the rule still holds.\n- *First instalment late, after 1 to 2 months; three months behind, after half a year:* early stand-ins. Not the truth itself, but strongly related to it. Always compare loans at the same *age*: loans from this January after 3 months against loans from last January after 3 months.\n- *Economic indicators:* unemployment, interest rates. A warning that the rule could change, before it's visible in the data.\n- *The truth, after two years:* complete evaluation, per group.\n\n**The second problem: rejected applicants have no label.** Nobody knows whether they would have paid it back. So:\n\n- The accuracy is only measured with approved people. About the others, you know nothing at all.\n- If you retrain only with the approved ones, the model never learns what bad applications look like. After a few rounds, it becomes careless.\n- Whoever was wrongly rejected never appears in any statistic as a mistake.\n\n**What helps:** give a small random share of the applications just below the limit a (small) loan. That costs a little, but it's the only honest source of information. Or buy data from a credit agency: did the rejected person pay back a loan somewhere else?\n\nIt's the same thought as the 5% of random displays in B7.5: whoever wants to learn must sometimes act differently from what the model says."
         },
         {
           "id": "r-p5",
           "iconName": "help",
           "instruction": "**An open problem. There's no recipe this time.** You're the only ML person in a company with 12 models in operation: prices, recommendations, fraud, text recognition, and so on. Nobody has ever monitored them. You have four weeks, and after that one hour per day. Make a plan. What do you build first? How do you decide which model comes first? How do you prevent alarm fatigue? What happens when you're on holiday?",
-          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Make a list first (days 1 and 2).** For each model: what does it decide? What does an hour, and what does a month of wrong answers cost? How fast does the truth arrive? Who gets annoyed first? Is there a fallback? Presumably, two of them aren't used by anybody any more: switch them off! That's the cheapest maintenance.\n\n**2. Order by damage × probability.** Fraud and prices probably come first. Text recognition, whose world hardly changes, last.\n\n**3. One tool for all of them, not twelve (week 1).** The same three things for every model: write down every input and output with a time and version; four data checks (missing, impossible, constant, number of rows); number of answers, latency, share of fallbacks. This alone finds most accidents.\n\n**4. The truth for the top 3 (weeks 2 and 3).** Join the labels with the logged predictions. One figure per model and week, plus the two or three most important groups. Where the truth takes a long time: let somebody check 50 cases per week.\n\n**5. Few alarms (week 4).** Two classes. *Wake me up:* no answers, or impossible inputs, or a number that costs money at once. At most one false one per month. *Look on Monday:* everything else, on one page. Every alarm that three times in a row led to no action is deleted or loosened. PSI values of single columns never trigger an alarm: they're only on the page, for looking for causes.\n\n**6. Holidays.** For each alarm, half a page: what does it mean, how do I switch back, whom do I call? Let a colleague go through it *once as an exercise* while you're watching. The best plan is a button \"back to the last version\" that everybody can press without understanding anything.\n\n**7. The hour per day.** Monday: the page. In the other hours: remove the reason for the last alarm, instead of getting better at reacting to it.\n\nThe most common mistake is to build a wonderful dashboard with 400 curves first. Nobody looks at it after the second week. Better: five numbers that somebody really reads."
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Make a list first (days 1 and 2).** For each model: what does it decide? What does an hour, and what does a month of wrong answers cost? How fast does the truth arrive? Who gets annoyed first? Is there a fallback? Presumably, two of them aren't used by anybody any more: switch them off! That's the cheapest maintenance.\n\n**2. Order by damage × probability.** Fraud and prices probably come first. Text recognition, whose world hardly changes, last.\n\n**3. One tool for all of them, not twelve (week 1).** The same three things for every model: write down every input and output with a time and version; four data checks (missing, impossible, constant, number of rows); number of answers, latency, share of fallbacks. This alone finds most accidents.\n\n**4. The truth for the top 3 (weeks 2 and 3).** Join the labels with the logged predictions. One figure per model and week, plus the two or three most important groups. Where the truth takes a long time: let somebody check 50 cases per week.\n\n**5. Few alarms (week 4).** Two classes. *Wake me up:* no answers, or impossible inputs, or a number that costs money at once. At most one false one per month. *Look on Monday:* everything else, on one page. Every alarm that three times in a row led to no action is deleted or loosened. PSI values of single columns never trigger an alarm: they're only on the page, for looking for causes.\n\n**6. Holidays.** Write half a page per alarm: what it means, how to roll back, and whom to call. Have a colleague walk through it *once as a drill* while you watch. Even better, build a single \"roll back to last version\" button that anyone can press safely.\n\n**7. The hour per day.** Monday: the page. In the other hours: remove the reason for the last alarm, instead of getting better at reacting to it.\n\nThe most common mistake is to build a wonderful dashboard with 400 curves first. Nobody looks at it after the second week. Better: five numbers that somebody really reads."
         }
       ]
     },
@@ -1171,7 +1171,7 @@
             {
               "id": "pm-1",
               "type": "math-numerical",
-              "question": "One group of the PSI: $p = 0.2$, $q = 0.1$. What's its summand? ($\\ln 0.5 = -0.693$, 3 decimals)",
+              "question": "In one bin of a PSI calculation, $p = 0.2$ and $q = 0.1$. What is this bin's contribution? ($\\ln 0.5 = -0.693$, 3 decimals)",
               "answer": "0.069",
               "tolerance": 0.0006,
               "hint": "One PSI bin contributes $(q - p)\\ln\\frac{q}{p}$, where $p$ is the baseline share and $q$ is the new share."
@@ -1235,7 +1235,7 @@
             {
               "id": "pm-9",
               "type": "math-numerical",
-              "question": "A model loses 0.5 points of accuracy per week. It should never lose more than 3 points. After how many weeks at the latest must you retrain it?",
+              "question": "A model loses 0.5 points of accuracy per week. It should never lose more than 3 points. At most how many weeks can you wait before retraining it?",
               "answer": "6",
               "tolerance": 0.001,
               "hint": "Divide the maximum tolerable accuracy drop by the weekly degradation rate."
@@ -1273,7 +1273,7 @@
             {
               "id": "pc-3",
               "type": "code-completion",
-              "instruction": "Write `promote(old_right, new_right, groups, tolerance)`: three lists of the same length. For each case: did the old model get it right (1/0), did the new one, and which group does the case belong to? Return `True` only if the new one is better overall (strictly) and isn't worse by more than `tolerance` (share) in any group.",
+              "instruction": "Write `promote(old_right, new_right, groups, tolerance)`, taking three lists of equal length: whether the old model was right (1/0), whether the new model was right (1/0), and each case's group. Return `True` only if the new model is strictly better overall and is not worse by more than `tolerance` (in accuracy) on any group.",
               "initialCode": "def promote(old_right, new_right, groups, tolerance):\n    # TODO\n    pass\n\nprint(promote([1, 0, 0, 1], [1, 1, 1, 0], ['a', 'a', 'a', 'b'], 0.1))",
               "solution": "def promote(old_right, new_right, groups, tolerance):\n    if sum(new_right) <= sum(old_right):\n        return False\n    for g in set(groups):\n        rows = [i for i, x in enumerate(groups) if x == g]\n        old = sum(old_right[i] for i in rows) / len(rows)\n        new = sum(new_right[i] for i in rows) / len(rows)\n        if old - new > tolerance:\n            return False\n    return True\n\nprint(promote([1, 0, 0, 1], [1, 1, 1, 0], ['a', 'a', 'a', 'b'], 0.1))",
               "expected": "False",
@@ -1464,7 +1464,7 @@
       ]
     },
     "apply": {
-      "instruction": "**Build the alarm system for the delivery service.** On day 30, a bridge will be closed, and nobody will tell the model.\n\n1. `quality`, `psi` and `ks`: are today's data whole, and do they look like the old ones?\n2. `correct_prior` and `cusum`: correct without training, and wait patiently until it's certain.\n3. `operate`: 60 days of real operation, with alarms and retraining.\n\nThen read the output. On which day does the first alarm come? And why are there more alarms on the days right after it, although the model has just been retrained? (Look at which days are in the training window at the first alarm.) Try the limits 0.05 and 0.4: what do you gain, and what do you pay for it?",
+      "instruction": "**Build the alarm system for the delivery service.** On day 30, a bridge will be closed, and nobody will tell the model.\n\n1. `quality`, `psi`, and `ks`: is today's data intact, and does it match the old distribution?\n2. `correct_prior` and `cusum`: adjust probabilities without retraining, and wait patiently until a drop is clear.\n3. `operate`: simulate 60 days of live operation with alarms and retraining.\n\nThen read the output. On which day does the first alarm fire? And why do more alarms fire right after it even though the model was just retrained? (Look at which days sit inside the training window at the first alarm.) Try thresholds of 0.05 and 0.4: what do you gain, and what do you pay for it?",
       "initialCode": "import numpy as np\n\n\ndef quality(column, low, high, max_missing):\n    # TODO: a list with the problems, in this order:\n    # \"missing\"  if the share of nan values is above max_missing\n    # \"range\"    if a known value lies below low or above high\n    # \"constant\" if there are at least two known values, and all of them are the same\n    pass\n\n\ndef psi(old, new, k=10):\n    # TODO: the k groups come from the quantiles 1/k, 2/k, ... of the OLD data (np.searchsorted with the default side).\n    # Replace shares below 1e-4 with 1e-4.\n    pass\n\n\ndef ks(a, b):\n    # TODO: the largest gap between the shares \"at most x\", over all the values x that occur\n    pass\n\n\ndef correct_prior(p, old, new):\n    # TODO: multiply the odds of p with (odds of new) / (odds of old), and turn them back into a probability.\n    # p can be a number or an array.\n    pass\n\n\ndef cusum(values, target, slack, limit):\n    # TODO: the index (from 0) of the first value at which the sum is above the limit, otherwise -1\n    pass\n\n\ndef operate(days, fit, score, window, target, slack, limit):\n    # TODO: the first model learns from days[:window]: model = fit(list of days). Then for each day d from \"window\" on:\n    #   1. note score(model, days[d])\n    #   2. CUSUM over all the scores since the last training. If there's an alarm: train with the last \"window\" days\n    #      (up to and including d), note d as an alarm, and begin to add up from 0 again.\n    # Return (scores, alarms)\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(0)\nif quality([1.0, 2.0], 0, 5, 0.1) is not None:\n    for name, c in ((\"fine\", rng.uniform(0, 12, 200)), (\"in metres\", rng.uniform(0, 12000, 200)), (\"sensor stuck\", np.full(200, 5.0)), (\"half empty\", np.where(rng.random(200) < 0.5, np.nan, 5 + rng.random(200)))):\n        print(f\"{name:<13} {quality(c, 0, 30, 0.05)}\")\nif psi(rng.normal(size=100), rng.normal(size=100)) is not None and ks([1, 2], [2, 3]) is not None:\n    old = rng.normal(size=5000)\n    for name, new in ((\"same, 5000 values\", rng.normal(size=5000)), (\"same, 50 values\", rng.normal(size=50)), (\"shifted by 0.5\", rng.normal(0.5, 1, 5000))):\n        print(f\"{name:<18} PSI {psi(old, new):.3f}   KS {ks(old, new):.3f}\")\nif correct_prior(0.5, 0.1, 0.2) is not None:\n    print(\"60% in the monsoon becomes\", round(float(correct_prior(0.6, 0.1, 0.25)), 2))\n\n\ndef day(d):                                                   # on day 30, the bridge is closed: the rule turns\n    a = 0 if d < 30 else 1.8\n    X = rng.normal(size=(100, 2))\n    return X, np.where(rng.random(100) < 1 / (1 + np.exp(-2.5 * X @ [np.cos(a), np.sin(a)])), 1, -1)\n\n\ndef fit(days):                                                # least squares on -1 and 1\n    return np.linalg.lstsq(np.vstack([X for X, y in days]), np.hstack([y for X, y in days]), rcond=None)[0]\n\n\ndef score(w, today):\n    return float(np.mean(np.sign(today[0] @ w) == today[1]))\n\n\nworld = [day(d) for d in range(60)]\nif operate(world, fit, score, 4, 0.8, 0.03, 0.15) is not None:\n    scores, alarms = operate(world, fit, score, 4, 0.8, 0.03, 0.15)\n    print(\"with monitoring: \", round(float(np.mean(scores)), 2), \" alarms on days\", alarms)\n    print(\"never retrained: \", round(float(np.mean(operate(world, fit, score, 4, 0.8, 0.03, 1e9)[0])), 2))\n",
       "tests": "import numpy as np\n_n = float('nan')\n_q = quality([1.0, 2.0, 3.0], 0, 5, 0.1)\nassert _q is not None, 'quality returns nothing yet'\nassert _q == [] and quality([1.0, _n, 2.0], 0, 5, 0.3) == ['missing'] and quality([1.0, _n, 2.0, 3.0], 0, 5, 0.25) == [], 'exactly the limit is still allowed'\nassert quality([1.0, 6.0], 0, 5, 0) == ['range'] and quality([-1.0, 2.0], 0, 5, 0) == ['range'] and quality([0.0, 5.0], 0, 5, 0) == []\nassert quality([4.0, 4.0, _n], 0, 5, 0.1) == ['missing', 'constant'] and quality([9.0, 9.0], 0, 5, 0) == ['range', 'constant']\nassert quality([4.0], 0, 5, 0) == [] and quality([_n, _n], 0, 5, 0.5) == ['missing'], 'no crash if everything is missing'\n_o = np.arange(1000.0)\n_p = psi(_o, np.concatenate([_o[:100], _o[:900]]), 10)\nassert _p is not None, 'psi returns nothing yet'\nassert np.isclose(_p, 0.1 * np.log(2) + (1e-4 - 0.1) * np.log(1e-3)), 'the first group doubles, and the last one becomes empty'\nassert np.isclose(psi(_o, _o), 0) and np.isclose(psi(_o, _o[:250], 4), 0.75 * np.log(4) + 3 * (1e-4 - 0.25) * np.log(4e-4))\n_k = ks([1, 2, 3, 4], [3, 4, 5, 6])\nassert _k is not None, 'ks returns nothing yet'\nassert np.isclose(_k, 0.5) and np.isclose(ks([3, 4, 5, 6], [1, 2, 3, 4]), 0.5) and ks([4, 1, 3], [1, 3, 4]) == 0 and ks([1, 2], [5, 6, 7]) == 1 and np.isclose(ks([5, 5, 5, 9], [5, 9, 9, 9]), 0.5)\nassert np.isclose(ks([1, 2, 3, 4, 5, 6], [2, 4, 9]), 1 / 3), 'the groups may have different sizes'\nimport numpy as np\n_c = correct_prior(0.6, 0.1, 0.25)\nassert _c is not None, 'correct_prior returns nothing yet'\nassert np.isclose(_c, 4.5 / 5.5) and np.isclose(correct_prior(0.9, 0.5, 0.1), 0.5) and np.isclose(correct_prior(0.3, 0.2, 0.2), 0.3)\nassert np.allclose(correct_prior(np.array([0.2, 0.5]), 0.2, 0.5), [0.5, 0.8]), 'arrays, too'\n_d = cusum([79, 74, 73, 75], 80, 2, 10)\nassert _d is not None, 'cusum returns nothing yet'\nassert _d == 3 and cusum([79, 74, 73, 75], 80, 2, 12) == -1, 'above the limit, not equal to it'\nassert cusum([99, 99, 99, 70, 70], 80, 2, 10) == 4, 'good days must not be saved up' \nassert cusum([], 80, 2, 10) == -1 and cusum([60, 60], 80, 2, 10) == 0\n_log = []\ndef _fit(days):\n    _log.append(list(days))\n    return days[-1]\ndef _score(model, today):\n    return 80 if model == today else 60\n_days = ['a'] * 5 + ['b'] * 5 + ['c'] * 3\n_r = operate(_days, _fit, _score, 2, 80, 2, 20)\nassert _r is not None, 'operate returns nothing yet'\nassert _log[0] == ['a', 'a'], 'the first model only sees the first window'\nassert list(_r[0]) == [80, 80, 80, 60, 60, 80, 80, 80, 60, 60, 80], 'the scores of days 2 to 12'\nassert list(_r[1]) == [6, 11], 'the alarm comes on the second bad day, both times: after a training, add up from 0 again'\nassert _log[1] == ['b', 'b'] and _log[2] == ['c', 'c'] and len(_log) == 3, 'train with the last days, including today'\n_log.clear()\nassert operate(_days, _fit, _score, 3, 80, 2, 1000)[1] == [] and len(_log) == 1",
       "milestones": [

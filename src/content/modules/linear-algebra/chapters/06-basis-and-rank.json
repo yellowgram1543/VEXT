@@ -22,7 +22,7 @@
     },
     {
       "term": "rank",
-      "definition": "The number of linearly independent columns of a matrix (equivalently, of rows), i.e. the number of pivots, and the dimension of its column space.",
+      "definition": "The number of linearly independent columns of a matrix (equivalently, the number of linearly independent rows), which equals both the number of pivots and the dimension of its column space.",
       "latex": "\\operatorname{rk}(A)"
     },
     {
@@ -54,7 +54,7 @@
           "data": {
             "variant": "definition",
             "label": "Definition (Basis)",
-            "body": "A **[[basis]]** of a vector space $V$ is a set of vectors that\n\n1. **spans** $V$ (every vector in $V$ is a combination of them), and\n2. is **linearly independent** (none of them is redundant).\n\nEquivalently: a *smallest* generating set, or a *largest* independent set in $V$."
+            "body": "A **[[basis]]** of a vector space $V$ is a set of vectors that\n\n1. **spans** $V$ (every vector in $V$ is a combination of them), and\n2. is **linearly independent** (none of them is redundant).\n\nEquivalently, it is a *smallest* generating set, or a *largest* independent set in $V$."
           }
         },
         {
@@ -70,7 +70,7 @@
         {
           "id": "u-standard",
           "type": "text",
-          "content": "**The standard basis, and others.** $\\mathbb{R}^n$ has the **standard basis** $\\mathbf{e}_1 = (1, 0, \\dots, 0), \\dots, \\mathbf{e}_n = (0, \\dots, 0, 1)$, in which a vector's coordinates are just its entries: $(5, 1) = 5\\mathbf{e}_1 + 1\\mathbf{e}_2$.\n\nBut a space has **many** bases. In $\\mathbb{R}^2$, $\\mathbf{b}_1 = (1, 1)$ and $\\mathbf{b}_2 = (1, -1)$ also form one, and in it the same point $(5, 1)$ has different coordinates: $(5, 1) = 3\\mathbf{b}_1 + 2\\mathbf{b}_2$. Same arrow, different description. Choosing a good basis, one that makes a problem simple, is one of the most powerful ideas in all of ML (PCA is exactly this)."
+          "content": "**The standard basis, and others.** $\\mathbb{R}^n$ has the **standard basis** $\\mathbf{e}_1 = (1, 0, \\dots, 0), \\dots, \\mathbf{e}_n = (0, \\dots, 0, 1)$, in which a vector's coordinates are just its entries: $(5, 1) = 5\\mathbf{e}_1 + 1\\mathbf{e}_2$.\n\nBut a space has **many** bases. In $\\mathbb{R}^2$, $\\mathbf{b}_1 = (1, 1)$ and $\\mathbf{b}_2 = (1, -1)$ also form one, and in it the same point $(5, 1)$ has different coordinates: $(5, 1) = 3\\mathbf{b}_1 + 2\\mathbf{b}_2$. It is the same arrow, just with a different description. Choosing a good basis, one that makes a problem simple, is one of the most powerful ideas in all of ML (PCA is exactly this)."
         },
         {
           "id": "u-viz-coords",
@@ -170,7 +170,7 @@
           "data": {
             "variant": "theorem",
             "label": "Theorem (Dimension)",
-            "body": "Every basis of a vector space $V$ has the **same number** of vectors. That number is the **[[dimension]]** $\\dim V$.\n\n- $\\dim \\mathbb{R}^n = n$ (the standard basis has $n$ vectors).\n- A line through the origin has dimension 1, a plane through the origin dimension 2, and $\\{\\mathbf{0}\\}$ dimension 0.\n\nSo in an $n$-dimensional space, any $n$ independent vectors automatically span it (they form a basis), and any $n + 1$ vectors are dependent, as you saw last chapter."
+            "body": "Every basis of a vector space $V$ has the **same number** of vectors. That number is the **[[dimension]]** $\\dim V$.\n\n- $\\dim \\mathbb{R}^n = n$ (the standard basis has $n$ vectors).\n- A line through the origin has dimension 1, a plane through the origin has dimension 2, and $\\{\\mathbf{0}\\}$ has dimension 0.\n\nSo in an $n$-dimensional space, any $n$ independent vectors automatically span it (they form a basis), and any $n + 1$ vectors are dependent, as you saw last chapter."
           }
         },
         {
@@ -207,15 +207,15 @@
             },
             {
               "label": "$R_3 \\leftarrow R_3 - R_2$",
-              "content": "$$\\begin{bmatrix} 1 & 2 & 0 & 1 \\\\ 0 & 0 & 1 & 1 \\\\ 0 & 0 & 0 & 0 \\end{bmatrix}$$ Pivots in columns 1 and 3."
+              "content": "$$\\begin{bmatrix} 1 & 2 & 0 & 1 \\\\ 0 & 0 & 1 & 1 \\\\ 0 & 0 & 0 & 0 \\end{bmatrix}$$ There are pivots in columns 1 and 3."
             },
             {
               "label": "Answer",
-              "content": "Basis $\\{\\mathbf{v}_1, \\mathbf{v}_3\\}$, the **original** vectors in the pivot positions. Dimension 2: the four vectors only span a plane. Reading the other columns: $\\mathbf{v}_2 = 2\\mathbf{v}_1$ and $\\mathbf{v}_4 = \\mathbf{v}_1 + \\mathbf{v}_3$."
+              "content": "The basis is $\\{\\mathbf{v}_1, \\mathbf{v}_3\\}$, the **original** vectors in the pivot positions. The dimension is 2, so the four vectors only span a plane. Reading the other columns gives $\\mathbf{v}_2 = 2\\mathbf{v}_1$ and $\\mathbf{v}_4 = \\mathbf{v}_1 + \\mathbf{v}_3$."
             }
           ],
           "meta": {
-            "insight": "Four vectors, but only two directions' worth of information."
+            "insight": "There are four vectors, but they only carry two directions' worth of information."
           }
         },
         {
@@ -285,7 +285,7 @@
           "data": {
             "variant": "definition",
             "label": "Definition (Rank)",
-            "body": "The **[[rank]]** $\\operatorname{rk}(A)$ of a matrix is the number of linearly independent columns. Equivalently, it is\n\n- the number of pivots after Gaussian elimination,\n- the dimension of the column space of $A$, and, surprisingly,\n- the number of linearly independent **rows**. So $\\operatorname{rk}(A) = \\operatorname{rk}(A^\\top)$.\n\nAn $m \\times n$ matrix has $\\operatorname{rk}(A) \\le \\min(m, n)$. If equality holds it has **[[full rank]]**; otherwise it is **rank deficient**."
+            "body": "The **[[rank]]** $\\operatorname{rk}(A)$ of a matrix is the number of linearly independent columns. Equivalently, it is\n\n- the number of pivots after Gaussian elimination,\n- the dimension of the column space of $A$, and, surprisingly,\n- the number of linearly independent **rows**. So $\\operatorname{rk}(A) = \\operatorname{rk}(A^\\top)$.\n\nAn $m \\times n$ matrix has $\\operatorname{rk}(A) \\le \\min(m, n)$. If equality holds, it has **[[full rank]]**; otherwise it is **rank deficient**."
           }
         },
         {
@@ -455,7 +455,7 @@
           "id": "u-qc-rank2",
           "type": "quick-check",
           "data": {
-            "question": "$A$ is $3 \\times 3$ with rank 2. Which statements are true? Select all.",
+            "question": "$A$ is a $3 \\times 3$ matrix with rank 2. Which statements are true? Select all that apply.",
             "format": "multi",
             "options": [
               "$A$ is not invertible",
@@ -468,7 +468,7 @@
               1,
               2
             ],
-            "explanation": "Rank 2 < 3: one free variable (nullity 1), dependent columns, no inverse. The column space is only a plane in $\\mathbb{R}^3$, so most $\\mathbf{b}$ are out of reach."
+            "explanation": "Because the rank is $2 < 3$, there is one free variable (nullity 1), the columns are dependent, and $A$ has no inverse. The column space is only a plane in $\\mathbb{R}^3$, so most vectors $\\mathbf{b}$ are out of reach."
           }
         },
         {
@@ -493,7 +493,7 @@
             "points": [
               "A basis is an independent set that spans the space; every vector has unique coordinates in it.",
               "All bases of a space have the same size, the dimension. $\\dim\\mathbb{R}^n = n$.",
-              "To find a basis of a span: vectors as columns, row-reduce, keep the **original** vectors in the pivot positions.",
+              "To find a basis of a span, place the vectors as columns, row-reduce, and keep the **original** vectors in the pivot positions.",
               "Rank = number of pivots = independent columns = independent rows = dimension of the column space.",
               "Rank–nullity: $\\operatorname{rk}(A) + \\dim\\ker A = n$ (number of columns).",
               "Square $A$ is invertible ⟺ full rank. $A\\mathbf{x} = \\mathbf{b}$ is solvable ⟺ $\\operatorname{rk}(A) = \\operatorname{rk}([A \\mid \\mathbf{b}])$."
@@ -535,7 +535,7 @@
             }
           ],
           "meta": {
-            "insight": "Columns: take the originals. Rows: the echelon form is fine. That asymmetry is the whole pitfall from the lesson."
+            "insight": "For columns, take the originals; for rows, the echelon form is fine. That asymmetry is the whole pitfall from the lesson."
           }
         },
         {
@@ -559,7 +559,7 @@
                   "y": 1,
                   "a": 3.0
                 },
-                "note": "Adding the two coordinates' equations a + b = x and a − b = y gives 2a = x + y."
+                "note": "Adding the two coordinate equations a + b = x and a − b = y gives 2a = x + y."
               },
               {
                 "line": 3,
@@ -740,7 +740,7 @@
           "id": "r-p1",
           "iconName": "help",
           "instruction": "Give a basis of the space of $2 \\times 2$ matrices. What is its dimension?",
-          "solution": "$\\begin{bmatrix} 1 & 0 \\\\ 0 & 0 \\end{bmatrix}, \\begin{bmatrix} 0 & 1 \\\\ 0 & 0 \\end{bmatrix}, \\begin{bmatrix} 0 & 0 \\\\ 1 & 0 \\end{bmatrix}, \\begin{bmatrix} 0 & 0 \\\\ 0 & 1 \\end{bmatrix}$: every matrix is a unique combination of these. Dimension 4."
+          "solution": "$\\begin{bmatrix} 1 & 0 \\\\ 0 & 0 \\end{bmatrix}, \\begin{bmatrix} 0 & 1 \\\\ 0 & 0 \\end{bmatrix}, \\begin{bmatrix} 0 & 0 \\\\ 1 & 0 \\end{bmatrix}, \\begin{bmatrix} 0 & 0 \\\\ 0 & 1 \\end{bmatrix}$: every matrix is a unique combination of these. Its dimension is 4."
         },
         {
           "id": "r-p2",
@@ -752,7 +752,7 @@
           "id": "r-p3",
           "iconName": "calculator",
           "instruction": "Find a basis of the plane $x_1 - x_2 + 2x_3 = 0$.",
-          "solution": "One equation, pivot on $x_1$, free $x_2, x_3$. Setting $(x_2, x_3) = (1, 0)$ gives $(1, 1, 0)$; setting $(0, 1)$ gives $(-2, 0, 1)$. Basis $\\{(1, 1, 0), (-2, 0, 1)\\}$, dimension 2."
+          "solution": "There is one equation, with a pivot on $x_1$ and free variables $x_2, x_3$. Setting $(x_2, x_3) = (1, 0)$ gives $(1, 1, 0)$, and setting $(x_2, x_3) = (0, 1)$ gives $(-2, 0, 1)$. A basis is $\\{(1, 1, 0), (-2, 0, 1)\\}$, so the dimension is 2."
         }
       ]
     },
@@ -850,7 +850,7 @@
                 "The nonzero rows of the reduced matrix"
               ],
               "correctAnswer": 1,
-              "explanation": "Elimination tells you *which positions*; the basis vectors come from the original $A$. (The nonzero REF rows are a basis of the **row** space.)"
+              "explanation": "Elimination tells you *which positions* have pivots, while the basis vectors themselves come from the original $A$. (The nonzero REF rows are a basis of the **row** space.)"
             },
             {
               "id": "pcon-2",
@@ -874,7 +874,7 @@
                 "$A\\mathbf{x} = \\mathbf{b}$ always has a solution"
               ],
               "correctAnswer": 1,
-              "explanation": "Nullity ≥ 1, so rank ≤ 3 by rank–nullity: not full rank, not invertible."
+              "explanation": "The nullity is at least 1, so by rank–nullity the rank is at most 3; therefore $A$ is not full rank and not invertible."
             }
           ]
         }
@@ -932,7 +932,7 @@
             0,
             1
           ],
-          "explanation": "A basis of $\\mathbb{R}^2$ needs exactly 2 independent vectors. $\\{(1, 2), (2, 4)\\}$ is dependent; one vector can't span; three are dependent."
+          "explanation": "A basis of $\\mathbb{R}^2$ needs exactly 2 independent vectors. $\\{(1, 2), (2, 4)\\}$ is dependent, one vector cannot span $\\mathbb{R}^2$, and three vectors in $\\mathbb{R}^2$ are always dependent."
         },
         {
           "id": "q5",
@@ -949,7 +949,7 @@
               -1
             ]
           ],
-          "explanation": "First entry: $a = 3$. Second: $2a + b = 5$, so $b = -1$. Check: $3(1, 2) - (0, 1) = (3, 5)$ ✓"
+          "explanation": "From the first entry, $a = 3$. From the second, $2a + b = 5$, so $b = -1$. Check: $3(1, 2) - (0, 1) = (3, 5)$ ✓"
         },
         {
           "id": "q6",
@@ -963,7 +963,7 @@
             "It never has a solution"
           ],
           "correctAnswer": 1,
-          "explanation": "Full column rank: no free variables, so never more than one solution. But the column space is only 3-dimensional inside $\\mathbb{R}^5$, so many $\\mathbf{b}$ have none."
+          "explanation": "Full column rank means there are no free variables, so there is never more than one solution. However, the column space is only 3-dimensional inside $\\mathbb{R}^5$, so many vectors $\\mathbf{b}$ have no solution."
         },
         {
           "id": "q7",
@@ -1013,7 +1013,7 @@
             0,
             4
           ],
-          "explanation": "Columns, eliminate, locate pivots, take the **original** vectors there, count."
+          "explanation": "Place the vectors as columns, row-reduce, locate the pivots, take the **original** vectors in those positions, and count them."
         },
         {
           "id": "q10",

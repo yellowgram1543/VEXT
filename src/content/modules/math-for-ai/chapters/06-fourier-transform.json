@@ -5,36 +5,36 @@
   "glossary": [
     {
       "term": "frequency",
-      "definition": "How often a wave swings, per second or per section."
+      "definition": "How often a wave oscillates, per second or per window."
     },
     {
       "term": "amplitude",
-      "definition": "How strongly a wave swings: from the mean to the peak."
+      "definition": "How strongly a wave oscillates, measured from the mean to the peak."
     },
     {
       "term": "DFT",
-      "definition": "Discrete Fourier transform: compares a signal with n test waves, and gives strength and phase of each of them.",
+      "definition": "Discrete Fourier transform: compares a signal with n test waves and returns the strength and phase of each.",
       "latex": "X_k = \\sum_t x_t e^{-2\\pi i k t / n}"
     },
     {
       "term": "FFT",
-      "definition": "Fast Fourier transform: exactly the same result as the DFT, with about n log n instead of n² steps."
+      "definition": "Fast Fourier transform: computes the exact same result as the DFT in about n log n steps instead of n²."
     },
     {
       "term": "aliasing",
-      "definition": "If you measure too rarely, a fast wave looks like a slow one."
+      "definition": "When you sample too infrequently, a fast wave masquerades as a slow one."
     },
     {
       "term": "spectral leakage",
-      "definition": "If the section doesn't contain whole periods, the strength of a wave spreads to neighbouring frequencies."
+      "definition": "When a window doesn't contain a whole number of periods, a wave's strength spreads into neighbouring frequencies."
     },
     {
       "term": "convolution theorem",
-      "definition": "A convolution in time is an ordinary multiplication in the frequency domain."
+      "definition": "Convolution in the time domain is ordinary element-wise multiplication in the frequency domain."
     },
     {
       "term": "Fourier features",
-      "definition": "Sines and cosines of a number as inputs for a model, so that it can learn periodic and sharp things."
+      "definition": "Sines and cosines of an input passed into a model so it can learn periodic and sharp patterns."
     }
   ],
   "stages": {
@@ -44,7 +44,7 @@
           "id": "u-story",
           "type": "story",
           "title": "The Ear and the Recipe",
-          "content": "It's early morning. From the street, a jumble of sounds drifts into the stall.\n\n\"What do you hear?\" asks Meena.\n\n\"Noise,\" says the helper.\n\n\"Listen. The deep hum is the generator behind the bank. The *tock, tock* is Ramesh's press. And the high singing is a scooter with a worn belt.\"\n\nThe helper closes his eyes. \"How do you do that? It's only *one* sound that arrives at your ear.\"\n\n\"In the same way that I taste a curry. Somebody puts it in front of me, and I tell them: three parts cumin, one part coriander, a trace of cinnamon.\"\n\nThe niece has been sitting for days in front of a curve with a year's worth of sales. It only jumps up and down. \"Auntie,\" she says, \"if I give you a *curve*: can you tell me what it's been mixed from?\"\n\n\"I can't. But two hundred years ago, there was a Frenchman who could.\""
+          "content": "It's early morning. From the street, a jumble of sounds drifts into the stall.\n\n\"What do you hear?\" asks Meena.\n\n\"Noise,\" says the helper.\n\n\"Listen. The deep hum is the generator behind the bank. The *tock, tock* is Ramesh's press. And the high whine is a scooter with a worn belt.\"\n\nThe helper closes his eyes. \"How do you do that? It's only *one* sound reaching your ear.\"\n\n\"The same way I taste a curry. Someone sets it in front of me, and I tell them: three parts cumin, one part coriander, a trace of cinnamon.\"\n\nThe niece has been staring for days at a plot of a year's worth of sales that just jumps up and down. \"Auntie,\" she says, \"if I give you a *curve*, can you tell me what it's mixed from?\"\n\n\"I can't. But two hundred years ago, there was a Frenchman who could.\""
         },
         {
           "id": "u-map",
@@ -52,7 +52,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "Every curve can be mixed from simple waves: a bit of a slow one, a lot of a fast one. The Fourier transform finds the recipe. With it, you discover hidden rhythms, clean up noisy data, compress pictures, and give a neural network sharp eyes. Five parts:\n\n1. **Waves as ingredients:** and how to measure how much of each is in it.\n2. **The DFT by hand.**\n3. **The FFT:** the same thing, a thousand times faster.\n4. **Two traps:** measuring too rarely, and cutting off in the middle.\n5. **What it's good for:** filters, convolution, Fourier features.\n\nYou need complex numbers and roots of unity (A7.5), and scalar products (A2.2). A good place for a break is after part 3."
+            "body": "Every curve can be built from simple waves: a little of a slow one, a lot of a fast one. The Fourier transform finds the recipe. With it, you can uncover hidden rhythms, clean up noisy data, compress images, and give neural networks sharp eyes. This chapter has five parts:\n\n1. **Waves as ingredients:** how to measure how much of each wave is present.\n2. **The DFT by hand.**\n3. **The FFT:** the exact same result, a thousand times faster.\n4. **Two traps:** sampling too infrequently, and cutting a wave off mid-cycle.\n5. **What it's good for:** filters, convolution, and Fourier features.\n\nYou'll need complex numbers and roots of unity (A7.5), plus dot products (A2.2). A good place for a break is after part 3."
           }
         },
         {
@@ -61,7 +61,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Waves as ingredients",
-            "body": "A wave has three properties:\n\n- **[[Frequency]]:** how often does it swing? *52 times per year* is once per week.\n- **[[Amplitude]]:** how strongly? *20 cups up and down.*\n- **Phase:** when does it begin? Is Monday the peak, or Thursday?\n\nJoseph Fourier claimed in 1807: *every* signal is a sum of such waves. Nobody believed him at first, because how can you build a sharp corner out of smooth waves? But you can, if you take enough of them.\n\n**How do you find out how much of a wave is in a signal?** With the oldest tool in this course: the *scalar product*. Lay the signal next to a test wave, multiply point by point, and add up:\n\n- They swing together: plus times plus, minus times minus. A large sum.\n- They have nothing to do with each other: sometimes plus, sometimes minus. Nearly 0."
+            "body": "A wave has three properties:\n\n- **[[Frequency]]:** how often does it oscillate? *52 times per year* is once per week.\n- **[[Amplitude]]:** how strongly? *20 cups up and down.*\n- **Phase:** where does it start? Is the peak on Monday or Thursday?\n\nIn 1807, Joseph Fourier claimed that *every* signal is a sum of such waves. Nobody believed him at first — how can you build a sharp corner out of smooth waves? Yet you can, as long as you combine enough of them.\n\n**How do you find out how much of a given wave is in a signal?** With the oldest tool in this course: the *dot product*. Place the signal alongside a test wave, multiply point by point, and sum the results:\n\n- If they oscillate together, plus meets plus and minus meets minus, giving a large sum.\n- If they're unrelated, positive and negative terms cancel out, giving nearly 0."
           }
         },
         {
@@ -130,7 +130,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: The recipe finder",
-            "body": "A signal has $n$ values $x_0, \\dots, x_{n-1}$. The **[[DFT]]** (*discrete Fourier transform*) compares it with $n$ test waves. Number $k$ goes round the circle exactly $k$ times:\n\n$$X_k = \\sum_{t=0}^{n-1} x_t \\; e^{-2\\pi i\\, k t / n}$$\n\nYou can imagine it like this: **wind the signal around a circle**, with $k$ turns, and look where the centre of gravity is. If the signal has a rhythm with exactly $k$ swings, all its peaks land on the same side, and the centre of gravity moves far away from the middle. Otherwise, everything balances out (the sum of the roots of unity is 0!).\n\n**Reading the result:**\n\n- $X_0$ is simply the sum. Divided by $n$: the mean.\n- $\\frac{2 |X_k|}{n}$ is the *amplitude* of the wave with $k$ swings.\n- The angle of $X_k$ is its *phase*.\n- For real signals, the second half is the mirror image of the first one: $X_{n-k} = \\overline{X_k}$. So you only look at $k \\le \\frac n2$.\n\n**Backwards**, it works in the same way, with a plus in the exponent, and divided by $n$. Nothing is lost!"
+            "body": "A signal has $n$ values $x_0, \\dots, x_{n-1}$. The **[[DFT]]** (*discrete Fourier transform*) compares it against $n$ test waves, where wave $k$ goes around the circle exactly $k$ times:\n\n$$X_k = \\sum_{t=0}^{n-1} x_t \\; e^{-2\\pi i\\, k t / n}$$\n\nYou can picture it like this: **wind the signal around a circle** $k$ times and see where its centre of gravity lands. If the signal contains a rhythm with exactly $k$ cycles, all its peaks pile up on the same side and pull the centre of gravity far from the origin. Otherwise, everything balances out (the sum of the roots of unity is 0!).\n\n**Reading the result:**\n\n- $X_0$ is simply the sum; dividing by $n$ gives the mean.\n- $\\frac{2 |X_k|}{n}$ is the *amplitude* of the wave with $k$ cycles.\n- The angle of $X_k$ is its *phase*.\n- For real signals, the second half is the mirror image of the first: $X_{n-k} = \\overline{X_k}$, so you only need to inspect $k \\le \\frac n2$.\n\n**Going backwards** works the same way, with a plus sign in the exponent and division by $n$ — nothing is lost!"
           }
         },
         {
@@ -143,16 +143,16 @@
               "content": "Four days: $5, 1, 5, 1$. For $n = 4$, the test waves go in quarter turns: $1, -i, -1, i$."
             },
             {
-              "label": "k = 0 (doesn't swing)",
+              "label": "k = 0 (constant)",
               "content": "$5 + 1 + 5 + 1 = 12$. Mean: $\\frac{12}{4} = 3$."
             },
             {
               "label": "k = 1 (one turn in 4 days)",
-              "content": "$5 \\cdot 1 + 1 \\cdot (-i) + 5 \\cdot (-1) + 1 \\cdot i = 0$. This rhythm isn't in it."
+              "content": "$5 \\cdot 1 + 1 \\cdot (-i) + 5 \\cdot (-1) + 1 \\cdot i = 0$. This rhythm isn't present."
             },
             {
               "label": "k = 2 (back and forth every day)",
-              "content": "$5 \\cdot 1 + 1 \\cdot (-1) + 5 \\cdot 1 + 1 \\cdot (-1) = 8$. Found! Divided by 4: $2$."
+              "content": "$5 \\cdot 1 + 1 \\cdot (-1) + 5 \\cdot 1 + 1 \\cdot (-1) = 8$. Found it! Divided by 4: $2$."
             },
             {
               "label": "The recipe",
@@ -160,7 +160,7 @@
             }
           ],
           "meta": {
-            "insight": "For the fastest wave (k = n/2) and for k = 0, you divide by n, and for all the others by n/2: they have a mirror image that shares the work with them."
+            "insight": "For the fastest wave (k = n/2) and for k = 0, you divide by n; for all other frequencies you divide by n/2, because each has a mirror-image partner sharing the work."
           }
         },
         {
@@ -336,38 +336,38 @@
           "data": [
             {
               "label": "The data",
-              "content": "364 days, invented: a weekly rhythm with 20 cups, one of 28 days with 10 cups, and noise with a spread of 8. In the curve itself, you can hardly see anything."
+              "content": "364 days of synthetic data: a weekly rhythm of 20 cups, a 28-day rhythm of 10 cups, and noise with a spread of 8. In the raw curve itself, you can hardly see anything."
             },
             {
               "label": "The highest peak",
-              "content": "At 52 swings per year: one every 7.0 days. Strength 20.2. That's the week!"
+              "content": "At 52 cycles per year — one every 7.0 days, with strength 20.2. That's the weekly rhythm!"
             },
             {
               "label": "The second one",
-              "content": "At 13: one every 28.0 days. Strength 9.4. (Salary day?)"
+              "content": "At 13 cycles per year — one every 28.0 days, with strength 9.4 (payday?)."
             },
             {
               "label": "Everything else",
-              "content": "The third-largest one has only 1.9. That's noise: it's spread evenly over *all* frequencies, and so it's low everywhere."
+              "content": "The third-largest peak is only 1.9. That's noise: because it spreads evenly across *all* frequencies, it stays low everywhere."
             },
             {
               "label": "The lesson",
-              "content": "A rhythm gathers all its strength in one place. The noise doesn't. That's why the ear hears the generator in the middle of the street noise."
+              "content": "A rhythm concentrates all its strength in one spot, whereas noise doesn't. That's why your ear can pick out the generator amid all the street noise."
             }
           ],
           "meta": {
-            "insight": "Such a picture is called a spectrum. For time series (B7.3), it's the second look, right after the autocorrelation."
+            "insight": "A plot like this is called a spectrum. For time series (B7.3), it's the second thing to check right after autocorrelation."
           }
         },
         {
           "id": "u-qc-period",
           "type": "quick-check",
           "data": {
-            "question": "You have 120 days of data. The spectrum has a peak at k = 8. How many days does one swing last?",
+            "question": "You have 120 days of data, and the spectrum has a peak at k = 8. How many days does one cycle last?",
             "format": "numeric",
             "answer": "15",
             "tolerance": 0.001,
-            "explanation": "8 swings in 120 days: $\\frac{120}{8} = 15$ days."
+            "explanation": "8 cycles in 120 days: $\\frac{120}{8} = 15$ days."
           }
         },
         {
@@ -376,7 +376,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: The FFT",
-            "body": "The DFT needs $n$ multiplications for each of the $n$ test waves: $n^2$. For one minute of music (2.6 million values), that's 7,000 billion. Hopeless.\n\nThe **[[FFT]]** (*fast Fourier transform*) gives *exactly the same* result with about $n \\log_2 n$ steps. The idea: separate the values with an even and an odd number.\n\n$$X_k = \\underbrace{E_k}_{\\text{DFT of the even ones}} + \\; e^{-2\\pi i k / n} \\cdot \\underbrace{O_k}_{\\text{DFT of the odd ones}}$$\n\nAnd for the second half, you get the result as a gift, because the wave is exactly half a turn further there: only the sign changes.\n\n$$X_{k + n/2} = E_k - e^{-2\\pi i k / n} \\cdot O_k$$\n\nSo a problem of size $n$ becomes two of size $\\frac n2$. These again become two each. After $\\log_2 n$ rounds, only single numbers are left."
+            "body": "The DFT needs $n$ multiplications for each of the $n$ test waves, or $n^2$ in total. For one minute of music (2.6 million samples), that's 7,000 billion operations — completely hopeless.\n\nThe **[[FFT]]** (*fast Fourier transform*) computes the *exact same* result in roughly $n \\log_2 n$ steps. The idea is to split the signal into even-indexed and odd-indexed values:\n\n$$X_k = \\underbrace{E_k}_{\\text{DFT of the even ones}} + \\; e^{-2\\pi i k / n} \\cdot \\underbrace{O_k}_{\\text{DFT of the odd ones}}$$\n\nAnd you get the second half for free, because the wave is exactly half a turn further along there — only the sign flips:\n\n$$X_{k + n/2} = E_k - e^{-2\\pi i k / n} \\cdot O_k$$\n\nThis turns a problem of size $n$ into two problems of size $\\frac n2$, each of which splits in two again. After $\\log_2 n$ rounds, only single numbers remain."
           }
         },
         {
@@ -390,23 +390,23 @@
             },
             {
               "label": "Two small DFTs",
-              "content": "Of $(1, 3)$: sum $4$, difference $-2$. Of $(2, 4)$: $6$ and $-2$."
+              "content": "For $(1, 3)$: sum $4$, difference $-2$. For $(2, 4)$: sum $6$, difference $-2$."
             },
             {
               "label": "k = 0",
-              "content": "$4 + 1 \\cdot 6 = 10$. And as a gift $k = 2$: $4 - 6 = -2$."
+              "content": "$4 + 1 \\cdot 6 = 10$, and for free at $k = 2$: $4 - 6 = -2$."
             },
             {
               "label": "k = 1",
-              "content": "The turning factor is $-i$: $-2 + (-i)(-2) = -2 + 2i$. As a gift $k = 3$: $-2 - 2i$."
+              "content": "The turning factor is $-i$: $-2 + (-i)(-2) = -2 + 2i$, and for free at $k = 3$: $-2 - 2i$."
             },
             {
               "label": "Compare",
-              "content": "$10, \\; -2 + 2i, \\; -2, \\; -2 - 2i$. Exactly as before."
+              "content": "$10, \\; -2 + 2i, \\; -2, \\; -2 - 2i$ — identical to before."
             }
           ],
           "meta": {
-            "insight": "With 1,024 values, there are 10,240 steps instead of a million, and with a million values, it's 50,000 times faster."
+            "insight": "With 1,024 values, that's 10,240 steps instead of a million; with a million values, it's 50,000 times faster."
           }
         },
         {
@@ -415,7 +415,7 @@
           "title": "The FFT is an approximation",
           "meta": {
             "misconception": "The FFT is faster because it calculates less precisely.",
-            "correction": "No, it calculates exactly the same sum. It only avoids calculating the same intermediate results again and again. In practice, it's even MORE accurate than the direct way, because fewer rounding errors add up (A7.2). It was already found by Gauss in 1805, forgotten, and discovered again by Cooley and Tukey in 1965. It's regularly counted among the most important algorithms of all: without it, there'd be no mobile phones, no MP3 and no magnetic resonance scanner."
+            "correction": "No — it computes the exact same sum, just without recalculating the same intermediate results over and over. In practice, it's even MORE accurate than the direct method because fewer rounding errors accumulate (A7.2). Gauss discovered it back in 1805, it was forgotten, and Cooley and Tukey rediscovered it in 1965. It's widely considered one of the most important algorithms ever invented: without it, there'd be no mobile phones, no MP3s, and no MRI scanners."
           }
         },
         {
@@ -423,8 +423,8 @@
           "type": "callout",
           "data": {
             "variant": "warning",
-            "label": "Part 4, trap one: measuring too rarely",
-            "body": "In films, the wheels of a carriage sometimes turn *backwards*. The camera only takes 24 pictures per second. If the wheel turns nearly a full circle between two pictures, it looks as if it had gone a little bit back.\n\nThe same thing happens to every signal: with 10 measurements per second, a wave with 9 swings per second gives *exactly the same* numbers as one with 1 swing! This is called **[[aliasing]]**: the fast wave appears under a false name.\n\n**The rule (Nyquist, Shannon):** you must measure more than *twice* as often as the fastest swing contained in the signal. For music up to 20,000 hertz: 44,100 measurements per second. That's the reason for this strange number on CDs.\n\nAfterwards, nothing can be repaired. So filter out fast waves *before* measuring. The same goes for making pictures smaller: first blur, then leave out pixels."
+            "label": "Part 4, trap one: sampling too infrequently",
+            "body": "In films, carriage wheels sometimes appear to spin *backwards*. A camera takes only 24 frames per second; if a wheel completes nearly a full turn between two frames, it looks as if it rotated slightly backwards.\n\nThe same thing happens to any signal: at 10 measurements per second, a wave oscillating 9 times per second produces the *exact same* readings as one oscillating once per second! This is called **[[aliasing]]**: the fast wave appears under a false identity.\n\n**The rule (Nyquist–Shannon):** you must sample more than *twice* as fast as the highest frequency in the signal. For music up to 20,000 hertz, that means 44,100 samples per second — the reason behind that odd number on CDs.\n\nOnce aliasing happens, it can't be undone, so filter out high frequencies *before* sampling. The same applies when shrinking images: blur first, then drop pixels."
           }
         },
         {
@@ -491,8 +491,8 @@
           "type": "callout",
           "data": {
             "variant": "warning",
-            "label": "Trap two: cutting off in the middle",
-            "body": "The DFT assumes that your section repeats itself for ever. If a wave fits into it a *whole* number of times, that's true. If it fits 9.5 times, there's a jump at the seam. For the DFT, this jump is part of the signal, and it needs *many* frequencies to describe it. The strength of one wave leaks out into its neighbours: **[[spectral leakage]]**.\n\n**What helps:**\n\n- Choose the section so that known rhythms fit in exactly. *364 days instead of 365*: that's 52 whole weeks.\n- Or multiply by a **window** first: a gentle hill that goes to 0 at both ends. Then there's no jump any more."
+            "label": "Trap two: cutting off mid-cycle",
+            "body": "The DFT assumes your recording window repeats itself forever. If a wave fits into the window a *whole* number of times, that assumption holds. If it fits 9.5 times, there's a sharp jump at the seam. To the DFT, that jump is part of the signal, and it takes *many* frequencies to represent it — so one wave's strength leaks into neighbouring bins: **[[spectral leakage]]**.\n\n**What helps:**\n\n- Choose a window length that fits known rhythms evenly — e.g. *364 days instead of 365* gives 52 complete weeks.\n- Or multiply the signal by a **window function** first: a smooth taper that drops to 0 at both ends, eliminating the seam jump."
           }
         },
         {
@@ -547,27 +547,27 @@
           "data": [
             {
               "label": "10 whole waves",
-              "content": "Everything at $k = 10$, and nothing anywhere else. Perfect."
+              "content": "All the energy sits at $k = 10$, with zero everywhere else — perfect."
             },
             {
               "label": "9.5 waves",
-              "content": "The strength is divided between 9 and 10 (0.62 and 0.65), and even at $k = 15$, there's still 0.07. A weak true rhythm there would be covered up."
+              "content": "The strength splits between 9 and 10 (0.62 and 0.65), and even at $k = 15$ there's still 0.07 — enough to bury a weak real rhythm there."
             },
             {
               "label": "With a window",
-              "content": "The peak becomes a bit wider, but far away, it's quiet: 0.00 at $k = 15$."
+              "content": "The main peak widens slightly, but further away it's clean: 0.00 at $k = 15$."
             },
             {
-              "label": "The exchange",
-              "content": "A window makes the peaks *wider* and the surroundings *cleaner*. If you want to separate two rhythms that lie close together, you need above all a *longer* measurement."
+              "label": "The trade-off",
+              "content": "A window makes peaks *wider* while making the surroundings *cleaner*. If you need to separate two closely spaced rhythms, what you really need is a *longer* recording."
             },
             {
               "label": "The rule",
-              "content": "The distance between two neighbouring frequencies is $\\frac{1}{\\text{duration of the measurement}}$. Nobody can see a yearly rhythm in three months."
+              "content": "The spacing between neighbouring frequencies is $\\frac{1}{\\text{duration of the measurement}}$. You can't resolve a yearly rhythm from three months of data."
             }
           ],
           "meta": {
-            "insight": "Short in time means blurred in frequency, and the other way round. In quantum physics, the same mathematical fact is called the uncertainty principle."
+            "insight": "Short in time means blurred in frequency, and vice versa. In quantum physics, this exact same mathematical fact is known as the uncertainty principle."
           }
         },
         {
@@ -576,7 +576,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: Filters and convolution",
-            "body": "**Cleaning:** calculate the spectrum, set everything unwanted to 0, and transform back. If you throw away the fast waves, you smooth. If you throw away the slow ones, only the edges are left. If you throw away the *weak* ones, you compress: JPEG and MP3 do essentially this.\n\n**The [[convolution theorem]]:** a convolution slides a small pattern over a signal and calculates a scalar product at each place. (It's the C in CNN, Part D.) For long patterns, that's expensive. But:\n\n$$\\text{convolution in time} \\; = \\; \\text{ordinary multiplication in frequency}$$\n\nSo: transform both, multiply point by point, transform back. $n \\log n$ instead of $n^2$.\n\nThis also explains what a convolution *does*: it turns each frequency louder or quieter, like the controls of a mixing desk."
+            "body": "**Cleaning:** compute the spectrum, zero out the unwanted frequencies, and transform back. Dropping fast waves smooths the signal; dropping slow waves leaves only sharp edges; dropping *weak* waves compresses it — JPEG and MP3 do essentially this.\n\n**The [[convolution theorem]]:** convolution slides a small pattern across a signal and computes a dot product at each position (it's the C in CNN, Part D). For long patterns, that's slow. However:\n\n$$\\text{convolution in time} \\; = \\; \\text{ordinary multiplication in frequency}$$\n\nSo you can transform both signals, multiply them point by point, and transform back — $n \\log n$ instead of $n^2$.\n\nThis also reveals what a convolution *does*: it turns each frequency up or down, like the sliders on a mixing desk."
           }
         },
         {
@@ -590,19 +590,19 @@
             },
             {
               "label": "With the FFT, too short",
-              "content": "Both transformed with length 2: $(3, -1)$ and $(7, -1)$. Product: $(21, 1)$. Back: $(11, 10)$. Wrong!"
+              "content": "Transform both at length 2: $(3, -1)$ and $(7, -1)$. Multiply: $(21, 1)$. Transform back: $(11, 10)$ — wrong!"
             },
             {
-              "label": "What has happened?",
-              "content": "$11 = 3 + 8$. The result has 3 numbers, but there are only 2 places. The last one has *wrapped around* to the beginning, because the DFT thinks in circles."
+              "label": "What happened?",
+              "content": "$11 = 3 + 8$. The true result has 3 numbers, but we only left room for 2. The last entry *wrapped around* to the beginning because the DFT operates in a circle."
             },
             {
-              "label": "The remedy",
-              "content": "Fill up with zeros to at least $2 + 2 - 1 = 3$ places (better 4, a power of two)."
+              "label": "The fix",
+              "content": "Pad with zeros to at least $2 + 2 - 1 = 3$ entries (or 4, a power of two)."
             },
             {
               "label": "Now",
-              "content": "$(1, 2, 0, 0)$ and $(3, 4, 0, 0)$ give $(3, 10, 8, 0)$ ✓."
+              "content": "Padding to $(1, 2, 0, 0)$ and $(3, 4, 0, 0)$ gives $(3, 10, 8, 0)$ ✓."
             }
           ],
           "meta": {
@@ -615,7 +615,7 @@
           "data": {
             "variant": "definition",
             "label": "Fourier features: sharp eyes for networks",
-            "body": "Neural networks have a weakness: they learn *slow* changes easily, and fast ones only with difficulty (*spectral bias*). If you give a network the coordinates $(x, y)$ of a pixel, and ask for the colour, you get a blurred picture.\n\nThe remedy: don't give it the number $x$, but waves of it:\n\n$$x \\; \\to \\; \\bigl(\\sin 2\\pi x, \\cos 2\\pi x, \\sin 4\\pi x, \\cos 4\\pi x, \\sin 8\\pi x, \\dots\\bigr)$$\n\nThese **[[Fourier features]]** are the reason why NeRF can create sharp 3D scenes from photos, and the positions in the *first* transformer (2017) were encoded in exactly this way. RoPE (A7.5) is their successor.\n\nFor ordinary data, too, it's gold: the time of day as $\\left(\\sin\\frac{2\\pi h}{24}, \\cos\\frac{2\\pi h}{24}\\right)$. Then 23:30 is close to 0:30."
+            "body": "Neural networks have a weakness: they learn *slow* changes easily, but struggle with fast ones (*spectral bias*). If you feed a network a pixel's raw $(x, y)$ coordinates and ask for its colour, you get a blurry image.\n\nThe fix is to pass waves of $x$ instead of $x$ alone:\n\n$$x \\; \\to \\; \\bigl(\\sin 2\\pi x, \\cos 2\\pi x, \\sin 4\\pi x, \\cos 4\\pi x, \\sin 8\\pi x, \\dots\\bigr)$$\n\nThese **[[Fourier features]]** are what let NeRF reconstruct sharp 3D scenes from photos, and the *first* transformer (2017) encoded word positions in this exact way (RoPE from A7.5 is its successor).\n\nThey're gold for ordinary tabular data too: encoding the hour of the day as $\\left(\\sin\\frac{2\\pi h}{24}, \\cos\\frac{2\\pi h}{24}\\right)$ places 23:30 right next to 0:30."
           }
         },
         {
@@ -644,7 +644,7 @@
         {
           "id": "u-prediction-feat",
           "type": "prediction-prompt",
-          "content": "Look at the table: with 2 waves, hardly anything is explained, and with 5, suddenly most of it. Why does the jump come exactly there?",
+          "content": "Look at the table: with 2 waves, almost nothing is explained, yet with 5 waves, suddenly most of the signal is captured. Why does the jump happen right there?",
           "data": {
             "options": [
               "Because 5 is an odd number",
@@ -653,7 +653,7 @@
               "Pure chance"
             ],
             "answer": "Because the signal repeats 5 times, and only the 5th wave has this rhythm.",
-            "explanation": "The base wave of the signal is $k = 5$. Everything slower than that doesn't help. With 20, the 15th is added (three times as fast), which makes the edges sharper. A square wave consists of the odd multiples: 5, 15, 25, ..."
+            "explanation": "The fundamental frequency of the signal is $k = 5$, so anything slower doesn't help. At 20 waves, the 15th harmonic (three times as fast) kicks in and sharpens the edges. A square wave is built from odd multiples: 5, 15, 25, ..."
           }
         },
         {
@@ -747,16 +747,16 @@
           "id": "u-pitfall-mean",
           "type": "pitfall",
           "meta": {
-            "misconception": "The spectrum has one gigantic peak at k = 0, and nothing else. So there's no rhythm.",
-            "correction": "$X_0$ is the *sum* of all the values. With 100 cups per day, it covers everything else on the picture. So always subtract the mean first. A *trend* also has to go: a rising line looks like a jump at the seam to the DFT, and fills up all the low frequencies. (Subtract a fitted line, or look at the differences, B7.3.)"
+            "misconception": "The spectrum has one gigantic peak at k = 0 and nothing else, so there's no rhythm.",
+            "correction": "$X_0$ is the *sum* of all values. At 100 cups per day, it dwarfs everything else in the plot, so always subtract the mean first. Remove any *trend* too: a rising line looks like a seam jump to the DFT and floods all the low frequencies (subtract a fitted line or take differences, B7.3)."
           }
         },
         {
           "id": "u-pitfall-freq",
           "type": "pitfall",
           "meta": {
-            "misconception": "The peak is at position 40 of the FFT output, so the machine vibrates with 40 hertz.",
-            "correction": "The position is *swings per section*, not per second. If the section lasts 5 seconds, it's $\\frac{40}{5} = 8$ hertz. In general: frequency $= k \\cdot \\frac{\\text{rate}}{n}$. Let `np.fft.rfftfreq(n, 1 / rate)` do the calculation for you, and label the axis of every spectrum with a unit."
+            "misconception": "The peak is at index 40 of the FFT output, so the machine vibrates at 40 hertz.",
+            "correction": "The index counts *cycles per window*, not per second. If the window lasts 5 seconds, that's $\\frac{40}{5} = 8$ hertz. In general, frequency $= k \\cdot \\frac{\\text{rate}}{n}$. Let `np.fft.rfftfreq(n, 1 / rate)` compute the frequencies for you, and always label the frequency axis with its unit."
           }
         },
         {
@@ -766,27 +766,27 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**It's only a change of basis.** The DFT is a matrix: $X = Fx$ with $F_{kt} = \\omega^{kt}$, $\\omega = e^{-2\\pi i/n}$. Its rows are orthogonal to each other (the sum of the roots of unity!), so $F^{-1} = \\frac1n \\bar F^\\top$. Up to the factor, it's a *rotation* of the space (A2.6). That's why the energy is preserved: $\\sum |x_t|^2 = \\frac1n \\sum |X_k|^2$ (*Parseval*). Nothing is lost, only looked at from another direction.\n\n**Why these waves in particular?** Shifting a signal by one step is a linear map $S$. Its eigenvectors are exactly the Fourier waves: if you shift a wave, you get the same wave, multiplied by a number ($\\omega^k$). Every convolution is a polynomial in $S$, so it has the same eigenvectors. That's the entire convolution theorem: *in the basis of the eigenvectors, a matrix becomes diagonal* (A3.4). On a graph, there's no shift, but there is a Laplacian. Its eigenvectors play the role of the waves there (A7.7).\n\n**In two dimensions:** first transform all the rows, then all the columns. For pictures, JPEG uses the closely related *cosine transform* on blocks of 8 × 8 pixels, because it has no jump at the edge.\n\n**In the network.** *FNet* (2021) replaced the attention of a transformer with a simple Fourier transform. It lost little quality, and was considerably faster. *Fourier neural operators* learn in the frequency domain, how strongly each wave has to be amplified, and thus solve some flow equations up to a thousand times faster than classical solvers. And the state space models (*S4*, *Mamba*) calculate very long convolutions in training with the FFT.\n\n**Short sections.** Speech changes all the time, so one spectrum for the whole recording is of little use. You take one every 10 milliseconds, from sections of 25: the *spectrogram*, a picture with time to the right and frequency upwards. Speech recognition models such as Whisper look at exactly this picture. *Wavelets* go one step further: short windows for high tones, and long ones for low ones."
+          "content": "**It's just a change of basis.** The DFT is a matrix: $X = Fx$ with $F_{kt} = \\omega^{kt}$ and $\\omega = e^{-2\\pi i/n}$. Its rows are orthogonal to each other (thanks to the sum of the roots of unity!), so $F^{-1} = \\frac1n \\bar F^\\top$. Up to that scaling factor, it's a *rotation* of the space (A2.6), which is why energy is preserved: $\\sum |x_t|^2 = \\frac1n \\sum |X_k|^2$ (*Parseval's theorem*). Nothing is lost — you're simply viewing the signal from another angle.\n\n**Why these waves in particular?** Shifting a signal by one step is a linear map $S$. Its eigenvectors are precisely the Fourier waves: shifting a wave returns the same wave multiplied by a number ($\\omega^k$). Every convolution is a polynomial in $S$, so it shares the same eigenvectors. That's the entire convolution theorem: *in the basis of its eigenvectors, a matrix becomes diagonal* (A3.4). On a graph, there is no shift, but there is a Laplacian whose eigenvectors play the role of waves (A7.7).\n\n**In two dimensions:** first transform all the rows, then all the columns. For images, JPEG uses the closely related *discrete cosine transform* on 8 × 8 pixel blocks because it avoids jumps at the edges.\n\n**Inside neural networks.** *FNet* (2021) replaced self-attention in a transformer with a simple Fourier transform, losing little accuracy while running much faster. *Fourier neural operators* learn directly in the frequency domain how much to amplify each wave, solving certain fluid-flow equations up to a thousand times faster than classical solvers. And state-space models (*S4*, *Mamba*) compute very long convolutions during training with the FFT.\n\n**Short windows.** Speech changes constantly, so a single spectrum for the whole recording isn't very useful. Instead, you compute a spectrum every 10 milliseconds over 25-millisecond windows to build a *spectrogram* — an image with time along the horizontal axis and frequency along the vertical axis. Speech-recognition models like Whisper operate directly on this image. *Wavelets* go one step further, using short windows for high frequencies and long windows for low ones."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Speech recognition.** A microphone provides 16,000 numbers per second. No model reads them directly with success if it's small. Instead, each 25 milliseconds are turned into a spectrum with an FFT, and thinned out to 80 bands, similar to the human ear. The result is a *picture*, and pictures are something neural networks are good at.\n\n**MP3 and JPEG** store the strong waves accurately, and throw away the weak ones that neither the ear nor the eye notices anyway. 90% of the data disappear, and hardly anybody hears it.\n\n**Recognizing fakes.** Images from early generators had a tell-tale pattern in their spectrum: regular bright points at high frequencies. It came from enlarging in steps of two, which causes aliasing. To the eye, the pictures were perfect. In the Fourier picture, the forgery was obvious.\n\n**Machines.** A worn ball bearing hums at a frequency that you can calculate from its geometry. If a small peak appears there, you replace it, weeks before it breaks. This is called *predictive maintenance*, and it's one of the most profitable uses of data in industry. And often, the FFT plus a limit is enough, without any neural network at all."
+          "content": "**Speech recognition.** A microphone produces 16,000 numbers per second, which small models can't read directly with much success. Instead, every 25-millisecond slice is turned into a spectrum via an FFT and grouped into 80 frequency bands, much like the human ear. The result is an *image*, and neural networks excel at images.\n\n**MP3 and JPEG** store the strong waves accurately and discard the weak ones that neither the ear nor the eye notices. 90% of the data disappears, and hardly anyone can tell.\n\n**Detecting fakes.** Images from early generators left a telltale pattern in their spectrum: regular bright dots at high frequencies caused by upsampling in steps of two, which introduces aliasing. To the eye, the images looked seamless, but in the Fourier spectrum the forgery was obvious.\n\n**Machines.** A worn ball bearing hums at a frequency you can calculate directly from its geometry. When a small peak appears there, you replace it weeks before it fails. This is called *predictive maintenance*, and it's one of the most profitable uses of data in industry — often needing nothing more than an FFT and a threshold, with no neural network at all."
         },
         {
           "id": "u-summary",
           "type": "summary",
           "data": {
             "points": [
-              "Every signal is a sum of waves with frequency, amplitude and phase.",
-              "The DFT compares the signal with each wave by means of a scalar product.",
-              "Rhythms gather in one peak, and noise spreads over everything.",
-              "The FFT gives the same result with n log n instead of n² steps.",
-              "Measure more than twice as often as the fastest swing, otherwise it appears under a false name.",
-              "A cut-off wave leaks into its neighbours. Whole periods or a window help. Subtract the mean and the trend first.",
-              "Convolution becomes multiplication. Fill up with zeros, so that nothing wraps around.",
-              "Waves as features help models to learn sharp and periodic things."
+              "Every signal is a sum of waves with frequency, amplitude, and phase.",
+              "The DFT compares the signal with each wave using a dot product.",
+              "Rhythms concentrate in sharp peaks, while noise spreads across all frequencies.",
+              "The FFT computes the exact same result in n log n steps instead of n².",
+              "Sample more than twice as fast as the highest frequency, or fast waves will appear under a false name (aliasing).",
+              "A cut-off wave leaks into neighbouring frequencies. Use complete periods or a window function, and subtract the mean and trend first.",
+              "Convolution becomes multiplication in the frequency domain — pad with zeros so nothing wraps around.",
+              "Using waves as features helps models learn sharp and periodic patterns."
             ],
             "formulas": [
               "X_k = \\sum_t x_t\\, e^{-2\\pi i k t / n}",
@@ -1005,13 +1005,13 @@
           "data": {
             "mode": "math",
             "lines": [
-              "A sensor measures 100 times per second, for 20 seconds: $n = 2000$ values.",
-              "The spectrum has its largest peak at $k = 60$. This means 60 swings in 20 seconds, so 3 hertz.",
-              "We rule out that the machine vibrates with 97 hertz, because then we'd see a peak at 97 hertz.",
-              "To be certain, we could measure once more with 250 measurements per second."
+              "A sensor measures 100 times per second for 20 seconds: $n = 2000$ values.",
+              "The spectrum has its largest peak at $k = 60$. That's 60 cycles in 20 seconds, or 3 hertz.",
+              "We rule out that the machine vibrates at 97 hertz, because then we'd see a peak at 97 hertz.",
+              "To be certain, we could sample again at 250 measurements per second."
             ],
             "errorLine": 2,
-            "explanation": "With 100 measurements per second, you only see up to 50 hertz. A vibration of 97 hertz would appear at $100 - 97 = 3$ hertz: exactly at this peak! Only the last step can decide it: if the peak stays at 3, it's real. If it moves to 97, it was an alias."
+            "explanation": "At 100 measurements per second, you can only see up to 50 hertz. A 97-hertz vibration folds down to $100 - 97 = 3$ hertz — right on top of this peak! Only the last step can settle it: if the peak stays at 3, it's real; if it moves to 97, it was an alias."
           }
         },
         {
@@ -1086,12 +1086,12 @@
                 "back": "A wave that's too fast for the sampling appears as a slow one."
               },
               {
-                "front": "How often do you have to measure at least?",
-                "back": "More than twice as often as the fastest swing."
+                "front": "What is the minimum sampling rate you need?",
+                "back": "More than twice the highest frequency in the signal."
               },
               {
-                "front": "What causes leakage?",
-                "back": "The section doesn't contain a whole number of periods, so there's a jump at the seam."
+                "front": "What causes spectral leakage?",
+                "back": "The window doesn't contain a whole number of periods, creating a jump at the seam."
               },
               {
                 "front": "What does the convolution theorem say?",
@@ -1107,7 +1107,7 @@
           "data": {
             "prompt": "In 3–5 sentences, explain to a friend how a computer finds a weekly rhythm in noisy sales figures.",
             "minChars": 100,
-            "modelAnswer": "The computer takes a test wave that swings exactly once per week, and lays it next to the sales figures. It multiplies the two day by day, and adds everything up. If the sales swing in the same rhythm, plus meets plus and minus meets minus, and the sum becomes large. If they don't, positive and negative products cancel each other out. It does this for all possible rhythms, and in the end, you see at which of them there's a clear peak.",
+            "modelAnswer": "The computer takes a test wave that repeats once per week and lines it up with the sales figures. It multiplies the two day by day and sums the products. If the sales follow the same rhythm, plus meets plus and minus meets minus, giving a large sum; otherwise, positive and negative terms cancel out. Repeating this for every possible rhythm produces a clear peak at the true weekly frequency.",
             "rubric": [
               "A test wave with a certain rhythm",
               "Multiply day by day, and add up",
@@ -1121,32 +1121,32 @@
         {
           "id": "r-p1",
           "iconName": "calculator",
-          "instruction": "Calculate the DFT of $x = (4, 2, 0, 2)$ by hand. What's the recipe (mean, amplitudes)? Then shift the signal by one place: $(2, 4, 2, 0)$. What changes in the spectrum, and what doesn't?",
-          "solution": "**DFT of $(4, 2, 0, 2)$:**\n\n- $X_0 = 8$. Mean $2$.\n- $X_1 = 4 + 2(-i) + 0 + 2(i) = 4$.\n- $X_2 = 4 - 2 + 0 - 2 = 0$.\n- $X_3 = 4$.\n\n**The recipe:** mean $2$, a wave with one swing and the amplitude $\\frac{2 \\cdot 4}{4} = 2$. So $2 + 2\\cos\\frac{2\\pi t}{4}$ ✓.\n\n**Shifted, $(2, 4, 2, 0)$:**\n\n- $X_0 = 8$.\n- $X_1 = 2 + 4(-i) + 2(-1) + 0 = -4i$.\n- $X_2 = 2 - 4 + 2 - 0 = 0$.\n- $X_3 = 4i$.\n\n**The same:** all the *lengths*: $8, 4, 0, 4$. The ingredients are the same.\n\n**Different:** the *angle* of $X_1$: from 0° to −90°. One of four places is a quarter of a period, so a quarter turn. In general: shifting by $s$ multiplies $X_k$ by $e^{-2\\pi i k s / n}$.\n\nThat's why, for recognizing a rhythm, you only look at the length: it doesn't matter when the recording was started. But if you throw away the angle, you can no longer reconstruct the signal."
+          "instruction": "Calculate the DFT of $x = (4, 2, 0, 2)$ by hand. What is its recipe (mean and amplitudes)? Then shift the signal by one position to $(2, 4, 2, 0)$. What changes in the spectrum, and what stays the same?",
+          "solution": "**DFT of $(4, 2, 0, 2)$:**\n\n- $X_0 = 8$, so the mean is $2$.\n- $X_1 = 4 + 2(-i) + 0 + 2(i) = 4$.\n- $X_2 = 4 - 2 + 0 - 2 = 0$.\n- $X_3 = 4$.\n\n**The recipe:** mean $2$, plus a one-cycle wave with amplitude $\\frac{2 \\cdot 4}{4} = 2$, i.e. $2 + 2\\cos\\frac{2\\pi t}{4}$ ✓.\n\n**Shifted to $(2, 4, 2, 0)$:**\n\n- $X_0 = 8$.\n- $X_1 = 2 + 4(-i) + 2(-1) + 0 = -4i$.\n- $X_2 = 2 - 4 + 2 - 0 = 0$.\n- $X_3 = 4i$.\n\n**Unchanged:** all the *magnitudes* ($8, 4, 0, 4$) — the ingredients are identical.\n\n**Changed:** the *angle* of $X_1$ shifts from 0° to −90°. Shifting by one out of four positions is a quarter period, so a quarter turn. In general, shifting by $s$ multiplies $X_k$ by $e^{-2\\pi i k s / n}$.\n\nThat's why you only look at magnitudes when detecting a rhythm: it doesn't matter when the recording started. However, if you discard the angles, you can no longer reconstruct the original signal."
         },
         {
           "id": "r-p2",
           "iconName": "calculator",
-          "instruction": "You want to monitor a motor. It vibrates at 48 hertz, and a dangerous second vibration would be at 50.5 hertz. How often must you measure per second at least? How long must a measurement last at least so that you can separate the two? How many values are there then? And how many steps does an FFT need for this (rule of thumb $n \\log_2 n$)?",
-          "solution": "**The rate:** more than twice the fastest frequency: $2 \\cdot 50.5 = 101$ per second. In practice, one leaves some space, and filters out everything above it beforehand: for example **128 per second** (or more).\n\n**The duration:** the distance between neighbouring frequencies is $\\frac{1}{T}$. To separate $2.5$ hertz, you need at least $T = \\frac{1}{2.5} = 0.4$ seconds. That's the absolute limit: the two peaks would be direct neighbours. With a window, each peak becomes about twice as wide, so plan for three to five times as long: **2 seconds** (distance $0.5$ hertz).\n\n**Values:** $128 \\cdot 2 = 256$. A power of two, how nice.\n\n**Steps:** $256 \\cdot 8 = 2{,}048$. A tiny microcontroller for 1 dollar can do this hundreds of times per second.\n\n**Notice:** the *rate* decided how *high* you can see, and the *duration* how *finely*. Measuring more often would not have helped with separating at all!"
+          "instruction": "You want to monitor a motor that vibrates at 48 hertz, while a dangerous second vibration would appear at 50.5 hertz. What is the minimum sampling rate per second? How long must a recording last to separate the two frequencies? How many samples is that, and roughly how many steps does an FFT need (using the rule of thumb $n \\log_2 n$)?",
+          "solution": "**Sampling rate:** more than twice the highest frequency, so $> 2 \\cdot 50.5 = 101$ samples per second. In practice, you leave some margin and filter out higher frequencies beforehand — say, **128 per second** (or more).\n\n**Duration:** the spacing between neighbouring frequencies is $\\frac{1}{T}$. Separating $2.5$ hertz requires at least $T = \\frac{1}{2.5} = 0.4$ seconds, which is the bare limit where the two peaks sit right next to each other. With a window function, each peak roughly doubles in width, so plan for three to five times as long: **2 seconds** (giving $0.5$-hertz spacing).\n\n**Samples:** $128 \\cdot 2 = 256$ — conveniently a power of two.\n\n**Steps:** $256 \\cdot 8 = 2{,}048$. A tiny 1-dollar microcontroller can run this hundreds of times per second.\n\n**Notice:** the *sampling rate* determines how *high* you can see, while the *duration* determines how *finely* you can resolve nearby frequencies. Sampling faster wouldn't have helped separate the two peaks at all!"
         },
         {
           "id": "r-p3",
           "iconName": "help",
-          "instruction": "A colleague looks for rhythms in the number of website visitors: hourly data for exactly 10 days. The spectrum has clear peaks at periods of 24, 12, 8 and 6 hours. \"Four different rhythms!\" he writes in the report. What do you say? What's missing in his data, too?",
-          "solution": "**It's one rhythm, not four.** 24, 12, 8, 6: these are $\\frac{24}{1}, \\frac{24}{2}, \\frac{24}{3}, \\frac{24}{4}$. They're *harmonics*. The daily curve of the visitors isn't a clean sine wave: at night flat, in the morning a steep rise, perhaps a dip at lunchtime. In order to mix *this shape*, the DFT needs, besides the basic wave, its multiples as well. Just as a square wave needs 1, 3, 5, ...\n\nThere isn't anybody who comes every 8 hours.\n\n**How do you check it?** Lay all the 10 days on top of each other, and take the mean for each hour. If you subtract this mean daily curve, *all four* peaks must disappear together. If one remains, it really is something of its own.\n\n**What's missing:** the weekly rhythm! 10 days are 1.43 weeks. This doesn't fit a whole number of times, so it leaks, and besides, one can't recognize a rhythm that has been seen only one and a half times. He'd need at least 4 to 8 *whole* weeks: 28 or 56 days.\n\n**And in the report:** not the word \"rhythms\", but a picture of the mean day. Everybody understands that, and it contains the same information as the four peaks."
+          "instruction": "A colleague searches for rhythms in website visitor counts using hourly data over exactly 10 days. The spectrum shows clear peaks at periods of 24, 12, 8, and 6 hours, and he writes \"Four different rhythms!\" in his report. What do you tell him, and what else is missing from his data?",
+          "solution": "**It's one rhythm, not four.** 24, 12, 8, and 6 are $\\frac{24}{1}, \\frac{24}{2}, \\frac{24}{3}, \\frac{24}{4}$ — *harmonics*. The daily visitor curve isn't a pure sine wave: it's flat at night, rises steeply in the morning, and may dip around lunch. To build *that* shape, the DFT needs the base wave plus its multiples, just as a square wave needs 1, 3, 5, ...\n\nNobody is actually visiting every 8 hours.\n\n**How to check:** stack all 10 days on top of each other and take the average for each hour. If you subtract this average daily curve, *all four* peaks should vanish together; if one survives, it's a genuine separate rhythm.\n\n**What's missing:** the weekly rhythm! Ten days is 1.43 weeks, which doesn't fit an integer number of times — so it leaks, and you can't reliably spot a rhythm seen only one and a half times anyway. He needs at least 4 to 8 *complete* weeks (28 to 56 days).\n\n**And for the report:** skip the word \"rhythms\" and show a plot of the average day instead. Everyone understands it immediately, and it carries the exact same information as those four peaks."
         },
         {
           "id": "r-p4",
           "iconName": "help",
-          "instruction": "You're training a model that predicts the electricity consumption from the hour (0 to 23), the weekday (0 to 6) and the day of the year (1 to 365). Somebody suggests putting in these three numbers directly. What goes wrong? Which features do you build? How many waves do you take for each, and how do you decide?",
-          "solution": "**What goes wrong:** the numbers have a false *seam*. For the model, 23 and 0 are as far apart as possible, although there's only one hour between them. The same with Sunday (6) and Monday (0), and 31 December and 1 January. A linear model can also only draw a straight line from 0 to 23: nonsense.\n\n(Trees can cope with it better, because they can cut anywhere, but they need many cuts.)\n\n**The features:** for each period $P$: $\\sin\\frac{2\\pi k t}{P}$ and $\\cos\\frac{2\\pi k t}{P}$ for $k = 1, \\dots, K$. *Both*, because with the sine alone, 5 o'clock and 7 o'clock would be the same.\n\n**How many waves?**\n\n- *Hour:* the daily curve has two peaks (morning, evening) with steep sides. $K = 3$ to $5$.\n- *Weekday:* only 7 values, and there's a sharp jump between Friday and Saturday. Waves are unsuitable here! One column per day (one-hot) is better: 7 columns are cheap. (With $K = 3$, you'd get exactly the same expressive power, by the way: $1 + 2 \\cdot 3 = 7$.)\n- *Day of the year:* a slow, smooth course: $K = 2$ or $3$. More would learn the coincidences of a single year.\n\n**How to decide:** walk-forward validation (B7.3). Start with 1, and increase it as long as the error falls.\n\n**What's still missing:** the hour works *differently* on Sunday than on Monday. For a linear model, add products (hour waves × weekend). And holidays, and the temperature. The latter alone will explain more than all the waves for the day of the year."
+          "instruction": "You're training a model to predict electricity consumption from the hour (0 to 23), weekday (0 to 6), and day of the year (1 to 365). Someone suggests feeding those three numbers in directly. What goes wrong? Which features should you build, how many waves should you use for each, and how do you decide?",
+          "solution": "**What goes wrong:** raw numbers create a false *seam*. To the model, 23 and 0 are as far apart as possible even though they're only one hour apart — the same happens between Sunday (6) and Monday (0), and between 31 December and 1 January. A linear model can only draw a straight line from 0 to 23, which makes no sense.\n\n(Tree models handle this better since they can split anywhere, though they still need many splits.)\n\n**The features:** for each period $P$, create $\\sin\\frac{2\\pi k t}{P}$ and $\\cos\\frac{2\\pi k t}{P}$ for $k = 1, \\dots, K$. Include *both*, because with sine alone, 5 o'clock and 7 o'clock would look identical.\n\n**How many waves?**\n\n- *Hour:* the daily curve has two peaks (morning and evening) with steep sides, so use $K = 3$ to $5$.\n- *Weekday:* there are only 7 values and a sharp jump between Friday and Saturday, so waves aren't a good fit here. One column per day (one-hot encoding) is better and cheap. (Incidentally, $K = 3$ would give the exact same expressive power: $1 + 2 \\cdot 3 = 7$.)\n- *Day of the year:* a slow, smooth seasonal curve needs only $K = 2$ or $3$; more waves would just overfit one year's quirks.\n\n**How to decide:** use walk-forward validation (B7.3), starting at $K = 1$ and increasing as long as validation error drops.\n\n**What's still missing:** the hourly pattern looks *different* on Sundays than on Mondays. For a linear model, add interaction terms (hour waves × weekend), plus holidays and temperature — temperature alone will likely explain more than all the day-of-year waves combined."
         },
         {
           "id": "r-p5",
           "iconName": "help",
-          "instruction": "**An open problem. There's no recipe this time.** Beekeepers say that they can hear from the humming whether a bee colony is healthy, is about to swarm, or has lost its queen. Build a system that does this with a cheap microphone in the hive. How do you get from sound to numbers? What do you measure, how often, and for how long? Where do labels come from? What disturbs it? Do you need a neural network?",
-          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. From sound to numbers.** Bees hum roughly between 100 and 600 hertz. So 4,000 measurements per second are more than enough, with a filter above 1,500 beforehand (aliasing!). Sections of about 1 second give a resolution of 1 hertz: fine enough, since a healthy colony lies around 250 hertz, and before swarming, the pitch shifts by some 10 to 50.\n\n**2. Not everything all the time.** 10 seconds every 15 minutes. Calculate an averaged spectrum on the device, thinned out to about 40 bands. 40 numbers instead of 40,000: they can be sent by radio for years with one battery.\n\n**3. Comparison instead of absolute values.** Each hive, each microphone and each place sounds different. So the most important feature is: *how does the spectrum of today differ from the one of the same hive at the same hour over the last two weeks?* Bees also have a daily rhythm: at noon, when they're out, it's quieter.\n\n**4. Labels** are the bottleneck. The beekeeper looks into the hive every week or two, and enters: queen seen? Queen cells? Brood? Swarmed on ...? So there's one label per 700 recordings, and swarms are rare. Begin with 20 to 50 hives for one season. The recordings of the days *before* a swarm are the valuable ones: so store everything, and evaluate it afterwards.\n\n**5. Disturbances.** Rain on the lid (broadband noise), a road, wind, a tractor (sharp lines with harmonics), temperature. A second microphone *outside* helps: what's equally loud in both doesn't come from the bees.\n\n**6. Do you need a network?** First, no. Try: position of the highest peak, loudness, the ratio of the bands 200–300 to 400–550, each compared with the last two weeks, and then logistic regression. A few hundred labels are enough for that, and you can explain it to the beekeeper. Only with a few thousand labelled days would a small network on spectrograms be worth a try.\n\n**7. Testing.** Divide by *hives*, never by recordings: two recordings from the same hive are nearly identical. And ask: how many *days before the swarm* does the alarm come, and how many false alarms does a beekeeper tolerate per season? Perhaps two.\n\nPoints 3 and 4 decide. And one more idea: ask an old beekeeper to listen to 50 recordings. If she can do it, the information is in there. If even she can't, you should first question the microphone."
+          "instruction": "**An open problem — there's no fixed recipe this time.** Beekeepers say they can tell from the humming whether a bee colony is healthy, about to swarm, or missing its queen. Design a system to do this with a cheap microphone inside the hive. How do you go from sound to numbers? What do you measure, how often, and for how long? Where do labels come from, what interferes with the signal, and do you need a neural network?",
+          "solution": "There isn't a single right answer. A strong plan covers points like these:\n\n**1. From sound to numbers.** Bees hum roughly between 100 and 600 hertz, so 4,000 samples per second is plenty — with a low-pass filter above 1,500 hertz beforehand to prevent aliasing. One-second windows give 1-hertz resolution, which is fine enough since a healthy colony hums around 250 hertz and shifts by 10 to 50 hertz before swarming.\n\n**2. Don't record continuously.** Capture 10 seconds every 15 minutes, compute an averaged spectrum on the device, and compress it into about 40 frequency bands. Sending 40 numbers instead of 40,000 lets a single battery run over radio for years.\n\n**3. Compare against baseline rather than absolute values.** Every hive, microphone, and location sounds slightly different, so the key feature is: *how does today's spectrum differ from the same hive at the same hour over the past two weeks?* Bees also follow a daily rhythm — at noon, when they're out foraging, the hive is quieter.\n\n**4. Labels** are the real bottleneck. A beekeeper inspects the hive every week or two and logs whether the queen, queen cells, or brood were seen, or when a swarm occurred — roughly one label per 700 recordings, and swarms are rare. Start with 20 to 50 hives for one season. Recordings from the days *before* a swarm are the most valuable, so store everything and label retroactively.\n\n**5. Interference.** Rain on the lid (broadband noise), nearby roads, wind, tractors (sharp lines with harmonics), and temperature all affect the audio. A second microphone *outside* the hive helps: anything equally loud in both mics doesn't come from the bees.\n\n**6. Do you need a neural network?** Not at first. Start with peak frequency, loudness, and the ratio of the 200–300 hertz band to the 400–550 hertz band — each compared against the past two weeks — fed into logistic regression. A few hundred labels are enough, and you can explain the alerts to the beekeeper. Only with a few thousand labelled days would a small spectrogram network be worth trying.\n\n**7. Evaluation.** Split by *hives*, never by recordings, because two recordings from the same hive are nearly identical. Ask how many *days before a swarm* the alert fires and how many false alarms a beekeeper will tolerate per season (probably around two).\n\nPoints 3 and 4 are what make or break the system. One more idea: ask an experienced beekeeper to listen to 50 recordings. If she can tell them apart, the signal is there; if even she can't, check the microphone first."
         }
       ]
     },
@@ -1157,7 +1157,7 @@
             {
               "id": "pm-1",
               "type": "math-numerical",
-              "question": "The signal $(2, 6, 2, 6)$. What's $X_0$?",
+              "question": "For the signal $(2, 6, 2, 6)$, what is $X_0$?",
               "answer": "16",
               "tolerance": 0.001,
               "hint": "The DC component $X_0$ uses the constant wave $e^{0} = 1$, which sums all signal samples."
@@ -1165,7 +1165,7 @@
             {
               "id": "pm-2",
               "type": "math-numerical",
-              "question": "The same signal. What's $X_2$? (test wave $1, -1, 1, -1$)",
+              "question": "For the same signal, what is $X_2$ (with test wave $1, -1, 1, -1$)?",
               "answer": "-8",
               "tolerance": 0.001,
               "hint": "Take the dot product of the signal with the alternating test wave."
@@ -1173,7 +1173,7 @@
             {
               "id": "pm-3",
               "type": "math-numerical",
-              "question": "90 days of data, peak at $k = 6$. How long does one swing last, in days?",
+              "question": "You have 90 days of data and a peak at $k = 6$. How long does one cycle last, in days?",
               "answer": "15",
               "tolerance": 0.001,
               "hint": "If $k$ complete cycles fit inside a window of length $T$, one cycle has period $T / k$."
@@ -1181,7 +1181,7 @@
             {
               "id": "pm-4",
               "type": "math-numerical",
-              "question": "$n = 200$ and $|X_k| = 50$ (with $0 < k < 100$). What's the amplitude of this wave?",
+              "question": "Given $n = 200$ and $|X_k| = 50$ (with $0 < k < 100$), what is the amplitude of this wave?",
               "answer": "0.5",
               "tolerance": 0.001,
               "hint": "For a real signal, a non-DC, non-Nyquist frequency splits its energy across $+k$ and $-k$, so the real wave's amplitude is $\\frac{2|X_k|}{n}$."
@@ -1189,7 +1189,7 @@
             {
               "id": "pm-5",
               "type": "math-numerical",
-              "question": "500 measurements per second. Up to which frequency (in hertz) can you see?",
+              "question": "At 500 measurements per second, up to what frequency (in hertz) can you observe without aliasing?",
               "answer": "250",
               "tolerance": 0.001,
               "hint": "By the Nyquist–Shannon limit, the highest frequency you can capture without aliasing is half the sampling rate ($f_s / 2$)."
@@ -1197,7 +1197,7 @@
             {
               "id": "pm-6",
               "type": "math-numerical",
-              "question": "100 measurements per second, and a vibration of 88 hertz. At which frequency does it appear?",
+              "question": "With 100 measurements per second and an 88-hertz vibration, at what frequency does it appear?",
               "answer": "12",
               "tolerance": 0.001,
               "hint": "A frequency above Nyquist folds back across $f_s / 2$: its aliased frequency is $|f_s - f|$."
@@ -1205,7 +1205,7 @@
             {
               "id": "pm-7",
               "type": "math-numerical",
-              "question": "A measurement lasts 4 seconds. What's the distance between two neighbouring frequencies, in hertz?",
+              "question": "A recording lasts 4 seconds. What is the spacing between neighbouring frequencies, in hertz?",
               "answer": "0.25",
               "tolerance": 0.001,
               "hint": "Frequency resolution $\\Delta f$ is the reciprocal of the total recording duration: $1 / T$."
@@ -1221,7 +1221,7 @@
             {
               "id": "pm-9",
               "type": "math-numerical",
-              "question": "You convolve a signal with 100 values and a pattern with 29 values. Up to which length do you have to fill up with zeros at least?",
+              "question": "You convolve a 100-value signal with a 29-value pattern. What is the minimum length you must zero-pad to?",
               "answer": "128",
               "tolerance": 0.001,
               "hint": "Linear convolution of lengths $L_1$ and $L_2$ has length $L_1 + L_2 - 1$, so zero-pad at least to that length to avoid circular wrap-around."
@@ -1275,7 +1275,7 @@
           "questions": [
             {
               "id": "pcon-1",
-              "question": "Why does a rhythm stand out in the spectrum, although it can't be seen in the curve?",
+              "question": "Why does a rhythm stand out in the spectrum even when you can't see it in the raw curve?",
               "options": [
                 "The spectrum removes the noise",
                 "The Fourier transform enlarges everything",
@@ -1287,7 +1287,7 @@
             },
             {
               "id": "pcon-2",
-              "question": "You enlarge a picture that has been made smaller by simply leaving out pixels. In places with a fine pattern (a checked shirt), there are strange wide stripes. What's that?",
+              "question": "You zoom in on an image that was shrunk by simply dropping pixels. Over a fine pattern (like a checked shirt), strange wide stripes appear. What is this?",
               "options": [
                 "Aliasing: fine patterns have turned into coarse ones",
                 "Leakage",
@@ -1299,7 +1299,7 @@
             },
             {
               "id": "pcon-3",
-              "question": "Why do you fill up with zeros before a convolution via the FFT?",
+              "question": "Why do you pad with zeros before performing convolution via the FFT?",
               "options": [
                 "To make the numbers smaller",
                 "Because the FFT can't handle negative numbers",
@@ -1338,7 +1338,7 @@
           "id": "q2",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "300 days, peak at k = 10. How long is one period in days?",
+          "question": "With 300 days of data and a peak at k = 10, how long is one period in days?",
           "correctAnswer": "30",
           "explanation": "$\\frac{300}{10} = 30$.",
           "tolerance": 0.001
@@ -1347,7 +1347,7 @@
           "id": "q3",
           "type": "true-false",
           "dimension": "Theory",
-          "question": "With 50 measurements per second, a vibration of 45 hertz can be measured correctly.",
+          "question": "At 50 measurements per second, a 45-hertz vibration can be measured accurately.",
           "correctAnswer": 1,
           "explanation": "False: it appears at 5 hertz. You need more than 90 measurements per second.",
           "options": [
@@ -1359,7 +1359,7 @@
           "id": "q4",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "The signal $(6, 0, 6, 0)$. What's $X_2$?",
+          "question": "For the signal $(6, 0, 6, 0)$, what is $X_2$?",
           "correctAnswer": "12",
           "explanation": "$6 - 0 + 6 - 0 = 12$.",
           "tolerance": 0.001
@@ -1382,7 +1382,7 @@
           "id": "q6",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "The section has n = 1,000 values, measured at 200 per second. Peak at k = 35. What's the frequency in hertz?",
+          "question": "A recording has n = 1,000 samples taken at 200 samples per second, with a peak at k = 35. What is the frequency in hertz?",
           "correctAnswer": "7",
           "explanation": "$35 \\cdot \\frac{200}{1000} = 7$.",
           "tolerance": 0.001
@@ -1420,7 +1420,7 @@
           "id": "q9",
           "type": "ordering",
           "dimension": "Practical",
-          "question": "Order the steps for looking for rhythms in a time series.",
+          "question": "Order the steps for finding rhythms in a time series.",
           "correctAnswer": [
             1,
             3,
@@ -1450,7 +1450,7 @@
       ]
     },
     "apply": {
-      "instruction": "**An ear for data.** Build the most important algorithm of signal processing yourself, and let it listen to a year at the stall.\n\n1. `dft`, `inverse` and `rhythms`: find the recipe, mix it again, and name the rhythms.\n2. `fft` and `convolve`: the fast way, and a convolution that doesn't wrap around.\n3. `smooth`, `apparent`, `window` and `fourier_features`: clean up, avoid traps, and help a model.\n\nThen read the output. Which rhythms are hidden in the year, and how close are the strengths to the truth (20 and 10)? Why is the error large when you keep only 13 swings, and why does it rise again at 150? Try to smooth with exactly 52: what else is still in there besides the two rhythms?",
+      "instruction": "**An ear for data.** Build signal processing's most important algorithm yourself, and let it listen to a year at the tea stall.\n\n1. `dft`, `inverse`, and `rhythms`: find the recipe, reconstruct the signal, and identify the rhythms.\n2. `fft` and `convolve`: the fast algorithm, and a convolution that doesn't wrap around.\n3. `smooth`, `apparent`, `window`, and `fourier_features`: clean up signals, avoid traps, and build periodic features for a model.\n\nThen inspect the output. Which rhythms are hidden in the year, and how close are their strengths to the true values (20 and 10)? Why is the error large when you keep only 13 cycles, and why does it rise again at 150? Try smoothing with exactly 52 — what else is still in the signal besides the two rhythms?",
       "initialCode": "import numpy as np\n\n\ndef dft(x):\n    # TODO: X[k] = the sum over t of x[t] * exp(-2 pi i k t / n), for k = 0 ... n - 1 (without np.fft)\n    pass\n\n\ndef inverse(X):\n    # TODO: back again: a plus in the exponent, and divided by n\n    pass\n\n\ndef rhythms(x, count):\n    # TODO: the \"count\" strongest rhythms as a list of (period, amplitude), the strongest first.\n    # Subtract the mean first, and only look at 0 < k <= n / 2. Amplitude: 2 * |X[k]| / n (for k = n / 2: |X[k]| / n)\n    pass\n\n\ndef fft(x):\n    # TODO: the fast way, recursively. Length 1: x itself. An odd length above 1: ValueError.\n    # even = fft of the positions 0, 2, 4, ...; odd = fft of 1, 3, 5, ...; turned = exp(-2 pi i k / n) * odd for k < n / 2\n    # first half: even + turned, second half: even - turned\n    pass\n\n\ndef convolve(a, b):\n    # TODO: the full convolution (length len(a) + len(b) - 1) with your fft. Fill up with zeros to a power of two.\n    # Trick for the way back: the inverse is conj(fft(conj(X))) / n\n    pass\n\n\ndef smooth(x, keep):\n    # TODO: keep only the frequencies with at most \"keep\" swings (and their mirror images at n - k). Return real numbers.\n    pass\n\n\ndef apparent(frequency, rate):\n    # TODO: at which frequency between 0 and rate / 2 does the wave appear?\n    pass\n\n\ndef window(n):\n    # TODO: the gentle hill 0.5 - 0.5 * cos(2 pi t / n) for t = 0 ... n - 1\n    pass\n\n\ndef fourier_features(x, count):\n    # TODO: columns 1, cos(2 pi x), sin(2 pi x), cos(4 pi x), sin(4 pi x), ..., up to \"count\" swings. Shape (len(x), 1 + 2 * count)\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(0)\nt = np.arange(364)\ntruth = 100 + 20 * np.cos(2 * np.pi * t / 7) + 10 * np.sin(2 * np.pi * t / 28)\ncups = truth + 8 * rng.normal(size=364)\nif dft([1.0, 2.0]) is not None:\n    print(\"DFT of (1, 2, 3, 4):\", dft([1, 2, 3, 4]).round(3))\nif rhythms([1.0, 2.0, 1.0, 2.0], 1) is not None:\n    print(\"rhythms of the stall:\", [(round(p, 1), round(a, 1)) for p, a in rhythms(cups, 3)])\nif fft([1.0, 2.0]) is not None:\n    x = rng.normal(size=256)\n    print(\"your FFT agrees with NumPy:\", np.allclose(fft(x), np.fft.fft(x)))\nif convolve([1.0, 2.0], [3.0, 4.0]) is not None:\n    print(\"(1 + 2x)(3 + 4x) =\", convolve([1.0, 2.0], [3.0, 4.0]).round(6))\nif smooth([1.0, 2.0, 3.0, 4.0], 1) is not None:\n    for keep in (13, 52, 150):\n        print(f\"keep {keep:>3} swings per year: typical error {np.abs(smooth(cups, keep) - truth).mean():.1f} cups (before: {np.abs(cups - truth).mean():.1f})\")\nif apparent(9, 10) is not None:\n    print(\"a wheel with 23 turns per second, filmed with 24 pictures:\", apparent(23, 24), \"turn per second\")\nif window(8) is not None and dft([1.0]) is not None:\n    wave = np.cos(2 * np.pi * 9.5 * np.arange(100) / 100)\n    for name, w in ((\"without a window\", np.ones(100)), (\"with a window\", window(100))):\n        s = 2 * np.abs(dft(wave * w)) / w.sum()\n        print(f\"{name:<17} at k = 9: {s[9]:.2f}, far away at k = 20: {s[20]:.3f}\")\nif fourier_features(np.array([0.0]), 1) is not None:\n    u = np.linspace(0, 1, 200)\n    sharp = np.sign(np.sin(2 * np.pi * 3 * u))\n    for count in (1, 3, 15):\n        P = fourier_features(u, count)\n        fit = P @ np.linalg.lstsq(P, sharp, rcond=None)[0]\n        print(f\"linear regression with {count:>2} waves explains {1 - np.var(sharp - fit) / np.var(sharp):.0%} of a square wave\")\n",
       "tests": "import numpy as np\n_X = dft([1, 2, 3, 4])\nassert _X is not None, 'dft returns nothing yet'\nassert np.allclose(_X, [10, -2 + 2j, -2, -2 - 2j]), 'a minus belongs in the exponent'\n_x = np.random.default_rng(0).normal(size=15)\nassert np.allclose(dft(_x), np.fft.fft(_x)), 'any length must work'\n_b = inverse(_X)\nassert _b is not None, 'inverse returns nothing yet'\nassert np.allclose(_b, [1, 2, 3, 4]) and np.allclose(inverse(np.fft.fft(_x)), _x)\n_t = np.arange(120)\n_r = rhythms(50 + 4 * np.cos(2 * np.pi * _t / 10 + 1) + 7 * np.sin(2 * np.pi * _t / 40), 2)\nassert _r is not None, 'rhythms returns nothing yet'\nassert np.allclose(_r, [(40, 7), (10, 4)]), 'period and amplitude, the strongest first, without the mean'\nassert np.allclose(rhythms([5, 1, 5, 1], 1), [(2, 2)]), 'the fastest wave has no mirror image'\nimport numpy as np\n_g = np.random.default_rng(1)\n_F = fft([1, 2, 3, 4])\nassert _F is not None, 'fft returns nothing yet'\nassert np.allclose(_F, [10, -2 + 2j, -2, -2 - 2j])\n_x = _g.normal(size=64) + 1j * _g.normal(size=64)\nassert np.allclose(fft(_x), np.fft.fft(_x)) and np.allclose(fft([7.0]), [7])\ntry:\n    fft([1.0, 2, 3])\n    _ok = False\nexcept ValueError:\n    _ok = True\nassert _ok, 'an odd length must raise a ValueError'\n_c = convolve([1.0, 2.0], [3.0, 4.0])\nassert _c is not None, 'convolve returns nothing yet'\nassert np.allclose(_c, [3, 10, 8]), 'nothing may wrap around'\n_a, _b = _g.normal(size=20), _g.normal(size=7)\n_v = convolve(_a, _b)\nassert len(_v) == 26 and np.allclose(_v, np.convolve(_a, _b)) and not np.iscomplexobj(_v)\nimport numpy as np\n_t = np.arange(60)\n_slow, _fast = 5 + 2 * np.sin(2 * np.pi * 3 * _t / 60 + 0.4), np.cos(2 * np.pi * 12 * _t / 60)\n_s = smooth(_slow + _fast, 6)\nassert _s is not None, 'smooth returns nothing yet'\nassert np.allclose(_s, _slow) and not np.iscomplexobj(_s), 'keep the mirror images as well'\nassert np.allclose(smooth(_slow + _fast, 12), _slow + _fast) and np.allclose(smooth(_slow, 0), 5)\n_a = apparent(9, 10)\nassert _a is not None, 'apparent returns nothing yet'\nassert _a == 1 and apparent(3, 10) == 3 and apparent(212, 100) == 12 and apparent(20, 10) == 0\n_w = window(8)\nassert _w is not None, 'window returns nothing yet'\nassert np.isclose(_w[0], 0) and np.isclose(_w[4], 1) and np.isclose(_w[2], 0.5) and np.isclose(_w[1], _w[7])\n_f = fourier_features(np.array([0.0, 0.25, 0.1]), 2)\nassert _f is not None, 'fourier_features returns nothing yet'\nassert _f.shape == (3, 5) and np.allclose(_f[0], [1, 1, 0, 1, 0]) and np.allclose(_f[1], [1, 0, 1, -1, 0])\nassert np.allclose(_f[2], [1, np.cos(0.2 * np.pi), np.sin(0.2 * np.pi), np.cos(0.4 * np.pi), np.sin(0.4 * np.pi)])",
       "milestones": [

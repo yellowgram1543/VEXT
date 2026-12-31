@@ -17,7 +17,7 @@
     },
     {
       "term": "moving average",
-      "definition": "The mean of a window that moves along the series. Over exactly one period, it removes the season."
+      "definition": "The mean of a sliding window along the series. When the window spans exactly one period, it cancels out the seasonal pattern."
     },
     {
       "term": "autocorrelation",
@@ -30,7 +30,7 @@
     },
     {
       "term": "stationary",
-      "definition": "Mean, spread and memory of the series don't change over time."
+      "definition": "A series whose mean, spread, and autocorrelation structure stay constant over time."
     },
     {
       "term": "differencing",
@@ -43,7 +43,7 @@
     },
     {
       "term": "walk-forward validation",
-      "definition": "Always learn from the past, test with the time after it, and then move on."
+      "definition": "Always train on the past, test on the period that follows, and then step forward in time."
     }
   ],
   "stages": {
@@ -61,7 +61,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "Until now, the order of the rows didn't matter. You could shuffle them, and nothing changed. If your data come from a calendar, that's over. Five parts:\n\n1. **Three layers:** trend, season and rest.\n2. **Memory:** how strongly does today depend on yesterday?\n3. **Standing still:** why two series that have nothing to do with each other look related.\n4. **Lags:** how to turn a series into an ordinary table, without looking into the future.\n5. **Walk forward:** how to test honestly.\n\nYou need the correlation (A5.6), leakage (B1.2), and cross-validation (B1.7). The next chapter, B7.4, is then about the forecasts themselves. A good place for a break is after part 3."
+            "body": "Until now, row order didn't matter — you could shuffle the rows and nothing changed. Once your data come from a calendar, that rule no longer holds. There are five parts:\n\n1. **Three layers:** trend, seasonality, and residual.\n2. **Memory:** how strongly does today depend on yesterday?\n3. **Standing still:** why two completely unrelated series can look correlated.\n4. **Lags:** how to turn a time series into an ordinary table without peeking into the future.\n5. **Walk forward:** how to test honestly.\n\nYou'll need correlation (A5.6), data leakage (B1.2), and cross-validation (B1.7). The next chapter, B7.4, covers forecasting itself. Part 3 is a good place to take a break."
           }
         },
         {
@@ -203,7 +203,7 @@
           "data": {
             "variant": "note",
             "label": "How do you separate the layers?",
-            "body": "The trick is an average over *exactly one period*:\n\n1. **Trend:** for each day, take the mean of the 7 days around it (3 before, the day itself, 3 after). Every weekday is in it exactly once, so the weekly pattern cancels out. This is the **[[moving average]]**.\n2. **Season:** subtract the trend. Then take the mean of all Mondays, all Tuesdays, and so on.\n3. **Rest:** subtract both.\n\nIf the period is even (12 months), the window has no middle. Then you take 13 values, and count the first and the last one only half."
+            "body": "The trick is an average over *exactly one period*:\n\n1. **Trend:** for each day, take the mean of the 7 days around it (3 before, the day itself, 3 after). Every weekday is in it exactly once, so the weekly pattern cancels out. This is the **[[moving average]]**.\n2. **Season:** subtract the trend. Then take the mean of all Mondays, all Tuesdays, and so on.\n3. **Rest:** subtract both.\n\nIf the period is even (such as 12 months), the window has no single middle point, so you take 13 values and give the first and last ones half weight."
           }
         },
         {
@@ -217,7 +217,7 @@
             },
             {
               "label": "The trend",
-              "content": "Always the mean of 3: $\\frac{10 + 20 + 12}{3} = 14$, $\\frac{20 + 12 + 13}{3} = 15$, then $16, 17, 18, 19, 20$. A perfect line: one cup more per day."
+              "content": "Take the mean of each 3-day window: $\\frac{10 + 20 + 12}{3} = 14$, $\\frac{20 + 12 + 13}{3} = 15$, then $16, 17, 18, 19, 20$. A perfect line: one cup more per day."
             },
             {
               "label": "Without the trend",
@@ -229,7 +229,7 @@
             },
             {
               "label": "The rest",
-              "content": "$0$ everywhere. Our example was that tidy. In real life, this is where the surprises are."
+              "content": "$0$ everywhere — our toy example is completely clean. In real life, this is where the surprises live."
             }
           ],
           "meta": {
@@ -289,7 +289,7 @@
               "content": "The mean is 2: $-1, 1, -1, 1, -1, 1, -1, 1$."
             },
             {
-              "label": "Below the line",
+              "label": "The denominator",
               "content": "The sum of the squares: $8$."
             },
             {
@@ -302,7 +302,7 @@
             }
           ],
           "meta": {
-            "insight": "Why not exactly -1 and 1? At the edge, there are fewer pairs, but below the line, there are always all 8 squares. With long series, you don't notice this any more."
+            "insight": "Why not exactly -1 and 1? Near the edges there are fewer pairs in the numerator, while the denominator always sums all 8 squares. On long series, this difference becomes negligible."
           }
         },
         {
@@ -375,7 +375,7 @@
               "From too few data"
             ],
             "answer": "From the trend: days that are close to each other lie on the same side of the mean.",
-            "explanation": "In spring, all the days are below the yearly mean, and in autumn, all are above it. So neighbours have the same sign, even without any real memory. A trend makes *all* the autocorrelations large. So take it away first, and only then look for patterns."
+            "explanation": "In spring, all the days are below the yearly mean, and in autumn, all are above it. So neighbours have the same sign, even without any real memory. A trend makes *all* the autocorrelations large. Remove the trend first, and only then look for patterns."
           }
         },
         {
@@ -385,7 +385,7 @@
           "data": [
             {
               "label": "The question",
-              "content": "What's the mean of the rest, and how exactly do we know it? Its spread is $8$, and there are $364$ days."
+              "content": "What is the mean of the residual, and how precisely do we know it? Its spread is $8$, and there are $364$ days."
             },
             {
               "label": "If all the days were independent",
@@ -460,7 +460,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Standing still",
-            "body": "A model learns rules from the past, and hopes that they'll also hold tomorrow. For this, the series has to stay the same kind of thing: the same mean, the same spread, the same memory, no matter whether you look at March or at October. Such a series is called **[[stationary]]**.\n\nA series with a trend isn't stationary: its mean wanders. With a season, neither: Saturdays are different.\n\nThe remedy is surprisingly simple. Instead of the values, look at the *changes*. That's called **[[differencing]]**:\n\n- $y_t - y_{t-1}$ removes a straight trend.\n- $y_t - y_{t-7}$ removes a weekly pattern (and a straight trend becomes a constant).\n\nBoth together are possible, too. But no more than necessary: each unnecessary difference adds new noise."
+            "body": "A model learns rules from the past, and hopes that they'll also hold tomorrow. For this, the series has to stay the same kind of thing: the same mean, the same spread, the same memory, no matter whether you look at March or at October. Such a series is called **[[stationary]]**.\n\nA series with a trend isn't stationary because its mean drifts, and a series with seasonality isn't stationary either because Saturdays behave differently.\n\nThe remedy is surprisingly simple. Instead of the values, look at the *changes*. That's called **[[differencing]]**:\n\n- $y_t - y_{t-1}$ removes a straight trend.\n- $y_t - y_{t-7}$ removes a weekly pattern (and a straight trend becomes a constant).\n\nYou can apply both together, too — just don't overdo it, since each unnecessary differencing step adds extra noise."
           }
         },
         {
@@ -495,7 +495,7 @@
           "data": {
             "variant": "warning",
             "label": "Two drunks and their secret friendship",
-            "body": "A *random walk*: each day, you go one step from where you were yesterday, in a random direction. Share prices behave nearly like this.\n\nWe've created 1,000 *pairs* of random walks with 200 days each. The two walks of a pair have nothing to do with each other: different dice. Then we measured their correlation (without the sign)."
+            "body": "A *random walk*: each day, you go one step from where you were yesterday, in a random direction. Share prices behave nearly like this.\n\nWe generated 1,000 *pairs* of 200-day random walks, completely independent of each other (separate dice rolls), and measured their absolute correlation."
           }
         },
         {
@@ -528,7 +528,7 @@
           "data": {
             "variant": "note",
             "label": "Why does this happen?",
-            "body": "More than a third of the pairs have a correlation above 0.5, although there's nothing there! A wandering series spends long periods above its mean, and long ones below it. Two such series only have to be on the same side for a long time by chance, and the correlation is large. In truth, you haven't got 200 independent examples, but only a handful.\n\nThis is the reason for the famous nonsense correlations: for ten years, the consumption of margarine and the number of divorces fell side by side. Neither caused the other. Both simply went down.\n\n**The rule:** never compare the *levels* of two wandering series, but their *changes*. If the changes are related as well (0.05 would be chance here), it becomes interesting."
+            "body": "More than a third of the pairs have a correlation above 0.5, although there's nothing there! A wandering series spends long periods above its mean, and long ones below it. Two such series only have to be on the same side for a long time by chance, and the correlation is large. In reality, you don't have 200 independent examples — only a handful.\n\nThis is the reason for the famous nonsense correlations: for ten years, the consumption of margarine and the number of divorces fell side by side. Neither caused the other. Both simply went down.\n\n**The rule:** never compare the *levels* of two wandering series, but their *changes*. If the *changes* are correlated too (whereas 0.05 here is just chance), then you may have something real."
           }
         },
         {
@@ -548,7 +548,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: From a series to a table",
-            "body": "Now comes the most practical idea of the chapter. A model like ridge or a random forest wants a table with rows and columns. So we build one: **each day becomes a row, and its past becomes the columns.** These are **[[lag features]]**:\n\n- the value 1 day ago, 7 days ago, 14 days ago\n- the mean of the last 7 days, their spread, their maximum\n- the calendar: weekday, month, holiday, days until the festival\n- things that you know *in advance*: a planned advertisement, the weather *forecast*\n\nAfter that, everything you know from Part B works again. In many forecasting competitions, exactly this has won: gradient boosting (B4.3) with well-made lag features.\n\nThere's only one iron rule: **in the row for day $t$, there may only be things that you'll really know when you make the forecast.**"
+            "body": "Now comes the most practical idea of the chapter. A model like ridge or a random forest wants a table with rows and columns. So we build one: **each day becomes a row, and its past becomes the columns.** These are **[[lag features]]**:\n\n- the value 1 day ago, 7 days ago, 14 days ago\n- the mean of the last 7 days, their spread, their maximum\n- the calendar: weekday, month, holiday, days until the festival\n- things that you know *in advance*: a planned advertisement, the weather *forecast*\n\nAfter that, everything you know from Part B works again. In many forecasting competitions, this exact approach has won: gradient boosting (B4.3) paired with well-crafted lag features.\n\nThere's only one iron rule: **the row for day $t$ may only contain information you will actually have when you make the forecast.**"
           }
         },
         {
@@ -621,7 +621,7 @@
           "data": {
             "variant": "warning",
             "label": "Trees can't climb",
-            "body": "A decision tree (B3.5) always answers with a mean of training targets. So a random forest that has seen at most 180 cups will *never* predict 190, no matter how clearly the trend goes upwards. The same holds for gradient boosting and kNN.\n\nTwo remedies:\n\n1. **Predict the change** instead of the value: *how much more than on the same day last week?* The changes stay in the same range, even if the level climbs.\n2. Remove the trend with a simple model, and let the forest learn the rest.\n\nA linear model can go on climbing. But it does so for ever, and that's dangerous, too: no stall sells a million cups."
+            "body": "A decision tree (B3.5) always answers with a mean of training targets. So a random forest that has seen at most 180 cups will *never* predict 190, no matter how clearly the trend goes upwards. The same holds for gradient boosting and kNN.\n\nTwo remedies:\n\n1. **Predict the change** instead of the value: *how much more than on the same day last week?* The changes stay in the same range, even if the level climbs.\n2. Remove the trend with a simple model, and let the forest learn the rest.\n\nA linear model can keep climbing, though it climbs forever — which is dangerous in its own way, since no tea stall sells a million cups."
           }
         },
         {
@@ -921,10 +921,10 @@
         {
           "id": "u-counter",
           "type": "counterexample",
-          "title": "More data are always better",
+          "title": "More data is always better",
           "meta": {
-            "misconception": "For the forecast for next week, I train with all the 12 years that we have. The more, the better.",
-            "correction": "Only if the world has stayed the same. 12 years ago, the stall had other prices, other neighbours, and no delivery service. Old data teach the model rules that no longer hold. So test it: once with everything (a growing window), and once with only the last year (a sliding window of fixed length). The walk-forward test tells you which one is better. A compromise: keep everything, but give old examples less weight."
+            "misconception": "To forecast next week, I'll train on all 12 years of data we have — the more, the better.",
+            "correction": "Only if the world has stayed the same. 12 years ago, the stall had other prices, other neighbours, and no delivery service. Old data teaches the model rules that no longer hold. So test it: once with everything (a growing window), and once with only the last year (a sliding window of fixed length). The walk-forward test tells you which one is better. A compromise: keep everything, but give old examples less weight."
           }
         },
         {
@@ -1014,7 +1014,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "I scale the whole series first (mean 0, spread 1), and then I split it into past and future.",
-            "correction": "Then the mean and the spread of the *future* are already in there. If the stall doubles its sales in autumn, the scaled numbers from spring already whisper: \"it'll go up, you're far below the mean\". Calculate the mean and the spread only from the past, in each round anew. A pipeline (B6.3) with `TimeSeriesSplit` does this for you. The same holds for filling gaps: only fill them with *earlier* values, never by interpolating between before and after."
+            "correction": "Then the mean and the spread of the *future* are already in there. If the stall doubles its sales in autumn, the scaled numbers from spring already whisper: \"it'll go up, you're far below the mean\". Compute the mean and spread using only the past, freshly in each round. A pipeline (B6.3) with `TimeSeriesSplit` does this for you. The same holds for filling gaps: only fill them with *earlier* values, never by interpolating between before and after."
           }
         },
         {
@@ -1022,7 +1022,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "I use the centred moving average from part 1 as a feature.",
-            "correction": "It looks 3 days into the future! It's right for *understanding* the past, where the future of each day is already known. As a *feature* for a forecast, only means are allowed that end before the forecast. The same tool, two purposes, and only one of them is honest."
+            "correction": "It looks 3 days into the future! It's right for *understanding* the past, where the future of each day is already known. As a *feature* for forecasting, only means that end before the forecast are allowed. The same tool, two purposes, and only one of them is honest."
           }
         },
         {
@@ -1032,13 +1032,13 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**Who remembers whom?** If each day depends only on the day before, with 0.6, then $r_2 = 0.36$ and $r_3 = 0.216$, although the day before yesterday has no *direct* influence at all. The **partial autocorrelation** asks: what does lag 2 still explain, if lag 1 is already known? Here: 0. You calculate it as the last weight of a regression on $y_{t-1}, \\dots, y_{t-k}$. It tells you how many lags are really needed.\n\n**Is it a random walk?** In $y_t = \\phi\\, y_{t-1} + \\varepsilon_t$, everything depends on $\\phi$. For $|\\phi| < 1$, each shock fades away ($\\phi^k$), and the variance stays at $\\frac{\\sigma^2}{1 - \\phi^2}$. For $\\phi = 1$, nothing is ever forgotten, and the variance grows without limit as $t \\sigma^2$. The *Dickey–Fuller test* checks whether $\\phi = 1$ can be ruled out. Be careful: the usual t-table doesn't hold here, exactly because the series wanders. Its counterpart, *KPSS*, begins with the opposite assumption. If the two contradict each other, you probably have too few data.\n\n**Cointegration.** Two random walks can really belong together: a drunk and his dog on a lead. Each of them wanders, but their *distance* remains stationary. If you find such a combination, a regression of the levels is allowed again. (Clive Granger got the Nobel Prize for this idea in 2003.)\n\n**Several seasons at once.** Electricity has a daily, a weekly and a yearly pattern. A lag of 365 costs you a whole year of data. More elegant are a few sine and cosine waves as features: $\\sin\\frac{2\\pi k t}{365}$ and $\\cos\\frac{2\\pi k t}{365}$ for $k = 1, 2, 3$. They describe a smooth yearly curve with 6 numbers. The mathematics behind it (Fourier) is a subject of its own in module A7.\n\n**STL.** The moving average reacts badly to outliers, and assumes that the season never changes. STL (Cleveland and others, 1990) uses local regressions instead, lets the season change slowly, and gives outliers less weight. For looking at real data, it's today's standard."
+          "content": "**Who remembers whom?** If each day depends only on the day before, with 0.6, then $r_2 = 0.36$ and $r_3 = 0.216$, although the day before yesterday has no *direct* influence at all. The **partial autocorrelation** asks: what does lag 2 still explain, if lag 1 is already known? Here: 0. You calculate it as the last weight of a regression on $y_{t-1}, \\dots, y_{t-k}$. It tells you how many lags are really needed.\n\n**Is it a random walk?** In $y_t = \\phi\\, y_{t-1} + \\varepsilon_t$, everything depends on $\\phi$. For $|\\phi| < 1$, each shock fades away ($\\phi^k$), and the variance stays at $\\frac{\\sigma^2}{1 - \\phi^2}$. For $\\phi = 1$, nothing is ever forgotten, and the variance grows without limit as $t \\sigma^2$. The *Dickey–Fuller test* checks whether $\\phi = 1$ can be ruled out. Be careful: the usual t-table doesn't hold here, exactly because the series wanders. Its counterpart, *KPSS*, begins with the opposite assumption. If the two tests disagree, you probably have too little data.\n\n**Cointegration.** Two random walks can really belong together: a drunk and his dog on a lead. Each of them wanders, but their *distance* remains stationary. If you find such a combination, a regression of the levels is allowed again. (Clive Granger got the Nobel Prize for this idea in 2003.)\n\n**Several seasons at once.** Electricity has a daily, a weekly and a yearly pattern. A lag of 365 costs you a whole year of data. A more elegant approach is to use a few sine and cosine waves as features: $\\sin\\frac{2\\pi k t}{365}$ and $\\cos\\frac{2\\pi k t}{365}$ for $k = 1, 2, 3$. They describe a smooth yearly curve with 6 numbers. The mathematics behind it (Fourier) is a subject of its own in module A7.\n\n**STL.** The moving average reacts badly to outliers, and assumes that the season never changes. STL (Cleveland et al., 1990) uses local regressions instead, allows the seasonal pattern to evolve slowly, and downweights outliers. It is today's standard tool for inspecting real time series."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Google Flu Trends.** From 2008 on, Google estimated the number of flu cases from search queries. 50 million search terms were compared with the course of the flu, and the best ones were kept. Among the best hits were terms that simply also have their season in winter, such as basketball at school. They had to be thrown out by hand. In the season of 2012/13, the estimate was about twice as high as the real number. Researchers later showed that a simple model with the *lagged* official numbers would have been better. Trend, season, lag, the best of many: everything from the last two chapters.\n\n**Sensors and machines.** A sensor that measures 100 times per second produces neighbours that are nearly identical. Whoever shuffles them has practically the same row in the training data and in the test data. The accuracy is 99%, and in the next factory, it's 60%.\n\n**Finance.** Nowhere is it easier to fool yourself. Whoever tests 1,000 strategies with the same past will find a brilliant one. And whoever today selects the companies in the index and looks at their past has thrown out all those that went bankrupt.\n\n**In deep learning,** the same ideas come back: recurrent networks and transformers get the last values as input, and learn for themselves which lags matter. But their targets are often still differences or logarithms, their tests still walk forward, and \"same day last week\" is still the opponent that has to be beaten first."
+          "content": "**Google Flu Trends.** From 2008 on, Google estimated the number of flu cases from search queries. 50 million search terms were compared with the course of the flu, and the best ones were kept. Among the top matches were terms that simply peaked in winter too, such as high-school basketball. They had to be thrown out by hand. In the season of 2012/13, the estimate was about twice as high as the real number. Researchers later showed that a simple model with the *lagged* official numbers would have been better. Trend, seasonality, lags, and picking the best of many features — every lesson from the last two chapters in one story.\n\n**Sensors and machines.** A sensor that measures 100 times per second produces neighbours that are nearly identical. Whoever shuffles them has practically the same row in the training data and in the test data. The accuracy is 99%, and in the next factory, it's 60%.\n\n**Finance.** Nowhere is it easier to fool yourself. Whoever tests 1,000 strategies with the same past will find a brilliant one. And whoever today selects the companies in the index and looks at their past has thrown out all those that went bankrupt.\n\n**In deep learning,** the same ideas come back: recurrent networks and transformers get the last values as input, and learn for themselves which lags matter. But their targets are often still differences or logarithms, their tests still walk forward, and \"same day last week\" is still the opponent that has to be beaten first."
         },
         {
           "id": "u-summary",
@@ -1047,7 +1047,7 @@
             "points": [
               "A series consists of trend, season and rest. A mean over exactly one period separates them.",
               "If the ups and downs grow with the level, take the logarithm.",
-              "Autocorrelation measures how strongly a series resembles its own past. Peaks at 7, 14, 21 mean: a week.",
+              "Autocorrelation measures how strongly a series resembles its own past; peaks at lags 7, 14, and 21 indicate a weekly cycle.",
               "Dependent days count less than independent ones.",
               "Two wandering series often look related by pure chance. Compare changes, not levels.",
               "Lag features turn a series into a table. Only what's known at the time of the forecast is allowed.",
@@ -1338,18 +1338,18 @@
           "id": "r-p2",
           "iconName": "calculator",
           "instruction": "A forecast for tomorrow has the average error 6 cups in a shuffled test, and 11 in a walk-forward test. \"Same day last week\" gives 12, and \"same as yesterday\" 19. A colleague suggests training on the shuffled version, since it's more accurate. Answer him with numbers. What share of the naive error has the model really removed? And what would the shuffled test have claimed?",
-          "solution": "**The answer:** shuffling doesn't make the model more accurate, but only the *exam* easier. The model is the same.\n\n**Really removed**, compared with the best naive method (12): $\\frac{12 - 11}{12} \\approx 8\\%$.\n\n**Claimed by the shuffled test:** $\\frac{12 - 6}{12} = 50\\%$.\n\nSo instead of half of the error, only one twelfth has gone. With 8%, you'd ask: is it worth running and maintaining a model for this? Perhaps not yet. It's better to look for new information first: the weather forecast, holidays, football matches.\n\nCompare with the *best* naive method, too, and not with the worst one. Against \"same as yesterday\", the model would look wonderful: $\\frac{19 - 11}{19} = 42\\%$. That comparison would be a trick."
+          "solution": "**The answer:** shuffling doesn't make the model more accurate — it only makes the *exam* easier. The model is the same.\n\n**Really removed**, compared with the best naive method (12): $\\frac{12 - 11}{12} \\approx 8\\%$.\n\n**Claimed by the shuffled test:** $\\frac{12 - 6}{12} = 50\\%$.\n\nSo instead of half of the error, only one twelfth has gone. With 8%, you'd ask: is it worth running and maintaining a model for this? Perhaps not yet. It's better to look for new information first: the weather forecast, holidays, football matches.\n\nCompare with the *best* naive method, too, and not with the worst one. Against \"same as yesterday\", the model would look wonderful: $\\frac{19 - 11}{19} = 42\\%$. That comparison would be a trick."
         },
         {
           "id": "r-p3",
           "iconName": "help",
-          "instruction": "The mayor says: \"Since we've had the new cycle path, the number of cyclists has risen by 40%, from March to June!\" What does a person with knowledge of time series say? What data would you need, and what would you compare?",
+          "instruction": "The mayor says: \"Since we've had the new cycle path, the number of cyclists has risen by 40%, from March to June!\" How would someone who understands time series respond? What data would you need, and what would you compare?",
           "solution": "**The objection:** from March to June, it gets warmer. The number of cyclists rises *every* year at this time. That's the season, not the path.\n\n**What you need:** the same months from the years before. If it was +35% from March to June last year too, the path explains hardly anything.\n\n**A better comparison:** June this year against June last year (difference with lag 12). But there may also be a trend: perhaps cycling has been growing by 5% per year anyway, in the whole city.\n\n**Even better:** a second street without a new path. Compare the *changes* of both: if the new street has grown by 25% since last June, and the comparison street by 8%, then about 17 percentage points remain. (This idea is called *difference in differences*.)\n\n**And weather:** if this June was unusually dry, both streets profit from it, so the comparison removes this, too.\n\nStill open: perhaps the cyclists have only moved over from the neighbouring street. So count there as well!"
         },
         {
           "id": "r-p4",
           "iconName": "help",
-          "instruction": "You're to predict the electricity consumption of a town for each hour of the next day. The forecast has to be ready at 10 in the morning. Which lag features are allowed for the hour from 18:00 to 19:00 tomorrow? Which ones for 5:00 to 6:00? Which other information would you use? And how do you test?",
+          "instruction": "You need to predict a town's electricity consumption for each hour of the next day, and the forecast must be ready at 10:00 a.m. Which lag features are allowed for the hour from 18:00 to 19:00 tomorrow? Which ones for 5:00 to 6:00? Which other information would you use? And how do you test?",
           "solution": "**What's known at 10:00 today?** Everything up to 10:00 today (perhaps a little less, if the measurements arrive late: ask!).\n\n**For tomorrow, 18:00:** the value from today, 18:00 (24 hours earlier) isn't known yet! The smallest useful lag is 48 hours (yesterday, 18:00). Then 168 hours (a week ago). \n\n**For tomorrow, 5:00:** today at 5:00 is known, so a lag of 24 hours is allowed.\n\nSo the permitted lags depend on the hour. A simple and safe solution: for all of them, only use lags of 48 hours and more, plus a few values such as \"consumption today from 6 to 10 compared with the same hours yesterday\". Or one model per hour.\n\n**Other information:** weekday, holiday, bridge day, school holidays, the weather *forecast* for tomorrow (temperature, and clouds because of the solar power), sunset. For the training, you need the *archived forecasts*, and not the measured weather!\n\n**Testing:** walk forward day by day, always with the situation at 10:00. At least one whole year, so that all the seasons occur. Compare with \"same hour last week\". Report the error for each hour separately, too, and for holidays: averages hide the evening peak, and this is exactly the hour that matters."
         },
         {
@@ -1383,7 +1383,7 @@
             {
               "id": "pm-3",
               "type": "math-numerical",
-              "question": "$5, 9, 14, 20$: what's the last one of the differences with lag 1?",
+              "question": "For the series $5, 9, 14, 20$, what is the last lag-1 difference?",
               "answer": "6",
               "tolerance": 0.001,
               "hint": "First differencing with lag 1 subtracts the immediately preceding observation: $y_t - y_{t-1}$."
@@ -1407,7 +1407,7 @@
             {
               "id": "pm-6",
               "type": "math-numerical",
-              "question": "For $n = 400$: from which absolute value on does an autocorrelation mean more than chance? (rule of thumb)",
+              "question": "For $n = 400$, above what absolute value does an autocorrelation indicate more than chance? (Use the rule of thumb.)",
               "answer": "0.1",
               "tolerance": 0.0005,
               "hint": "Use the white-noise significance band rule of thumb: $\\pm \\frac{2}{\\sqrt{n}}$."
@@ -1443,7 +1443,7 @@
             {
               "id": "pc-1",
               "type": "code-completion",
-              "instruction": "Write `autocorrelation(x, lag)`, rounded to 3 decimals. Below the line, there are always all the squares.",
+              "instruction": "Write `autocorrelation(x, lag)`, rounded to 3 decimals. Always include all squared deviations in the denominator.",
               "initialCode": "def autocorrelation(x, lag):\n    # TODO\n    pass\n\nprint(autocorrelation([1, 3, 1, 3, 1, 3, 1, 3], 1))",
               "solution": "def autocorrelation(x, lag):\n    m = sum(x) / len(x)\n    d = [v - m for v in x]\n    above = sum(d[t] * d[t - lag] for t in range(lag, len(d)))\n    return round(above / sum(v * v for v in d), 3)\n\nprint(autocorrelation([1, 3, 1, 3, 1, 3, 1, 3], 1))",
               "expected": "-0.875",
@@ -1497,7 +1497,7 @@
             },
             {
               "id": "pcon-2",
-              "question": "A random forest is to predict sales that grow by 30% per year. In the next year, it's always too low. What's the best remedy?",
+              "question": "A random forest is tasked with predicting sales that grow by 30% per year. In the next year, it's always too low. What's the best remedy?",
               "options": [
                 "Predict the change compared with last week or last year",
                 "Use more trees",
@@ -1557,7 +1557,7 @@
           "id": "q3",
           "type": "true-false",
           "dimension": "Theory",
-          "question": "If two time series have a correlation of 0.8 over 200 days, they surely have something to do with each other.",
+          "question": "If two time series have a correlation of 0.8 over 200 days, they must be genuinely related.",
           "correctAnswer": 1,
           "explanation": "False: independent random walks reach large values all the time. Compare the changes.",
           "options": [

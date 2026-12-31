@@ -5,7 +5,7 @@
   "glossary": [
     {
       "term": "projection",
-      "definition": "A linear map $\\pi$ with $\\pi \\circ \\pi = \\pi$: applying it twice is the same as once. Its matrix satisfies $P^2 = P$ (idempotent)."
+      "definition": "A linear map $\\pi$ with $\\pi \\circ \\pi = \\pi$: applying it twice is the same as applying it once. Its matrix satisfies $P^2 = P$ (idempotent)."
     },
     {
       "term": "orthogonal projection",
@@ -14,7 +14,7 @@
     },
     {
       "term": "projection matrix",
-      "definition": "The matrix of an orthogonal projection. Onto the column space of $B$ (independent columns): $P = B(B^\\top B)^{-1}B^\\top$; onto a line through $\\mathbf{b}$: $P = \\mathbf{b}\\mathbf{b}^\\top / \\mathbf{b}^\\top\\mathbf{b}$.",
+      "definition": "The matrix of an orthogonal projection. Onto the column space of $B$ (with independent columns), it is $P = B(B^\\top B)^{-1}B^\\top$; onto a line through $\\mathbf{b}$, it is $P = \\mathbf{b}\\mathbf{b}^\\top / \\mathbf{b}^\\top\\mathbf{b}$.",
       "latex": "P"
     },
     {
@@ -27,7 +27,7 @@
     },
     {
       "term": "least squares",
-      "definition": "Choosing $\\hat{\\mathbf{c}}$ to minimise $\\lVert A\\mathbf{c} - \\mathbf{y}\\rVert^2$ when $A\\mathbf{c} = \\mathbf{y}$ has no exact solution. Geometrically: $A\\hat{\\mathbf{c}}$ is the projection of $\\mathbf{y}$ onto the column space of $A$."
+      "definition": "Choosing $\\hat{\\mathbf{c}}$ to minimise $\\lVert A\\mathbf{c} - \\mathbf{y}\\rVert^2$ when $A\\mathbf{c} = \\mathbf{y}$ has no exact solution. Geometrically, $A\\hat{\\mathbf{c}}$ is the projection of $\\mathbf{y}$ onto the column space of $A$."
     }
   ],
   "stages": {
@@ -178,7 +178,7 @@
                 "answer": "2"
               },
               {
-                "content": "$\\pi(\\mathbf{x}) = 2\\,(1, 1) = (2, 2)$, residual $(1, -1)$, and $(1, -1) \\cdot (1, 1) = 0$ ✓"
+                "content": "$\\pi(\\mathbf{x}) = 2\\,(1, 1) = (2, 2)$, the residual is $(1, -1)$, and $(1, -1) \\cdot (1, 1) = 0$ ✓"
               }
             ],
             "explanation": "$4 / 2 = 2$."
@@ -200,7 +200,7 @@
           "data": {
             "variant": "theorem",
             "label": "Projection onto a subspace",
-            "body": "Let $U$ be spanned by the independent columns of $B \\in \\mathbb{R}^{n \\times k}$. The projection is $\\pi_U(\\mathbf{x}) = B\\boldsymbol{\\lambda}$, and the residual must be orthogonal to **every** column: $B^\\top(\\mathbf{x} - B\\boldsymbol{\\lambda}) = \\mathbf{0}$. That gives\n\n$$B^\\top B\\,\\boldsymbol{\\lambda} = B^\\top\\mathbf{x}, \\qquad P = B(B^\\top B)^{-1}B^\\top.$$\n\n$B^\\top B$ is invertible because the columns are independent (it's positive definite, A2.2). With $k = 1$ this is exactly the line formula. If the columns are **orthonormal**, $B^\\top B = I$ and simply $P = BB^\\top$."
+            "body": "Let $U$ be spanned by the independent columns of $B \\in \\mathbb{R}^{n \\times k}$. The projection is $\\pi_U(\\mathbf{x}) = B\\boldsymbol{\\lambda}$, and the residual must be orthogonal to **every** column: $B^\\top(\\mathbf{x} - B\\boldsymbol{\\lambda}) = \\mathbf{0}$. That gives\n\n$$B^\\top B\\,\\boldsymbol{\\lambda} = B^\\top\\mathbf{x}, \\qquad P = B(B^\\top B)^{-1}B^\\top.$$\n\n$B^\\top B$ is invertible because the columns are independent (it's positive definite, A2.2). With $k = 1$ this is exactly the line formula. If the columns are **orthonormal**, $B^\\top B = I$, so this simplifies to $P = BB^\\top$."
           }
         },
         {
@@ -235,7 +235,7 @@
           "data": {
             "variant": "key-idea",
             "label": "How to recognise a projection matrix",
-            "body": "An orthogonal projection matrix $P$ is **idempotent** ($P^2 = P$) and **symmetric** ($P^\\top = P$). Its rank (and trace) equals the dimension of $U$. And $I - P$ is also an orthogonal projection: onto $U^\\perp$, giving the residual."
+            "body": "An orthogonal projection matrix $P$ is **idempotent** ($P^2 = P$) and **symmetric** ($P^\\top = P$). Its rank (and trace) equals the dimension of $U$. And $I - P$ is also an orthogonal projection, projecting onto $U^\\perp$ to give the residual."
           }
         },
         {
@@ -289,7 +289,7 @@
           "data": [
             {
               "label": "Data",
-              "content": "Days $t = 1, 2, 3, 4$; dozens of cups sold $y = 2, 3, 5, 6$. Fit $y \\approx c + mt$: $A = \\begin{bmatrix} 1 & 1 \\\\ 1 & 2 \\\\ 1 & 3 \\\\ 1 & 4 \\end{bmatrix}$, unknowns $(c, m)$."
+              "content": "Days $t = 1, 2, 3, 4$ and dozens of cups sold $y = 2, 3, 5, 6$. To fit $y \\approx c + mt$, set $A = \\begin{bmatrix} 1 & 1 \\\\ 1 & 2 \\\\ 1 & 3 \\\\ 1 & 4 \\end{bmatrix}$ with unknowns $(c, m)$."
             },
             {
               "label": "Normal equations",
@@ -297,11 +297,11 @@
             },
             {
               "label": "Solve",
-              "content": "Determinant $120 - 100 = 20$: $c = (30 \\cdot 16 - 10 \\cdot 47)/20 = 0.5$, $m = (4 \\cdot 47 - 10 \\cdot 16)/20 = 1.4$. Best line: $y = 0.5 + 1.4t$."
+              "content": "The determinant is $120 - 100 = 20$, giving $c = (30 \\cdot 16 - 10 \\cdot 47)/20 = 0.5$ and $m = (4 \\cdot 47 - 10 \\cdot 16)/20 = 1.4$. The best-fit line is $y = 0.5 + 1.4t$."
             },
             {
               "label": "Check the residual",
-              "content": "Predictions $1.9, 3.3, 4.7, 6.1$; residuals $0.1, -0.3, 0.3, -0.1$. They sum to 0 (orthogonal to the column of ones) and $\\sum t_i r_i = 0.1 - 0.6 + 0.9 - 0.4 = 0$ (orthogonal to the days column) ✓"
+              "content": "The predictions are $1.9, 3.3, 4.7, 6.1$, with residuals $0.1, -0.3, 0.3, -0.1$. They sum to 0 (orthogonal to the column of ones) and $\\sum t_i r_i = 0.1 - 0.6 + 0.9 - 0.4 = 0$ (orthogonal to the days column) ✓"
             }
           ],
           "meta": {
@@ -483,10 +483,10 @@
           "data": {
             "points": [
               "A projection satisfies $P^2 = P$; an orthogonal projection also has its residual orthogonal to the subspace (equivalently $P^\\top = P$).",
-              "Onto a line: $\\pi(\\mathbf{x}) = \\dfrac{\\mathbf{b}^\\top\\mathbf{x}}{\\mathbf{b}^\\top\\mathbf{b}}\\mathbf{b}$, matrix $\\mathbf{b}\\mathbf{b}^\\top / \\mathbf{b}^\\top\\mathbf{b}$.",
+              "Onto a line: $\\pi(\\mathbf{x}) = \\dfrac{\\mathbf{b}^\\top\\mathbf{x}}{\\mathbf{b}^\\top\\mathbf{b}}\\mathbf{b}$, with projection matrix $\\mathbf{b}\\mathbf{b}^\\top / \\mathbf{b}^\\top\\mathbf{b}$.",
               "Onto a column space: $B^\\top B\\boldsymbol{\\lambda} = B^\\top\\mathbf{x}$, $P = B(B^\\top B)^{-1}B^\\top$; with orthonormal columns, $P = QQ^\\top$.",
               "The orthogonal projection is the closest point in the subspace; the residual's length is the distance.",
-              "Least squares projects $\\mathbf{y}$ onto the column space of $A$: $A^\\top A\\hat{\\mathbf{c}} = A^\\top\\mathbf{y}$, residual orthogonal to every column.",
+              "Least squares projects $\\mathbf{y}$ onto the column space of $A$: $A^\\top A\\hat{\\mathbf{c}} = A^\\top\\mathbf{y}$, leaving a residual orthogonal to every column.",
               "Dependent columns make $A^\\top A$ singular; QR is the numerically safer way to solve least squares."
             ],
             "formulas": [
@@ -577,7 +577,7 @@
                   ],
                   "lam": 1
                 },
-                "note": "λ = (b·x)/(b·b) = 5/5 = 1: how many copies of b."
+                "note": "λ = (b·x)/(b·b) = 5/5 = 1, giving how many copies of b we need."
               },
               {
                 "line": 4,
@@ -786,7 +786,7 @@
           "id": "r-p1",
           "iconName": "calculator",
           "instruction": "Find the distance from $(4, 1)$ to the line through $(3, 4)$.",
-          "solution": "$\\lambda = (12 + 4)/25 = 0.64$, projection $(1.92, 2.56)$, residual $(2.08, -1.56)$, length $\\sqrt{4.3264 + 2.4336} = \\sqrt{6.76} = 2.6$."
+          "solution": "$\\lambda = (12 + 4)/25 = 0.64$, giving projection $(1.92, 2.56)$ and residual $(2.08, -1.56)$, whose length is $\\sqrt{4.3264 + 2.4336} = \\sqrt{6.76} = 2.6$."
         },
         {
           "id": "r-p2",
@@ -954,7 +954,7 @@
             1,
             3
           ],
-          "explanation": "Idempotent and symmetric; $I - P$ projects onto the complement. $P$ has rank 2 in $\\mathbb{R}^3$, so it isn't invertible and $\\det P = 0$."
+          "explanation": "$P$ is idempotent and symmetric, and $I - P$ projects onto the complement. Since $P$ has rank 2 in $\\mathbb{R}^3$, it isn't invertible and $\\det P = 0$."
         },
         {
           "id": "q2",
@@ -991,7 +991,7 @@
           "dimension": "Numerical",
           "question": "What is the squared distance from $(2, 0)$ to the line through $(1, 1)$?",
           "correctAnswer": "2",
-          "explanation": "Projection $(1, 1)$, residual $(1, -1)$, squared length 2."
+          "explanation": "The projection is $(1, 1)$ and the residual is $(1, -1)$, which has squared length 2."
         },
         {
           "id": "q5",
@@ -1005,7 +1005,7 @@
             "$\\hat{\\mathbf{c}} = A^\\top\\mathbf{y}$"
           ],
           "correctAnswer": 1,
-          "explanation": "The normal equations. $A\\hat{\\mathbf{c}} = \\mathbf{y}$ usually has no solution, which is why we need least squares."
+          "explanation": "These are the normal equations. $A\\hat{\\mathbf{c}} = \\mathbf{y}$ usually has no solution, which is why we need least squares."
         },
         {
           "id": "q6",
@@ -1028,7 +1028,7 @@
             "The intercept column must be removed"
           ],
           "correctAnswer": 0,
-          "explanation": "Dependent columns: rank 2 with 3 columns. Remove the redundant feature, or use ridge / `np.linalg.lstsq`, which picks the minimum-norm solution."
+          "explanation": "The columns are dependent (rank 2 with 3 columns). Remove the redundant feature, or use ridge regression or `np.linalg.lstsq`, which picks the minimum-norm solution."
         },
         {
           "id": "q8",
@@ -1061,7 +1061,7 @@
             0,
             2
           ],
-          "explanation": "Form, solve, combine, check."
+          "explanation": "Form the normal equations, solve for $\\boldsymbol{\\lambda}$, combine the columns, and check orthogonality."
         },
         {
           "id": "q10",
@@ -1073,7 +1073,7 @@
             "The closest point is the orthogonal projection: the residual is orthogonal to every column, giving $A^\\top A\\hat{\\mathbf{c}} = A^\\top\\mathbf{y}$",
             "Mentions a caveat: collinear columns make $A^\\top A$ singular, or QR/lstsq is preferred numerically"
           ],
-          "explanation": "The geometric picture, the derivation, and a practical caveat."
+          "explanation": "A strong answer covers the geometric picture, the derivation, and a practical caveat."
         }
       ]
     },
@@ -1084,19 +1084,19 @@
         {
           "id": "m1",
           "title": "Projections",
-          "description": "Onto a line and onto any column space, with the residual orthogonal.",
+          "description": "Project onto a line and onto any column space, ensuring the residual is orthogonal.",
           "tests": "import numpy as np\nassert np.allclose(project_onto_line(np.array([1.0, 3]), np.array([2.0, 1])), [2, 1])\nassert np.allclose(project_onto_line(np.array([3.0, 1]), np.array([1.0, 1])), [2, 2])\nx = np.array([1.0, 3]); b = np.array([2.0, 1])\nassert np.isclose((x - project_onto_line(x, b)) @ b, 0), 'the residual must be orthogonal to the line'\nB = np.array([[1.0, 0], [1, 1], [0, 1]])\nP = projection_matrix(B)\nassert P.shape == (3, 3)\nassert np.allclose(P @ np.array([6.0, 0, 0]), [4, 2, -2])\nassert np.allclose(P @ P, P), 'projecting twice changes nothing'\nassert np.allclose(P, P.T), 'orthogonal projections are symmetric'\nassert np.allclose(P @ B, B), 'vectors already in the subspace stay put'"
         },
         {
           "id": "m2",
           "title": "Normal equations",
-          "description": "Least squares by projection, and catch dependent columns.",
+          "description": "Solve least squares by projection and catch dependent columns.",
           "tests": "import numpy as np\ndays = np.array([1, 2, 3, 4.0]); cups = np.array([2, 3, 5, 6.0])\nA = np.column_stack([np.ones(4), days])\nc = least_squares(A, cups)\nassert np.allclose(c, [0.5, 1.4]), 'best line: 0.5 + 1.4 t'\nassert np.allclose(A.T @ (cups - A @ c), 0), 'residual orthogonal to every column'\nrng = np.random.default_rng(1)\nX = rng.normal(size=(30, 3)); y = rng.normal(size=30)\nassert np.allclose(least_squares(X, y), np.linalg.lstsq(X, y, rcond=None)[0])\nXbad = np.column_stack([days, 2 * days])\ntry:\n    least_squares(Xbad, cups)\n    raise AssertionError('collinear columns make A^T A singular: raise ValueError')\nexcept ValueError:\n    pass"
         },
         {
           "id": "m3",
           "title": "Least squares with QR",
-          "description": "Back substitution and a QR solver that stays accurate on hard problems.",
+          "description": "Implement back substitution and a QR solver that stays accurate on hard problems.",
           "tests": "import numpy as np\nR = np.array([[2.0, 1, -1], [0, 3, 2], [0, 0, 4]]); c_true = np.array([1.0, -2, 0.5])\nassert np.allclose(back_substitute(R, R @ c_true), c_true)\ndays = np.array([1, 2, 3, 4.0]); cups = np.array([2, 3, 5, 6.0])\nA = np.column_stack([np.ones(4), days])\nassert np.allclose(least_squares_qr(A, cups), [0.5, 1.4])\nrng = np.random.default_rng(4)\nX = rng.normal(size=(50, 4)); y = rng.normal(size=50)\nassert np.allclose(least_squares_qr(X, y), np.linalg.lstsq(X, y, rcond=None)[0])\nt = np.linspace(0, 1, 40)\nV = np.column_stack([t ** k for k in range(10)])\nw = np.arange(1.0, 11)\nyv = V @ w\nerr_qr = np.linalg.norm(least_squares_qr(V, yv) - w)\nassert err_qr < 1e-3, 'QR stays accurate on an ill-conditioned problem'"
         }
       ],

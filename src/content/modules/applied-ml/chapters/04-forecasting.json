@@ -5,16 +5,16 @@
   "glossary": [
     {
       "term": "naive forecast",
-      "definition": "A forecast without any learning, for example: same as yesterday, or same day last week. The opponent for every model."
+      "definition": "A simple baseline forecast with no learning — such as repeating yesterday or the same day last week — that every model should beat."
     },
     {
       "term": "MASE",
-      "definition": "Error of the forecast divided by the error of the naive forecast. Below 1 means better than copying.",
+      "definition": "The forecast's error divided by the naive forecast's error. Below 1 means the model beats simply copying.",
       "latex": "\\frac{\\text{MAE}}{\\text{naive MAE}}"
     },
     {
       "term": "exponential smoothing",
-      "definition": "The new level is the old one plus a part of the mistake. Recent days count most.",
+      "definition": "Updates the level by adding a fraction of the latest forecast error to the previous level, giving the most weight to recent days.",
       "latex": "\\ell_t = \\ell_{t-1} + \\alpha\\,(y_t - \\ell_{t-1})"
     },
     {
@@ -31,7 +31,7 @@
     },
     {
       "term": "direct forecast",
-      "definition": "A separate model for each distance, without feeding back forecasts."
+      "definition": "Trains a separate model for each forecast horizon instead of feeding predictions back as inputs."
     },
     {
       "term": "prediction interval",
@@ -39,7 +39,7 @@
     },
     {
       "term": "pinball loss",
-      "definition": "A crooked ruler for quantile forecasts: too low costs q per unit, and too high costs 1 - q."
+      "definition": "An asymmetric loss for quantile forecasts: under-predicting costs q per unit, while over-predicting costs 1 - q."
     }
   ],
   "stages": {
@@ -49,7 +49,7 @@
           "id": "u-story",
           "type": "story",
           "title": "How Much Milk for Next Week?",
-          "content": "On Sunday evening, Meena has to order the milk for the whole week. \"How many cups?\" she asks.\n\nThe helper has prepared himself. \"Monday 143, Tuesday 131, Wednesday 138, ...\"\n\n\"How sure are you about Monday?\"\n\n\"143,\" he repeats. \"The model says 143.\"\n\n\"And if 160 people come?\"\n\n\"The model says ...\"\n\n\"I'll tell you something,\" Meena interrupts him. \"If there's milk left over, I lose a few rupees. If the milk runs out, I lose the customer, and he tells his friends about it. So I don't want to know what will *probably* happen. I want to know what I should be prepared for.\"\n\nThe niece smiles. \"So you don't want a number, auntie. You want a range. And within it, not the middle.\"\n\n\"What I want,\" says Meena, \"is that at least once, you compare your machine with what I've been doing for twenty years: I look at what I needed on the last four Mondays.\""
+          "content": "On Sunday evening, Meena has to order the milk for the whole week. \"How many cups?\" she asks.\n\nThe helper has prepared himself. \"Monday 143, Tuesday 131, Wednesday 138, ...\"\n\n\"How sure are you about Monday?\"\n\n\"143,\" he repeats. \"The model says 143.\"\n\n\"And if 160 people come?\"\n\n\"The model says ...\"\n\n\"I'll tell you something,\" Meena interrupts him. \"If there's milk left over, I lose a few rupees. If the milk runs out, I lose the customer, and he tells his friends about it. So I don't want to know what will *probably* happen. I want to know what I should be prepared for.\"\n\nThe niece smiles. \"So you don't want a number, auntie. You want a range. And within it, not the middle.\"\n\n\"What I want,\" says Meena, \"is for you to compare your machine at least once against what I've been doing for twenty years: looking at what I needed on the last four Mondays.\""
         },
         {
           "id": "u-map",
@@ -57,7 +57,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "In B7.3, you took a series apart and learned how to test honestly. Now we look ahead. Five parts:\n\n1. **The opponents:** forecasts without any learning, which are surprisingly hard to beat.\n2. **Exponential smoothing:** remember everything, but the recent past best.\n3. **ARIMA:** the other great family, in one idea per letter.\n4. **Many steps ahead:** one after the other, or directly?\n5. **Ranges instead of numbers:** and which number Meena should really order.\n\nYou need B7.3 (lag, trend, season, differences, walk-forward validation) and the regression metrics (B1.5). A good place for a break is after part 3."
+            "body": "In B7.3, you decomposed a time series and learned how to test honestly. Now we look ahead. There are five parts:\n\n1. **The baselines:** simple forecasts with no learning that are surprisingly hard to beat.\n2. **Exponential smoothing:** remember everything, weighting the recent past most heavily.\n3. **ARIMA:** the other major family, one idea per letter.\n4. **Multiple steps ahead:** predict one step at a time, or directly?\n5. **Ranges instead of single numbers:** and the exact quantity Meena should order.\n\nYou'll need B7.3 (lags, trend, seasonality, differencing, and walk-forward validation) and regression metrics (B1.5). Part 3 is a good place to take a break."
           }
         },
         {
@@ -66,7 +66,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: The opponents",
-            "body": "A forecast that can't beat a trivial method is worthless, no matter how clever it is. So the first thing you always calculate is a **[[naive forecast]]**:\n\n- **Same as yesterday.** Good for share prices: for a random walk, it's even the best possible one.\n- **Same day last week** (*seasonal naive*). Good if there's a strong pattern.\n- **Mean of the last four same weekdays.** Meena's method. It's calmer, because chance is averaged out.\n\nHow do you compare forecasts for a stall with 100 cups and a supermarket with 10,000? Divide the error by the naive error. That's the **[[MASE]]** (*mean absolute scaled error*):\n\n$$\\text{MASE} = \\frac{\\text{mean absolute error of the forecast}}{\\text{mean absolute error of \"same day last week\" in the training data}}$$\n\nBelow 1: better than copying. Above 1: throw it away."
+            "body": "A forecast that can't beat a trivial method is worthless, no matter how clever it is. So the first thing you always calculate is a **[[naive forecast]]**:\n\n- **Same as yesterday.** Good for share prices: for a random walk, it's even the best possible one.\n- **Same day last week** (*seasonal naive*). Good if there's a strong pattern.\n- **Mean of the last four same weekdays.** Meena's method. It's calmer, because chance is averaged out.\n\nHow do you compare forecasts for a stall with 100 cups and a supermarket with 10,000? Divide the error by the naive error. That's the **[[MASE]]** (*mean absolute scaled error*):\n\n$$\\text{MASE} = \\frac{\\text{mean absolute error of the forecast}}{\\text{mean absolute error of \"same day last week\" in the training data}}$$\n\nBelow 1 means better than copying; above 1 means you should discard the model."
           }
         },
         {
@@ -105,7 +105,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Exponential smoothing",
-            "body": "\"Yesterday\" is nervous: it runs after every coincidence. \"The mean of all days\" is sluggish: it sleeps through every change. **[[Exponential smoothing]]** lies in between. It has a single number in its head, the *level* $\\ell$, and corrects it a little each day:\n\n$$\\ell_t = \\ell_{t-1} + \\alpha\\,(y_t - \\ell_{t-1}) = \\alpha\\, y_t + (1 - \\alpha)\\, \\ell_{t-1}$$\n\nIn words: *new opinion = old opinion + a part of my mistake.* The knob $\\alpha$ lies between 0 and 1:\n\n- $\\alpha = 1$: believe only the last day.\n- $\\alpha$ near 0: hardly ever change your mind.\n\nThe forecast for all the days to come is the last level: a flat line."
+            "body": "\"Same as yesterday\" is jumpy, chasing every random fluctuation. \"The mean of all days\" is sluggish, sleeping through real changes. **[[Exponential smoothing]]** sits in between: it maintains a single running estimate, the *level* $\\ell$, and adjusts it slightly each day:\n\n$$\\ell_t = \\ell_{t-1} + \\alpha\\,(y_t - \\ell_{t-1}) = \\alpha\\, y_t + (1 - \\alpha)\\, \\ell_{t-1}$$\n\nIn words: *new opinion = old opinion + a part of my mistake.* The knob $\\alpha$ lies between 0 and 1:\n\n- $\\alpha = 1$: believe only the last day.\n- $\\alpha$ near 0: hardly ever change your mind.\n\nThe forecast for all the days to come is the last level: a flat line."
           }
         },
         {
@@ -190,7 +190,7 @@
           "data": {
             "variant": "definition",
             "label": "Holt and Winters: three heads instead of one",
-            "body": "A flat line isn't enough if the stall is growing. So Holt gave the method a second memory (1957), and his student Winters a third one (1960). In **[[Holt–Winters]]**, each of the three layers from B7.3 has its own level and its own knob:\n\n- the **level** $\\ell$ with $\\alpha$: compare the value *without its season* with what you expected\n- the **trend** $b$ with $\\beta$: how much has the level just moved?\n- the **season** $s$ with $\\gamma$: how much is this weekday above the level?\n\n$$\\ell_t = \\alpha\\,(y_t - s_{t-7}) + (1 - \\alpha)(\\ell_{t-1} + b_{t-1})$$\n$$b_t = \\beta\\,(\\ell_t - \\ell_{t-1}) + (1 - \\beta)\\, b_{t-1}$$\n$$s_t = \\gamma\\,(y_t - \\ell_t) + (1 - \\gamma)\\, s_{t-7}$$\n\nIt looks like a lot, but it's three times the same sentence: *a part of the new, and the rest of the old.* The forecast for $h$ days ahead: $\\ell + h \\cdot b + $ the season of that weekday."
+            "body": "A flat line isn't enough if the stall is growing. So Holt gave the method a second memory (1957), and his student Winters a third one (1960). In **[[Holt–Winters]]**, each of the three layers from B7.3 has its own level and its own knob:\n\n- the **level** $\\ell$ with $\\alpha$: compare the value *without its season* with what you expected\n- the **trend** $b$ with $\\beta$: how much has the level just moved?\n- the **season** $s$ with $\\gamma$: how much is this weekday above the level?\n\n$$\\ell_t = \\alpha\\,(y_t - s_{t-7}) + (1 - \\alpha)(\\ell_{t-1} + b_{t-1})$$\n$$b_t = \\beta\\,(\\ell_t - \\ell_{t-1}) + (1 - \\beta)\\, b_{t-1}$$\n$$s_t = \\gamma\\,(y_t - \\ell_t) + (1 - \\gamma)\\, s_{t-7}$$\n\nIt looks like a lot, but all three equations say the same thing: *a fraction of the new plus the rest of the old.* The forecast for $h$ days ahead is $\\ell + h \\cdot b$ plus that weekday's seasonal term."
           }
         },
         {
@@ -220,7 +220,7 @@
             }
           ],
           "meta": {
-            "insight": "One surprising day has changed the forecast for the day after next only a little, but the one for in 10 days a lot. The trend is the most dangerous of the three memories."
+            "insight": "One surprising day barely moved the two-day forecast, yet shifted the 10-day forecast dramatically. The trend is the most sensitive of the three components."
           }
         },
         {
@@ -374,11 +374,11 @@
             },
             {
               "label": "The nervous Holt–Winters",
-              "content": "The best of all for *tomorrow* ($7.2$), and a catastrophe in week 4 ($22.7$)! It takes every coincidence for a new trend and extends it for weeks."
+              "content": "The best of all for *tomorrow* ($7.2$), yet a disaster in week 4 ($22.7$)! It mistakes random noise for a new trend and extrapolates it for weeks."
             },
             {
               "label": "The lesson",
-              "content": "The right knobs depend on *how far ahead* you want to look. So test exactly the horizon that you need."
+              "content": "The right parameters depend on *how far ahead* you want to forecast, so always test on the exact horizon you need."
             }
           ],
           "meta": {
@@ -406,7 +406,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: ARIMA, letter by letter",
-            "body": "The second great family comes from the autocorrelation (B7.3). **[[ARIMA]]** sounds like a secret society, but it's three simple ideas:\n\n- **AR** (*autoregressive*): a linear regression on the last $p$ values. *Yesterday was above average, so today will probably be, too.*\n- **I** (*integrated*): work with the differences ($d$ times), and add them up again at the end. That's how you get rid of the trend.\n- **MA** (*moving average*): a regression on the last $q$ *mistakes*. *Yesterday, I was 10 too low. I'll add a part of that.* (It has nothing to do with the moving average from B7.3. An unlucky name.)\n\nYou write ARIMA$(p, d, q)$. With an additional part for the season, it's called SARIMA.\n\nThe *difference* between the two families: exponential smoothing describes *layers* (level, trend, season), and ARIMA describes *memory*. In practice, the two are often about equally good."
+            "body": "The second great family comes from the autocorrelation (B7.3). **[[ARIMA]]** sounds like a secret society, but it's three simple ideas:\n\n- **AR** (*autoregressive*): a linear regression on the last $p$ values. *Yesterday was above average, so today will probably be, too.*\n- **I** (*integrated*): work with the differences ($d$ times), and add them up again at the end. That's how you get rid of the trend.\n- **MA** (*moving average*): a regression on the last $q$ *mistakes*. *Yesterday, I was 10 too low. I'll add a part of that.* (It has nothing to do with the moving average from B7.3. An unlucky name.)\n\nYou write ARIMA$(p, d, q)$. With an additional part for the season, it's called SARIMA.\n\nThe *difference* between the two families: exponential smoothing describes *layers* (level, trend, season), and ARIMA describes *memory*. In practice, the two families often perform about equally well."
           }
         },
         {
@@ -456,7 +456,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: Many steps ahead",
-            "body": "Your model from B7.3 with lag features predicts *one* day. But you need 7. There are two ways:\n\n**[[Recursive forecast]]:** predict tomorrow. Pretend that this is the truth, and write it into the table. Predict the day after tomorrow. And so on.\n*One* model is enough. But its mistakes are fed back to it, and can grow.\n\n**[[Direct forecast]]:** train a separate model for each distance: one for \"in 1 day\", one for \"in 2 days\", and so on. Each may only use what's known today.\nNo mistakes are fed back. But you need many models, and their forecasts don't necessarily fit together.\n\n*How do you choose?* Short distances and a good model: recursive. Long distances or trees: rather direct. Or use the simplest trick: *one* model with the distance as an additional feature."
+            "body": "Your model from B7.3 with lag features predicts *one* day. But you need 7. There are two ways:\n\n**[[Recursive forecast]]:** predict tomorrow. Pretend that this is the truth, and write it into the table. Predict the day after tomorrow. And so on.\n*One* model is enough. But its mistakes are fed back to it, and can grow.\n\n**[[Direct forecast]]:** train a separate model for each distance: one for \"in 1 day\", one for \"in 2 days\", and so on. Each may only use what's known today.\nNo mistakes are fed back. But you need many models, and their forecasts don't necessarily fit together.\n\n*How do you choose?* For short horizons with a strong model, use recursive forecasting; for long horizons or tree-based models, prefer direct forecasting. Or use a simple shortcut: train *one* model that takes the forecast horizon as an extra feature."
           }
         },
         {
@@ -474,7 +474,7 @@
             },
             {
               "label": "Ten steps",
-              "content": "$1.05^{10} \\approx 1.63$: 163 cups! The 5% have been multiplied with themselves ten times."
+              "content": "$1.05^{10} \\approx 1.63$: 163 cups! That 5% error has compounded ten times."
             },
             {
               "label": "The other direction",
@@ -585,7 +585,7 @@
           "data": {
             "variant": "definition",
             "label": "Which number should Meena order?",
-            "body": "Not the middle! It depends on what the two mistakes cost:\n\n- One cup too few: $c_{\\text{under}}$ (the lost profit, and the annoyed customer)\n- One cup too many: $c_{\\text{over}}$ (the wasted milk)\n\nThe best order is the *quantile*\n\n$$q = \\frac{c_{\\text{under}}}{c_{\\text{under}} + c_{\\text{over}}}$$\n\nIn words: order so much that it's enough with the probability $q$. (Economists call this the *newsvendor problem*.)\n\nTo measure a quantile forecast, there's a crooked ruler, the **[[pinball loss]]**. If the truth is above the forecast, each missing cup costs $q$. If it's below, each superfluous one costs $1 - q$. Whoever minimizes it automatically finds the quantile. For $q = 0.5$, it's half of the absolute error, and the best answer is the median."
+            "body": "Not the middle! It depends on what the two mistakes cost:\n\n- One cup too few: $c_{\\text{under}}$ (the lost profit, and the annoyed customer)\n- One cup too many: $c_{\\text{over}}$ (the wasted milk)\n\nThe best order is the *quantile*\n\n$$q = \\frac{c_{\\text{under}}}{c_{\\text{under}} + c_{\\text{over}}}$$\n\nIn words: order enough to meet demand with probability $q$. (Economists call this the *newsvendor problem*.)\n\nTo measure a quantile forecast, there's a crooked ruler, the **[[pinball loss]]**. If the truth is above the forecast, each missing cup costs $q$. If it's below, each superfluous one costs $1 - q$. Minimizing it automatically recovers the target quantile. For $q = 0.5$, it's half of the absolute error, and the best answer is the median."
           }
         },
         {
@@ -645,7 +645,7 @@
             }
           ],
           "meta": {
-            "insight": "This is one of the most useful tricks in practice: the same model, only a different loss, and you get ranges instead of numbers."
+            "insight": "This is one of the most useful tricks in practice: keep the exact same model, swap the loss function, and you get ranges instead of single numbers."
           }
         },
         {
@@ -706,7 +706,7 @@
           "title": "The forecast that was right",
           "meta": {
             "misconception": "My model said a 90% chance of rain, and it stayed dry. So the model is bad.",
-            "correction": "One day proves nothing. Of all the days with a 90% forecast, one in ten SHOULD stay dry. If it always rained at 90%, the model would even be wrong. The same holds for ranges: an 80% range that always contains the truth is too wide, and so it costs money. You can only judge such forecasts over many days: does the truth lie inside in about 80% of the cases? And are the ranges as narrow as possible?"
+            "correction": "One day proves nothing. Of all the days with a 90% forecast, one in ten SHOULD stay dry. If it rained every single time the model said 90%, the model would actually be miscalibrated. The same holds for ranges: an 80% range that always contains the truth is too wide, and so it costs money. You can only judge such forecasts over many days: does the truth lie inside in about 80% of the cases? And are the ranges as narrow as possible?"
           }
         },
         {
@@ -799,7 +799,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "My model has a tiny error for the next day. So I'll use it for the plan for the whole month.",
-            "correction": "The error for one day says nothing about the error in four weeks. In our race, the best model for tomorrow was by far the worst learned one in week 4. Measure the error for each distance separately, and choose the knobs with exactly the distance that you need."
+            "correction": "The error for one day says nothing about the error in four weeks. In our race, the best model for tomorrow was by far the worst learned model in week 4. Measure the error for each distance separately, and choose the knobs with exactly the distance that you need."
           }
         },
         {
@@ -817,13 +817,13 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**The two families are related.** Simple exponential smoothing gives exactly the same forecasts as ARIMA$(0, 1, 1)$ with $\\theta = \\alpha - 1$. Holt's linear trend corresponds to ARIMA$(0, 2, 2)$. Behind both there's the *state space model*: a hidden level that wanders, and measurements with noise around it. With it, you get the likelihood (B1.4), and so the best knobs *and* the ranges by calculation. If the noise is Gaussian, the best estimate of the hidden state is the *Kalman filter*, which has also been steering spacecraft since the Apollo programme. Its $\\alpha$ isn't fixed, but is calculated anew at each step from two uncertainties: that of the state and that of the measurement.\n\n**Reading p and q.** For a pure AR$(p)$, the partial autocorrelation (B7.3) breaks off after lag $p$. For a pure MA$(q)$, the ordinary one breaks off after $q$. Today, you usually let the computer try out all the small combinations and choose with the AIC $= 2k - 2 \\ln L$: likelihood minus a penalty for each parameter.\n\n**Conformal prediction.** Our recipe \"collect errors, take their quantiles\" has a proven guarantee: if the new day and the $n$ old errors are *exchangeable*, a range with the $\\lceil (n + 1)(1 - \\delta) \\rceil$-th smallest absolute error contains the truth with probability at least $1 - \\delta$. For any model! With time series, exchangeability is violated. That's why there are variants that make the range wider or narrower from day to day, depending on whether the last ones hit (*adaptive conformal inference*, Gibbs and Candès, 2021).\n\n**Hierarchies.** The forecasts for 50 shops should add up to the forecast for the city. If you calculate them separately, they don't. *Reconciliation* shifts them all a little until everything fits, and usually makes them better.\n\n**One model for all the series.** With 10,000 products, you no longer train 10,000 models, but a single one that has seen all the series (*global model*). In the M5 competition (2020, Walmart sales), LightGBM with lag features won in this way. Since about 2023, there have been large pretrained transformers for time series, too (such as TimeGPT, Chronos and TimesFM), which predict new series without any training. Whether they beat a good simple method in your case is decided by the same test as always: walk forward, against the seasonal naive forecast."
+          "content": "**The two families are related.** Simple exponential smoothing gives exactly the same forecasts as ARIMA$(0, 1, 1)$ with $\\theta = \\alpha - 1$. Holt's linear trend corresponds to ARIMA$(0, 2, 2)$. Behind both there's the *state space model*: a hidden level that wanders, and measurements with noise around it. With it, you get the likelihood (B1.4), and so the best knobs *and* the ranges by calculation. If the noise is Gaussian, the best estimate of the hidden state is the *Kalman filter*, which has also been steering spacecraft since the Apollo programme. Its $\\alpha$ isn't fixed; instead, it is recalculated at every step from two uncertainties — the state uncertainty and the measurement uncertainty.\n\n**Reading p and q.** For a pure AR$(p)$, the partial autocorrelation (B7.3) breaks off after lag $p$. For a pure MA$(q)$, the ordinary one breaks off after $q$. Today, you typically let the computer search over small $(p, d, q)$ combinations and select using AIC $= 2k - 2 \\ln L$, balancing fit against a penalty for each parameter.\n\n**Conformal prediction.** Our recipe \"collect errors, take their quantiles\" has a proven guarantee: if the new day and the $n$ old errors are *exchangeable*, a range with the $\\lceil (n + 1)(1 - \\delta) \\rceil$-th smallest absolute error contains the truth with probability at least $1 - \\delta$. For any model! With time series, exchangeability is violated. That's why there are variants that make the range wider or narrower from day to day, depending on whether the last ones hit (*adaptive conformal inference*, Gibbs and Candès, 2021).\n\n**Hierarchies.** The forecasts for 50 shops should add up to the forecast for the city. If you calculate them separately, they don't. *Reconciliation* shifts them all a little until everything fits, and usually makes them better.\n\n**One model for all the series.** With 10,000 products, you no longer train 10,000 models, but a single one that has seen all the series (*global model*). In the M5 competition (2020, Walmart sales), LightGBM with lag features won in this way. Since about 2023, there have been large pretrained transformers for time series, too (such as TimeGPT, Chronos and TimesFM), which predict new series without any training. Whether they beat a good simple method in your case is decided by the same test as always: walk forward, against the seasonal naive forecast."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Supermarkets** predict millions of combinations of product and shop every night. Hardly anybody ever looks at a single one of these forecasts. So robustness counts more than brilliance: a method that's never terribly wrong is worth more than one that's usually excellent. And they don't order the mean, but a quantile: high for milk, and low for expensive fish.\n\n**Electricity.** Grid operators need forecasts for each quarter of an hour. Too little and too much are both expensive, but not equally so. The big energy forecasting competition of 2014 only counted the pinball loss for 99 quantiles. Nobody asked for the middle.\n\n**Weather services** have been the model for honest ranges for decades. They run the same simulation 50 times with slightly different starting values, and look at how far the results drift apart. If they stay together, the forecast is reliable. If they scatter, everybody is told so.\n\n**In an interview,** you often hear: \"Predict our sales.\" Whoever begins with a neural network has nearly lost. Whoever asks \"how far ahead, for which decision, and what do the two mistakes cost?\" has nearly won."
+          "content": "**Supermarkets** predict millions of combinations of product and shop every night. Hardly anybody ever looks at a single one of these forecasts. So robustness counts more than brilliance: a method that's never terribly wrong is worth more than one that's usually excellent. And they don't order the mean, but a quantile: high for milk, and low for expensive fish.\n\n**Electricity.** Grid operators need forecasts for each quarter of an hour. Too little and too much are both expensive, but not equally so. The big energy forecasting competition of 2014 only counted the pinball loss for 99 quantiles. Nobody asked for the middle.\n\n**Weather services** have been the model for honest ranges for decades. They run the same simulation 50 times with slightly different starting values, and look at how far the results drift apart. If they stay together, the forecast is reliable. If they scatter, everybody is told so.\n\n**In an interview,** you often hear: \"Predict our sales.\" Jumping straight to a neural network is a quick way to lose; asking \"how far ahead, for what decision, and what do the two types of error cost?\" is a quick way to win."
         },
         {
           "id": "u-summary",
@@ -874,7 +874,7 @@
               },
               {
                 "line": 3,
-                "note": "110 come. Half of the mistake of 10.",
+                "note": "110 cups arrive, so we add half of the +10 error.",
                 "vars": {
                   "alpha": 0.5,
                   "level": 105
@@ -882,7 +882,7 @@
               },
               {
                 "line": 4,
-                "note": "90 come. The mistake is now -15.",
+                "note": "90 cups arrive, so the error is now -15.",
                 "vars": {
                   "alpha": 0.5,
                   "level": 97.5
@@ -1097,7 +1097,7 @@
           "id": "r-p3",
           "iconName": "help",
           "instruction": "Your forecasting model for 200 products has a mean MASE of 0.85. Your boss is happy. You look closer: 150 products lie at 0.7, and 50 at 1.3. What do you do? And what might be special about these 50?",
-          "solution": "First check: $\\frac{150 \\cdot 0.7 + 50 \\cdot 1.3}{200} = \\frac{105 + 65}{200} = 0.85$ ✓.\n\n**At once:** for the 50 products, use the seasonal naive forecast (or the mean of the last four weekdays). The model does harm there! Then the mean is about $\\frac{105 + 50}{200} \\approx 0.78$. (The choice \"model or naive?\" must be made with a *separate* period of time, or else you're only choosing by luck again: B7.2.)\n\n**What could be special about them?**\n\n- New products with little history.\n- Rarely sold ones: on most days 0, and then suddenly 5. For these, there are methods of their own (Croston).\n- Products whose sales depend on campaigns that aren't in the data.\n- Products that were often *sold out*: the sales were 0, but the demand wasn't! The model learns the wrong thing.\n- A break: a new package, a new price.\n\n**In general:** a mean across products hides things. Always look at the distribution, and at the worst 10. And weight by money: if the 50 products make up 80% of the turnover, the model isn't good, but bad."
+          "solution": "First check: $\\frac{150 \\cdot 0.7 + 50 \\cdot 1.3}{200} = \\frac{105 + 65}{200} = 0.85$ ✓.\n\n**At once:** for the 50 products, use the seasonal naive forecast (or the mean of the last four weekdays). The model does harm there! Then the mean is about $\\frac{105 + 50}{200} \\approx 0.78$. (The choice \"model or naive?\" must be made with a *separate* period of time, or else you're only choosing by luck again: B7.2.)\n\n**What could be special about them?**\n\n- New products with little history.\n- Rarely sold ones: on most days 0, and then suddenly 5. For these, there are methods of their own (Croston).\n- Products whose sales depend on campaigns that aren't in the data.\n- Products that were often *sold out*: the sales were 0, but the demand wasn't! The model learns the wrong thing.\n- A break: a new package, a new price.\n\n**In general:** an average across products hides a lot. Always inspect the full distribution and the worst 10 items — and weight by revenue: if those 50 products account for 80% of sales, the model isn't good at all."
         },
         {
           "id": "r-p4",
@@ -1209,7 +1209,7 @@
             {
               "id": "pc-2",
               "type": "code-completion",
-              "instruction": "Write `best_order(forecast, errors, under, over)`: `errors` are past values of *truth minus forecast*. Find the smallest amount `forecast + e` (with `e` from the list) that would have been enough in at least the share `under / (under + over)` of the past cases.",
+              "instruction": "Write `best_order(forecast, errors, under, over)`: `errors` are past values of *truth minus forecast*. Find the smallest amount `forecast + e` (with `e` from the list) that would have been enough in at least a fraction `under / (under + over)` of past cases.",
               "initialCode": "def best_order(forecast, errors, under, over):\n    # TODO\n    pass\n\nprint(best_order(143, [2, -14, 19, -9, 8, -6, 11, -3, -1, 5], 8, 2))",
               "solution": "def best_order(forecast, errors, under, over):\n    q = under / (under + over)\n    for e in sorted(errors):\n        if sum(x <= e for x in errors) / len(errors) >= q:\n            return forecast + e\n\nprint(best_order(143, [2, -14, 19, -9, 8, -6, 11, -3, -1, 5], 8, 2))",
               "expected": "151",
@@ -1376,7 +1376,7 @@
             "A, because it's better for tomorrow",
             "The mean of all the errors decides: A",
             "B, but its lead over the naive forecast is small",
-            "Neither: 11 cups are too many"
+            "Neither: 11 cups is too much error"
           ]
         },
         {

@@ -5,7 +5,7 @@
   "glossary": [
     {
       "term": "framing",
-      "definition": "Turning a wish into a precise task: decision, target, moment, costs of the mistakes, and opponent."
+      "definition": "Turning a wish into a precise task: decision, target, timing, cost of mistakes, and opponent."
     },
     {
       "term": "proxy",
@@ -17,31 +17,31 @@
     },
     {
       "term": "batch prediction",
-      "definition": "Calculate all the answers in advance, for example once per night, and only look them up later."
+      "definition": "Calculating all the answers in advance, for example once a night, and simply looking them up later."
     },
     {
       "term": "online prediction",
-      "definition": "Calculate the answer at the moment when somebody asks."
+      "definition": "Calculating the answer at the moment someone asks."
     },
     {
       "term": "funnel",
-      "definition": "Several stages: a cheap model finds candidates, and an expensive one ranks them."
+      "definition": "A multi-stage pipeline where a cheap model finds candidates and an expensive one ranks them."
     },
     {
       "term": "latency",
-      "definition": "The time that somebody waits for the answer. p99 is the time that 99% of the requests stay under."
+      "definition": "The time someone waits for an answer. p99 is the time that 99% of requests stay under."
     },
     {
       "term": "shadow mode",
-      "definition": "The new model calculates along with the old one, but nobody sees its answers."
+      "definition": "Running the new model alongside the old one while hiding its answers from users."
     },
     {
       "term": "canary release",
-      "definition": "At first, only a few percent of the users get the new version."
+      "definition": "Releasing the new version to only a small percentage of users at first."
     },
     {
       "term": "feedback loop",
-      "definition": "The system creates the data from which it learns, and so confirms itself."
+      "definition": "When a system creates the data it learns from, reinforcing its own predictions."
     }
   ],
   "stages": {
@@ -51,7 +51,7 @@
           "id": "u-story",
           "type": "story",
           "title": "The Model That Nobody Used",
-          "content": "Meena's stall has joined a delivery service in the city. The helper is now allowed to work there two days a week, and he's proud.\n\n\"I've built a model that predicts whether a delivery will be late,\" he tells them. \"91% accuracy! And do you know what happened? Nothing. It's been lying on a computer for three months.\"\n\n\"What was it supposed to do?\" asks Meena.\n\n\"Predict whether a delivery will be late.\"\n\n\"And then?\"\n\nSilence.\n\n\"If it knows that a delivery will be late,\" she goes on, \"does somebody call the customer? Does a second driver set off? Does he get a free samosa?\"\n\n\"Nobody asked me that.\"\n\n\"And how long does it take to answer?\"\n\n\"Four seconds. Oh, and it needs the traffic data, and they only come in the evening.\"\n\nThe niece puts her arm around his shoulders. \"You've built an excellent engine,\" she says. \"But nobody has built a car around it.\""
+          "content": "Meena's stall has joined a delivery service in the city. The helper is now allowed to work there two days a week, and he's proud.\n\n\"I've built a model that predicts whether a delivery will be late,\" he tells them. \"91% accuracy! And do you know what happened? Nothing. It's been lying on a computer for three months.\"\n\n\"What was it supposed to do?\" asks Meena.\n\n\"Predict whether a delivery will be late.\"\n\n\"And then?\"\n\nSilence.\n\n\"If it knows that a delivery will be late,\" she goes on, \"does somebody call the customer? Does a second driver set off? Does he get a free samosa?\"\n\n\"Nobody asked me that.\"\n\n\"And how long does it take to answer?\"\n\n\"Four seconds. Oh, and it needs the traffic data, which only arrives in the evening.\"\n\nThe niece puts her arm around his shoulders. \"You've built an excellent engine,\" she says. \"But nobody has built a car around it.\""
         },
         {
           "id": "u-map",
@@ -59,7 +59,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "In B6.6, you took a project from start to finish in a notebook. But a model is only a small part of a product. This chapter is about everything around it. It's also the subject of a whole round in many job interviews. Five parts:\n\n1. **From a wish to a task:** what exactly is predicted, and who does what with it?\n2. **Measuring on four levels:** from rupees down to the loss.\n3. **The shape of the system:** calculate in advance or live? One model or a funnel?\n4. **Fast enough, cheap enough:** calculate on the back of an envelope.\n5. **Going live without an accident,** and the circle in which the system feeds itself.\n\nYou need the classification metrics (B1.6) and A/B tests (A5.10). A good place for a break is after part 3."
+            "body": "In B6.6, you took a project from start to finish in a notebook. But a model is only a small part of a product. This chapter is about everything around it. It's also the subject of a whole round in many job interviews. Five parts:\n\n1. **From a wish to a task:** what exactly is predicted, and who does what with it?\n2. **Measuring on four levels:** from rupees down to the loss.\n3. **The shape of the system:** calculate in advance or live? One model or a funnel?\n4. **Fast enough, cheap enough:** back-of-the-envelope calculations.\n5. **Going live without an accident,** and the feedback loop in which a system feeds itself.\n\nYou need the classification metrics (B1.6) and A/B tests (A5.10). A good place for a break is after part 3."
           }
         },
         {
@@ -68,7 +68,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: From a wish to a task",
-            "body": "Nobody comes to you and says: \"Please minimize the cross-entropy.\" They say: \"We want happier customers.\" **[[Framing]]** means turning such a wish into a precise task. Seven questions, always in this order:\n\n1. **Decision.** Which action changes because of the prediction? (No action: no project.)\n2. **Do we need ML?** Would a rule be enough, such as \"distance above 5 km and rain\"?\n3. **Target.** What exactly is $y$? Can it be measured, and when?\n4. **Unit.** One row = one order? One customer? One hour?\n5. **Moment.** When is the prediction made, and what's known then?\n6. **Mistakes.** What does each kind of mistake cost?\n7. **Opponent.** What's done today, without a model?\n\nOnly then do you think about models. In an interview, too!"
+            "body": "Nobody comes to you and says: \"Please minimize the cross-entropy.\" They say: \"We want happier customers.\" **[[Framing]]** means turning such a wish into a precise task. Seven questions, always in this order:\n\n1. **Decision.** Which action changes because of the prediction? (No action: no project.)\n2. **Do we need ML?** Would a rule be enough, such as \"distance above 5 km and rain\"?\n3. **Target.** What exactly is $y$? Can it be measured, and when?\n4. **Unit.** Is one row one order, one customer, or one hour?\n5. **Moment.** When is the prediction made, and what is known at that moment?\n6. **Mistakes.** What does each kind of mistake cost?\n7. **Opponent.** What is done today without a model?\n\nOnly then should you think about models—including in an interview!"
           }
         },
         {
@@ -98,7 +98,7 @@
             }
           ],
           "meta": {
-            "insight": "The helper's traffic data only come in the evening. With question 5, he would have noticed that on the first day, and not after three months."
+            "insight": "The helper's traffic data only arrives in the evening. Asking question 5 would have caught that on the first day instead of after three months."
           }
         },
         {
@@ -124,11 +124,11 @@
             },
             {
               "label": "And the other side",
-              "content": "Servers, data, and above all people who look after it. If that costs more than 3,625 per day, the best decision is: don't build it."
+              "content": "Servers, data, and above all the people who maintain it. If that costs more than 3,625 rupees per day, the best decision is not to build it."
             }
           ],
           "meta": {
-            "insight": "This calculation takes ten minutes and saves whole years. Do it before you load the first row of data."
+            "insight": "This calculation takes ten minutes and can save entire years. Do it before you load the first row of data."
           }
         },
         {
@@ -137,7 +137,7 @@
           "data": {
             "variant": "warning",
             "label": "You get what you measure",
-            "body": "Often, you can't measure what you really want. \"Satisfied\" isn't in any table. So you take a *stand-in* (a **[[proxy]]**): clicks, stars, minutes in the app. The model then optimizes exactly this stand-in, without any mercy:\n\n- **Clicks:** the headlines become louder and louder.\n- **Minutes watched:** the videos get longer, and more extreme.\n- **Calls answered per hour:** the employees hang up quickly.\n\n(*When a measure becomes a target, it ceases to be a good measure*: Goodhart's law.)\n\nWhat helps: choose the stand-in as close to the real goal as possible (ordered *and* not returned), and watch a second number that must not get worse. That's the next part."
+            "body": "Often, you can't measure what you really want. \"Satisfied\" isn't in any table. So you take a *stand-in* (a **[[proxy]]**): clicks, stars, minutes in the app. The model then optimizes this stand-in relentlessly:\n\n- **Clicks:** the headlines become louder and louder.\n- **Minutes watched:** the videos get longer, and more extreme.\n- **Calls answered per hour:** the employees hang up quickly.\n\n(*When a measure becomes a target, it ceases to be a good measure*: Goodhart's law.)\n\nWhat helps is choosing a stand-in as close to the real goal as possible (ordered *and* not returned), and watching a second number that must not get worse. That's the next part."
           }
         },
         {
@@ -146,7 +146,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Measuring on four levels",
-            "body": "One number is never enough. A good plan has four levels, and you can say for each of them how it's connected with the one above:\n\n1. **Business:** profit per day, customers who come back. That's the real goal. Slow and noisy.\n2. **Product (*online*):** complaints about late deliveries, orders per visit. Measured with real users, in an A/B test.\n3. **Model (*offline*):** precision, recall, PR-AUC (B1.6), measured on old data. Fast and cheap: you can try out 50 variants per day.\n4. **[[Guardrail]]s:** things that must not get worse. Response time, the share of vouchers, fairness between districts.\n\nYou *develop* with level 3, you *decide* with level 2, and you're *paid* for level 1. The guardrails are allowed to stop everything."
+            "body": "One number is never enough. A good plan has four levels, and for each one you can explain how it connects to the level above:\n\n1. **Business:** profit per day, returning customers. That's the real goal, though it is slow and noisy.\n2. **Product (*online*):** complaints about late deliveries, orders per visit. Measured with real users, in an A/B test.\n3. **Model (*offline*):** precision, recall, PR-AUC (B1.6), measured on old data. Fast and cheap: you can try out 50 variants per day.\n4. **[[Guardrail]]s:** things that must not get worse, such as response time, the share of vouchers, or fairness between districts.\n\nYou *develop* with level 3, you *decide* with level 2, and you're *paid* for level 1. The guardrails are allowed to stop everything."
           }
         },
         {
@@ -199,15 +199,15 @@
             },
             {
               "label": "If we warn",
-              "content": "In 85% of the cases, for nothing: $0.85 \\cdot 5 = 4.25$ rupees."
+              "content": "In 85% of cases, it's unnecessary: $0.85 \\cdot 5 = 4.25$ rupees."
             },
             {
               "label": "If we don't",
-              "content": "In 15% of the cases, it goes wrong: $0.15 \\cdot 40 = 6$ rupees. So warn!"
+              "content": "In 15% of cases, it goes wrong: $0.15 \\cdot 40 = 6$ rupees. So we should warn!"
             },
             {
               "label": "Where's the limit?",
-              "content": "Where both are the same: $(1 - p) \\cdot 5 = p \\cdot 40$, so $p = \\frac{5}{5 + 40} \\approx 0.11$."
+              "content": "Where both costs are equal: $(1 - p) \\cdot 5 = p \\cdot 40$, so $p = \\frac{5}{5 + 40} \\approx 0.11$."
             },
             {
               "label": "In general",
@@ -283,7 +283,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Calculate in advance, or live?",
-            "body": "There are two basic shapes:\n\n**[[Batch prediction]]:** calculate everything once per night, and put the answers into a table. When somebody asks, you only look them up.\n*Good:* very fast, simple, cheap. If something goes wrong at night, yesterday's answers are still there.\n*Bad:* knows nothing about today. And you calculate for a lot of people who don't come at all.\n\n**[[Online prediction]]:** calculate at the moment when somebody asks.\n*Good:* knows the last click, the current traffic, new customers.\n*Bad:* has to be fast at every moment, and must never fail.\n\n**The rule:** take batch, unless the answer depends on something that happens *within the day*. Often, the mixture is best: the expensive part (what does this customer like?) at night, and the small rest (what's the weather like now?) live."
+            "body": "There are two basic shapes:\n\n**[[Batch prediction]]:** calculate everything once a night and store the answers in a table. When someone asks, you simply look them up.\n*Good:* very fast, simple, and cheap. If something goes wrong at night, yesterday's answers are still there.\n*Bad:* it knows nothing about today, and you compute answers for many people who never show up.\n\n**[[Online prediction]]:** calculate at the moment someone asks.\n*Good:* knows the last click, the current traffic, and new customers.\n*Bad:* has to be fast at every moment and must never fail.\n\n**The rule:** use batch unless the answer depends on something that happens *within the day*. Often a mix is best: compute the expensive part (what does this customer like?) at night, and handle the small remainder (what's the weather like now?) live."
           }
         },
         {
@@ -313,7 +313,7 @@
             }
           ],
           "meta": {
-            "insight": "Whoever suggests an online system for the newsletter has made the project ten times as difficult, and hasn't made anyone happier."
+            "insight": "Suggesting an online system for a newsletter makes the project ten times harder without making anyone happier."
           },
           "content": "Decide whether each product scenario should precompute predictions offline (batch) or score on demand (online)."
         },
@@ -323,7 +323,7 @@
           "data": {
             "variant": "definition",
             "label": "The funnel",
-            "body": "The delivery app has 20,000 dishes, and shall show the 10 best ones for you. The good model needs 5 ms per dish. For all of them, that would be 100 seconds. Nobody waits that long.\n\nThe solution that nearly all large systems use (search, videos, shops, adverts) is a **[[funnel]]**:\n\n1. **Find candidates:** a cheap model makes 500 out of 20,000. It only needs to be *roughly* right, but it mustn't lose the good ones. (So look at its *recall*.) Often it's a neighbour search among vectors.\n2. **Rank:** the good, expensive model looks at only these 500. Here, the order counts.\n3. **Rules:** the restaurant is closed, already ordered yesterday, not five pizzas in a row.\n\nAnd everything around it stays simple: if step 2 fails, you show the result of step 1. If step 1 fails, too: the most popular dishes in the city."
+            "body": "The delivery app has 20,000 dishes and needs to show the 10 best ones for you. The good model needs 5 ms per dish, which would take 100 seconds for all of them. Nobody waits that long.\n\nThe solution that nearly all large systems use (search, videos, shops, adverts) is a **[[funnel]]**:\n\n1. **Find candidates:** a cheap model narrows 20,000 dishes down to 500. It only needs to be *roughly* right, as long as it doesn't lose the good ones (so focus on *recall*). Often this is a nearest-neighbor search over vectors.\n2. **Rank:** the good, expensive model scores only these 500. Here, the exact order matters.\n3. **Rules:** filter out closed restaurants, dishes already ordered yesterday, or five pizzas in a row.\n\nEverything around it stays simple: if step 2 fails, show the result of step 1. If step 1 fails too, fall back to the most popular dishes in the city."
           }
         },
         {
@@ -409,7 +409,7 @@
               "91%"
             ],
             "answer": "69%.",
-            "explanation": "What the first stage has lost, no later one can bring back. So before you improve the ranking, measure the recall of the candidates. Often, the first stage is the real bottleneck."
+            "explanation": "No later stage can recover what the first stage lost. So before improving the ranking, measure candidate recall—often the first stage is the real bottleneck."
           }
         },
         {
@@ -418,7 +418,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: Fast enough?",
-            "body": "**[[Latency]]** is the time that somebody waits for the answer. Never look at the mean, but at the *slow* ones: **p50** is the time that half of the requests stay under, and **p99** the one that 99% stay under.\n\nWhy are the slowest 1% so important? One page often needs many answers. If a page asks 100 services, and each one is slow in only 1% of the cases, then the page is slow with the probability $1 - 0.99^{100} \\approx 63\\%$!\n\nThree rules for the back of an envelope:\n\n- **Little's law:** *simultaneously busy = requests per second × seconds per request.* 300 per second with 40 ms each: $300 \\cdot 0.04 = 12$ are being worked on at any time. So you need at least 12 workers.\n- **The queue:** with a load of $\\rho$, a request takes on average $\\frac{\\text{working time}}{1 - \\rho}$.\n- **So plan for a load of 60 to 70%,** and not for 95%."
+            "body": "**[[Latency]]** is the time someone waits for an answer. Don't look only at the mean—look at the *slow* requests: **p50** is the time that half of requests stay under, and **p99** is the time that 99% stay under.\n\nWhy are the slowest 1% so important? One page often needs many answers. If a page calls 100 services and each one is slow in just 1% of cases, the page itself is slow with probability $1 - 0.99^{100} \\approx 63\\%$!\n\nThree back-of-the-envelope rules:\n\n- **Little's law:** *simultaneously busy = requests per second × seconds per request.* At 300 requests per second taking 40 ms each, $300 \\cdot 0.04 = 12$ are being processed at any given moment, so you need at least 12 workers.\n- **The queue:** at a load of $\\rho$, a request takes $\\frac{\\text{working time}}{1 - \\rho}$ on average.\n- **Plan for a load of 60% to 70%,** not 95%."
           }
         },
         {
@@ -568,19 +568,19 @@
             },
             {
               "label": "Nearly full",
-              "content": "At 95%: 384 ms on average, and 1% wait longer than 1683 ms. The *work* has stayed at 20 ms."
+              "content": "At 95%, the average is 384 ms, and 1% of requests wait longer than 1,683 ms—even though the *work* is still just 20 ms."
             },
             {
               "label": "Why?",
-              "content": "Requests don't come evenly. Sometimes there are five at once. With a lot of free time, the server catches up quickly. Without any, the jam never disappears."
+              "content": "Requests don't arrive evenly; sometimes five arrive at once. With plenty of slack, the server catches up quickly. Without it, the backlog never clears."
             },
             {
               "label": "What helps?",
-              "content": "More servers *with one common queue*, a smaller model, a cache for frequent questions, or answering several requests together."
+              "content": "More servers *sharing a single queue*, a smaller model, a cache for frequent requests, or batching several requests together."
             },
             {
               "label": "And if it still gets too slow?",
-              "content": "A deadline: if the model hasn't answered after 80 ms, the simple rule answers."
+              "content": "Set a timeout: if the model hasn't answered within 80 ms, fall back to the simple rule."
             }
           ],
           "meta": {
@@ -605,7 +605,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: Going live without an accident",
-            "body": "A new model is never switched on for everybody at once. The usual staircase:\n\n1. **[[Shadow mode]]:** the new model gets all the real requests, but its answers are only *written down*. Nobody sees them. You check: is it fast enough? Are the inputs right? How often does it contradict the old one?\n2. **[[Canary release]]:** 1 to 5% of the users get the new one. (Miners used to take canaries with them: if there was gas, the bird fell over first.) You only watch the guardrails here.\n3. **A/B test:** 50:50, until you know whether it's *better* (A5.10).\n4. **Everybody.** And the old model stays ready: one switch, and it's back (*rollback*).\n\nEach user must always get into the same group. For this, you don't roll dice, but calculate a *hash* from the user number: random-looking, but always the same."
+            "body": "A new model is never switched on for everyone at once. The usual rollout follows four steps:\n\n1. **[[Shadow mode]]:** the new model receives all real requests, but its answers are only *logged*—nobody sees them. You check whether it is fast enough, whether the inputs are right, and how often it disagrees with the old model.\n2. **[[Canary release]]:** 1% to 5% of users get the new model. (Miners used to bring canaries underground: if there was gas, the bird collapsed first.) Here, you focus on watching the guardrails.\n3. **A/B test:** split traffic 50:50 until you know whether the new model is *better* (A5.10).\n4. **Full rollout.** Everyone gets the new model, while the old one stays ready so you can switch back immediately (*rollback*).\n\nEach user must always land in the same group. Instead of rolling dice on each visit, compute a *hash* of the user ID: random-looking, yet always consistent."
           }
         },
         {
@@ -623,7 +623,7 @@
             },
             {
               "label": "Calculate",
-              "content": "Together: $\\frac{108}{10{,}500} = 1.03\\%$. The standard error of the difference is about $0.46$ percentage points. $z = \\frac{0.6}{0.46} \\approx 1.3$. That can be chance. Wait."
+              "content": "Combined: $\\frac{108}{10{,}500} = 1.03\\%$. The standard error of the difference is about $0.46$ percentage points, giving $z = \\frac{0.6}{0.46} \\approx 1.3$. That could still be chance, so wait."
             },
             {
               "label": "After ten hours",
@@ -631,7 +631,7 @@
             },
             {
               "label": "The decision",
-              "content": "Roll back at once. Look for the reason afterwards."
+              "content": "Roll back immediately, and investigate the cause afterward."
             }
           ],
           "meta": {
@@ -687,7 +687,7 @@
             },
             {
               "label": "The sentence without a trial",
-              "content": "Whoever has 0 is never shown again. So it can never prove that it's better."
+              "content": "Any snack with 0 orders is never shown again, so it can never prove that it's better."
             },
             {
               "label": "The result",
@@ -695,7 +695,7 @@
             },
             {
               "label": "The remedy",
-              "content": "In 5% of the cases, show something random. That costs a little each time, but the best one is found in 97% of the cases, and in total, there are *more* orders (7.2% instead of 6.3%)."
+              "content": "In 5% of cases, show something random. That costs a little each time, but the best snack is found 97% of the time, and overall orders actually *increase* (7.2% instead of 6.3%)."
             },
             {
               "label": "The hidden profit",
@@ -703,7 +703,7 @@
             }
           ],
           "meta": {
-            "insight": "This share of trying things out is called exploration. In reinforcement learning (Part D), it becomes a subject of its own."
+            "insight": "This small share of trying things out is called exploration. In reinforcement learning (Part D), it becomes a whole topic of its own."
           },
           "content": "Trace how showing only the current top-predicted item starves a genuinely better item of data."
         },
@@ -713,7 +713,7 @@
           "title": "Better offline, worse online",
           "meta": {
             "misconception": "The new model has a better AUC on the old data. So the users will be happier with it.",
-            "correction": "The old data were created by the OLD model. They only contain what it had shown. If the new one suggests something that has never been shown, the old data say: no click. So the offline test always prefers models that resemble the old one. In addition, the new one may be slower, or its AUC is better in a region that nobody ever sees. In many companies, a large part of the models that won offline show no profit in the A/B test. The offline test decides what may be TRIED OUT, and not what's better."
+            "correction": "The old data was created by the OLD model, so it only records what that model chose to show. If the new model suggests something that was never shown, the old data treats it as no click. As a result, offline tests always favor models that resemble the old one. On top of that, the new model might be slower, or its AUC might improve only in a region users never see. At many companies, a large share of models that win offline show no gain in A/B tests. Offline evaluation decides what is worth TRYING OUT, not what is actually better."
           }
         },
         {
@@ -810,7 +810,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "Our mean response time is 60 ms, so everything is fine.",
-            "correction": "Behind a mean of 60 ms, 98% of the requests may take 20 ms, and 2% two seconds. And who are these 2%? Often your best customers: they have the longest history, so for them, the most has to be calculated. Always give p50, p95 and p99, and set the limit for p99."
+            "correction": "A mean of 60 ms can hide 98% of requests taking 20 ms and 2% taking two seconds. And who are those 2%? Often your best customers—they have the longest history, so the system has to compute the most for them. Always report p50, p95, and p99, and set your limit on p99."
           }
         },
         {
@@ -818,7 +818,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "For the first version, we build a deep network, with live features and daily training.",
-            "correction": "Then ten things are new at the same time, and if the result is bad, you don't know which one is to blame. Build the whole path first with the simplest thing: a rule or a logistic regression, once per night, into a table. If this path works, and you measure what comes out, replace one part at a time. Very often, it then turns out that the bottleneck was somewhere else entirely."
+            "correction": "With ten new pieces at once, if the result is bad, you won't know which one is to blame. Build the entire end-to-end path first using the simplest possible baseline—a rule or logistic regression run once a night into a table. Once that path works and you can measure the results, replace one piece at a time. Very often, the real bottleneck turns out to be somewhere else entirely."
           }
         },
         {
@@ -828,13 +828,13 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**Hedged requests.** If p99 is much larger than p50, the reason is often a single machine that's busy at the moment. A trick from Google (Dean and Barroso, *The Tail at Scale*, 2013): if there's no answer after the p95 time, send the same question to a second machine, and take whichever answer comes first. This costs only 5% more requests. If the delays are independent, about $0.05 \\cdot 0.05 = 0.25\\%$ are still slow.\n\n**Batching.** Graphics cards calculate 32 requests nearly as fast as one. So you collect for a few milliseconds. This raises the throughput and also the latency at a low load, but at a high load, it *lowers* it, because the queue gets shorter.\n\n**Interleaving.** To compare two rankings, you can mix them for *each* user: one position from A, and one from B, alternately. Then you count whose suggestions are clicked. Each user is his own comparison, so the differences between people disappear, and you often need 10 to 100 times fewer users than in an A/B test.\n\n**Learning from old logs.** Suppose that the old system showed action $a$ with the *known* probability $\\pi_0(a \\mid x)$. Then you can estimate how a new system $\\pi$ would have done, without trying it out:\n\n$$\\hat V(\\pi) = \\frac1n \\sum_{i=1}^{n} \\frac{\\pi(a_i \\mid x_i)}{\\pi_0(a_i \\mid x_i)}\\, r_i$$\n\n(*inverse propensity scoring*). Each logged case stands for all those that were shown too rarely. The estimate is correct on average, as long as $\\pi_0 > 0$ wherever $\\pi > 0$. In words: only if the old system has tried *everything* at least occasionally. That's the mathematical reason for the 5% of random displays. The price is a large variance if some $\\pi_0$ are tiny.\n\n**Position bias.** What's at the top is clicked, whether it's good or not. If you learn from clicks, you have to correct that: give the model the position as a feature during training, and set it to the same value for all the candidates at prediction time."
+          "content": "**Hedged requests.** When p99 is much larger than p50, the cause is often a single machine that happens to be busy. A trick from Google (Dean and Barroso, *The Tail at Scale*, 2013): if no answer arrives by the p95 time, send the same request to a second machine and take whichever answer returns first. This adds only 5% more requests, and if delays are independent, only about $0.05 \\cdot 0.05 = 0.25\\%$ remain slow.\n\n**Batching.** GPUs process 32 requests nearly as fast as one, so you can collect requests for a few milliseconds before running them together. This increases throughput; at low load it adds slight latency, but at high load it actually *reduces* latency because the queue stays shorter.\n\n**Interleaving.** To compare two rankings, you can alternate them for *each* user—one position from A, one from B—and count whose suggestions get clicked. Each user serves as their own control, so differences between people cancel out and you often need 10 to 100 times fewer users than in an A/B test.\n\n**Learning from old logs.** Suppose the old system showed action $a$ with *known* probability $\\pi_0(a \\mid x)$. You can estimate how a new policy $\\pi$ would have performed without deploying it:\n\n$$\\hat V(\\pi) = \\frac1n \\sum_{i=1}^{n} \\frac{\\pi(a_i \\mid x_i)}{\\pi_0(a_i \\mid x_i)}\\, r_i$$\n\n(*inverse propensity scoring*). Each logged case is upweighted to represent similar actions that were shown rarely. The estimate is unbiased as long as $\\pi_0 > 0$ wherever $\\pi > 0$—in other words, only if the old system tried *every* action at least occasionally. That's the mathematical reason for the 5% random displays. The downside is high variance when some $\\pi_0$ values are tiny.\n\n**Position bias.** What's at the top gets clicked, whether it's good or not. If you learn from clicks, you have to correct for that: give the model the position as a feature during training, and set it to the same value for all candidates at prediction time."
         },
         {
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Netflix** paid out one million dollars in 2009 for a recommendation algorithm that was 10% more accurate offline. The winning mixture of over a hundred models was never put into operation as a whole: the engineers wrote that the additional accuracy didn't seem to justify the effort. In addition, the business had changed from DVDs to streaming, and with it, the question.\n\n**Booking.com** analysed about 150 models that had gone through A/B tests (2019). One of the findings: a better offline mark and a better business result were hardly connected. And: 30% more latency cost more than half a percent of the bookings.\n\n**YouTube** described its funnel in 2016: one network selects hundreds of videos out of millions, and a second one ranks them. The target isn't clicks but the expected watch time, because clicks had rewarded loud thumbnails.\n\n**In the interview:** \"Design a system that recommends short videos.\" The interviewer doesn't want to hear the name of an architecture. They want to see that you ask questions, set priorities, calculate roughly, and name the weak points of your own suggestion before they do. The seven steps from the table fill 45 minutes easily."
+          "content": "**Netflix** paid out one million dollars in 2009 for a recommendation algorithm that was 10% more accurate offline. The winning mixture of over a hundred models was never put into operation as a whole: the engineers wrote that the additional accuracy didn't seem to justify the effort. In addition, the business had changed from DVDs to streaming, and with it, the question.\n\n**Booking.com** analyzed about 150 models that had gone through A/B tests (2019). One key finding was that a better offline score and a better business result were barely connected—and 30% higher latency cost more than half a percent of bookings.\n\n**YouTube** described its funnel in 2016: one network selects hundreds of videos out of millions, and a second one ranks them. The target isn't clicks but expected watch time, because clicks had rewarded loud thumbnails.\n\n**In an interview:** \"Design a system that recommends short videos.\" The interviewer isn't looking for a buzzword architecture. They want to see you ask clarifying questions, set priorities, do back-of-the-envelope calculations, and call out the weak points of your own design before they do. The seven steps from the table easily fill 45 minutes."
         },
         {
           "id": "u-summary",
@@ -847,9 +847,9 @@
               "The threshold follows from the costs of the two mistakes.",
               "Batch if possible, online only if the answer depends on the last minutes.",
               "For many items: a funnel. What the first stage loses is lost for good.",
-              "Watch p99, not the mean. And don't plan with a load above 70%.",
-              "Shadow, canary, A/B, everybody. With a way back.",
-              "The system creates its own data. Without a bit of chance, it gets stuck."
+              "Watch p99, not the mean, and don't plan for a load above 70%.",
+              "Roll out in stages—shadow, canary, A/B, then everyone—always with a way to roll back.",
+              "The system creates its own data; without a bit of randomness, it gets stuck."
             ],
             "formulas": [
               "t = \\frac{c_{\\text{false alarm}}}{c_{\\text{false alarm}} + c_{\\text{missed}}}",
@@ -982,7 +982,7 @@
               "Customers with a risk above the threshold get a call from an employee."
             ],
             "errorLine": 2,
-            "explanation": "It isn't a leak in the strict sense: the click really is known at that moment. But it comes *too late*. Whoever is on the cancellation page has already decided. The 95% are of no use, because nothing can be changed any more. The question must be: does the prediction come early enough for the *action*?"
+            "explanation": "It isn't a leak in the strict sense: the click really is known at that moment. But it comes *too late*. Anyone who has reached the cancellation page has already decided. That 95% recall is useless because it's too late to change the outcome. The question must be: does the prediction arrive early enough for the *action*?"
           }
         },
         {
@@ -1026,7 +1026,7 @@
                 4
               ]
             ],
-            "explanation": "Always ask: how old may the information be for the answer still to be right?"
+            "explanation": "Always ask: how old can the information be while still giving the right answer?"
           }
         },
         {
@@ -1092,32 +1092,32 @@
         {
           "id": "r-p1",
           "iconName": "calculator",
-          "instruction": "A bank checks 2 million payments per day. 0.1% are fraud, on average 3,000 rupees each. A model finds 70% of them and raises a false alarm for 0.5% of the honest payments. Each alarm costs 40 rupees (an employee calls). Is it worth it? What does the recall have to be at least? And how many employees are needed, if each one manages 60 alarms per day?",
+          "instruction": "A bank checks 2 million payments per day. 0.1% are fraud, averaging 3,000 rupees each. A model catches 70% of them and raises a false alarm on 0.5% of honest payments. Each alarm costs 40 rupees (an employee calls). Is it worth it? What is the minimum recall needed to break even? And how many employees are required if each can handle 60 alarms per day?",
           "solution": "**Fraud:** $2{,}000{,}000 \\cdot 0.001 = 2{,}000$ cases, damage $6$ million rupees per day.\n\n**Prevented:** $0.7 \\cdot 6 = 4.2$ million.\n\n**Alarms:** $1{,}400$ correct ones, and $1{,}998{,}000 \\cdot 0.005 = 9{,}990$ false ones. Together about $11{,}390$. Costs: $\\approx 456{,}000$ rupees.\n\n**Profit:** about $3.74$ million per day. Clearly worth it.\n\n**Minimum recall $r$:** $6{,}000{,}000\\, r = 40 \\cdot (9{,}990 + 2{,}000\\, r)$, so $5{,}920{,}000\\, r = 399{,}600$, $r \\approx 7\\%$. Even a very weak model pays off.\n\n**Employees:** $\\frac{11{,}390}{60} \\approx 190$!\n\nAnd that's the real problem. Only $\\frac{1{,}400}{11{,}390} \\approx 12\\%$ of the alarms are real, and 190 people have to be there every day. So the bottleneck isn't the recall, but the number of false alarms. Ideas: send a message with \"Was that you?\" instead of a call, and only call for large amounts. This changes the *costs*, and with them the best threshold."
         },
         {
           "id": "r-p2",
           "iconName": "calculator",
-          "instruction": "A page asks 20 services at the same time and waits for the slowest one. Each service is slower than 200 ms in 1% of the cases, independently. How often is the page slower than 200 ms? How good would each service have to be so that the page is slow in only 1% of the cases? And what happens if you simply leave out the slowest service after 200 ms?",
-          "solution": "**The page is fast only if all 20 are fast:** $0.99^{20} \\approx 0.818$. So it's slow in $18.2\\%$ of the cases.\n\n**Backwards:** $x^{20} = 0.99$, so $x = 0.99^{1/20} \\approx 0.9995$. Each service may only be slow in $0.05\\%$ of the cases, so the limit is its p99.95. That's extremely expensive to achieve.\n\n**Leave out what's missing:** then the page is *never* slower than 200 ms (plus a little). In exchange, something is missing in 18% of the cases: usually exactly one of 20 parts ($20 \\cdot 0.01 \\cdot 0.99^{19} \\approx 16.5\\%$), so for example the box \"others also bought\". Hardly anybody notices.\n\n**The lesson:** it's often better to deliver a slightly worse answer in time than the best one too late. For this, each part needs a substitute answer: this must be planned from the beginning.\n\nBut not every part may be left out: the price must be there!"
+          "instruction": "A page asks 20 services at the same time and waits for the slowest one. Each service is slower than 200 ms in 1% of cases, independently. How often is the page slower than 200 ms? How reliable would each service need to be so that the page is slow in only 1% of cases? And what happens if you simply drop any service that hasn't responded after 200 ms?",
+          "solution": "**The page is fast only if all 20 are fast:** $0.99^{20} \\approx 0.818$. So it's slow in $18.2\\%$ of cases.\n\n**Backwards:** $x^{20} = 0.99$, so $x = 0.99^{1/20} \\approx 0.9995$. Each service can be slow in at most $0.05\\%$ of cases, meaning its p99.95 must stay under 200 ms—which is extremely expensive to achieve.\n\n**Leave out what's missing:** then the page is *never* slower than 200 ms (plus a little overhead). In exchange, something is missing in 18% of cases—usually just one of the 20 parts ($20 \\cdot 0.01 \\cdot 0.99^{19} \\approx 16.5\\%$), such as the \"others also bought\" box. Hardly anyone notices.\n\n**The lesson:** it's often better to deliver a slightly worse answer on time than the best one too late. For this, each part needs a fallback answer planned from the beginning.\n\nOf course, not every part can be omitted: the price still has to be there!"
         },
         {
           "id": "r-p3",
           "iconName": "help",
           "instruction": "The boss says: \"We want to use ML to make our app more successful.\" Write down the first six questions that you ask. Then suggest two different concrete tasks for a language-learning app, each with: decision, target, moment, costs of the mistakes, and opponent.",
-          "solution": "**Six questions:** What does \"successful\" mean, in one number? What's stopping us at the moment? Which decision is made today by hand or by a fixed rule? How often is it made? What data do we have about it, and do we know the outcome? What must not get worse under any circumstances?\n\n**Task A: the reminder.**\n- *Decision:* at what time do we send today's reminder, or do we leave it out?\n- *Target:* does the user open the app within 2 hours of the reminder *and* finish a lesson? (Not only: open.)\n- *Moment:* once per night for the next day. Batch.\n- *Mistakes:* an annoying message can cost us the user for ever (he switches off notifications). A missing one costs only one day. So hold back!\n- *Opponent:* always at the time when he was active yesterday.\n\n**Task B: the next exercise.**\n- *Decision:* which of the 50 possible exercises comes next?\n- *Target:* does he get the word right one week later? That's what matters. (The stand-in \"right immediately\" would lead to exercises that are too easy.)\n- *Moment:* directly after each answer. Online, but a small model is enough.\n- *Mistakes:* too difficult is frustrating, too easy is boring. Aim for about 80% correct answers.\n- *Opponent:* the fixed order of the textbook.\n\nNotice how in both cases, the obvious target (opened, right immediately) would have been a trap."
+          "solution": "**Six questions:** What does \"successful\" mean, in one number? What's stopping us at the moment? Which decision is made today by hand or by a fixed rule? How often is it made? What data do we have about it, and do we know the outcome? What must not get worse under any circumstances?\n\n**Task A: the reminder.**\n- *Decision:* at what time do we send today's reminder, or do we leave it out?\n- *Target:* does the user open the app within 2 hours of the reminder *and* finish a lesson? (Not only: open.)\n- *Moment:* once per night for the next day. Batch.\n- *Mistakes:* an annoying message can lose the user forever (they turn off notifications). A missing one costs only one day. So hold back!\n- *Opponent:* always at the time the user was active yesterday.\n\n**Task B: the next exercise.**\n- *Decision:* which of the 50 possible exercises comes next?\n- *Target:* does the user get the word right one week later? That's what matters. (The stand-in \"right immediately\" would lead to exercises that are too easy.)\n- *Moment:* directly after each answer. Online, but a small model is enough.\n- *Mistakes:* too difficult is frustrating, too easy is boring. Aim for about 80% correct answers.\n- *Opponent:* the fixed order of the textbook.\n\nNotice how in both cases, the obvious target (opened, right immediately) would have been a trap."
         },
         {
           "id": "r-p4",
           "iconName": "help",
-          "instruction": "In shadow mode, the new model agrees with the old one in 97% of the cases, is as fast, and has a better AUC. In the canary phase, sales fall by 4%. Nobody finds a mistake in the model. Name at least four possible reasons, and say how you'd check each of them.",
-          "solution": "First: roll back, and then search calmly.\n\n1. **It isn't an effect at all, but chance.** 4% with 2% of the users for one day? Calculate the confidence interval (A5.9). Also compare with an A/A test: two groups with the *same* model.\n\n2. **The 3% are exactly the important cases.** The disagreements don't have to be random. Look at them: are they perhaps the most expensive orders, or new customers?\n\n3. **Different thresholds or scales.** The new model may have better *ranking* (AUC), but its probabilities are shifted. If a rule behind it says \"show from 0.8 on\", much less is shown now. Check: how many suggestions are shown per page, old against new?\n\n4. **Something in the display.** In shadow mode, nobody saw the answers. Now the page has to show them. Perhaps a picture is missing for new products, or an empty box appears. Look at the page yourself, with a phone, too.\n\n5. **The groups aren't comparable.** Were the canary users chosen by country, or by the newest app version? Then compare with their *own* earlier behaviour.\n\n6. **A cache.** Old suggestions are stored in it, and it doesn't fit the new model.\n\n7. **Getting used to it.** Regular customers are irritated by changes. This disappears after a week or two. Look separately at new customers.\n\nThe order of checking: from cheap to expensive. Number 4 (look at it) takes two minutes and is surprisingly often the answer."
+          "instruction": "In shadow mode, the new model agrees with the old one in 97% of cases, runs just as fast, and has a better AUC. In the canary phase, sales fall by 4%. Nobody finds a mistake in the model. Name at least four possible reasons, and say how you'd check each of them.",
+          "solution": "First: roll back, and then search calmly.\n\n1. **It isn't an effect at all, but chance.** 4% with 2% of the users for one day? Calculate the confidence interval (A5.9). Also compare with an A/A test: two groups with the *same* model.\n\n2. **The 3% are exactly the important cases.** The disagreements don't have to be random. Look at them: are they perhaps the most expensive orders, or new customers?\n\n3. **Different thresholds or scales.** The new model may have better *ranking* (AUC), but its probabilities are shifted. If a rule behind it says \"show from 0.8 on\", much less is shown now. Check: how many suggestions are shown per page, old against new?\n\n4. **Something in the display.** In shadow mode, nobody saw the answers. Now the page has to show them. Perhaps a picture is missing for new products, or an empty box appears. Look at the page yourself, with a phone, too.\n\n5. **The groups aren't comparable.** Were the canary users chosen by country, or by the newest app version? Then compare with their *own* earlier behaviour.\n\n6. **A cache.** Old suggestions are stored in it, and it doesn't fit the new model.\n\n7. **Getting used to it.** Regular customers are irritated by changes. This disappears after a week or two. Look separately at new customers.\n\nCheck in order from cheapest to most expensive. Number 4 (just looking at the page) takes two minutes and is surprisingly often the answer."
         },
         {
           "id": "r-p5",
           "iconName": "help",
-          "instruction": "**An open problem. There's no recipe this time.** Design a system for a video platform with 50 million users and 10 million videos that suggests the next video. Take 45 minutes, as in an interview. Work through the seven steps, calculate the size of at least two parts roughly, and at the end, name the three weakest points of your own design.",
-          "solution": "There isn't only one right answer. A good solution looks something like this:\n\n**1. Clarify.** The decision: which 10 videos appear after the current one? The goal: satisfied users who come back next month. Not: as many minutes as possible today. New users and new videos matter, too. Response time: under 200 ms.\n\n**2. Measure.** Business: active users after 28 days. Online: share of videos watched to the end, \"not interested\" clicks. Offline: recall@500 for the candidates, NDCG for the ranking. Guardrails: p99, variety, share of reported videos.\n\n**3. Data.** Logs: shown, clicked, how long watched, at which position. The label: a mixture, such as *watched more than half* or *liked*, minus *reported*. Careful: whatever wasn't shown has no label.\n\n**4. Baseline.** The most popular videos of the last 24 hours per country and language, plus new ones from subscribed channels.\n\n**5. Model.** Funnel: several sources of candidates (similar vectors, subscriptions, popular ones, 5% new videos), together about 1,000. Then boosting or a network that predicts several things at once (watched, liked, reported). Then rules: not three from the same channel.\n\n**6. Operation, calculated.**\n- *Vectors:* 10 million videos × 128 numbers × 4 bytes ≈ 5 GB. Fits into the memory of a single machine!\n- *Requests:* 50 million users × 20 suggestions per day = 1 billion per day ≈ 12,000 per second, at peak times about 30,000.\n- *Work:* 30 ms per ranking: $30{,}000 \\cdot 0.03 = 900$ simultaneously busy, at 60% load 1,500 workers. So every millisecond saved is worth money.\n- User vectors every few hours in batch, the last 5 videos live.\n- Fallback: the popular list from step 4.\n\n**7. Afterwards.** Shadow, 1%, A/B for at least two weeks. Monitoring per country. 2% random share for honest data.\n\n**The weakest points:** (a) The label rewards what people *do*, not what they'd *want* in hindsight. (b) New creators have a hard time: the 5% are only a plaster. (c) The feedback loop: after a year, the training data consist nearly only of what the system itself has chosen.\n\nIn an interview, the last part counts nearly as much as all the rest."
+          "instruction": "**An open problem. There's no recipe this time.** Design a system for a video platform with 50 million users and 10 million videos that suggests the next video. Take 45 minutes, as in an interview. Work through the seven steps, do rough sizing calculations for at least two parts, and finish by naming the three weakest points of your own design.",
+          "solution": "There isn't only one right answer. A good solution looks something like this:\n\n**1. Clarify.** The decision: which 10 videos appear after the current one? The goal: satisfied users who come back next month. Not: as many minutes as possible today. New users and new videos matter, too. Response time: under 200 ms.\n\n**2. Measure.** Business: active users after 28 days. Online: share of videos watched to the end, \"not interested\" clicks. Offline: recall@500 for the candidates, NDCG for the ranking. Guardrails: p99, variety, share of reported videos.\n\n**3. Data.** Logs: shown, clicked, how long watched, at which position. The label: a mixture, such as *watched more than half* or *liked*, minus *reported*. Careful: whatever wasn't shown has no label.\n\n**4. Baseline.** The most popular videos of the last 24 hours per country and language, plus new ones from subscribed channels.\n\n**5. Model.** Funnel: several sources of candidates (similar vectors, subscriptions, popular ones, 5% new videos), together about 1,000. Then boosting or a network that predicts several things at once (watched, liked, reported). Then rules: not three from the same channel.\n\n**6. Operation, calculated.**\n- *Vectors:* 10 million videos × 128 numbers × 4 bytes ≈ 5 GB. Fits into the memory of a single machine!\n- *Requests:* 50 million users × 20 suggestions per day = 1 billion per day ≈ 12,000 per second, at peak times about 30,000.\n- *Work:* 30 ms per ranking: $30{,}000 \\cdot 0.03 = 900$ simultaneously busy, at 60% load 1,500 workers. So every millisecond saved is worth money.\n- User vectors every few hours in batch, the last 5 videos live.\n- Fallback: the popular list from step 4.\n\n**7. Afterwards.** Shadow, 1%, A/B for at least two weeks. Monitoring per country. 2% random share for honest data.\n\n**The weakest points:** (a) The label rewards what people *do*, not what they'd *want* in hindsight. (b) New creators have a hard time—the 5% slot is only a band-aid. (c) The feedback loop: after a year, the training data consist nearly only of what the system itself has chosen.\n\nIn an interview, the last part counts nearly as much as all the rest."
         }
       ]
     },
@@ -1192,7 +1192,7 @@
             {
               "id": "pm-9",
               "type": "math-numerical",
-              "question": "The model says 30% risk. A warning costs 6 rupees if it was unnecessary. A missed case costs 24. By how many rupees is warning better on average than not warning?",
+              "question": "The model says 30% risk. A warning costs 6 rupees if it was unnecessary. A missed case costs 24. By how many rupees is warning cheaper on average than not warning?",
               "answer": "3",
               "tolerance": 0.001,
               "hint": "Compute expected cost of *not warning* ($p \\cdot c_{\\text{FN}}$) and expected cost of *warning* ($(1-p) \\cdot c_{\\text{FP}}$), then take their difference."
@@ -1204,7 +1204,7 @@
             {
               "id": "pc-1",
               "type": "code-completion",
-              "instruction": "Write `best_threshold(y, p, false_alarm, missed)`. An alarm is raised if `p >= threshold`. Try every value from `p` and in addition `float('inf')` (never an alarm). Return the threshold with the lowest total cost, and with a tie, the smallest one.",
+              "instruction": "Write `best_threshold(y, p, false_alarm, missed)`. An alarm is raised if `p >= threshold`. Try every value from `p` and in addition `float('inf')` (never an alarm). Return the threshold with the lowest total cost (breaking ties in favor of the smallest threshold).",
               "initialCode": "def best_threshold(y, p, false_alarm, missed):\n    # TODO\n    pass\n\nprint(best_threshold([0, 0, 1, 0, 1], [0.1, 0.3, 0.4, 0.6, 0.9], 5, 40))",
               "solution": "def best_threshold(y, p, false_alarm, missed):\n    def cost(t):\n        total = 0\n        for truth, risk in zip(y, p):\n            if risk >= t and truth == 0:\n                total += false_alarm\n            if risk < t and truth == 1:\n                total += missed\n        return total\n    return min(sorted(set(p)) + [float('inf')], key=cost)\n\nprint(best_threshold([0, 0, 1, 0, 1], [0.1, 0.3, 0.4, 0.6, 0.9], 5, 40))",
               "expected": "0.4",
@@ -1236,7 +1236,7 @@
               "expected": "('samosa', 'model')",
               "tests": "assert answer(lambda r: (r + '!', 30), lambda r: 'chai', 'Asha', 80) is not None, 'nothing is returned yet'\nassert answer(lambda r: (r + '!', 30), lambda r: 'chai', 'Asha', 80) == ('Asha!', 'model')\nassert answer(lambda r: (r, 81), lambda r: 'for ' + r, 'Asha', 80) == ('for Asha', 'fallback'), 'too slow'\nassert answer(lambda r: (r, 80), lambda r: 'chai', 'Asha', 80) == ('Asha', 'model')\nassert answer(lambda r: 1 / 0, lambda r: 'chai', 'Asha', 80) == ('chai', 'fallback'), 'the model may fail'\nassert answer(lambda r: (None, 5), lambda r: 'chai', 'Asha', 80) == (None, 'model')",
               "hints": [
-                "Put the call of the model into `try:`.",
+                "Put the call to the model inside a `try:` block.",
                 "Both problems (too slow, broken) end at the same last line."
               ]
             }
@@ -1278,7 +1278,7 @@
                 "To see with real requests whether it's stable, fast, and gets the right inputs, without any risk for users"
               ],
               "correctAnswer": 3,
-              "explanation": "Whether users like it can't be learned in the shadow: nobody sees the answers. That's what the A/B test is for."
+              "explanation": "You can't learn whether users like it in shadow mode because nobody sees its answers. That's what the A/B test is for."
             }
           ]
         }
@@ -1330,7 +1330,7 @@
           "id": "q4",
           "type": "numerical",
           "dimension": "Numerical",
-          "question": "An unnecessary warning costs 3 rupees, and a missed case 27. From what probability on should you warn?",
+          "question": "An unnecessary warning costs 3 rupees, and a missed case 27. At what probability threshold should you start warning?",
           "correctAnswer": "0.1",
           "explanation": "$\\frac{3}{3 + 27} = 0.1$.",
           "tolerance": 0.001
@@ -1368,7 +1368,7 @@
           "code": "def suggestions(user):\n    if random.random() < 0.5:\n        return new_model(user)\n    return old_model(user)",
           "options": [
             "The new model must get 90%",
-            "The group is drawn again with each call, so everybody sees both models",
+            "The group is randomly re-drawn on every call, so users see both models",
             "`random` is too slow",
             "The old model must be deleted"
           ]
@@ -1384,7 +1384,7 @@
             "Go live: more clicks are what counts",
             "Raise the limit to 1,000 ms",
             "Roll back, and make the model faster: a guardrail has been violated",
-            "Wait until the users have got used to it"
+            "Wait until users get used to it"
           ]
         },
         {
@@ -1421,7 +1421,7 @@
       ]
     },
     "apply": {
-      "instruction": "**Build the car around the engine.** The model for late deliveries exists. You build what's missing.\n\n1. `total_cost` and `best_threshold`: from when on do we warn, if we count in rupees?\n2. `percentile`, `queue` and `servers_needed`: how many servers do we need so that nobody waits too long?\n3. `bucket` and `canary`: divide the users reliably, and decide whether to stop.\n\nThen read the output. How close is the threshold from the data to the one from the formula? How much does the threshold 0.5 cost compared with *never warning*? And look at the servers: at which load does p99 become bearable? And a question to think about (don't try it out, the loop would never end): why isn't *any* number of servers enough for a p99 of 80 ms? Look at the last two rows.",
+      "instruction": "**Build the car around the engine.** The model for late deliveries exists. You build what's missing.\n\n1. `total_cost` and `best_threshold`: at what probability threshold should we warn when counting in rupees?\n2. `percentile`, `queue` and `servers_needed`: how many servers do we need so that nobody waits too long?\n3. `bucket` and `canary`: divide the users reliably, and decide whether to stop.\n\nThen read the output. How close is the threshold from the data to the one from the formula? How much does the threshold 0.5 cost compared with *never warning*? And look at the server table: at what load does p99 become reasonable? One more question to think about (don't run it, or the loop will never end): why is *no* number of servers enough to get p99 down to 80 ms? Look at the last two rows.",
       "initialCode": "import hashlib\nimport heapq\nimport numpy as np\n\n\ndef total_cost(y, p, threshold, false_alarm, missed):\n    # TODO: an alarm is raised if p >= threshold. What do all the mistakes cost together?\n    pass\n\n\ndef best_threshold(y, p, false_alarm, missed):\n    # TODO: try every value that occurs in p, and in addition np.inf (never an alarm). Return the cheapest one.\n    # With a tie: the smallest threshold.\n    pass\n\n\ndef percentile(values, q):\n    # TODO: the smallest value from the list for which at least q percent of the values are at most as large\n    pass\n\n\ndef queue(arrivals, service, servers):\n    # TODO: requests arrive at the times \"arrivals\" (sorted), and need \"service\" time units of work.\n    # Whoever comes first gets the server that's free first. Return the latency (waiting + work) for each request.\n    # Tip: keep a heap with the times at which the servers are free again: heapq.heappop, heapq.heappush\n    pass\n\n\ndef servers_needed(arrivals, service, limit, q=99):\n    # TODO: the smallest number of servers for which the q-th percentile of the latency is at most the limit\n    pass\n\n\ndef bucket(user, salt, parts=100):\n    # TODO: a number from 0 to parts - 1 that looks random, but is always the same for the same user and salt.\n    # Take the md5 hash of f\"{salt}:{user}\" as a whole number (int(..., 16)), modulo parts.\n    pass\n\n\ndef canary(old_bad, old_n, new_bad, new_n, minimum=1000):\n    # TODO: \"wait\" if the new group has fewer than \"minimum\" cases.\n    # Otherwise z = (new share - old share) / standard error with the common share (A5.10):\n    # \"roll back\" if z > 2, otherwise \"continue\". If nothing bad has happened at all: \"continue\".\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(0)\nrisk = rng.beta(1, 9, 5000)                                   # honest probabilities of a late delivery\nlate = (rng.random(5000) < risk).astype(int)\nif best_threshold(late, risk, 5, 40) is not None:\n    for name, t in ((\"never warn\", np.inf), (\"0.5\", 0.5), (\"best one\", best_threshold(late, risk, 5, 40)), (\"formula\", 5 / 45)):\n        print(f\"threshold {name:<11} {min(t, 9):.3f}: {total_cost(late, risk, t, 5, 40) / 5000:.2f} rupees per order\")\narrivals, work = rng.exponential(1000 / 200, 8000).cumsum(), rng.exponential(20, 8000)      # 200 per second, 20 ms each\nif queue(arrivals, work, 5) is not None and percentile(work, 50) is not None:\n    print(\"servers   load    p50    p99\")\n    for s in (5, 6, 8, 12):\n        t = queue(arrivals, work, s)\n        print(f\"{s:>7} {4 / s:>6.0%} {percentile(t, 50):>6.0f} {percentile(t, 99):>6.0f}\")\n    print(\"needed for p99 below 120 ms:\", servers_needed(arrivals, work, 120))\nif bucket(1, \"a\") is not None and canary(100, 10000, 80, 5000) is not None:\n    group = [bucket(u, \"new-ranking\") < 5 for u in range(20000)]\n    print(f\"in the canary group: {np.mean(group):.1%},  after 500: {canary(100, 10000, 8, 500)},  after 5000: {canary(100, 10000, 80, 5000)}\")\n",
       "tests": "import numpy as np\n_y, _p = np.array([0, 0, 1, 0, 1]), np.array([0.1, 0.3, 0.4, 0.6, 0.9])\n_c = total_cost(_y, _p, 0.4, 5, 40)\nassert _c is not None, 'total_cost returns nothing yet'\nassert _c == 5 and total_cost(_y, _p, 0.5, 5, 40) == 45 and total_cost(_y, _p, np.inf, 5, 40) == 80 and total_cost(_y, _p, 0, 5, 40) == 15\n_b = best_threshold(_y, _p, 5, 40)\nassert _b is not None, 'best_threshold returns nothing yet'\nassert _b == 0.4 and best_threshold(_y, _p, 40, 5) == 0.9\nassert best_threshold(np.array([0, 0]), np.array([0.8, 0.9]), 1, 1) == np.inf, 'perhaps it is best never to warn'\nassert best_threshold(np.array([1, 0, 1]), np.array([0.2, 0.5, 0.8]), 1, 1) == 0.2, 'tie: the smallest one'\nimport numpy as np\n_v = percentile([30, 10, 20, 40], 50)\nassert _v is not None, 'percentile returns nothing yet'\nassert _v == 20 and percentile([30, 10, 20, 40], 51) == 30 and percentile(np.arange(1, 201), 99) == 198 and percentile([7], 1) == 7\n_q = queue([0, 1, 2, 30], [10, 10, 10, 10], 1)\nassert _q is not None, 'queue returns nothing yet'\nassert np.allclose(_q, [10, 19, 28, 10]), 'waiting plus work; after a pause, nobody waits'\nassert np.allclose(queue([0, 1, 2, 3], [10, 4, 10, 1], 2), [10, 4, 13, 8]), 'the server that is free first'\n_r = np.random.default_rng(0)\n_a, _s = _r.exponential(5, 4000).cumsum(), _r.exponential(20, 4000)\n_n = servers_needed(_a, _s, 120)\nassert _n is not None, 'servers_needed returns nothing yet'\nassert percentile(queue(_a, _s, _n), 99) <= 120 < percentile(queue(_a, _s, _n - 1), 99)\nassert servers_needed(_a, _s, 120, 50) < _n and servers_needed([0, 100], [5, 5], 5) == 1\nimport hashlib\nimport numpy as np\n_b = [bucket(u, 'x') for u in range(5000)]\nassert _b[0] is not None, 'bucket returns nothing yet'\nassert _b == [bucket(u, 'x') for u in range(5000)], 'always the same group for the same user'\nassert _b[7] == int(hashlib.md5(b'x:7').hexdigest(), 16) % 100\nassert set(_b) == set(range(100)) and max(np.bincount(_b)) < 85\nassert np.mean(np.array(_b) == [bucket(u, 'y') for u in range(5000)]) < 0.03, 'another experiment, another division'\nassert set(bucket(u, 'x', 3) for u in range(50)) == {0, 1, 2}\n_c = canary(100, 10000, 8, 500)\nassert _c is not None, 'canary returns nothing yet'\nassert _c == 'wait' and canary(100, 10000, 8, 500, 500) == 'continue', 'z = 1.3 can be chance'\nassert canary(100, 10000, 80, 5000) == 'roll back' and canary(100, 10000, 20, 5000) == 'continue', 'better is no reason to roll back'\nassert canary(0, 10000, 0, 5000) == 'continue', 'no division by zero'\nassert canary(100, 10000, 26, 1500, 1500) == 'roll back' and canary(100, 10000, 22, 1500) == 'continue'",
       "milestones": [

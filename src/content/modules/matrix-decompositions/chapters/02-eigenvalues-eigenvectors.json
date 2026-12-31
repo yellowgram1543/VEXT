@@ -19,7 +19,7 @@
     },
     {
       "term": "eigenspace",
-      "definition": "All eigenvectors for one eigenvalue $\\lambda$, plus $\\mathbf{0}$: the null space of $A - \\lambda I$. A subspace.",
+      "definition": "All eigenvectors for a single eigenvalue $\\lambda$, together with $\\mathbf{0}$: it is the null space of $A - \\lambda I$ and forms a subspace.",
       "latex": "E_\\lambda"
     },
     {
@@ -51,7 +51,7 @@
           "data": {
             "variant": "definition",
             "label": "Definition (Eigenvalue and eigenvector)",
-            "body": "For a square matrix $A$, a number $\\lambda$ and a **nonzero** vector $\\mathbf{x}$ with\n\n$$A\\mathbf{x} = \\lambda\\mathbf{x}$$\n\nare an **[[eigenvalue]]** and an **[[eigenvector]]** of $A$. Geometrically: $A$ doesn't turn $\\mathbf{x}$ at all, it only stretches it by $\\lambda$ (flips it if $\\lambda < 0$, crushes it if $\\lambda = 0$). Any nonzero multiple of an eigenvector is again an eigenvector, so really we find eigen-**directions**."
+            "body": "For a square matrix $A$, a number $\\lambda$ and a **nonzero** vector $\\mathbf{x}$ with\n\n$$A\\mathbf{x} = \\lambda\\mathbf{x}$$\n\nare an **[[eigenvalue]]** and an **[[eigenvector]]** of $A$. Geometrically, $A$ doesn't turn $\\mathbf{x}$ at all; it only stretches it by $\\lambda$ (flipping it if $\\lambda < 0$, or crushing it if $\\lambda = 0$). Any nonzero multiple of an eigenvector is again an eigenvector, so really we find eigen-**directions**."
           }
         },
         {
@@ -191,15 +191,15 @@
           "data": [
             {
               "label": "Characteristic polynomial",
-              "content": "$\\operatorname{tr} = 7$, $\\det = 12 - 2 = 10$: $\\lambda^2 - 7\\lambda + 10 = (\\lambda - 5)(\\lambda - 2)$. Eigenvalues 5 and 2."
+              "content": "$\\operatorname{tr} = 7$ and $\\det = 12 - 2 = 10$, giving $\\lambda^2 - 7\\lambda + 10 = (\\lambda - 5)(\\lambda - 2)$, so the eigenvalues are 5 and 2."
             },
             {
               "label": "λ = 5",
-              "content": "$A - 5I = \\begin{bmatrix} -1 & 1 \\\\ 2 & -2 \\end{bmatrix}$. Its null space: $-x_1 + x_2 = 0$, so $\\mathbf{x} = (1, 1)$."
+              "content": "$A - 5I = \\begin{bmatrix} -1 & 1 \\\\ 2 & -2 \\end{bmatrix}$, whose null space satisfies $-x_1 + x_2 = 0$, giving $\\mathbf{x} = (1, 1)$."
             },
             {
               "label": "λ = 2",
-              "content": "$A - 2I = \\begin{bmatrix} 2 & 1 \\\\ 2 & 1 \\end{bmatrix}$: $2x_1 + x_2 = 0$, so $\\mathbf{x} = (1, -2)$."
+              "content": "$A - 2I = \\begin{bmatrix} 2 & 1 \\\\ 2 & 1 \\end{bmatrix}$, which gives $2x_1 + x_2 = 0$, so $\\mathbf{x} = (1, -2)$."
             },
             {
               "label": "Check",
@@ -241,7 +241,7 @@
           "data": {
             "variant": "theorem",
             "label": "Theorem (Eigenvalues, determinant and trace)",
-            "body": "Counting eigenvalues with multiplicity (and allowing complex ones),\n\n$$\\det(A) = \\lambda_1\\lambda_2\\cdots\\lambda_n, \\qquad \\operatorname{tr}(A) = \\lambda_1 + \\lambda_2 + \\dots + \\lambda_n.$$\n\nThe promise from A3.1, kept. In particular $A$ is singular exactly when $0$ is an eigenvalue: some direction gets crushed."
+            "body": "Counting eigenvalues with multiplicity (and allowing complex ones),\n\n$$\\det(A) = \\lambda_1\\lambda_2\\cdots\\lambda_n, \\qquad \\operatorname{tr}(A) = \\lambda_1 + \\lambda_2 + \\dots + \\lambda_n.$$\n\nThis fulfills the promise from A3.1. In particular, $A$ is singular exactly when $0$ is an eigenvalue, meaning some direction gets crushed."
           }
         },
         {
@@ -434,8 +434,8 @@
               "$A\\mathbf{x} = \\lambda\\mathbf{x}$ with $\\mathbf{x} \\neq \\mathbf{0}$: eigenvectors are directions $A$ only stretches; eigenvalues are the stretch factors.",
               "Eigenvalues are the roots of $\\det(A - \\lambda I)$; eigenvectors span the null space of $A - \\lambda I$ (the eigenspace).",
               "$\\det A = \\prod\\lambda_i$, $\\operatorname{tr}A = \\sum\\lambda_i$; $A$ singular ⟺ 0 is an eigenvalue.",
-              "Triangular: eigenvalues on the diagonal. Rotations: complex. Shears: too few eigenvectors (defective).",
-              "$A^k\\mathbf{x} = \\lambda^k\\mathbf{x}$, so repeated multiplication is dominated by the largest $|\\lambda|$: power iteration, Markov chains, PageRank.",
+              "Triangular matrices have their eigenvalues on the diagonal, rotations have complex eigenvalues, and shears have too few eigenvectors (making them defective).",
+              "$A^k\\mathbf{x} = \\lambda^k\\mathbf{x}$, so repeated multiplication is dominated by the largest $|\\lambda|$, which powers power iteration, Markov chains, and PageRank.",
               "Row reduction changes eigenvalues; `np.linalg.eig` returns eigenvectors as columns."
             ],
             "formulas": [
@@ -567,7 +567,7 @@
                     4
                   ]
                 },
-                "note": "Again: (5, 4). The entries are getting closer to each other."
+                "note": "Multiplying again gives (5, 4), and the entries are getting closer to each other."
               },
               {
                 "line": 5,
@@ -751,7 +751,7 @@
           "id": "r-p1",
           "iconName": "calculator",
           "instruction": "Find the eigenvalues of $\\begin{bmatrix} 2 & 3 \\\\ 3 & 2 \\end{bmatrix}$ and one eigenvector for each.",
-          "solution": "$\\lambda^2 - 4\\lambda - 5 = (\\lambda - 5)(\\lambda + 1)$. For 5: $(1, 1)$. For $-1$: $(1, -1)$. Symmetric matrix, so the eigenvectors are orthogonal."
+          "solution": "$\\lambda^2 - 4\\lambda - 5 = (\\lambda - 5)(\\lambda + 1)$. For $\\lambda = 5$, an eigenvector is $(1, 1)$; for $\\lambda = -1$, it is $(1, -1)$. Because the matrix is symmetric, the eigenvectors are orthogonal."
         },
         {
           "id": "r-p2",
@@ -835,7 +835,7 @@
             {
               "id": "pc-2",
               "type": "code-completion",
-              "instruction": "Write `eig2(A)`: the eigenvalues of a $2 \\times 2$ matrix from the characteristic polynomial $\\lambda^2 - t\\lambda + d$ (with $t$ = trace, $d$ = det), largest first. Raise `ValueError` if they are complex.",
+              "instruction": "Write `eig2(A)` to return the eigenvalues of a $2 \\times 2$ matrix from the characteristic polynomial $\\lambda^2 - t\\lambda + d$ (where $t$ is the trace and $d$ is the determinant), largest first. Raise `ValueError` if they are complex.",
               "initialCode": "import numpy as np\n\ndef eig2(A):\n    # TODO: quadratic formula with t = trace, d = det\n    pass\n\nprint(eig2([[4, 1], [2, 3]]))",
               "solution": "import numpy as np\n\ndef eig2(A):\n    (a, b), (c, d_) = A\n    t, d = a + d_, a * d_ - b * c\n    disc = t * t - 4 * d\n    if disc < 0:\n        raise ValueError('complex eigenvalues')\n    r = disc ** 0.5\n    return ((t + r) / 2, (t - r) / 2)\n\nprint(eig2([[4, 1], [2, 3]]))",
               "expected": "(5.0, 2.0)",
@@ -908,7 +908,7 @@
             1,
             4
           ],
-          "explanation": "0 is an eigenvalue exactly for singular matrices: determinants $0, 0, 1, 1, 0$."
+          "explanation": "0 is an eigenvalue only for singular matrices; the determinants here are $0, 0, 1, 1, 0$."
         },
         {
           "id": "q2",
@@ -1015,7 +1015,7 @@
             0,
             2
           ],
-          "explanation": "Polynomial, roots, null spaces, sanity check."
+          "explanation": "Write the characteristic polynomial, find its roots, compute the null spaces, and run the trace/determinant sanity check."
         },
         {
           "id": "q10",
@@ -1027,7 +1027,7 @@
             "How to find them (det(A − λI) = 0) or how repeated multiplication is dominated by the largest eigenvalue",
             "An ML use: PCA (covariance eigenvectors), RNN stability (spectral radius), Hessian curvature, PageRank / Markov chains"
           ],
-          "explanation": "Intuition, mechanics, and an application."
+          "explanation": "Cover the geometric intuition, how to find or use them, and one ML application."
         }
       ]
     },

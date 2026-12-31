@@ -18,7 +18,7 @@
     },
     {
       "term": "identity matrix",
-      "definition": "The square matrix $I_n$ with 1s on the diagonal and 0s elsewhere. $AI = IA = A$.",
+      "definition": "The square matrix $I_n$ with 1s on the diagonal and 0s elsewhere, satisfying $AI = IA = A$.",
       "latex": "I_n"
     },
     {
@@ -171,7 +171,7 @@
             },
             {
               "label": "Result",
-              "content": "$$SP = \\begin{bmatrix} 950 & 410 \\\\ 1255 & 555 \\end{bmatrix}$$ Rows are stalls, columns are (revenue, cost). Profit: Ravi ₹540, Meena ₹700."
+              "content": "$$SP = \\begin{bmatrix} 950 & 410 \\\\ 1255 & 555 \\end{bmatrix}$$ The rows are stalls and the columns are (revenue, cost), giving a profit of ₹540 for Ravi and ₹700 for Meena."
             }
           ],
           "meta": {
@@ -312,12 +312,12 @@
         {
           "id": "u-compose-text",
           "type": "text",
-          "content": "A $2 \\times 2$ matrix can be seen as an action on the plane: it sends each point $\\mathbf{x}$ to $A\\mathbf{x}$. Use the presets above. $R$ rotates by 90° and $H$ shears. The product $HR$ means **first apply $R$, then $H$**, since $HR\\mathbf{x} = H(R\\mathbf{x})$, reading right to left. Compare the shapes for $HR$ and $RH$: different actions, different matrices. That is the geometric reason $AB \\neq BA$. You'll study matrices as maps properly in Linear Mappings (chapter 7)."
+          "content": "A $2 \\times 2$ matrix can be seen as an action on the plane: it sends each point $\\mathbf{x}$ to $A\\mathbf{x}$. Use the presets above. $R$ rotates by 90° and $H$ shears. The product $HR$ means **first apply $R$, then $H$**, since $HR\\mathbf{x} = H(R\\mathbf{x})$, reading right to left. Compare the shapes for $HR$ and $RH$: they are different actions, so they give different matrices. That is the geometric reason $AB \\neq BA$. You'll study matrices as maps properly in Linear Mappings (chapter 7)."
         },
         {
           "id": "u-prediction-assoc",
           "type": "prediction-prompt",
-          "content": "Order matters, but does **grouping**? For matrices where the sizes work, is $(AB)C$ always equal to $A(BC)$?",
+          "content": "Order matters, but does **grouping** matter? For matrices where the sizes work, is $(AB)C$ always equal to $A(BC)$?",
           "data": {
             "options": [
               "Yes, always",
@@ -385,7 +385,7 @@
           "data": {
             "variant": "theorem",
             "label": "Theorem (Inverse of a 2 × 2 matrix)",
-            "body": "$A = \\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}$ is invertible exactly when $ad - bc \\neq 0$, and then\n\n$$A^{-1} = \\frac{1}{ad - bc}\\begin{bmatrix} d & -b \\\\ -c & a \\end{bmatrix}.$$\n\nSwap the diagonal, negate the off-diagonal, divide by $ad - bc$. That is the same number that decided in chapter 1 whether a $2 \\times 2$ system has a unique solution. Not a coincidence.",
+            "body": "$A = \\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}$ is invertible exactly when $ad - bc \\neq 0$, and then\n\n$$A^{-1} = \\frac{1}{ad - bc}\\begin{bmatrix} d & -b \\\\ -c & a \\end{bmatrix}.$$\n\nSwap the diagonal entries, negate the off-diagonal entries, and divide by $ad - bc$. That is the same number that decided in chapter 1 whether a $2 \\times 2$ system has a unique solution, and it is not a coincidence.",
             "proof": "Multiply out:\n\n$$\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}\\begin{bmatrix} d & -b \\\\ -c & a \\end{bmatrix} = \\begin{bmatrix} ad - bc & -ab + ba \\\\ cd - dc & -cb + da \\end{bmatrix} = (ad - bc)\\, I.$$\n\nDividing by $ad - bc$ (allowed when it isn't 0) gives $AA^{-1} = I$; the product in the other order works the same way. If $ad - bc = 0$, the columns of $A$ are parallel, $A$ squashes the plane onto a line, and no inverse exists."
           }
         },
@@ -413,7 +413,7 @@
         {
           "id": "u-solve-with-inverse",
           "type": "text",
-          "content": "**Inverses solve systems.** If $A$ is invertible, multiply both sides of $A\\mathbf{x} = \\mathbf{b}$ on the left by $A^{-1}$:\n\n$$\\mathbf{x} = A^{-1}\\mathbf{b}.$$\n\nFor the chai puzzle, $A = \\begin{bmatrix} 3 & 2 \\\\ 1 & 4 \\end{bmatrix}$ has $ad - bc = 10$, so $A^{-1} = \\tfrac{1}{10}\\begin{bmatrix} 4 & -2 \\\\ -1 & 3 \\end{bmatrix}$ and\n\n$$\\mathbf{x} = \\tfrac{1}{10}\\begin{bmatrix} 4 & -2 \\\\ -1 & 3 \\end{bmatrix}\\begin{bmatrix} 80 \\\\ 100 \\end{bmatrix} = \\tfrac{1}{10}\\begin{bmatrix} 120 \\\\ 220 \\end{bmatrix} = \\begin{bmatrix} 12 \\\\ 22 \\end{bmatrix}.$$\n\nThe same prices as before. In real code, though, we use `np.linalg.solve(A, b)` rather than computing `inv(A) @ b`: it is faster and more accurate. The inverse is mainly a tool for *thinking* and for algebra."
+          "content": "**Inverses solve systems.** If $A$ is invertible, multiply both sides of $A\\mathbf{x} = \\mathbf{b}$ on the left by $A^{-1}$:\n\n$$\\mathbf{x} = A^{-1}\\mathbf{b}.$$\n\nFor the chai puzzle, $A = \\begin{bmatrix} 3 & 2 \\\\ 1 & 4 \\end{bmatrix}$ has $ad - bc = 10$, so $A^{-1} = \\tfrac{1}{10}\\begin{bmatrix} 4 & -2 \\\\ -1 & 3 \\end{bmatrix}$ and\n\n$$\\mathbf{x} = \\tfrac{1}{10}\\begin{bmatrix} 4 & -2 \\\\ -1 & 3 \\end{bmatrix}\\begin{bmatrix} 80 \\\\ 100 \\end{bmatrix} = \\tfrac{1}{10}\\begin{bmatrix} 120 \\\\ 220 \\end{bmatrix} = \\begin{bmatrix} 12 \\\\ 22 \\end{bmatrix}.$$\n\nThat gives the same prices as before. In real code, though, we use `np.linalg.solve(A, b)` rather than computing `inv(A) @ b`, because it is faster and more accurate. The inverse is mainly a tool for *thinking* and for algebra."
         },
         {
           "id": "u-transpose",
@@ -473,7 +473,7 @@
             "points": [
               "An $m \\times n$ matrix has $m$ rows and $n$ columns; $a_{ij}$ is row $i$, column $j$.",
               "Add or scale entry by entry (same size only).",
-              "$(AB)_{ij}$ = row $i$ of $A$ times column $j$ of $B$. Needs inner sizes to match: $(m \\times n)(n \\times k) = m \\times k$.",
+              "$(AB)_{ij}$ is row $i$ of $A$ times column $j$ of $B$, which requires the inner sizes to match: $(m \\times n)(n \\times k) = m \\times k$.",
               "Matrix multiplication is associative and distributive, but **not** commutative.",
               "$A^{-1}$ undoes $A$ ($AA^{-1} = I$). It exists only for some square matrices; for $2 \\times 2$, exactly when $ad - bc \\neq 0$.",
               "Transposing swaps rows and columns. Transposes and inverses of products reverse the order."
@@ -500,7 +500,7 @@
             },
             {
               "label": "View 1: entries (row · column)",
-              "content": "$(AB)_{12} = 1 \\cdot 6 + 2 \\cdot 8 = 22$. Good for computing one number."
+              "content": "$(AB)_{12} = 1 \\cdot 6 + 2 \\cdot 8 = 22$. This view is good for computing a single entry."
             },
             {
               "label": "View 2: columns",
@@ -595,7 +595,7 @@
                     ]
                   ]
                 },
-                "note": "Same as VA @ VB in NumPy."
+                "note": "Same as A @ B in NumPy."
               }
             ],
             "predict": [
@@ -726,7 +726,7 @@
           "data": {
             "prompt": "In 2–4 sentences, explain why $AB$ and $BA$ are usually different, using the idea of a matrix as an action on the plane.",
             "minChars": 80,
-            "modelAnswer": "A matrix moves points of the plane: it rotates, stretches or shears them. $AB$ means \"apply $B$ first, then $A$\", while $BA$ applies them in the other order. Doing two actions in a different order usually ends somewhere different (rotating then shearing is not shearing then rotating), so the two products are different matrices.",
+            "modelAnswer": "A matrix moves points of the plane: it rotates, stretches or shears them. $AB$ means \"apply $B$ first, then $A$\", while $BA$ applies them in the other order. Doing two actions in a different order usually ends up somewhere different (rotating then shearing is not the same as shearing then rotating), so the two products are different matrices.",
             "rubric": [
               "Treats each matrix as an action/transformation",
               "Says $AB$ applies $B$ first, then $A$",
@@ -802,7 +802,7 @@
                 ]
               ],
               "tolerance": 0.001,
-              "hint": "$ad - bc = 24 - 14 = 10$. Swap, negate, divide."
+              "hint": "$ad - bc = 24 - 14 = 10$. Swap the diagonal, negate the off-diagonal, and divide by 10."
             },
             {
               "id": "pm-4",
@@ -840,7 +840,7 @@
             {
               "id": "pc-1",
               "type": "code-completion",
-              "instruction": "Write `transpose(A)` for a matrix stored as a **list of lists** (no NumPy). It should work for any size, including non-square.",
+              "instruction": "Write `transpose(A)` for a matrix stored as a **list of lists** (no NumPy). It should work for any size, including non-square matrices.",
               "initialCode": "def transpose(A):\n    # TODO: return a new list of lists whose rows are the columns of A\n    pass\n\nprint(transpose([[1, 2, 3], [4, 5, 6]]))",
               "solution": "def transpose(A):\n    rows, cols = len(A), len(A[0])\n    return [[A[i][j] for i in range(rows)] for j in range(cols)]\n\nprint(transpose([[1, 2, 3], [4, 5, 6]]))",
               "expected": "[[1, 4], [2, 5], [3, 6]]",
@@ -952,7 +952,7 @@
             "False"
           ],
           "correctAnswer": 1,
-          "explanation": "False. For example $\\begin{bmatrix} 1 & 2 \\\\ 0 & 1 \\end{bmatrix}$ and $\\begin{bmatrix} 1 & 0 \\\\ 1 & 1 \\end{bmatrix}$ give different products in the two orders."
+          "explanation": "False. For example, $\\begin{bmatrix} 1 & 2 \\\\ 0 & 1 \\end{bmatrix}$ and $\\begin{bmatrix} 1 & 0 \\\\ 1 & 1 \\end{bmatrix}$ give different products in the two orders."
         },
         {
           "id": "q4",
@@ -1015,7 +1015,7 @@
             "Use `np.linalg.inv(X) @ w`"
           ],
           "correctAnswer": 0,
-          "explanation": "`w @ X` tries $(3)(100 \\times 3)$: the inner sizes 3 and 100 don't match. `X @ w` is $(100 \\times 3)(3)$, one prediction per row. (`X * w` runs, but it is the entry-by-entry product: a 100 × 3 array, not predictions. And `w.T` does nothing to a 1-D array.)"
+          "explanation": "`w @ X` tries $(3)(100 \\times 3)$: the inner sizes 3 and 100 don't match. `X @ w` has shape $(100 \\times 3)(3)$, giving one prediction per row. (`X * w` runs, but it is the entry-by-entry product: a 100 × 3 array, not predictions. And `w.T` does nothing to a 1-D array.)"
         },
         {
           "id": "q8",
@@ -1054,7 +1054,7 @@
       ]
     },
     "apply": {
-      "instruction": "**Build matrix multiplication yourself.** NumPy's `@` feels like magic, so write it from scratch with plain Python lists:\n\n1. `matmul(A, B)` multiplies two matrices stored as lists of lists, using the row · column rule (three nested loops).\n2. Make it **refuse bad sizes**: raise `ValueError` when the inner sizes don't match.\n3. `matpow(A, k)` computes $A^k$ by repeated multiplication ($A^0 = I$). Then use it on $F = \\begin{bmatrix} 1 & 1 \\\\ 1 & 0 \\end{bmatrix}$: the top-right entry of $F^k$ is the $k$-th Fibonacci number. A surprising place for matrices to show up!\n\nWhen it works, try a $100 \\times 100$ product with your `matmul` and with `@`, and time both. The gap is why ML libraries never multiply with Python loops.",
+      "instruction": "**Build matrix multiplication yourself.** NumPy's `@` feels like magic, so write it from scratch with plain Python lists:\n\n1. `matmul(A, B)` multiplies two matrices stored as lists of lists, using the row · column rule (three nested loops).\n2. Make it **refuse bad sizes**: raise `ValueError` when the inner sizes don't match.\n3. `matpow(A, k)` computes $A^k$ by repeated multiplication ($A^0 = I$). Then use it on $F = \\begin{bmatrix} 1 & 1 \\\\ 1 & 0 \\end{bmatrix}$: the top-right entry of $F^k$ is the $k$-th Fibonacci number. It is a surprising place for matrices to show up!\n\nWhen it works, try a $100 \\times 100$ product with your `matmul` and with `@`, and time both. The gap is why ML libraries never multiply with Python loops.",
       "initialCode": "def matmul(A, B):\n    # A is m x n, B is n x k (lists of lists). Return the m x k product.\n    # TODO: check sizes, then fill C[i][j] = sum of A[i][l] * B[l][j]\n    pass\n\ndef identity(n):\n    return [[1 if i == j else 0 for j in range(n)] for i in range(n)]\n\ndef matpow(A, k):\n    # TODO: return A multiplied by itself k times (k >= 0); A^0 is the identity\n    pass\n\nprint(matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]]))\nprint(matpow([[1, 1], [1, 0]], 10))",
       "milestones": [
         {

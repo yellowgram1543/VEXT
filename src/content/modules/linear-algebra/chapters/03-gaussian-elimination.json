@@ -44,7 +44,7 @@
           "id": "u-story",
           "type": "story",
           "title": "Substitution Doesn't Scale",
-          "content": "In chapter 1 you solved the furniture workshop's 3 × 3 system by substitution: isolate, plug in, simplify, repeat. It worked, but it needed some luck (an unknown happened to cancel) and a careful eye. Now imagine 1,000 unknowns, which is a small problem for a recommender system. Substitution has no fixed plan: which equation first? Which unknown? A computer needs a recipe that works the same way every time.\n\nThat recipe is **Gaussian elimination**. It turns any system into a staircase shape that can be solved from the bottom up, and it tells you along the way whether there are zero, one or infinitely many solutions."
+          "content": "In chapter 1 you solved the furniture workshop's 3 × 3 system by substitution: isolate, plug in, simplify, repeat. It worked, but it needed some luck (an unknown happened to cancel) and a careful eye. Now imagine 1,000 unknowns, which is a small problem for a recommender system. Substitution has no fixed plan: which equation should you pick first, and which unknown should you isolate? A computer needs a recipe that works the same way every time.\n\nThat recipe is **Gaussian elimination**. It turns any system into a staircase shape that can be solved from the bottom up, and it tells you along the way whether there are zero, one or infinitely many solutions."
         },
         {
           "id": "u-ops-idea",
@@ -305,7 +305,7 @@
           "data": {
             "variant": "key-idea",
             "label": "General solution = particular + homogeneous",
-            "body": "Every solution of $A\\mathbf{x} = \\mathbf{b}$ has the form\n\n$$\\mathbf{x} = \\mathbf{x}_p + \\mathbf{x}_h,$$\n\nwhere $\\mathbf{x}_p$ is **one** particular solution and $\\mathbf{x}_h$ is any solution of the **homogeneous** system $A\\mathbf{x} = \\mathbf{0}$. Each free variable contributes one direction to $\\mathbf{x}_h$. Why: if $A\\mathbf{x}_p = \\mathbf{b}$ and $A\\mathbf{x}_h = \\mathbf{0}$, then $A(\\mathbf{x}_p + \\mathbf{x}_h) = \\mathbf{b} + \\mathbf{0} = \\mathbf{b}$. You'll meet this \"point plus directions\" shape again as affine spaces in chapter 8."
+            "body": "Every solution of $A\\mathbf{x} = \\mathbf{b}$ has the form\n\n$$\\mathbf{x} = \\mathbf{x}_p + \\mathbf{x}_h,$$\n\nwhere $\\mathbf{x}_p$ is **one** particular solution and $\\mathbf{x}_h$ is any solution of the **homogeneous** system $A\\mathbf{x} = \\mathbf{0}$. Each free variable contributes one direction to $\\mathbf{x}_h$. Why does this work? If $A\\mathbf{x}_p = \\mathbf{b}$ and $A\\mathbf{x}_h = \\mathbf{0}$, then $A(\\mathbf{x}_p + \\mathbf{x}_h) = \\mathbf{b} + \\mathbf{0} = \\mathbf{b}$. You'll meet this \"point plus directions\" shape again as affine spaces in chapter 8."
           }
         },
         {
@@ -335,7 +335,7 @@
             },
             {
               "label": "Read the last row",
-              "content": "$[\\,0 \\;\\; 0 \\;\\; 0 \\mid 3\\,]$ means $0x_1 + 0x_2 + 0x_3 = 3$, that is, $0 = 3$. Impossible. The system is **inconsistent**: no solution at all."
+              "content": "$[\\,0 \\;\\; 0 \\;\\; 0 \\mid 3\\,]$ means $0x_1 + 0x_2 + 0x_3 = 3$, or $0 = 3$, which is impossible. The system is **inconsistent** and has no solution at all."
             }
           ],
           "meta": {
@@ -383,7 +383,7 @@
             "question": "This augmented matrix is already in RREF. How many free variables does the system have?\n\n$$\\left[\\begin{array}{cccc|c} 1 & 0 & 2 & 0 & 1 \\\\ 0 & 1 & -1 & 0 & 4 \\\\ 0 & 0 & 0 & 1 & 2 \\end{array}\\right]$$",
             "format": "numeric",
             "answer": "1",
-            "explanation": "There are 4 unknowns; pivots sit in columns 1, 2 and 4, so only $x_3$ (column 3) is free. No row reads $0 = c$, so there are infinitely many solutions, a line."
+            "explanation": "There are 4 unknowns; pivots sit in columns 1, 2 and 4, so only $x_3$ (column 3) is free. No row reads $0 = c$, so there are infinitely many solutions forming a line."
           }
         },
         {
@@ -430,7 +430,7 @@
           "id": "u-deeper-numerics",
           "type": "go-deeper",
           "title": "How computers really do it",
-          "content": "For an $n \\times n$ system, elimination needs about $\\tfrac{2}{3}n^3$ arithmetic operations: 1,000 unknowns is under a billion, a fraction of a second. Real libraries add two refinements. **Partial pivoting**: in each column they swap up the row with the *largest* entry, because dividing by tiny pivots blows up rounding errors. **LU factorization**: they record the elimination steps as matrices $A = LU$ (lower × upper triangular) so a second right-hand side $\\mathbf{b}$ costs only $O(n^2)$. `np.linalg.solve` is exactly this. For huge sparse systems (millions of unknowns, mostly zeros), iterative methods such as conjugate gradients take over.",
+          "content": "For an $n \\times n$ system, elimination needs about $\\tfrac{2}{3}n^3$ arithmetic operations: for 1,000 unknowns that is under a billion operations, which takes a fraction of a second. Real libraries add two refinements. **Partial pivoting**: in each column they swap up the row with the *largest* entry, because dividing by tiny pivots blows up rounding errors. **LU factorization**: they record the elimination steps as matrices $A = LU$ (lower × upper triangular) so a second right-hand side $\\mathbf{b}$ costs only $O(n^2)$. `np.linalg.solve` is exactly this. For huge sparse systems (millions of unknowns, mostly zeros), iterative methods such as conjugate gradients take over.",
           "data": {
             "level": "optional"
           }
@@ -644,7 +644,7 @@
               "Then $x_1 = 5 - 3 \\cdot 12 = -31$."
             ],
             "errorLine": 1,
-            "explanation": "The right-hand side wasn't updated: $12 - 2 \\cdot 5 = 2$, not 12. Correctly $x_2 = 2$ and $x_1 = 5 - 6 = -1$. Check: $-1 + 6 = 5$ ✓, $-2 + 14 = 12$ ✓."
+            "explanation": "The right-hand side wasn't updated: $12 - 2 \\cdot 5 = 2$, not 12. Correctly, $x_2 = 2$ and $x_1 = 5 - 6 = -1$. Check: $-1 + 6 = 5$ ✓, $-2 + 14 = 12$ ✓."
           }
         },
         {
@@ -668,7 +668,7 @@
               4,
               5
             ],
-            "explanation": "Set up, then for each column: pivot, eliminate below, move on. Check consistency before solving."
+            "explanation": "First set up the augmented matrix, then for each column find a pivot, eliminate below it, and move on. Finally, check consistency before solving."
           }
         },
         {
@@ -1060,7 +1060,7 @@
             0,
             2
           ],
-          "explanation": "Set up, eliminate below the pivots, eliminate above them too, read off, check."
+          "explanation": "Set up $[A \\mid I]$, eliminate below the pivots, eliminate above them as well, read off $A^{-1}$, and check the result."
         },
         {
           "id": "q10",
