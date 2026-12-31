@@ -41,8 +41,10 @@ scripts/content/
       05-anomaly-detection.apply.py
   neural-networks/
     c1_1_perceptron.py               # generates chapters/01-perceptron.json
+    c1_2_mlp.py                      # generates chapters/02-multilayer-perceptron.json
     solutions/
       01-perceptron.apply.py
+      02-multilayer-perceptron.apply.py
   practical-ml/
     b6_1_features.py                 # generates chapters/01-feature-engineering-scaling.json
     b6_2_missing.py                  # generates chapters/02-missing-data.json
