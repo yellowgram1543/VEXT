@@ -8,8 +8,10 @@ scripts/content/
   chapter_kit.py                     # shared helpers for the generators, used from B7 on
   math-for-ai/
     a7_1_tensors.py                  # generates chapters/01-tensors-and-einsum.json
+    a7_2_numerics.py                 # generates chapters/02-numerical-stability.json
     solutions/
       01-tensors-and-einsum.apply.py
+      02-numerical-stability.apply.py
   classification/
     b3_1_knn.py                      # generates chapters/01-k-nearest-neighbors.json
     b3_2_naive_bayes.py              # generates chapters/02-naive-bayes.json
