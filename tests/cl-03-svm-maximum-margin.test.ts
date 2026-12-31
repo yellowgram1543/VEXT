@@ -60,6 +60,10 @@ describe("B3.3 SVM Maximum Margin", () => {
   it('graded blocks accept their own answers and reject wrong ones', () => {
     expect(checkBlockAnswer(block('u-qc'), '0.4').correct).toBe(true)
     expect(checkBlockAnswer(block('u-qc'), '0.2').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-dist'), '4').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-dist'), '40').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-alpha'), '0.5').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-alpha'), '1').correct).toBe(false)
     expect(checkBlockAnswer(block('r-spot'), 2).correct).toBe(true)
     expect(checkBlockAnswer(block('r-spot'), 1).correct).toBe(false)
   })
