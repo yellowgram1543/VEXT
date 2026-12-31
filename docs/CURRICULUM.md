@@ -369,7 +369,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B4 Ensembles | 4 | 4 draft (`01-bagging-random-forests`, `02-adaboost-and-boosting`, `03-gradient-boosting`, `04-voting-and-stacking`). Module content complete |
 | B5 Unsupervised | 5 | 5 draft (`01-k-means`, `02-gaussian-mixtures-em`, `03-principal-component-analysis`, `04-t-sne-and-umap`, `05-anomaly-detection`). Module content complete |
 | B6 Practical ML | 6 | 6 draft (`01-feature-engineering-scaling`, `02-missing-data`, `03-sklearn-pipelines`, `04-imbalanced-data`, `05-hyperparameter-tuning`, `06-end-to-end-project`), 0 todo |
-| C1 Neural Networks | 8 | 5 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`), 3 todo |
+| C1 Neural Networks | 8 | 6 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`), 2 todo |
 | C2 Training Deep Nets | 6 | todo |
 | C3 PyTorch | 6 | todo |
 | D1 CNNs | 5 | todo |
