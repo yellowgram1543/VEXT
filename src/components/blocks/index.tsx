@@ -239,13 +239,14 @@ const SocraticBlock = ({ id, question, hint }: BlockProps) => {
   );
 };
 
-const WorkedExampleBlock = ({ title, steps, insight }: BlockProps) => {
+const WorkedExampleBlock = ({ title, content, question, steps, insight }: BlockProps) => {
   const stepList = Array.isArray(steps) ? steps : [];
   const totalSteps = stepList.length;
   const [visibleCount, setVisibleCount] = useState(1);
 
   const clampedVisible = totalSteps > 0 ? Math.min(visibleCount, totalSteps) : 0;
   const allRevealed = totalSteps === 0 || clampedVisible >= totalSteps;
+  const prompt = asString(content) || question || '';
 
   return (
     <div className="bg-white border-3 border-brand-dark rounded-neo overflow-hidden shadow-[4px_4px_0px_0px_#330C2F]">
@@ -264,6 +265,11 @@ const WorkedExampleBlock = ({ title, steps, insight }: BlockProps) => {
       </div>
 
       <div className="p-4 sm:p-6 space-y-5">
+        {prompt && (
+          <div className="bg-[#F1D6FF]/25 border-2 border-brand-dark/15 rounded-neo-sm px-4 py-3 text-sm sm:text-base font-semibold text-brand-dark leading-relaxed">
+            <RichText text={prompt} />
+          </div>
+        )}
         {totalSteps === 0 ? (
           <MissingFieldNote field="data (steps)" />
         ) : (
@@ -673,9 +679,11 @@ export const BlockRegistry: Record<BlockType, React.FC<BlockProps>> = {
   'socratic-prompt': ({ id, content, meta }) => (
     <SocraticBlock id={id} question={asString(content)} hint={meta?.insight} />
   ),
-  'worked-example': ({ title, data, meta }) => (
+  'worked-example': ({ title, content, question, data, meta }) => (
     <WorkedExampleBlock
       title={title}
+      content={content}
+      question={question}
       steps={Array.isArray(data) ? (data as WorkedExampleStep[]) : []}
       insight={meta?.insight}
     />
