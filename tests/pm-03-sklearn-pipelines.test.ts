@@ -64,6 +64,15 @@ describe("B6.3 Pipelines with scikit-learn", () => {
     expect(checkBlockAnswer(block('r-spot'), 1).correct).toBe(false)
   })
 
+  it('code-trace lists are compared by value, not by spelling', () => {
+    const answer = (value: string) =>
+      checkBlockAnswer(block('r-trace'), { atStep: 3, variable: 'scaled', answer: value }).correct
+    for (const ok of ['[-1, 0, 1]', '[-1.0, 0.0, 1.0]', '[-1,0,1]']) expect(answer(ok), ok).toBe(true)
+    for (const bad of ['[1, 0, -1]', '[-1, 0]', '[-1, 0, 1, 2]', '[]', '-1, 0, 1', '[a, b, c]']) {
+      expect(answer(bad), bad).toBe(false)
+    }
+  })
+
   it('sends no answers, solutions or tests to the browser', () => {
     const pubObj = toPublicChapter(getLocalChapterBySlug('03-sklearn-pipelines') as unknown as Topic) as any
     delete pubObj.reinforce?.practices // reflection prompts reveal their solution on purpose

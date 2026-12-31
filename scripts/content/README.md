@@ -17,6 +17,7 @@ scripts/content/
       03-svm-maximum-margin.apply.py
       04-soft-margin-and-kernels.apply.py
       05-decision-trees.apply.py
+      06-generative-vs-discriminative-lda.apply.py   # this chapter has no generator: edit its JSON
   ensembles/
     b4_1_forests.py                  # generates chapters/01-bagging-random-forests.json
     b4_2_adaboost.py                 # generates chapters/02-adaboost-and-boosting.json
@@ -39,6 +40,7 @@ scripts/content/
       03-principal-component-analysis.apply.py
       04-t-sne-and-umap.apply.py
       05-anomaly-detection.apply.py
+      06-dbscan-and-hierarchical-clustering.apply.py   # this chapter has no generator: edit its JSON
   neural-networks/
     c1_1_perceptron.py               # generates chapters/01-perceptron.json
     c1_2_mlp.py                      # generates chapters/02-multilayer-perceptron.json
@@ -212,4 +214,4 @@ scripts/content/
 4. Check the schema: `npm run validate:content`
 5. Run the chapter's tests: `npx vitest run tests/la-01-systems.test.ts`
 
-Requires Python 3 with `numpy` (`pip install numpy`).
+Requires Python 3 with `numpy`, `scikit-learn` and `pandas` (`pip install numpy scikit-learn pandas`; the last two only for some chapters).

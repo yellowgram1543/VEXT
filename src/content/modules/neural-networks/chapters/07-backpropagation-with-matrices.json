@@ -43,7 +43,7 @@
           "data": {
             "variant": "key-idea",
             "label": "From numbers to tables",
-            "body": "There's *no new idea* in this chapter. Everything is as in C1.6, only written in a way that a computer loves. Five parts:\n\n1. **The way there, as tables:** one row per example.\n2. **The way back, as tables:** two lines for one layer, checked with yesterday's numbers.\n3. **Shapes as a compass:** how to find every formula again without learning it by heart.\n4. **Any number of layers:** one loop, and softmax at the end.\n5. **What does it cost?** And the mistakes that no error message shows.\n\nYou need matrix multiplication (A2.1) and C1.6. A good place for a break is after part 3."
+            "body": "There's *no new idea* in this chapter. Everything is as in C1.6, only written in a way that a computer loves. Five parts:\n\n1. **The way there, as tables:** one row per example.\n2. **The way back, as tables:** two lines for one layer, checked with yesterday's numbers.\n3. **Shapes as a compass:** how to find every formula again without learning it by heart.\n4. **Any number of layers:** one loop, and softmax at the end.\n5. **What does it cost?** And the mistakes that no error message shows.\n\nYou need matrix multiplication (A1.2) and C1.6. A good place for a break is after part 3."
           }
         },
         {
@@ -529,7 +529,7 @@
             }
           ],
           "meta": {
-            "insight": "All the rows of such a little table are multiples of each other: a single example can only teach one simple thing (a matrix of rank 1, A2.4). Variety comes from the batch."
+            "insight": "All the rows of such a little table are multiples of each other: a single example can only teach one simple thing (a matrix of rank 1, A1.6). Variety comes from the batch."
           }
         },
         {
@@ -1383,7 +1383,7 @@
         {
           "id": "r-p4",
           "iconName": "calculator",
-          "instruction": "Derive the way back for a layer *without* a bias that calculates $Y = H W^\\top$ and has a second loss: a small penalty $\\frac{\\lambda}{2}\\sum_{ji} W_{ji}^2$ for large weights (B2.3). What do the slopes of $W$ look like in total? Does the message to the layer before change?",
+          "instruction": "Derive the way back for a layer *without* a bias that calculates $Y = H W^\\top$ and has a second loss: a small penalty $\\frac{\\lambda}{2}\\sum_{ji} W_{ji}^2$ for large weights (B2.4). What do the slopes of $W$ look like in total? Does the message to the layer before change?",
           "solution": "**Slopes from the predictions:** as always, $\\Delta^\\top H$.\n\n**Slopes from the penalty:** each weight only occurs in its own square. The slope of $\\frac{\\lambda}{2}W_{ji}^2$ is $\\lambda W_{ji}$. As a table: $\\lambda W$.\n\n**Together:** $\\frac{\\partial L}{\\partial W} = \\Delta^\\top H + \\lambda W$. Both parts have the shape of $W$ ✓.\n\n**The message** doesn't change: it's still $\\Delta W$. The penalty depends only on the weights, and not on $H$. So the layer before doesn't have to know anything about it.\n\n**What does a step do?** $W \\leftarrow W - \\eta\\Delta^\\top H - \\eta\\lambda W = (1 - \\eta\\lambda)W - \\eta\\Delta^\\top H$. In each step, all the weights first shrink a little. That's why this is called *weight decay* (C2.4)."
         }
       ]

@@ -25,6 +25,22 @@ export interface BlockCheckResult {
   alwaysReveal?: boolean;
 }
 
+/** Compares two number lists by value, so that "[-1, 0, 1]" and "[-1.0, 0.0, 1.0]" count as the same answer. */
+function numericListMatch(given: unknown, expected: unknown, tolerance?: number): boolean {
+  const parse = (v: unknown): string[] | null => {
+    const inner = typeof v === 'string' ? /^\s*\[([^[\]]+)\]\s*$/.exec(v) : null;
+    return inner ? inner[1].split(',').map((s) => s.trim()) : null;
+  };
+  const a = parse(given);
+  const b = parse(expected);
+  return (
+    a !== null &&
+    b !== null &&
+    a.length === b.length &&
+    a.every((x, i) => compareNumericWithTolerance(x, b[i], tolerance))
+  );
+}
+
 export interface CheckBlockOptions {
   /** Whether drag-order / matching inputs use shuffled public indices (default true). */
   shuffled?: boolean;
@@ -332,7 +348,7 @@ export function checkBlockAnswer(
         given.trim() === expected.trim();
       const note = typeof trace[atStep]?.note === 'string' ? (trace[atStep].note as string) : undefined;
       return {
-        correct: Boolean(numericMatch || stringMatch),
+        correct: Boolean(numericMatch || stringMatch || numericListMatch(given, expected, tol)),
         explanation: note ?? explanation,
         reveal: expected,
       };
