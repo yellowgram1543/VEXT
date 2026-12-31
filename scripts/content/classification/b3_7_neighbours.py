@@ -534,15 +534,15 @@ The separation in point 6 is the most valuable thought: *is it the vector, or th
 ]))
 
 PRACTICE = (maths([
-    (r"5 million vectors with 200 numbers each. How many *billion* multiplications does brute force need per question?", "1", 0.001, r"$5 \cdot 10^6 \cdot 200$"),
-    (r"KD-tree: the question has $y = 12$, and the border is at $y = 9$. Up to which best distance may you leave out the other side?", "3", 0.001, r"$12 - 9$"),
-    (r"A balanced tree with 1,024 points and one point per box. How many decisions are needed to get to the bottom?", "10", 0.001, r"$2^{10} = 1024$"),
-    (r"LSH: the angle is $60°$. With what probability is one bit the same? (3 decimals)", "0.667", 0.001, r"$1 - \frac{60}{180}$"),
-    (r"The same bit with $p = 0.9$. All 5 bits the same with ...? (2 decimals)", "0.59", 0.006, r"$0.9^5$"),
-    (r"One cupboard finds the neighbour with 40%. Three independent ones? (3 decimals)", "0.784", 0.001, r"$1 - 0.6^3$"),
-    (r"The true neighbours: $\{2, 5, 7, 9, 11\}$. Found: $\{2, 5, 8, 9, 30\}$. What's the recall@5?", "0.6", 0.001, "2, 5 and 9."),
-    (r"1 million vectors in 2,000 equal piles, 8 are opened. How many comparisons including the centres?", "6000", 0.5, r"$2000 + 8 \cdot 500$"),
-    (r"Two vectors of length 1 with an angle of $60°$. What's their *squared* Euclidean distance? ($\cos 60° = 0.5$)", "1", 0.001, r"$2 - 2 \cos\theta$"),
+    (r"5 million vectors with 200 numbers each. How many *billion* multiplications does brute force need per question?", "1", 0.001, r"Multiply the number of vectors by the dimension $d$, then divide by $10^9$ to express the count in billions."),
+    (r"KD-tree: the question has $y = 12$, and the border is at $y = 9$. Up to which best distance may you leave out the other side?", "3", 0.001, r"You can prune the far side only when your current best distance is smaller than the perpendicular distance from the query to the splitting plane."),
+    (r"A balanced tree with 1,024 points and one point per box. How many decisions are needed to get to the bottom?", "10", 0.001, r"Each split halves the remaining points, so the tree depth is $\log_2 N$."),
+    (r"LSH: the angle is $60°$. With what probability is one bit the same? (3 decimals)", "0.667", 0.001, r"For random-hyperplane LSH, two vectors at angle $\theta$ share the same sign bit with probability $1 - \frac{\theta}{180^\circ}$."),
+    (r"The same bit with $p = 0.9$. All 5 bits the same with ...? (2 decimals)", "0.59", 0.006, r"For independent hash bits with match probability $p$, the chance that all $b$ bits match is $p^b$."),
+    (r"One cupboard finds the neighbour with 40%. Three independent ones? (3 decimals)", "0.784", 0.001, r"Compute the probability that *none* of the independent tables finds the neighbour ($(1 - p)^L$), then subtract from $1$."),
+    (r"The true neighbours: $\{2, 5, 7, 9, 11\}$. Found: $\{2, 5, 8, 9, 30\}$. What's the recall@5?", "0.6", 0.001, r"Recall@$k$ is the fraction of the $k$ true neighbours that appear in the retrieved set: $|\text{true} \cap \text{found}| / k$."),
+    (r"1 million vectors in 2,000 equal piles, 8 are opened. How many comparisons including the centres?", "6000", 0.5, r"Add the number of coarse cluster centroids checked to the number of points inside the opened clusters ($n_{\text{probe}} \times N / C$)."),
+    (r"Two vectors of length 1 with an angle of $60°$. What's their *squared* Euclidean distance? ($\cos 60° = 0.5$)", "1", 0.001, r"Expand $\|\mathbf{u} - \mathbf{v}\|_2^2 = \|\mathbf{u}\|_2^2 + \|\mathbf{v}\|_2^2 - 2\mathbf{u}\cdot\mathbf{v}$ for unit vectors."),
 ]), coding([
     ("Write `top_k(distances, k)`: the positions of the `k` smallest distances, the smallest first, *without* sorting the whole list: keep only the best `k` so far. With equal distances, the smaller position comes first. (The tests count comparisons only roughly: a list with at most `k` entries is what matters.)",
      "def top_k(distances, k):\n    # TODO\n    pass\n\nprint(top_k([5, 1, 4, 2, 3], 3))",
