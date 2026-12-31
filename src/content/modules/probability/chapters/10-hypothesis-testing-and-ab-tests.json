@@ -412,6 +412,24 @@
           "content": "**Offline gains don't always survive online.** A model with a better test score may not please users more. The A/B test is the final exam for most changes to search, feeds and recommendations.\n\n**Leaderboards are multiple comparisons.** Try 50 configurations on the same validation set, and the best one is partly lucky. Its score drops on fresh data. Keep a final test set that you use once (B1.2).\n\n**Comparing two classifiers.** Both see the same test examples, so use a paired test: McNemar's test looks only at the examples on which the models disagree. A permutation test that randomly swaps the two models' answers works for any metric.\n\n**Significant isn't the same as important.** With 100 million users per group, a gain of 0.02 points can be highly significant and still not pay for the extra servers. Always look at the size of the effect.\n\n**Drift alarms** compare today's data with the training data using such tests. With hundreds of features checked every day, you must correct for multiple comparisons, or the alarm never stops ringing."
         },
         {
+          "id": "u-note-pvalue-cheatsheet",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "What a p-value is (and is NOT) — one-line cheat sheet",
+            "body": "- **IS:** $P(\\text{data at least this extreme} \\mid H_0\\text{ is true})$ — how surprising the data would be if there were really no effect.\n- **IS NOT:** $P(H_0\\text{ is true} \\mid \\text{data})$ — it is *not* the probability that the null hypothesis is right.\n- **Statistical vs. practical significance:** with 10 million users, a $0.01\\%$ click-rate bump can have $p < 0.001$ (statistically significant) while being too tiny to matter to the business (not practically meaningful)."
+          }
+        },
+        {
+          "id": "u-note-power-peeking",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "False alarms, missed effects, statistical power & the peeking trap",
+            "body": "Every A/B test balances two kinds of mistakes:\n\n- **Type I error (false positive, rate $\\alpha$):** claiming an effect exists when $H_0$ is actually true (controlled by your [[significance level]], e.g. $\\alpha = 0.05$).\n- **Type II error (false negative, rate $\\beta$):** failing to detect a real effect because the sample was too small. **Statistical power** $= 1 - \\beta$ (commonly targeted at $80\\%$) is the chance of catching a real effect of a given size.\n- **Don't peek and stop early:** if you check the p-value every day and stop the moment $p < 0.05$, your true false-alarm rate can jump from $5\\%$ to $20\\%$+. Always fix your sample size (or use a sequential test) *before* starting."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -472,7 +490,7 @@
                     61,
                     55
                   ],
-                  "observed": 8.0
+                  "observed": 8
                 },
                 "note": "58 − 50: music evenings sold 8 cups more on average."
               },
@@ -489,7 +507,7 @@
                     61,
                     55
                   ],
-                  "observed": 8.0,
+                  "observed": 8,
                   "splits": 20
                 },
                 "note": "Ways to choose which 3 of the 6 evenings get the label \"music\"."
@@ -507,7 +525,7 @@
                     61,
                     55
                   ],
-                  "observed": 8.0,
+                  "observed": 8,
                   "splits": 20,
                   "as_extreme": 2
                 },
@@ -526,7 +544,7 @@
                     61,
                     55
                   ],
-                  "observed": 8.0,
+                  "observed": 8,
                   "splits": 20,
                   "as_extreme": 2,
                   "p_value": 0.1
@@ -730,7 +748,7 @@
               "type": "math-numerical",
               "question": "You run 10 tests and want at most a 5% chance of any false alarm. Which threshold does Bonferroni give for each test?",
               "answer": "0.005",
-              "tolerance": 1e-05,
+              "tolerance": 0.00001,
               "hint": "$\\alpha/m$."
             },
             {

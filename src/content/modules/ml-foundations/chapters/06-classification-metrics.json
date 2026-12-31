@@ -457,6 +457,15 @@
           "content": "**Medicine.** A first screening aims for high recall, and a second, more expensive test then sorts out the false alarms. Two steps, two different thresholds.\n\n**Search engines.** Nobody reads page 500. What counts is the precision among the first ten results, called *precision at 10*.\n\n**Content moderation.** With millions of posts per day, even 1% false alarms affects tens of thousands of innocent people.\n\n**Fairness.** The same model can have a recall of 90% for one group of people and 60% for another. The overall value hides this. Compute the metrics for each group separately.\n\n**Training.** Accuracy and F1 jump in steps, so they have no useful gradient. Classifiers are trained with the cross-entropy (B2.5) and *judged* with the metrics of this chapter.\n\n**Imbalanced data.** What you can do in training when one class is rare is the topic of B6.4."
         },
         {
+          "id": "u-note-calibration",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Are your model's probabilities actually probabilities? (Calibration)",
+            "body": "A classifier with a great ROC-AUC can still output badly **miscalibrated** probabilities — AUC only checks *ranking*, not whether \"0.80\" truly happens $80\\%$ of the time.\n\n- **Logistic regression** trained with log-loss is usually well-calibrated out of the box.\n- **SVMs, Naive Bayes, and oversampled models** often push scores too close to $0/1$ or distort base rates.\n- **How to check & fix:** group predictions into bins (e.g. $0.7$–$0.8$) and plot actual positive rate vs. predicted probability (a **reliability diagram**). If it drifts off the diagonal, apply **Platt scaling** or **isotonic regression** on a held-out calibration split."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {

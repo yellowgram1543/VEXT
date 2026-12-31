@@ -386,6 +386,15 @@
           "content": "In a dataset, each **feature** is a column vector (one entry per example). If a feature is a linear combination of others, like `area_sqft` and `area_sqyd`, or `total_rooms = bedrooms + bathrooms`, the columns are **linearly dependent**. This is **[[multicollinearity]]**. A linear model then has no unique best weights: you can move weight between the dependent features without changing a single prediction. The matrix $X^\\top X$ used to solve for the weights becomes non-invertible, and the fitted coefficients become meaningless. Spotting and dropping dependent features is a routine first step in data cleaning, and you'll automate it in this chapter's Apply stage."
         },
         {
+          "id": "u-note-collinearity",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "What linear dependence looks like in a real dataset",
+            "body": "Linear dependence is not an abstract edge case — it shows up constantly in tabular ML data:\n\n- **Duplicate units:** keeping both `height_cm` and `height_m` (one column is $100\\times$ the other).\n- **Sum columns:** keeping `math_score`, `verbal_score`, and `total_score = math + verbal`.\n- **The dummy-variable trap:** one-hot encoding all $k$ categories *and* adding an intercept column of ones — the $k$ indicator columns already sum to the all-ones column!\n\nWhenever columns are linearly dependent, $X^\\top X$ becomes singular (non-invertible), so `np.linalg.solve` fails and linear regression weights become non-unique."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -504,9 +513,9 @@
                     50
                   ],
                   "combo": [
-                    0.0,
-                    0.0,
-                    0.0
+                    0,
+                    0,
+                    0
                   ]
                 },
                 "note": "½·b1 + ½·b2 − b3, one spice at a time."
@@ -530,9 +539,9 @@
                     50
                   ],
                   "combo": [
-                    0.0,
-                    0.0,
-                    0.0
+                    0,
+                    0,
+                    0
                   ],
                   "dependent": true
                 },

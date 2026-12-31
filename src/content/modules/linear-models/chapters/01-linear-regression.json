@@ -72,7 +72,7 @@
                 ],
                 [
                   1.5,
-                  4.0
+                  4
                 ],
                 [
                   2,
@@ -478,6 +478,15 @@
           "content": "**The first model for every problem.** It's trained in milliseconds and has no settings to tune. If your neural network isn't clearly better, take the line.\n\n**When reasons count.** Banks, doctors and authorities must explain decisions. \"Each year of age adds 0.4\" is an explanation, and a deep network has none that simple.\n\n**The building block of neural networks.** Every layer computes $W\\mathbf{x} + \\mathbf{b}$, followed by a simple nonlinear function (C1.2). Without this function, a hundred layers would again be only one linear regression.\n\n**Linear probes.** Researchers train a linear model on the inner values of a large network to find out what it has stored there. If a simple line can read something out, it's there.\n\n**\"Linear\" means linear in the weights.** $\\hat y = w_1x + w_2x^2 + w_3\\sin x$ is still linear regression, with new features. The next chapters use this trick."
         },
         {
+          "id": "u-note-sklearn-linreg",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn cheat sheet for LinearRegression",
+            "body": "Every symbol in $\\hat{y} = \\mathbf{w}^\\top \\mathbf{x} + b$ maps 1-to-1 onto scikit-learn:\n\n- `model.fit(X_train, y_train)` solves for the weights $\\mathbf{w}$ and intercept $b$.\n- `model.coef_` holds $\\mathbf{w}$ (one weight per column of `X`); `model.intercept_` holds $b$. (The trailing underscore `_` is scikit-learn's convention for attributes learned during `.fit()`.)\n- `model.predict(X_test)` computes `X_test @ model.coef_ + model.intercept_`.\n- **Shape gotcha:** `X` must always be **2D** `(n_samples, n_features)` — even with a single feature, pass `x.reshape(-1, 1)`, not a 1D array `(n_samples,)`."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -549,7 +558,7 @@
                     3,
                     10
                   ],
-                  "mx": 2.0
+                  "mx": 2
                 },
                 "note": "The mean of x."
               },
@@ -566,8 +575,8 @@
                     3,
                     10
                   ],
-                  "mx": 2.0,
-                  "my": 5.0
+                  "mx": 2,
+                  "my": 5
                 },
                 "note": "The mean of y."
               },
@@ -584,9 +593,9 @@
                     3,
                     10
                   ],
-                  "mx": 2.0,
-                  "my": 5.0,
-                  "sxy": 16.0
+                  "mx": 2,
+                  "my": 5,
+                  "sxy": 16
                 },
                 "note": "Do x and y move together? (−2)(−3) + 0 + 2 · 5 = 16."
               },
@@ -603,10 +612,10 @@
                     3,
                     10
                   ],
-                  "mx": 2.0,
-                  "my": 5.0,
-                  "sxy": 16.0,
-                  "sxx": 8.0
+                  "mx": 2,
+                  "my": 5,
+                  "sxy": 16,
+                  "sxx": 8
                 },
                 "note": "How much does x vary? 4 + 0 + 4 = 8."
               },
@@ -623,11 +632,11 @@
                     3,
                     10
                   ],
-                  "mx": 2.0,
-                  "my": 5.0,
-                  "sxy": 16.0,
-                  "sxx": 8.0,
-                  "w": 2.0
+                  "mx": 2,
+                  "my": 5,
+                  "sxy": 16,
+                  "sxx": 8,
+                  "w": 2
                 },
                 "note": "The slope: 2 more glasses per hour of sunshine."
               },
@@ -644,12 +653,12 @@
                     3,
                     10
                   ],
-                  "mx": 2.0,
-                  "my": 5.0,
-                  "sxy": 16.0,
-                  "sxx": 8.0,
-                  "w": 2.0,
-                  "b": 1.0
+                  "mx": 2,
+                  "my": 5,
+                  "sxy": 16,
+                  "sxx": 8,
+                  "w": 2,
+                  "b": 1
                 },
                 "note": "The line passes through the point of the means, (2, 5)."
               }

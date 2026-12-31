@@ -606,6 +606,15 @@
           "content": "**Competitions with tables.** Winning reports usually talk for pages about features, and in one sentence about the model: \"We used gradient boosting.\"\n\n**Fraud.** The amount of a payment says little. \"Amount compared with this customer's usual amount\" and \"minutes since the last payment\" say a lot.\n\n**Sales forecasts.** The strongest features are nearly always the sales of the same weekday in the last weeks, plus holidays and special offers.\n\n**Expensive units.** In 1999, NASA lost a Mars probe because one team calculated in metric units, and another in imperial ones. Your notebook with \"800 m\" and \"2.5 km\" is the same mistake on a small scale.\n\n**Feature stores.** Large companies keep their features in a central place, so that training and the running app compute them in *exactly* the same way. If the two differ only slightly, the model quietly gets worse, and nobody notices for weeks."
         },
         {
+          "id": "u-note-fit-transform-rule",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "The one scaling rule that prevents data leakage",
+            "body": "Every stateful preprocessor (scaler, imputer, encoder, PCA) follows the exact same 2-line pattern:\n\n```python\nX_train_scaled = scaler.fit_transform(X_train)  # learn mean & std ONLY on train\nX_test_scaled  = scaler.transform(X_test)       # reuse train's mean & std\n```\n\nNever call `fit` or `fit_transform` on validation/test data (or on the full dataset before splitting) — that peeks at future statistics and makes your test score unrealistically optimistic."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {

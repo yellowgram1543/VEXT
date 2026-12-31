@@ -329,7 +329,7 @@
                 ],
                 "y": [
                   -0.2,
-                  1.0
+                  1
                 ]
               },
               "lines": [
@@ -342,8 +342,8 @@
               ],
               "points": [
                 {
-                  "x": 1.0,
-                  "y": 0.0,
+                  "x": 1,
+                  "y": 0,
                   "color": "#330C2F",
                   "radius": 4,
                   "label": "step 0"
@@ -416,6 +416,15 @@
           "type": "case-study",
           "title": "Why this matters in machine learning",
           "content": "**PCA** (B5) finds the directions of greatest variance as the top eigenvectors of the covariance matrix, and the eigenvalues say how much variance each direction carries. **Recurrent networks** multiply by the same weight matrix at every time step, so its **[[spectral radius]]** decides whether signals and gradients explode ($> 1$) or vanish ($< 1$): $1.5^{50}$ is over half a billion. The **Hessian**'s eigenvalues (A4.8) describe the curvature of a loss surface: all positive at a minimum, mixed signs at a saddle point. **Spectral clustering** groups data using eigenvectors of a similarity graph, and **reinforcement learning** studies the stationary distributions of Markov chains."
+        },
+        {
+          "id": "u-note-reading-eigen",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Reading eigenvalues in plain English (+ a classic NumPy gotcha)",
+            "body": "Along an eigenvector direction $\\mathbf{v}$, the eigenvalue $\\lambda$ tells you exactly what $A$ does:\n\n- **$\\lambda > 1$:** stretches that direction outward.\n- **$0 < \\lambda < 1$:** shrinks that direction toward the origin.\n- **$\\lambda = 0$:** crushes that direction flat to $\\mathbf{0}$ (so $A$ is not invertible).\n- **$\\lambda < 0$:** flips the vector to point the opposite way.\n- **Complex $\\lambda$:** rotates the plane so no real line stays fixed.\n\n**NumPy gotcha:** `vals, vecs = np.linalg.eig(A)` returns unit-length eigenvectors in the **columns** of `vecs` — the $i$-th eigenvector is `vecs[:, i]`, **not** `vecs[i]`!"
+          }
         },
         {
           "id": "u-summary",

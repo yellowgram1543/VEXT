@@ -396,6 +396,15 @@
           "content": "**PCA** (B5) is usually computed as the SVD of the centred data matrix: the right singular vectors are the principal directions and $\\sigma_i^2/(n-1)$ the variances, with no need to form the covariance matrix. **Recommender systems** factor the user × item matrix into latent \"taste\" dimensions, the idea that won the Netflix Prize. **Latent semantic analysis** finds topics as singular vectors of a word × document matrix. The **condition number** of your feature matrix tells you whether regression coefficients can be trusted (huge $\\kappa$ = collinear features: regularise or drop some). Spectral normalisation in GANs divides weights by $\\sigma_1$ to keep training stable, and **LoRA** fine-tunes large language models with low-rank updates, the topic of A3.6."
         },
         {
+          "id": "u-note-numpy-svd",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Reading np.linalg.svd(A) in code without tripping over shapes",
+            "body": "In math we write $A = U\\Sigma V^\\top$, but NumPy's `U, S, Vt = np.linalg.svd(A, full_matrices=False)` has two practical quirks:\n\n- **`S` is a 1D array**, not a 2D diagonal matrix — turn it into $\\Sigma$ with `np.diag(S)` (or multiply faster via broadcasting: `(U * S) @ Vt`).\n- **`Vt` is already transposed ($V^\\top$)** — its **rows** are the right singular vectors $\\mathbf{v}_i^\\top$, whereas the **columns** of `U` are the left singular vectors $\\mathbf{u}_i$.\n- **Sorted automatically:** `S` always comes back in descending order $\\sigma_1 \\ge \\sigma_2 \\ge \\dots \\ge 0$, so keeping the top-$k$ approximation is simply `U[:, :k] @ np.diag(S[:k]) @ Vt[:k, :]`."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -513,7 +522,7 @@
                   "r": 5,
                   "t": 10,
                   "det": 16,
-                  "lam1": 8.0
+                  "lam1": 8
                 },
                 "note": "Its eigenvalues are the squared singular values: 8 and 2."
               },
@@ -529,8 +538,8 @@
                   "r": 5,
                   "t": 10,
                   "det": 16,
-                  "lam1": 8.0,
-                  "lam2": 2.0
+                  "lam1": 8,
+                  "lam2": 2
                 }
               },
               {
@@ -545,8 +554,8 @@
                   "r": 5,
                   "t": 10,
                   "det": 16,
-                  "lam1": 8.0,
-                  "lam2": 2.0,
+                  "lam1": 8,
+                  "lam2": 2,
                   "sigma1": 2.8284
                 },
                 "note": "σ₁ = √8 = 2√2 ≈ 2.8284: the largest stretch A can apply."

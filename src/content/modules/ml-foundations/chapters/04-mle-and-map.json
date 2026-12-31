@@ -506,6 +506,15 @@
           "content": "**One principle, many models.** Linear regression, logistic regression, softmax classifiers and neural networks are nearly all trained with maximum likelihood, even if the code only says `mse_loss` or `cross_entropy`. Language models, too: they maximise the probability of the next word.\n\n**Choosing a loss.** Instead of asking \"which loss is popular?\", ask \"what does the noise look like?\". Many outliers? Then normal noise is a bad assumption, and the absolute error fits better.\n\n**Weight decay.** The $\\lambda\\lVert\\mathbf{w}\\rVert^2$ in neural networks can be read as a normal prior on the weights.\n\n**Rare words.** A spam filter that has never seen \"invoice\" in a spam mail would give it the probability 0 and so rule out spam completely. Adding 1 to every count prevents this: pseudo-counts, known as *Laplace smoothing* (B3.2).\n\n**Ratings in shops.** A product with one 5-star review shouldn't rank above one with 4.8 stars from 2,000 reviews. Many ranking formulas add a few imaginary average reviews. That's MAP in everyday life."
         },
         {
+          "id": "u-note-likelihood-vs-prob",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Likelihood vs. Probability: same formula, opposite question",
+            "body": "Both use $P(\\text{data} \\mid \\theta)$, so why do we give it two different names?\n\n- **Probability** holds the parameter $\\theta$ **fixed** (e.g., a fair coin $p = 0.5$) and asks: *how likely is each possible dataset?* Summed over all datasets, probabilities add to $1$.\n- **Likelihood** $L(\\theta)$ holds the observed data **fixed** (e.g., 7 heads in 10 flips) and varies $\\theta$ to ask: *which parameter value makes this observed data least surprising?* Integrated over $\\theta$, likelihood does **not** need to sum to $1$."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -572,7 +581,7 @@
                     8
                   ],
                   "n": 4,
-                  "mean": 5.0
+                  "mean": 5
                 },
                 "note": "The mean that makes these four values most likely is simply their average."
               },
@@ -586,12 +595,12 @@
                     8
                   ],
                   "n": 4,
-                  "mean": 5.0,
+                  "mean": 5,
                   "squares": [
-                    9.0,
-                    1.0,
-                    1.0,
-                    9.0
+                    9,
+                    1,
+                    1,
+                    9
                   ]
                 },
                 "note": "The squared distances: 9, 1, 1, 9."
@@ -606,14 +615,14 @@
                     8
                   ],
                   "n": 4,
-                  "mean": 5.0,
+                  "mean": 5,
                   "squares": [
-                    9.0,
-                    1.0,
-                    1.0,
-                    9.0
+                    9,
+                    1,
+                    1,
+                    9
                   ],
-                  "variance": 5.0
+                  "variance": 5
                 },
                 "note": "The most likely variance is the average squared distance: divide by n, not by n − 1."
               }

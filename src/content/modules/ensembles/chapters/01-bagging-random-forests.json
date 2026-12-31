@@ -273,9 +273,9 @@
                 0.015,
                 0.008,
                 0.001,
-                0.0,
-                0.0,
-                0.0
+                0,
+                0,
+                0
               ],
               "valLoss": [
                 0.268,
@@ -473,6 +473,15 @@
           "type": "case-study",
           "title": "Why this matters in machine learning",
           "content": "**The best first model for tables.** A random forest with the default settings is nearly always good. No scaling, hardly any tuning, robust to outliers in the features. Many teams train one first, and measure everything else against it.\n\n**Body tracking in games.** Around 2010, a well-known game console camera recognised body parts in depth images with random forests, in real time.\n\n**Science.** In remote sensing (which plants grow in this satellite image?) and in biology, forests are among the standard tools, because they manage with few examples and many features.\n\n**Fast on many processors.** Each tree is trained on its own. With 16 processor cores, it's nearly 16 times as fast (`n_jobs=-1`). Boosting can't do that so easily.\n\n**Knowing when you don't know.** If the trees disagree strongly, the prediction is uncertain. That's a cheap warning sign.\n\n**The principle goes further.** Large neural networks are also averaged: train five with different starting values and take the mean. It's called a *deep ensemble*, and the reason is exactly the same."
+        },
+        {
+          "id": "u-note-feature-importance",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Default tree importance vs. Permutation importance & SHAP",
+            "body": "A Random Forest's built-in `feature_importances_` (mean decrease in impurity) is fast, but has a famous bias: **high-cardinality or continuous features** (even pure random noise IDs!) get more candidate split points and look artificially important.\n\n- **Permutation importance:** shuffle one column at a time on a *validation* set and measure how much the score drops. Works for any model and doesn't favour high-cardinality noise.\n- **SHAP values:** explain *individual* predictions by fairly splitting the difference between a prediction and the baseline average across every feature (using cooperative game theory)."
+          }
         },
         {
           "id": "u-summary",

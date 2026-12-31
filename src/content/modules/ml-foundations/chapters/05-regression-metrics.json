@@ -426,6 +426,15 @@
           "content": "**Loss and metric can differ.** The *loss* is what the optimizer minimises, so it must have useful gradients. The *metric* is what you report and use for decisions. You can train with the squared error and choose the model by its MAE.\n\n**The link to B1.4.** Squared error means normal noise, and absolute error means noise with heavier tails. The choice of metric is an assumption about the world.\n\n**Forecasting.** Compare with a clever baseline, not only with the mean. For daily sales, \"the same as a week ago\" is often surprisingly hard to beat.\n\n**Regression for safety.** If a model estimates the braking distance of a car, too short is dangerous and too long is only annoying. A symmetric metric doesn't know that.\n\n**Reports.** Give the metric, its unit, the number of test examples and the baseline. \"RMSE 5.2 cups on 200 test days; the average gives 11.8\" says more than \"$R^2 = 0.81$\"."
         },
         {
+          "id": "u-note-huber-loss",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Best of both worlds for outliers: Huber loss",
+            "body": "MSE gives smooth gradients near $0$ but lets a single outlier hijack the model; MAE ignores outliers cleanly but has a sharp V-shaped kink at $0$ (constant gradient $\\pm 1$).\n\n**Huber loss** blends them using a threshold $\\delta$:\n\n- When $|r| \\le \\delta$ (small errors): it behaves like **$\\tfrac12 r^2$** (quadratic, smooth near zero).\n- When $|r| > \\delta$ (outliers): it switches to **$\\delta(|r| - \\tfrac12 \\delta)$** (linear, so huge errors only pull with bounded force).\n\nUse Huber when you want MSE's stable optimization without letting a few noisy labels wreck your predictions."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -558,7 +567,7 @@
                     1
                   ],
                   "mse": 0.5,
-                  "mean": 5.0
+                  "mean": 5
                 },
                 "note": "The baseline would always predict 5."
               },
@@ -584,8 +593,8 @@
                     1
                   ],
                   "mse": 0.5,
-                  "mean": 5.0,
-                  "total": 20.0
+                  "mean": 5,
+                  "total": 20
                 },
                 "note": "The squared errors of this baseline: 9 + 1 + 1 + 9 = 20."
               },
@@ -611,8 +620,8 @@
                     1
                   ],
                   "mse": 0.5,
-                  "mean": 5.0,
-                  "total": 20.0,
+                  "mean": 5,
+                  "total": 20,
                   "r2": 0.9
                 },
                 "note": "Our errors are 2 instead of 20, so 90% of the baseline's squared error is gone."

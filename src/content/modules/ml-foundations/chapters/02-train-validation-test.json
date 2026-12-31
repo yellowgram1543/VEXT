@@ -152,7 +152,7 @@
                 2.8,
                 2.2,
                 1.6,
-                1.0,
+                1,
                 0.5
               ],
               "valLoss": [
@@ -409,6 +409,15 @@
           "type": "case-study",
           "title": "Where this goes wrong in real projects",
           "content": "**Medical images.** Several X-rays of the same patient end up on both sides of the split. The model recognises the patient, not the illness. Always split by patient.\n\n**Hospital equipment.** If sick people were mostly examined with one device and healthy people with another, a model can learn to recognise the *device*. The test from the same hospitals won't show this. A test with data from a new hospital will.\n\n**Forecasts.** Models for prices or demand shine with a random split and disappoint with a split by date.\n\n**Competitions.** On platforms like Kaggle, there's a public score during the competition and a private one at the end. People who tuned to the public score often fall many places on the last day.\n\n**Language models.** If the questions of a benchmark also appear somewhere in the huge training text, the model may simply know the answers. This is called *contamination*, and it's leakage in its largest form."
+        },
+        {
+          "id": "u-note-timeseries-splits",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Time-series rule: walk-forward splits & lag-feature leakage",
+            "body": "Randomly shuffling rows works only when observations are independent. With time-ordered data (sales, stocks, sensor readings):\n\n- **Always split chronologically:** train on earlier dates, validate on later dates, test on the latest dates (or use **walk-forward / expanding-window** folds: train on months 1–3 → test month 4; train 1–4 → test 5).\n- **Watch rolling & lag features:** a 7-day rolling mean computed over the *whole* table before splitting leaks tomorrow's values into today's feature. Compute lags and rolling stats strictly looking backward (e.g., `shift(1)`)."
+          }
         },
         {
           "id": "u-summary",

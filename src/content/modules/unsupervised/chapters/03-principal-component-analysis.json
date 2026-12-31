@@ -1003,6 +1003,15 @@
           "content": "**Faces.** In 1991, Turk and Pentland described photos of faces by a few dozen numbers with PCA. The components look like ghostly faces and were called *eigenfaces*. For a decade, this was the starting point for face recognition.\n\n**A map of Europe.** In 2008, researchers applied PCA to genetic data from about 1,400 Europeans, with hundreds of thousands of features each. They drew the first two components, and the picture looked astonishingly like the map of Europe.\n\n**Removing noise.** Small random disturbances are spread over all the directions, but the signal lies in a few. Compress and rebuild, and a large part of the noise is gone.\n\n**Finding what doesn't fit.** If an example can only be rebuilt badly, it doesn't follow the usual pattern. That's a simple alarm for machines and sensors (B5.5).\n\n**Smaller language models.** The method LoRA adapts large models with changes of low rank. The idea that a big matrix can often be described by a few directions is the same as here.\n\n**A quick look inside.** What does a neural network \"think\"? People take the vectors from its inner layers and draw the first two components. That's often the first picture in such studies."
         },
         {
+          "id": "u-note-center-scale-pca",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Always center (and usually scale) before PCA",
+            "body": "Two preprocessing mistakes silently ruin PCA:\n\n- **Forgetting to center** (`X - X.mean(axis=0)`): if your data cloud sits far from the origin, the first principal component points straight from $\\mathbf{0}$ toward the cloud's *mean* instead of along the direction of greatest *spread*.\n- **Mixing units without scaling:** if column 1 is annual salary in rupees ($\\sim 10^6$) and column 2 is years of experience ($\\sim 10^1$), salary has $10^{10}\\times$ larger variance and hijacks PC1 completely. Standardize features to mean $0$, std $1$ whenever columns have different units."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -1228,7 +1237,7 @@
                   ],
                   "var_a": 2.5,
                   "var_b": 2.5,
-                  "cov": 2.0
+                  "cov": 2
                 },
                 "note": "Both rise and fall together: a positive covariance."
               },
@@ -1273,7 +1282,7 @@
                   ],
                   "var_a": 2.5,
                   "var_b": 2.5,
-                  "cov": 2.0,
+                  "cov": 2,
                   "first": 4.5
                 },
                 "note": "Because both variances are equal, the first eigenvalue is simply variance + covariance (direction: the diagonal)."
@@ -1319,7 +1328,7 @@
                   ],
                   "var_a": 2.5,
                   "var_b": 2.5,
-                  "cov": 2.0,
+                  "cov": 2,
                   "first": 4.5,
                   "second": 0.5
                 },
@@ -1366,7 +1375,7 @@
                   ],
                   "var_a": 2.5,
                   "var_b": 2.5,
-                  "cov": 2.0,
+                  "cov": 2,
                   "first": 4.5,
                   "second": 0.5,
                   "share": 0.9

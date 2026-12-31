@@ -287,6 +287,15 @@
           "content": "**Semantic search** turns every sentence into an embedding vector and returns the documents with the highest cosine similarity to the query; a long article and a short note on the same topic point the same way. Many systems **normalize** embeddings to length 1 first, so cosine similarity is just a dot product and can be computed at huge scale. **k-nearest neighbours** and **k-means** use Euclidean distance instead, where actual position matters, which is why they need features on similar scales. And Cauchy–Schwarz shows up quietly everywhere, e.g. guaranteeing that correlations lie between $-1$ and $1$."
         },
         {
+          "id": "u-note-euclidean-vs-cosine",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Euclidean distance vs. Cosine similarity: when they disagree",
+            "body": "Suppose Doc A is a short review (*\"great chai, fast service\"*) and Doc B repeats the same praise three times. As word-count vectors, $\\mathbf{b} = 3\\mathbf{a}$:\n\n- **Euclidean distance** sees them as **far apart** because their lengths differ ($\\|\\mathbf{b} - \\mathbf{a}\\|_2 = 2\\|\\mathbf{a}\\|_2$).\n- **Cosine similarity** sees them as **identical** ($\\cos\\theta = 1$) because it divides out vector length and compares only **direction**.\n\n**Rule of thumb:** use Euclidean distance when magnitude matters (house price, coordinates); use cosine similarity when direction/proportions matter (text, embeddings, recommender profiles)."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -404,7 +413,7 @@
                     3
                   ],
                   "dot": 24,
-                  "nx": 5.0
+                  "nx": 5
                 },
                 "note": "Its length: √(9 + 16) = 5. A 3-4-5 triangle."
               },
@@ -420,8 +429,8 @@
                     3
                   ],
                   "dot": 24,
-                  "nx": 5.0,
-                  "ny": 5.0
+                  "nx": 5,
+                  "ny": 5
                 }
               },
               {
@@ -436,8 +445,8 @@
                     3
                   ],
                   "dot": 24,
-                  "nx": 5.0,
-                  "ny": 5.0,
+                  "nx": 5,
+                  "ny": 5,
                   "cos_sim": 0.96
                 },
                 "note": "24 / 25 = 0.96: almost the same direction."

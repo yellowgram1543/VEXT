@@ -490,6 +490,15 @@
           "content": "**The end of nearly every classifier.** An image network computes a few thousand features and then does exactly what you've learned here: a linear layer, softmax, cross-entropy. The famous ImageNet models distribute their 100% over 1,000 classes.\n\n**Language models.** \"What's the next word piece?\" is a multiclass question. The model computes a score for each entry of its vocabulary, applies the softmax with a temperature, and draws one at random. Then it starts again (Part D).\n\n**Attention.** Inside a Transformer, the softmax decides how the attention is distributed over the words of a sentence. There, it doesn't choose a class, but mixes information.\n\n**Reinforcement learning.** The softmax turns the estimated value of each action into a probability of trying it. A high temperature means curiosity.\n\n**Evaluation.** With several classes, look at the $K \\times K$ confusion matrix (B1.6): *which* classes are mixed up tells you more than the accuracy. For many classes, people often use the *top-5 accuracy*: is the right class among the five best guesses?"
         },
         {
+          "id": "u-note-multiclass-f1",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Multiclass F1: macro vs. micro vs. weighted",
+            "body": "Once you have $K > 2$ classes, `f1_score(y_true, y_pred, average=...)` asks how to combine the $K$ per-class F1 scores:\n\n- **`macro`:** unweighted average of each class's F1. Every class counts equally — a rare class with 20 examples matters just as much as a common class with 2,000. Best when rare classes matter.\n- **`weighted`:** average weighted by each class's support (sample count). Dominated by the largest classes.\n- **`micro`:** pools all true positives, false positives, and false negatives globally across all classes. In single-label multiclass, micro-F1 equals **overall accuracy**."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {

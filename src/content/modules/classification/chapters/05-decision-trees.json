@@ -63,14 +63,14 @@
             "visualizerData": {
               "tree": {
                 "feature": "temperature",
-                "threshold": 26.0,
+                "threshold": 26,
                 "samples": 10,
                 "gini": 0.5,
                 "left": {
                   "leaf": true,
                   "class": "chai",
                   "samples": 4,
-                  "gini": 0.0
+                  "gini": 0
                 },
                 "right": {
                   "feature": "age",
@@ -81,13 +81,13 @@
                     "leaf": true,
                     "class": "lassi",
                     "samples": 5,
-                    "gini": 0.0
+                    "gini": 0
                   },
                   "right": {
                     "leaf": true,
                     "class": "chai",
                     "samples": 1,
-                    "gini": 0.0
+                    "gini": 0
                   }
                 }
               },
@@ -532,6 +532,15 @@
           "content": "**When you have to give reasons.** If a loan is refused, somebody will ask why. \"Income below 20,000 and two late payments\" is an answer that people can understand, check, and argue with.\n\n**Rules for people.** A small tree can be printed on a card and used without a computer, just like the nephew's cardboard.\n\n**Understanding a dataset.** Train a tree with depth 3 on new data, and look at the first questions. In five minutes, you see which features matter. If one column alone separates everything perfectly, it's probably a leak (B1.2).\n\n**Tables of all kinds.** Numbers and categories, different scales, outliers in the features: a tree doesn't mind. This is the reason why trees are so popular for business data.\n\n**The building block of the best models for tables.** A single tree is rarely the best model. But hundreds of them together, as random forests or gradient boosting, are among the strongest methods for tabular data. That's the whole of module B4."
         },
         {
+          "id": "u-note-gini-entropy-mse",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Gini vs. Entropy vs. MSE: what the split criterion actually measures",
+            "body": "Every decision-tree split asks the same question: *\"how much purer do the two child boxes become?\"*\n\n- **Gini impurity** ($1 - \\sum p_k^2$) and **Entropy** ($-\\sum p_k \\log_2 p_k$) both hit $0$ when a box is $100\\%$ one class and peak when classes are evenly mixed. In practice they pick almost the exact same splits; Gini is the default in scikit-learn mainly because it skips logarithms and is slightly faster.\n- **Regression trees** have continuous targets instead of classes, so impurity becomes **MSE (variance)** inside each box, and each leaf predicts the mean of its training targets."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -614,7 +623,7 @@
                     "lassi": 5
                   },
                   "gini_before": 0.5,
-                  "gini_left": 0.0
+                  "gini_left": 0
                 },
                 "note": "The left group is pure."
               },
@@ -630,7 +639,7 @@
                     "lassi": 5
                   },
                   "gini_before": 0.5,
-                  "gini_left": 0.0,
+                  "gini_left": 0,
                   "gini_right": 0.278
                 },
                 "note": "The right group is nearly pure."
@@ -647,7 +656,7 @@
                     "lassi": 5
                   },
                   "gini_before": 0.5,
-                  "gini_left": 0.0,
+                  "gini_left": 0,
                   "gini_right": 0.278,
                   "gini_after": 0.167
                 },
@@ -665,7 +674,7 @@
                     "lassi": 5
                   },
                   "gini_before": 0.5,
-                  "gini_left": 0.0,
+                  "gini_left": 0,
                   "gini_right": 0.278,
                   "gini_after": 0.167,
                   "gain": 0.333
