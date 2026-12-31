@@ -42,6 +42,15 @@
           "content": "Meena's niece has 30 days of data for her new model. As she's learned, she puts six days aside for validation. The result is terrible: the model is off by 25 cups!\n\nThen she looks at the calendar. Three of the six days were a festival. Bad luck. She draws six other days, and the error drops to 5. *Good* luck this time?\n\n\"Which number should I believe?\" she asks. Meena thinks of how she tests recipes with her five neighbours: every evening, four of them help with the cooking, and the fifth one tastes without knowing the recipe. After five evenings, everyone has tasted once, and she takes the average of the five verdicts.\n\nThat's **cross-validation**: everybody gets a turn."
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Every number you report about a model comes out of a procedure like this one. If the procedure is wrong, all the numbers are wrong, and nobody notices until the model goes live. Five parts:\n\n1. **k-fold:** the idea, and a complete round with a pencil.\n2. **How to cut:** how many folds, and a fair share for every class.\n3. **When the rows know each other:** groups and time.\n4. **Comparing and choosing,** without falling for luck.\n5. **Reporting honestly:** nested cross-validation.\n\nYou need training, validation and test data (B1.2). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-problem",
           "type": "callout",
           "data": {
@@ -55,7 +64,7 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "k-fold cross-validation",
+            "label": "Part 1: k-fold cross-validation",
             "body": "This is how **[[k-fold cross-validation]]** works:\n\n1. Shuffle the data, and cut it into $k$ equal parts. Each part is called a [[fold]].\n2. Take part 1 as the validation set, and train on all the others. Note the error $E_1$.\n3. Do the same with part 2, part 3, and so on. Start with a fresh model every time.\n4. The result is the average:\n\n$$\\text{CV} = \\frac1k \\sum_{j=1}^{k} E_j.$$\n\nEvery example is used for validation **exactly once** and for training $k - 1$ times. Common choices are $k = 5$ and $k = 10$."
           }
         },
@@ -150,6 +159,44 @@
           "content": "Given validation errors $4, 6, 5, 7, 8$ across 5 folds, compute the overall cross-validation score and its spread."
         },
         {
+          "id": "u-we-full",
+          "type": "worked-example",
+          "title": "A whole cross-validation by hand",
+          "data": [
+            {
+              "label": "The data",
+              "content": "Six days (already shuffled): $2, 8 \\;|\\; 6, 12 \\;|\\; 4, 10$. Three folds. The model couldn't be simpler: *it predicts the mean of its training data.*"
+            },
+            {
+              "label": "Round 1: hold back 2 and 8",
+              "content": "Train on $6, 12, 4, 10$: mean $8$. Errors on the held-back days: $(2 - 8)^2 = 36$ and $(8 - 8)^2 = 0$. So $E_1 = 18$."
+            },
+            {
+              "label": "Round 2: hold back 6 and 12",
+              "content": "Train on $2, 8, 4, 10$: mean $6$. Errors $0$ and $36$: $E_2 = 18$."
+            },
+            {
+              "label": "Round 3: hold back 4 and 10",
+              "content": "Train on $2, 8, 6, 12$: mean $7$. Errors $9$ and $9$: $E_3 = 9$."
+            },
+            {
+              "label": "The result",
+              "content": "$\\frac{18 + 18 + 9}{3} = 15$."
+            },
+            {
+              "label": "Compare with cheating",
+              "content": "Train and test on all six: mean 7, error $\\frac{25 + 1 + 1 + 25 + 9 + 9}{6} = 11.7$. Too good, because each day has helped to predict itself."
+            },
+            {
+              "label": "And the final model?",
+              "content": "Trained on all six days: *always 7*. The three models from the rounds are thrown away."
+            }
+          ],
+          "meta": {
+            "insight": "Notice that a fresh model was trained in each round. Nothing may be carried over from one round to the next."
+          }
+        },
+        {
           "id": "u-prediction",
           "type": "prediction-prompt",
           "content": "You run 5-fold cross-validation. How many models do you train, and which one do you use in the end?",
@@ -221,7 +268,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "How many folds?",
+            "label": "Part 2: How many folds?",
             "body": "Every model in the cross-validation sees only the share $\\frac{k-1}{k}$ of the data.\n\n- **Small $k$ (2 or 3):** fast, but the models learn from much less data than the final one. So the estimated error is a bit *too high*.\n- **Large $k$:** almost all the data for training, but many models to train.\n- **$k = 5$ or $10$:** a good compromise that has proven itself in practice.\n\nIf the data is small and training is fast, repeat the whole cross-validation with other random splits, and average again."
           }
         },
@@ -290,12 +337,125 @@
           }
         },
         {
+          "id": "u-we-strat",
+          "type": "worked-example",
+          "title": "How often does it go wrong without stratifying?",
+          "data": [
+            {
+              "label": "The situation",
+              "content": "100 examples, 5 positive, 5 folds of 20."
+            },
+            {
+              "label": "What we'd like",
+              "content": "Exactly one positive in each fold."
+            },
+            {
+              "label": "Count",
+              "content": "Choose 5 places of 100 for the positives: $\\binom{100}{5} = 75$ million ways. One in each fold: $20^5 = 3.2$ million ways."
+            },
+            {
+              "label": "The probability",
+              "content": "$\\frac{3.2}{75.3} = 4\\%$. So in **96%** of all random divisions, at least one fold has no positive at all."
+            },
+            {
+              "label": "For regression",
+              "content": "There are no classes there. But you can sort by the target, and deal out the neighbours to different folds."
+            }
+          ],
+          "meta": {
+            "insight": "In scikit-learn, classifiers with cv=5 are stratified automatically. But the data isn't shuffled first! If it's sorted, set shuffle=True yourself."
+          }
+        },
+        {
           "id": "u-note-cv-splitters",
           "type": "callout",
           "data": {
             "variant": "note",
-            "label": "Picking the right CV splitter in scikit-learn",
+            "label": "Part 3: When the rows know each other",
             "body": "Not all rows are independent — match the splitter to your data structure:\n\n- **`KFold`:** standard regression with independent rows.\n- **`StratifiedKFold`:** classification (keeps the same class balance in every fold; essential for rare classes).\n- **`GroupKFold`:** multiple rows per user, patient, or store — keeps every row from the same group strictly in *either* train or validation so the model can't memorize a patient.\n- **`TimeSeriesSplit`:** ordered timestamps — each fold trains strictly on earlier dates and validates on later dates."
+          }
+        },
+        {
+          "id": "u-we-group",
+          "type": "worked-example",
+          "title": "Three patients, twelve rows",
+          "data": [
+            {
+              "label": "The data",
+              "content": "Anna, Ben and Cem, four measurements each. Anna is ill, Ben and Cem aren't."
+            },
+            {
+              "label": "Rows shuffled",
+              "content": "Row 3 of Anna is held back. In training, there are rows 1, 2 and 4 of Anna: the same age, nearly the same pulse, the same scar in the picture."
+            },
+            {
+              "label": "What the model learns",
+              "content": "Not *\"this is what the illness looks like\"*, but *\"this is what Anna looks like\"*. It still gets the row right."
+            },
+            {
+              "label": "By groups",
+              "content": "Anna completely held back. Now it has to recognize the illness in somebody it has never seen."
+            },
+            {
+              "label": "How do you know what the group is?",
+              "content": "Ask: *what will be new when the model is used?* New patients: group by patient. New hospitals: by hospital. The next measurement of known patients: then even shuffled rows would be all right."
+            }
+          ],
+          "meta": {
+            "insight": "The cut must imitate the later use. That's the only rule, and all the methods in the list follow from it."
+          }
+        },
+        {
+          "id": "u-table-group",
+          "type": "comparison",
+          "title": "Two experiments, 20 repetitions each: what the estimate says, and what really happens",
+          "data": {
+            "headers": [
+              "",
+              "Shuffled rows",
+              "The right cut",
+              "Really, on new data"
+            ],
+            "items": [
+              [
+                "40 patients, 10 rows each: accuracy",
+                "95%",
+                "56% (by patient)",
+                "58%"
+              ],
+              [
+                "300 days with a drifting level: mean error",
+                "1.3",
+                "3.5 (growing windows)",
+                "3.5"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-measured",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "The patients",
+              "content": "Shuffled rows promise $95\\%$. For new patients, it's $58\\%$. The cut by patient says $56\\%$: nearly right."
+            },
+            {
+              "label": "The days",
+              "content": "With shuffled days, the model knows yesterday *and* tomorrow of each missing day. It only has to fill in a gap: error $1.3$. In the real future, it's $3.5$."
+            },
+            {
+              "label": "Growing windows",
+              "content": "Train on days 1–150, validate on 151–180. Then 1–180 and 181–210, and so on. The estimate $3.5$ is close to the truth."
+            },
+            {
+              "label": "The warning sign",
+              "content": "If your cross-validation is *surprisingly* good, look for rows that know each other. It's one of the most frequent mistakes in published studies."
+            }
+          ],
+          "meta": {
+            "insight": "The model is exactly the same in each row. Only the way of measuring is different."
           }
         },
         {
@@ -314,7 +474,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "The main use: choosing settings",
+            "label": "Part 4: The main use, choosing settings",
             "body": "Which $\\lambda$? How many neighbours? How deep a tree?\n\n1. Fix the folds **once**, so that all candidates are compared on the same parts.\n2. Compute the CV error for every candidate.\n3. Take the one with the lowest error.\n4. Train it again on all the training data.\n5. Measure it **once** on the test set, which was put aside at the very beginning."
           }
         },
@@ -363,6 +523,85 @@
           }
         },
         {
+          "id": "u-table-pair",
+          "type": "comparison",
+          "title": "Two models on the same five folds (errors)",
+          "data": {
+            "headers": [
+              "Fold",
+              "1st",
+              "2nd",
+              "3rd",
+              "4th",
+              "5th",
+              "Mean",
+              "Spread"
+            ],
+            "items": [
+              [
+                "model A",
+                "10",
+                "14",
+                "8",
+                "12",
+                "11",
+                "11.0",
+                "2.2"
+              ],
+              [
+                "model B",
+                "9",
+                "13",
+                "8",
+                "11",
+                "10",
+                "10.2",
+                "1.9"
+              ],
+              [
+                "A minus B",
+                "1",
+                "1",
+                "0",
+                "1",
+                "1",
+                "0.8",
+                "0.45"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-pair",
+          "type": "worked-example",
+          "title": "Is B really better than A?",
+          "data": [
+            {
+              "label": "At first sight",
+              "content": "$11.0 \\pm 2.2$ against $10.2 \\pm 1.9$. The ranges overlap completely. *A tie*, you might think."
+            },
+            {
+              "label": "But look at the folds",
+              "content": "The second one is hard for both, and the third one easy for both. This up and down has nothing to do with the question of who's better."
+            },
+            {
+              "label": "So compare fold by fold",
+              "content": "The differences: $1, 1, 0, 1, 1$. Mean $0.8$, spread $0.45$. B is never worse!"
+            },
+            {
+              "label": "The margin",
+              "content": "$\\frac{0.45}{\\sqrt 5} = 0.2$. So $0.8 \\pm 0.2$: clearly more than 0."
+            },
+            {
+              "label": "Be a bit more careful",
+              "content": "The training parts overlap, so the five differences aren't independent. A common correction replaces $\\frac1k$ by $\\frac1k + \\frac{n_\\text{test}}{n_\\text{train}}$: $0.45 \\cdot \\sqrt{0.2 + 0.25} = 0.3$. Still $0.8 \\pm 0.3$."
+            }
+          ],
+          "meta": {
+            "insight": "It's the paired test from A7.4. It only works if both models get exactly the same folds."
+          }
+        },
+        {
           "id": "u-onese",
           "type": "callout",
           "data": {
@@ -378,6 +617,70 @@
           "meta": {
             "misconception": "I tried 200 settings with cross-validation. The best one has an error of 4.1, so I report 4.1.",
             "correction": "Cross-validation makes each single estimate steadier, but the best of 200 is still partly lucky, just like the 50 coin tossers in B1.2. The 4.1 was used for *choosing*, so it can't be used for *reporting*. Measure the winner on untouched test data, or use nested cross-validation."
+          }
+        },
+        {
+          "id": "u-nested",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: Nested cross-validation",
+            "body": "What do you do if there's too little data for a separate test set, but you still have to *choose* settings and *report* an honest number? You put one cross-validation inside another:\n\n- **Outside:** hold back a part. It's only for measuring.\n- **Inside:** on the rest, run a complete cross-validation, and choose the best settings. Train with these on the whole rest.\n- Measure this model on the part held back. Then the next outer part.\n\nThe result answers the question: *how good is my entire procedure, including the choosing?* The chosen settings may be different in each outer round. That's all right, and even informative: if they jump around wildly, your data can't decide the question.\n\n**And the final model?** Run the inner procedure once more on *all* the data."
+          }
+        },
+        {
+          "id": "u-table-nested",
+          "type": "comparison",
+          "title": "Labels made with a coin: 60 examples, 100 useless settings, 20 repetitions",
+          "data": {
+            "headers": [
+              "Way of measuring",
+              "Accuracy"
+            ],
+            "items": [
+              [
+                "the winner's own cross-validation score",
+                "67%"
+              ],
+              [
+                "nested cross-validation",
+                "49%"
+              ],
+              [
+                "the truth",
+                "50%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-nested",
+          "type": "worked-example",
+          "title": "What has happened there?",
+          "data": [
+            {
+              "label": "Each single setting",
+              "content": "Measured honestly with 5 folds: around 50%, sometimes 42%, sometimes 58%. With only 60 examples, luck makes a spread of more than 6 points."
+            },
+            {
+              "label": "The best of 100",
+              "content": "Is the *luckiest* one: $67\\%$. Out of pure chance!"
+            },
+            {
+              "label": "Nested",
+              "content": "The winner of the inner round has to prove itself on data that had no say in the choice: $49\\%$. The truth comes out."
+            },
+            {
+              "label": "The bill",
+              "content": "5 outer × 4 inner folds × 100 settings = 2,000 small trainings, plus 5."
+            },
+            {
+              "label": "When do you need this?",
+              "content": "With little data and many settings. With 100,000 examples and 10 settings, the winner's advantage from luck is tiny, and a normal test set is enough."
+            }
+          ],
+          "meta": {
+            "insight": "The more you try out, and the less data you have, the more your best score lies."
           }
         },
         {
@@ -436,8 +739,8 @@
         {
           "id": "u-deeper",
           "type": "go-deeper",
-          "title": "Nested cross-validation, and a shortcut",
-          "content": "**Nested cross-validation.** Suppose the data is too small for a separate test set. Then put one cross-validation inside another:\n\n- The **outer** loop holds back one part, only for measuring.\n- The **inner** loop runs a complete cross-validation on the rest and chooses the settings.\n\nEvery outer part judges a model that was chosen without it. With 5 outer folds, 5 inner folds and 8 settings, that's $5 \\cdot 5 \\cdot 8 = 200$ trainings, plus 5 for the chosen models. The result measures the *whole procedure*, including the choice. The chosen settings may differ from one outer round to the next.\n\n**A shortcut for leave-one-out.** For linear regression with least squares, you don't need $N$ trainings. One fit on all the data is enough:\n\n$$\\text{LOO} = \\frac1N \\sum_i \\left(\\frac{y_i - \\hat y_i}{1 - h_{ii}}\\right)^2,$$\n\nwhere $h_{ii}$ is the $i$-th diagonal entry of the projection matrix $X(X^TX)^{-1}X^T$ (A2.5). For the mean of 2, 4, 6, every $h_{ii} = \\frac13$, so each error is multiplied by $1.5$: $3, 0, 3$, exactly as above.\n\n**How reliable is the margin?** The $k$ errors aren't quite independent, because the training parts overlap. So the standard error from $k$ folds is only a rough guide, and usually a bit too small.",
+          "title": "A shortcut, and what is really estimated",
+          "content": "**A shortcut for leave-one-out.** For linear regression with least squares, you don't need $N$ trainings. One fit on all the data is enough:\n\n$$\\text{LOO} = \\frac1N \\sum_i \\left(\\frac{y_i - \\hat y_i}{1 - h_{ii}}\\right)^2,$$\n\nwhere $h_{ii}$ is the $i$-th diagonal entry of the projection matrix $X(X^TX)^{-1}X^T$ (A2.5). For the mean of 2, 4, 6, every $h_{ii} = \\frac13$, so each error is multiplied by $1.5$: $3, 0, 3$, exactly as above.\n\n**How reliable is the margin?** The $k$ errors aren't quite independent, because the training parts overlap. So the standard error from $k$ folds is only a rough guide, and usually a bit too small.\n\n**What does cross-validation estimate at all?** Strictly speaking, not the error of *your* final model, but the average error of models trained in *this way* with this much data. For a single dataset, the two can differ. In practice, that's rarely important, but it explains why the CV error and the test error hardly ever match exactly.\n\n**More data or a better model?** Repeat the cross-validation with 25%, 50% and 100% of the training data. If the error is still falling at the end, collecting more data is worth it (learning curves, B1.3). This is often a more useful result than the comparison of ten models.\n\n**Large models** are never cross-validated. If one training run costs a million dollars, there's one fixed validation set, and it's so large that luck plays no role. Cross-validation is a tool for the world of small and medium-sized data, and that's most of the world.",
           "data": {
             "level": "advanced"
           }
@@ -459,7 +762,10 @@
               "k = 5 or 10 is a good default, stratified for classification.",
               "Leave-one-out is k = N: thorough, but it needs N trainings.",
               "All preparation steps belong inside the rounds.",
-              "The error of the winner is too good. Report the result on untouched data."
+              "The error of the winner is too good. Report the result on untouched data.",
+              "The cut must imitate the later use: whole people for new people, and the future for the future.",
+              "Compare two models fold by fold on the same folds.",
+              "Much choosing with little data needs nested cross-validation."
             ],
             "formulas": [
               "\\text{CV} = \\frac1k \\sum_{j=1}^{k} E_j",
@@ -581,6 +887,19 @@
           }
         },
         {
+          "id": "r-code-hand",
+          "type": "runnable-code",
+          "title": "Twins in both parts: how to see a pattern that doesn't exist",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\n\ndef folds(n, k, groups=None):                                 # each number says in which fold an example is validated\n    if groups is None:\n        return rng.permutation(np.arange(n) % k)\n    names = np.unique(groups)                                 # deal out whole people, not rows\n    fold_of = dict(zip(rng.permutation(names).tolist(), np.arange(len(names)) % k))\n    return np.array([fold_of[g] for g in groups.tolist()])\n\ndef nearest(X, y, X_new):                                     # the model: copy the most similar example\n    return y[((X_new[:, None] - X[None]) ** 2).sum(axis=2).argmin(axis=1)]\n\npeople = 40                                                   # 10 measurements each. Healthy or ill: a coin toss!\nwho = np.repeat(np.arange(people), 10)\nill = rng.integers(0, 2, people)[who]\nX = rng.normal(size=(people, 5))[who] + 0.3 * rng.normal(size=(400, 5))       # everybody has typical values, but none has to do with the illness\n\nfor name, groups in (('rows shuffled', None), ('people kept together', who)):\n    f = folds(400, 5, groups)\n    scores = [np.mean(nearest(X[f != k], ill[f != k], X[f == k]) == ill[f == k]) for k in range(5)]\n    print(f'{name:<21} accuracy {np.mean(scores):.0%}   folds: {np.round(scores, 2)}')\nprint('the truth: nothing can be learned here, so 50%')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "rows shuffled         accuracy 96%   folds: [0.95 0.96 0.92 0.96 0.98]\npeople kept together  accuracy 43%   folds: [0.48 0.41 0.38 0.55 0.35]\nthe truth: nothing can be learned here, so 50%"
+          }
+        },
+        {
           "id": "r-code-select",
           "type": "runnable-code",
           "title": "Choose the number of neighbours",
@@ -589,6 +908,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "neighbours   CV error   +/- standard error\n         1       0.64                 0.08\n         2       0.46                 0.08\n         4       0.37                 0.08\n         8       0.35                 0.08\n        16       0.41                 0.09\n        32       1.16                 0.16\nbest number of neighbours: 8"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: compare fairly, tune, report",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import GridSearchCV, RepeatedStratifiedKFold, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\nline = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))     # the scaling is learned again in every round\nsvm = make_pipeline(StandardScaler(), SVC())\n\nfolds = RepeatedStratifiedKFold(n_splits=5, n_repeats=4, random_state=0)      # the SAME 20 rounds for both\na, b = cross_val_score(line, X, y, cv=folds), cross_val_score(svm, X, y, cv=folds)\nprint(f'logistic regression {a.mean():.1%} (spread of the rounds {a.std(ddof=1):.1%})')\nprint(f'SVM                 {b.mean():.1%} (spread of the rounds {b.std(ddof=1):.1%})')\nd = b - a\nmargin = d.std(ddof=1) * np.sqrt(1 / 20 + 1 / 4)              # corrected, because the training parts overlap\nprint(f'difference          {d.mean():+.1%} plus or minus {margin:.1%}: a tie')\n\ninner = GridSearchCV(svm, {'svc__C': [0.1, 1, 10, 100], 'svc__gamma': [0.001, 0.01, 0.1]}, cv=StratifiedKFold(5, shuffle=True, random_state=1))\nouter = cross_val_score(inner, X, y, cv=StratifiedKFold(5, shuffle=True, random_state=2))\nprint(f'nested cross-validation of \"tune an SVM\": {outer.mean():.1%}   the winner boasts of {inner.fit(X, y).best_score_:.1%}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "logistic regression 97.5% (spread of the rounds 1.6%)\nSVM                 97.3% (spread of the rounds 1.5%)\ndifference          -0.2% plus or minus 0.5%: a tie\nnested cross-validation of \"tune an SVM\": 97.4%   the winner boasts of 98.2%"
           }
         },
         {
@@ -723,6 +1056,18 @@
           "iconName": "help",
           "instruction": "A researcher picks the 20 genes (of 10,000) that differ most between healthy and ill patients. Then she runs a perfect 10-fold cross-validation with these 20 genes and gets 95% accuracy. What do you say?",
           "solution": "The genes were chosen with *all* the patients, including those who are later left out for validation. With 10,000 genes, some will fit by pure chance, and in the validation patients too. The 95% may be worth nothing. The choice of the genes must be repeated inside each of the 10 rounds, using only its training patients."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "Eight values, already shuffled: $1, 5 \\;|\\; 3, 3 \\;|\\; 7, 1 \\;|\\; 5, 7$. Do a 4-fold cross-validation by hand for the model *mean of the training data* (squared error). Then compare it with the error on the training data itself. How large is the standard error of your result?",
+          "solution": "The sum of all is $32$, so the sum of a training part is $32$ minus the fold, divided by 6.\n\n- Fold 1 $(1, 5)$: mean $\\frac{26}{6} = 4.33$. Errors $11.11$ and $0.44$: $E_1 = 5.78$.\n- Fold 2 $(3, 3)$: $\\frac{26}{6} = 4.33$. Errors $1.78, 1.78$: $E_2 = 1.78$.\n- Fold 3 $(7, 1)$: $\\frac{24}{6} = 4$. Errors $9, 9$: $E_3 = 9$.\n- Fold 4 $(5, 7)$: $\\frac{20}{6} = 3.33$. Errors $2.78, 13.44$: $E_4 = 8.11$.\n\n**CV:** $\\frac{5.78 + 1.78 + 9 + 8.11}{4} = 6.17$.\n\n**On the training data:** the mean of all is 4. Errors $9, 1, 1, 1, 9, 9, 1, 9$: $\\frac{40}{8} = 5$. Too optimistic, as expected.\n\n**Standard error:** deviations from $6.17$: $-0.39, -4.39, 2.83, 1.94$. Squared: $0.15, 19.27, 8.01, 3.76$, sum $31.2$. Divided by 3: $10.4$, square root $3.22$. Divided by $\\sqrt4$: **1.6**.\n\nSo $6.2 \\pm 1.6$. With 8 examples, you simply don't know much, and no trick in the world changes this."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A start-up wants to recognize from a 10-second recording of a cough whether somebody has tuberculosis. The data: 5,200 coughs from 640 people, 210 of them ill. Recorded in 4 clinics with 3 types of telephone. In clinic 1, nearly everybody is ill (it's a specialist clinic), and in clinic 4, hardly anybody. Their result with 10-fold cross-validation: 96%. How do you find out what the model can really do? Design the whole evaluation.",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Suspect number one: people.** 8 coughs per person. Shuffled rows let the model recognize *voices*. So never cut a person in two.\n\n**2. Suspect number two, much worse: the clinics.** Clinic 1 = ill. The model only needs to recognize the *room*: echo, a fan, the type of telephone. This doesn't disappear with a cut by people! The test for it: cut out the coughs, and train a model only on the *silence* in between. If it gets 85%, then it's clear what the model is really listening to.\n\n**3. So hold back whole clinics.** Train on three, test on the fourth, and repeat this 4 times. These four numbers are the only ones that say something about a *fifth* clinic. They'll be much worse, and will vary a lot. With only 4 clinics, the margin is huge: say so.\n\n**4. Compare within a clinic.** In clinic 1, the few healthy people are precious: can it tell ill and healthy apart *there*? Calculate the AUC for each clinic separately, and never over all of them together: otherwise you reward the recognition of the clinic.\n\n**5. The comparison group must be right.** In reality, nobody asks *\\\"tuberculosis or healthy?\\\"*, but *\\\"tuberculosis or bronchitis, asthma, a smoker's cough?\\\"* If the healthy people in the data don't cough because of an illness, the task is much too easy.\n\n**6. Accuracy is the wrong number.** Recall at a fixed rate of false alarms, with a margin that's calculated over *people*, not coughs (640, not 5,200). And calculate the precision for the *real* share of ill people: perhaps 1%, and not 33% (B1.6).\n\n**7. Choosing.** All decisions (which features, which network, which threshold) only inside the training part. With 640 people, use nested cross-validation.\n\n**8. The last word belongs to new data.** Before the first patient relies on it: a study at two new clinics, with a laboratory test for everybody, the plan written down *beforehand*.\n\n**What I'd tell the start-up:** \\\"The 96% are worth nothing yet. That doesn't mean that the idea is bad. You simply don't know yet.\\\" Point 2 is the one that has embarrassed many real studies, with X-ray pictures too."
         }
       ]
     },
@@ -769,6 +1114,38 @@
               "answer": "200",
               "tolerance": 0.001,
               "hint": "Multiply all three."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "The values $1, 3 \\;|\\; 5, 7$ in 2 folds. The model predicts the mean of the training part. What's the CV error (squared)?",
+              "answer": "17",
+              "tolerance": 0.001,
+              "hint": "Round 1: mean 6, errors 25 and 9."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Model A has the fold errors 7, 9, 5, 11, and model B 6, 7, 4, 9. What's the mean difference A − B?",
+              "answer": "1.5",
+              "tolerance": 0.001,
+              "hint": "Subtract fold by fold."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "30 patients with 20 rows each, 5 folds by patient. How many rows are in each validation part?",
+              "answer": "120",
+              "tolerance": 0.001,
+              "hint": "6 whole patients."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Growing windows: 200 days, the first training part has 100 days, and each validation part has 20 days. How many rounds are there?",
+              "answer": "5",
+              "tolerance": 0.001,
+              "hint": "$\\frac{200 - 100}{20}$"
             }
           ]
         },
@@ -796,6 +1173,19 @@
               "tests": "assert growing_windows(10, 4, 2) == [(4, 6), (6, 8), (8, 10)]\nassert growing_windows(11, 4, 3) == [(4, 7), (7, 10)], 'the last window would be incomplete: leave it out'\nassert growing_windows(5, 5, 1) == []\nassert growing_windows(12, 6, 6) == [(6, 12)]",
               "hints": [
                 "Use a `while` loop as long as a complete window still fits."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `group_folds(groups, k)`: give every row the number of its fold (0 to `k − 1`), so that all the rows of a group are in the same fold. Go through the groups from the largest to the smallest (equal sizes: in alphabetical order), and put each one into the fold that has the fewest rows so far (equal: the lowest number).",
+              "initialCode": "def group_folds(groups, k):\n    # TODO\n    pass\n\nprint(group_folds(['a', 'b', 'a', 'c', 'a', 'b'], 2))",
+              "solution": "def group_folds(groups, k):\n    size = {}\n    for g in groups:\n        size[g] = size.get(g, 0) + 1\n    load, fold = [0] * k, {}\n    for g in sorted(size, key=lambda g: (-size[g], g)):\n        f = load.index(min(load))\n        fold[g] = f\n        load[f] += size[g]\n    return [fold[g] for g in groups]\n\nprint(group_folds(['a', 'b', 'a', 'c', 'a', 'b'], 2))",
+              "expected": "[0, 1, 0, 1, 0, 1]",
+              "tests": "assert group_folds(['a', 'b'], 2) is not None, 'nothing is returned yet'\nassert group_folds(['a', 'b', 'a', 'c', 'a', 'b'], 2) == [0, 1, 0, 1, 0, 1], 'a (3 rows) alone, b and c together'\n_g = list('aaaabbbccdde')\n_f = group_folds(_g, 3)\nassert all(len({f for f, h in zip(_f, _g) if h == g}) == 1 for g in set(_g)), 'a group must not be cut in two'\nassert sorted(_f.count(i) for i in range(3)) == [4, 4, 4]\nassert group_folds(['x', 'x', 'y'], 2) == [0, 0, 1]",
+              "hints": [
+                "Count the rows of each group first.",
+                "Keep a list with the number of rows per fold. `load.index(min(load))` finds the emptiest one."
               ]
             }
           ]
