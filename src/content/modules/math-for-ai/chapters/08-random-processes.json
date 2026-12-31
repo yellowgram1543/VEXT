@@ -1,0 +1,3410 @@
+{
+  "id": "ma-random-processes",
+  "slug": "08-random-processes",
+  "title": "Random Processes",
+  "glossary": [
+    {
+      "term": "random walk",
+      "definition": "The sum of random steps. Its typical distance from the start grows with the square root of the number of steps.",
+      "latex": "\\sqrt n"
+    },
+    {
+      "term": "Markov chain",
+      "definition": "A process that jumps between states. The next step depends only on the present state."
+    },
+    {
+      "term": "transition matrix",
+      "definition": "A table: in row i and column j is the probability of going from i to j. Each row has the sum 1."
+    },
+    {
+      "term": "stationary distribution",
+      "definition": "The distribution that doesn't change with a step of the chain. Most chains end up there, wherever they start.",
+      "latex": "\\pi P = \\pi"
+    },
+    {
+      "term": "mixing time",
+      "definition": "The number of steps until a Markov chain has practically forgotten its starting point."
+    },
+    {
+      "term": "detailed balance",
+      "definition": "Between each pair of states, equally much traffic flows in both directions. The reason why MCMC works.",
+      "latex": "\\pi_i P_{ij} = \\pi_j P_{ji}"
+    },
+    {
+      "term": "forward process",
+      "definition": "The fixed first half of a diffusion model: data are weakened step by step and mixed with noise, until only noise is left."
+    },
+    {
+      "term": "noise schedule",
+      "definition": "The list that says how much noise is added in each step of the diffusion."
+    },
+    {
+      "term": "score",
+      "definition": "The direction in which the logarithm of the density rises the fastest. The compass for the way back.",
+      "latex": "\\nabla_x \\log p(x)"
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Drop of Milk",
+          "content": "The niece lets a drop of milk fall into her glass of black tea. White threads sink, curl, branch out. After a minute, everything is the same light brown.\n\n\"Now do it backwards,\" says the helper.\n\n\"That's impossible!\"\n\n\"Why? Each little drop of milk only gets pushed about by the water. Left, right, up, down. If you pushed each one back in exactly the way it came ...\"\n\n\"... then the threads would come out again,\" says the niece slowly. \"But you'd have to know for every single one which way it was pushed.\"\n\nMeena takes the glass and drinks it. \"People who have too much time let their tea go cold,\" she says. \n\nBut the niece goes on thinking about it all day. In the evening, she reads that machines paint pictures today in exactly this way: they learn to stir backwards."
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Until now, chance happened once: one throw, one sample. Now it happens *again and again*, and each step continues from the last one. This gives rise to walks, weather, texts, and pictures made out of noise. Five parts:\n\n1. **The random walk:** how far do you get if you wander without a goal?\n2. **Markov chains:** tomorrow depends on today, and on nothing else.\n3. **The long run:** why the beginning is forgotten, and why MCMC works.\n4. **A machine that writes.**\n5. **Diffusion:** from a picture to noise, and back again.\n\nYou need the normal distribution (A5), eigenvectors (A3.2), and sampling (A7.3). A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-walk",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: The random walk",
+            "body": "Toss a coin. Heads: one step to the right. Tails: one to the left. Again and again. That's a **[[random walk]]**:\n\n$$S_n = X_1 + X_2 + \\dots + X_n, \\qquad X_i = \\pm 1$$\n\n*Where are you on average?* At 0: left and right balance out.\n\n*How far away are you, typically?* The variances of independent steps add up: $1 + 1 + \\dots = n$. So the standard deviation is\n\n$$\\boxed{\\text{typical distance} = \\sqrt n}$$\n\nAfter 100 steps, about 10. In order to get *twice* as far, you need *four times* as many steps. If you walk with a goal, you get $n$ far. Without one, only $\\sqrt n$.\n\nIf you make the steps smaller and smaller and more and more frequent, you get **Brownian motion**: a jagged curve without any jumps, in which the change over a time $t$ is normally distributed with the variance $t$. Pollen in water moves like this. In 1905, Einstein used it to show that atoms exist."
+          }
+        },
+        {
+          "id": "u-viz-walk",
+          "type": "visualizer",
+          "title": "2,000 steps of a person without a goal, seen from above (start in the middle)",
+          "data": {
+            "lens": "geometry",
+            "visualizerData": {
+              "gridSize": 8,
+              "xAxisLabel": "east",
+              "yAxisLabel": "north",
+              "points": [
+                {
+                  "x": 0.1,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.7,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.7,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.9,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": -0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.7,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.7,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.9,
+                  "y": -0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.9,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.9,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.7,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.9,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.7,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": 1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 2.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 2.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.7,
+                  "y": 2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 2.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.7,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.7,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 2.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 2.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 2.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 2.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 2.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 2.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 2.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.7,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.9,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.7,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.7,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.5,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.3,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.1,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.1,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.5,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.1,
+                  "y": 3.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.7,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.7,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.7,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.7,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.3,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0.1,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.1,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.5,
+                  "y": 3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.7,
+                  "y": 3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.1,
+                  "y": 2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.1,
+                  "y": 2.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 2.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.5,
+                  "y": 2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 2.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.7,
+                  "y": 2.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.7,
+                  "y": 1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -0.9,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.1,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.1,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.1,
+                  "y": 0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.1,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.7,
+                  "y": 0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.5,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.7,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.1,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.7,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.1,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.3,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.3,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.5,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.1,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.1,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.7,
+                  "y": 0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.1,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.5,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.5,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.9,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.7,
+                  "y": 0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.7,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.3,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.5,
+                  "y": 1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.1,
+                  "y": 1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.5,
+                  "y": 1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.5,
+                  "y": 1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.3,
+                  "y": 1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.5,
+                  "y": 1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -1.9,
+                  "y": 0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.1,
+                  "y": 0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.5,
+                  "y": 0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.7,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -2.5,
+                  "y": 0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -3.1,
+                  "y": 0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -3.7,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -3.9,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -3.7,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.1,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.1,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -3.9,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -3.9,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.1,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.3,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.5,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.9,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -0.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.9,
+                  "y": -0.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.7,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.1,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.1,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.1,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.1,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.3,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.3,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.5,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.3,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.1,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.9,
+                  "y": -1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -7.1,
+                  "y": -2.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.7,
+                  "y": -2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.7,
+                  "y": -2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.9,
+                  "y": -2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.5,
+                  "y": -2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.7,
+                  "y": -2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.9,
+                  "y": -2.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.9,
+                  "y": -2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -3.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -3.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -3.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -2.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.1,
+                  "y": -2.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -2.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -2.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -2.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -2.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.1,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.7,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.5,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.5,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.7,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.7,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.7,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.7,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.5,
+                  "y": -1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.7,
+                  "y": -1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.9,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.1,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.9,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.9,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.9,
+                  "y": -1.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.1,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.9,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.9,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.9,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.7,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -4.9,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.1,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -0.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -0.9,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -0.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -1.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.3,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -6.1,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.9,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.3,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -1.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.1,
+                  "y": -1.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.3,
+                  "y": -2.1,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.5,
+                  "y": -2.5,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": -5.7,
+                  "y": -2.7,
+                  "color": "#7B287D",
+                  "radius": 2
+                },
+                {
+                  "x": 0,
+                  "y": 0,
+                  "color": "#E07A5F",
+                  "radius": 7
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-table-walk",
+          "type": "comparison",
+          "title": "20,000 people, plus or minus 1 per step",
+          "data": {
+            "headers": [
+              "Number of steps",
+              "25",
+              "100",
+              "400",
+              "1,600"
+            ],
+            "items": [
+              [
+                "typical distance",
+                "5.0",
+                "10.0",
+                "19.8",
+                "39.9"
+              ],
+              [
+                "the square root",
+                "5",
+                "10",
+                "20",
+                "40"
+              ],
+              [
+                "mean distance per step",
+                "0.16",
+                "0.08",
+                "0.04",
+                "0.02"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "It'll balance out in the end",
+          "meta": {
+            "misconception": "After many tosses, heads and tails even out, so the walker comes back towards 0.",
+            "correction": "The SHARE evens out: 0.16 steps of distance per toss after 25 tosses, only 0.02 after 1,600. But the DIFFERENCE grows and grows: 4 at the beginning, 32 later. Nothing pulls the walker back. The coin doesn't know that there have just been ten heads in a row. The later tosses don't correct the early ones, they only drown them."
+          }
+        },
+        {
+          "id": "u-we-ruin",
+          "type": "worked-example",
+          "title": "Fifty rupees in the pocket",
+          "data": [
+            {
+              "label": "The game",
+              "content": "You bet 1 each time. You stop with 100, or with nothing."
+            },
+            {
+              "label": "A fair coin",
+              "content": "The chance of reaching $N$ if you start with $k$: $\\frac kN = \\frac{50}{100} = 50\\%$."
+            },
+            {
+              "label": "A tiny disadvantage",
+              "content": "You win with 49% instead of 50%. The chance sinks to $12\\%$!"
+            },
+            {
+              "label": "Roulette, red",
+              "content": "$\\frac{18}{38} = 47.4\\%$ per round. The chance of doubling the money: $0.5\\%$."
+            },
+            {
+              "label": "All at once",
+              "content": "If you bet all 50 in a single round instead: $47.4\\%$. The many small steps give the disadvantage time to have an effect."
+            }
+          ],
+          "meta": {
+            "insight": "The chance part grows with the square root, and the disadvantage grows with n. In the long run, the disadvantage always wins. The same is true in the other direction for a small advantage."
+          }
+        },
+        {
+          "id": "u-markov",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: Markov chains",
+            "body": "A **[[Markov chain]]** jumps between *states*. Where it goes next depends only on where it is *now*, and not on how it got there.\n\nAll the probabilities are in a table, the **[[transition matrix]]** $P$. $P_{ij}$: the probability of going from $i$ to $j$. Each row has the sum 1.\n\nWeather, for example (rain, dry):\n\n$$P = \\begin{pmatrix} 0.8 & 0.2 \\\\ 0.4 & 0.6 \\end{pmatrix}$$\n\nAfter a rainy day, it rains again with 80%. After a dry one, with 40%.\n\nIf $p$ is today's distribution (as a row), then tomorrow's is $p P$, the day after tomorrow's is $p P^2$, and after $k$ days, it's $p P^k$. It's the counting of walks from A7.7, only with probabilities.\n\n**\"Doesn't remember\" sounds like a big restriction, but it's a question of the state.** If yesterday matters as well, simply make *(yesterday, today)* your state."
+          }
+        },
+        {
+          "id": "u-we-days",
+          "type": "worked-example",
+          "title": "It's raining today. And in two days?",
+          "data": [
+            {
+              "label": "Tomorrow",
+              "content": "$0.8$ rain, $0.2$ dry."
+            },
+            {
+              "label": "The day after tomorrow: rain",
+              "content": "From rain: $0.8 \\cdot 0.8 = 0.64$. From dry: $0.2 \\cdot 0.4 = 0.08$. Together $0.72$."
+            },
+            {
+              "label": "In three days",
+              "content": "$0.72 \\cdot 0.8 + 0.28 \\cdot 0.4 = 0.688$."
+            },
+            {
+              "label": "And if it's dry today?",
+              "content": "$0.4$, then $0.4 \\cdot 0.8 + 0.6 \\cdot 0.4 = 0.56$, then $0.624$."
+            },
+            {
+              "label": "Look at both rows",
+              "content": "$1, 0.8, 0.72, 0.688$ from above, and $0, 0.4, 0.56, 0.624$ from below. They're heading for the same number."
+            }
+          ],
+          "meta": {
+            "insight": "Which number, and how fast? That's part 3."
+          }
+        },
+        {
+          "id": "u-qc-tomorrow",
+          "type": "quick-check",
+          "data": {
+            "question": "Today it rains with a probability of 0.5. What's the probability of rain tomorrow?",
+            "format": "numeric",
+            "answer": "0.6",
+            "tolerance": 0.001,
+            "explanation": "$0.5 \\cdot 0.8 + 0.5 \\cdot 0.4 = 0.6$."
+          }
+        },
+        {
+          "id": "u-stationary",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: The long run",
+            "body": "There's a distribution that doesn't change any more with a step:\n\n$$\\pi P = \\pi$$\n\nIt's called the **[[stationary distribution]]**. (Written as a column, it's an eigenvector of $P^\\top$ with the eigenvalue 1. PageRank was exactly this!) Every chain goes there, *no matter where it starts*, if two conditions are met:\n\n- From each state, you can get to every other one, eventually (*irreducible*).\n- It doesn't jump back and forth in a fixed rhythm (*aperiodic*). It's enough if it can sometimes stay where it is.\n\nTwo meanings of $\\pi$: the forecast for a day *far* in the future, and the share of time that the chain spends in each state over a long life.\n\n**How fast?** The **[[mixing time]]** is the number of steps until the beginning is as good as forgotten. The *second-largest eigenvalue* decides: with each step, the gap is multiplied by it."
+          }
+        },
+        {
+          "id": "u-we-stationary",
+          "type": "worked-example",
+          "title": "How often does it rain in the long run?",
+          "data": [
+            {
+              "label": "The balance",
+              "content": "In the long run, just as many days change from rain to dry as the other way round: $\\pi_R \\cdot 0.2 = \\pi_D \\cdot 0.4$."
+            },
+            {
+              "label": "Solve",
+              "content": "$\\pi_R = 2 \\pi_D$, and together they make 1: $\\pi_R = \\frac23, \\; \\pi_D = \\frac13$."
+            },
+            {
+              "label": "Check",
+              "content": "$\\frac23 \\cdot 0.8 + \\frac13 \\cdot 0.4 = \\frac{1.6 + 0.4}{3} = \\frac23$ ✓."
+            },
+            {
+              "label": "The speed",
+              "content": "The second eigenvalue is $0.8 - 0.4 = 0.4$. The gap to $\\frac23$ after rain: $0.333, \\; 0.133, \\; 0.053, \\; 0.021$. Times $0.4$ each time ✓."
+            },
+            {
+              "label": "In words",
+              "content": "After about 5 days, today's weather says nothing any more about the forecast."
+            }
+          ],
+          "meta": {
+            "insight": "For weather forecasts, that's roughly true to life, only a bit too pessimistic: today they reach about 10 days."
+          }
+        },
+        {
+          "id": "u-table-mix",
+          "type": "comparison",
+          "title": "A wanderer on a ring: steps until he can be anywhere",
+          "data": {
+            "headers": [
+              "Places on the ring",
+              "10",
+              "20",
+              "40",
+              "80"
+            ],
+            "items": [
+              [
+                "steps until mixed",
+                "10",
+                "38",
+                "152",
+                "608"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-mcmc",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Now you can prove why MCMC works",
+            "body": "In A7.3, you walked with the Metropolis algorithm through a distribution, and the visits had the right frequencies in the end. Why?\n\nIt's a Markov chain, and you've *built* it in such a way that the target distribution is stationary. For this, it's enough if the traffic is balanced between *every pair* of states (**[[detailed balance]]**):\n\n$$\\pi_i P_{ij} = \\pi_j P_{ji}$$\n\nLet's say that $j$ is more likely than $i$. Metropolis always accepts the way uphill, and the way downhill only with the probability $\\frac{\\pi_i}{\\pi_j}$:\n\n$$\\underbrace{\\pi_i \\cdot 1}_{\\text{uphill}} = \\underbrace{\\pi_j \\cdot \\frac{\\pi_i}{\\pi_j}}_{\\text{downhill}} \\; \\checkmark$$\n\nThat's the entire proof. Add up over all $i$, and you get $\\pi P = \\pi$. And since there's only *one* stationary distribution, the chain ends up there.\n\nThe table above also shows the catch: *how fast* it gets there. Twice as long a ring needs **four times** as many steps: $\\sqrt n$ again! That's why Hamiltonian Monte Carlo walks with momentum instead of wandering."
+          }
+        },
+        {
+          "id": "u-we-metropolis",
+          "type": "worked-example",
+          "title": "The smallest Metropolis in the world",
+          "data": [
+            {
+              "label": "The target",
+              "content": "Two states with the weights 1 and 2, so $\\pi = (\\frac13, \\frac23)$. The suggestion is always: go to the other one."
+            },
+            {
+              "label": "From 1 to 2 (uphill)",
+              "content": "Always accepted: $P_{12} = 1$."
+            },
+            {
+              "label": "From 2 to 1 (downhill)",
+              "content": "Accepted with $\\frac12$: $P_{21} = \\frac12$, otherwise stay."
+            },
+            {
+              "label": "The balance",
+              "content": "$\\frac13 \\cdot 1 = \\frac23 \\cdot \\frac12 = \\frac13$ ✓."
+            },
+            {
+              "label": "Notice",
+              "content": "We never needed the $\\frac13$ and $\\frac23$, only the *ratio* $\\frac12$. That's the reason why MCMC works even when nobody can calculate the total sum."
+            }
+          ],
+          "meta": {
+            "insight": "Most distributions in Bayesian statistics are only known up to such a factor (A5)."
+          }
+        },
+        {
+          "id": "u-text",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: A machine that writes",
+            "body": "In 1913, Andrei Markov counted the first 20,000 letters of a Russian novel by hand: how often does a vowel follow a consonant? In 1948, Claude Shannon turned it round, and let chance *write* with such counts.\n\nThe state is the last word (or the last two, three, ...). The transition matrix comes from counting: after *the*, there was *tea* 2 times and *day* 2 times. So 50% each. Then roll the dice, append the word, and go on from there.\n\n**A language model does the same thing.** It gets the text so far, gives a probability for each possible next word, and draws one. The only difference is how the probabilities come about:\n\n- *Here:* count in a table. With 50,000 words and a memory of 3 words, the table would have $50{,}000^3 = 125{,}000$ billion rows, and nearly all of them would be empty.\n- *In a transformer* (Part D): a network *calculates* the row, for contexts that have never occurred before, and with a memory of many thousands of words."
+          }
+        },
+        {
+          "id": "u-viz-words",
+          "type": "visualizer",
+          "title": "What follows what? (from four short sentences)",
+          "data": {
+            "lens": "graph",
+            "visualizerData": {
+              "layout": "manual",
+              "viewBox": {
+                "x": 0,
+                "y": 0,
+                "width": 600,
+                "height": 270
+              },
+              "nodes": [
+                {
+                  "id": "the",
+                  "x": 60,
+                  "y": 135,
+                  "label": "the",
+                  "type": "circle",
+                  "size": 58,
+                  "color": "#7B287D"
+                },
+                {
+                  "id": "tea",
+                  "x": 190,
+                  "y": 60,
+                  "label": "tea",
+                  "type": "circle",
+                  "size": 58,
+                  "color": "#3B82F6"
+                },
+                {
+                  "id": "day",
+                  "x": 190,
+                  "y": 210,
+                  "label": "day",
+                  "type": "circle",
+                  "size": 58,
+                  "color": "#3B82F6"
+                },
+                {
+                  "id": "is",
+                  "x": 320,
+                  "y": 135,
+                  "label": "is",
+                  "type": "circle",
+                  "size": 58,
+                  "color": "#7B287D"
+                },
+                {
+                  "id": "hot",
+                  "x": 440,
+                  "y": 60,
+                  "label": "hot",
+                  "type": "circle",
+                  "size": 58,
+                  "color": "#E07A5F"
+                },
+                {
+                  "id": "good",
+                  "x": 440,
+                  "y": 210,
+                  "label": "good",
+                  "type": "circle",
+                  "size": 58,
+                  "color": "#E07A5F"
+                },
+                {
+                  "id": "END",
+                  "x": 550,
+                  "y": 135,
+                  "label": "END",
+                  "type": "circle",
+                  "size": 58,
+                  "color": "#94A3B8"
+                }
+              ],
+              "edges": [
+                {
+                  "from": "the",
+                  "to": "tea",
+                  "label": "1/2",
+                  "directed": true
+                },
+                {
+                  "from": "the",
+                  "to": "day",
+                  "label": "1/2",
+                  "directed": true
+                },
+                {
+                  "from": "tea",
+                  "to": "is",
+                  "label": "1",
+                  "directed": true
+                },
+                {
+                  "from": "day",
+                  "to": "is",
+                  "label": "1/2",
+                  "directed": true
+                },
+                {
+                  "from": "is",
+                  "to": "hot",
+                  "label": "1/2",
+                  "directed": true
+                },
+                {
+                  "from": "is",
+                  "to": "good",
+                  "label": "1/2",
+                  "directed": true
+                },
+                {
+                  "from": "hot",
+                  "to": "END",
+                  "label": "1",
+                  "directed": true
+                },
+                {
+                  "from": "good",
+                  "to": "END",
+                  "label": "1/2",
+                  "directed": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-we-text",
+          "type": "worked-example",
+          "title": "Counting and writing",
+          "data": [
+            {
+              "label": "The text",
+              "content": "*the tea is hot . the tea is good . the day is hot . tea is good for the day .*"
+            },
+            {
+              "label": "After \"the\"",
+              "content": "*tea, tea, day, day*: $\\frac12$ and $\\frac12$."
+            },
+            {
+              "label": "After \"is\"",
+              "content": "*hot, good, hot, good*: $\\frac12$ and $\\frac12$."
+            },
+            {
+              "label": "After \"good\" and \"day\"",
+              "content": "*good:* end or *for*, $\\frac12$ each. *day:* *is* or end, $\\frac12$ each."
+            },
+            {
+              "label": "A new sentence",
+              "content": "*the day is good .* has the probability (given that it begins with *the*) $\\frac12 \\cdot \\frac12 \\cdot \\frac12 \\cdot \\frac12 = \\frac{1}{16}$. It isn't in the text anywhere! The chain has invented it."
+            }
+          ],
+          "meta": {
+            "insight": "The longer the memory, the better the sentences sound, and the more often they're simply copied from the original."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: a chain for the helper",
+          "data": {
+            "explanation": "One day per week. And the gap shrinks to 30% each day, so the past is quickly forgotten.",
+            "steps": [
+              {
+                "content": "If he's punctual today, he'll be punctual tomorrow with $0.9$. If he's late, he'll be punctual tomorrow with $0.6$."
+              },
+              {
+                "blank": true,
+                "prompt": "He's late today. Punctual tomorrow: $\\;?$",
+                "format": "numeric",
+                "answer": "0.6"
+              },
+              {
+                "blank": true,
+                "prompt": "Punctual the day after tomorrow: $0.6 \\cdot 0.9 + 0.4 \\cdot 0.6 = \\;?$",
+                "format": "numeric",
+                "answer": "0.78"
+              },
+              {
+                "blank": true,
+                "prompt": "In the long run: $\\pi_P \\cdot 0.1 = \\pi_L \\cdot 0.6$. So $\\pi_P$ is how many times $\\pi_L$?",
+                "format": "numeric",
+                "answer": "6"
+              },
+              {
+                "blank": true,
+                "prompt": "With how many days out of 7 is he late in the long run? $\\;?$",
+                "format": "numeric",
+                "answer": "1"
+              },
+              {
+                "blank": true,
+                "prompt": "The second eigenvalue: $0.9 - 0.6 = \\;?$",
+                "format": "numeric",
+                "answer": "0.3"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-diffusion",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: Diffusion",
+            "body": "Now the drop of milk. Take a picture $x_0$. In each step, make it a tiny bit weaker, and add a tiny bit of noise:\n\n$$x_t = \\sqrt{1 - \\beta_t}\\; x_{t-1} + \\sqrt{\\beta_t}\\; \\varepsilon, \\qquad \\varepsilon \\sim \\mathcal N(0, 1)$$\n\nThis is a Markov chain: the **[[forward process]]**. The two square roots are chosen in such a way that the variance stays at 1: $(1 - \\beta) \\cdot 1 + \\beta = 1$. After 1,000 steps, *every* picture has turned into pure noise. The stationary distribution is $\\mathcal N(0, 1)$.\n\n**The shortcut.** You don't need to calculate all the steps. Sums of normal distributions are normal again, so you can jump straight to step $t$:\n\n$$x_t = \\sqrt{\\bar\\alpha_t}\\; x_0 + \\sqrt{1 - \\bar\\alpha_t}\\; \\varepsilon, \\qquad \\bar\\alpha_t = \\prod_{s \\le t} (1 - \\beta_s)$$\n\n$\\bar\\alpha_t$ tells you how much of the original is still there. The list of the $\\beta$ values is called the **[[noise schedule]]**.\n\n**Learning is now quite simple:** take a picture, a random $t$, mix in noise, and ask a network: *which noise did I put in?* The loss is the squared error. Nothing else!"
+          }
+        },
+        {
+          "id": "u-viz-diffusion",
+          "type": "visualizer",
+          "title": "The distribution of the pictures while it dissolves",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": -4,
+                "max": 4,
+                "label": "value"
+              },
+              "y": {
+                "min": 0,
+                "max": 1,
+                "label": "density"
+              },
+              "params": [
+                {
+                  "name": "a",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.02,
+                  "value": 0.9,
+                  "label": "how much of the original is left"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "0.7*exp(-(x+2*sqrt(a))^2/(2*(1-0.91*a)))/sqrt(2*pi*(1-0.91*a))+0.3*exp(-(x-2*sqrt(a))^2/(2*(1-0.91*a)))/sqrt(2*pi*(1-0.91*a))",
+                  "label": "now",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "exp(-x^2/2)/sqrt(2*pi)",
+                  "label": "pure noise",
+                  "color": "#94A3B8",
+                  "dashed": true
+                }
+              ],
+              "instructions": "Pull the slider from 1 to 0. Two narrow heaps (70% on the left, 30% on the right) become wider, move together, and end up as one bell. Now pull it back again: this is what a diffusion model does."
+            }
+          }
+        },
+        {
+          "id": "u-we-noise",
+          "type": "worked-example",
+          "title": "Mixing in and taking out",
+          "data": [
+            {
+              "label": "The schedule",
+              "content": "Two steps with $\\beta = 0.2$ and $\\beta = 0.25$: $\\bar\\alpha = 0.8 \\cdot 0.75 = 0.6$."
+            },
+            {
+              "label": "Mix",
+              "content": "With $\\bar\\alpha = 0.64$, $x_0 = 2$ and noise $\\varepsilon = -1$: $x = 0.8 \\cdot 2 + 0.6 \\cdot (-1) = 1$."
+            },
+            {
+              "label": "Take out",
+              "content": "If somebody knows the noise: $x_0 = \\frac{1 - 0.6 \\cdot (-1)}{0.8} = \\frac{1.6}{0.8} = 2$ ✓."
+            },
+            {
+              "label": "The catch",
+              "content": "Nobody knows the noise. The network can only *estimate* it. At $t = 1000$, that's impossible in a single step: too many pictures could have become this noise."
+            },
+            {
+              "label": "So in small steps",
+              "content": "Take out only a tiny bit, look again, estimate again. A thousand times."
+            }
+          ],
+          "meta": {
+            "insight": "At the beginning, the coarse shape is decided, and at the end, the fine details."
+          }
+        },
+        {
+          "id": "u-back",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "The way back",
+            "body": "Is there really a way back? Yes, and that's the astonishing part. If you know in which direction the density rises at each point (the **[[score]]**, $\\nabla_x \\log p_t(x)$), each step can be reversed:\n\n$$x_{t-1} = \\frac{x_t + \\beta_t \\, \\text{score}(x_t)}{\\sqrt{1 - \\beta_t}} + \\sqrt{\\beta_t}\\; z$$\n\n*A little step towards where there's more, plus a bit of new noise.* It's again a random walk, but one with a compass. (Knowing the noise and knowing the score is the same thing: $\\text{score} = -\\frac{\\varepsilon}{\\sqrt{1 - \\bar\\alpha_t}}$, if you put in the mean estimate for $\\varepsilon$.)"
+          }
+        },
+        {
+          "id": "u-table-forward",
+          "type": "comparison",
+          "title": "20,000 numbers instead of pictures, schedule of the first models (DDPM)",
+          "data": {
+            "headers": [
+              "Step",
+              "Original times",
+              "Noise times",
+              "Between −1 and 1"
+            ],
+            "items": [
+              [
+                "0",
+                "1.00",
+                "0.00",
+                "0%"
+              ],
+              [
+                "100",
+                "0.95",
+                "0.32",
+                "2%"
+              ],
+              [
+                "250",
+                "0.72",
+                "0.69",
+                "27%"
+              ],
+              [
+                "500",
+                "0.28",
+                "0.96",
+                "62%"
+              ],
+              [
+                "1000",
+                "0.01",
+                "1.00",
+                "68%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-back",
+          "type": "worked-example",
+          "title": "Does the way back really work?",
+          "data": [
+            {
+              "label": "There",
+              "content": "At the beginning, hardly anything lies between −1 and 1 (0%), because the heaps are at −2 and 2. At the end, it's 68%: exactly like a normal distribution."
+            },
+            {
+              "label": "Back",
+              "content": "We start with 20,000 *new* random numbers that have nothing to do with the originals, and go 1,000 steps backwards. In this small example, we can calculate the score exactly."
+            },
+            {
+              "label": "The result",
+              "content": "70% on the left (70% would be right), with the mean $-2.00$ and the spread $0.30$ (right: $-2$ and $0.3$)."
+            },
+            {
+              "label": "Understand what this means",
+              "content": "These aren't the old numbers. They're *new* ones, from the same distribution. In the case of pictures: a cat that never existed."
+            },
+            {
+              "label": "What's missing for real pictures?",
+              "content": "Only the score. For a million pixels, nobody can write it down, so a neural network learns it."
+            }
+          ],
+          "meta": {
+            "insight": "So a diffusion model consists of a random process that you know by heart, plus one network for the compass."
+          }
+        },
+        {
+          "id": "u-prediction-noise",
+          "type": "prediction-prompt",
+          "content": "In the way back, a bit of NEW noise is added in every step. What happens if you leave it out, with the formula otherwise unchanged?",
+          "data": {
+            "options": [
+              "The results become sharper and better",
+              "Nothing, because the noise averages out",
+              "Practically all the results become the same",
+              "The numbers become infinitely large"
+            ],
+            "answer": "Practically all the results become the same.",
+            "explanation": "We tried it: all 20,000 numbers end up at $-1.97$, with a spread of only $0.001$. The compass always points to where there's more. Without the noise, nothing holds against it, and everybody crowds together at one summit. (There are other formulas without noise, such as DDIM, but they take only half a step with the compass.)"
+          }
+        },
+        {
+          "id": "u-table",
+          "type": "comparison",
+          "title": "Everything at a glance",
+          "data": {
+            "headers": [
+              "Process",
+              "The next step",
+              "In the long run"
+            ],
+            "items": [
+              [
+                "random walk",
+                "one step in a random direction",
+                "spreads for ever, like the square root of n"
+              ],
+              [
+                "Markov chain",
+                "a row of the table",
+                "stationary distribution"
+              ],
+              [
+                "MCMC",
+                "suggest, then accept or stay",
+                "exactly the distribution you want"
+              ],
+              [
+                "text generator",
+                "draw a word according to its probability",
+                "endless text in the style of the original"
+              ],
+              [
+                "diffusion, there",
+                "weaken, and add noise",
+                "pure noise"
+              ],
+              [
+                "diffusion, back",
+                "follow the compass, and add noise",
+                "new examples"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-pitfall-memory",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "Our customers are a Markov chain: active, sleeping, gone. So we multiply the monthly matrix 12 times, and get the numbers for next year.",
+            "correction": "Check whether the memory is really unnecessary. Take the *two-month* transitions from the data, and compare them with $P^2$. With customers, they often don't match: somebody who's only been sleeping for one month comes back much more easily than somebody who's been sleeping for eight. But both are in the state *sleeping*. The remedy: finer states (*sleeping for 1, 2, 3+ months*). And the matrix itself may change over time (drift, B7.6)."
+          }
+        },
+        {
+          "id": "u-pitfall-start",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "The chain has run for 10,000 steps, so I've got 10,000 samples.",
+            "correction": "No, for two reasons. First, the beginning still comes from your starting point: throw away the first part (*burn-in*), at least a few mixing times. Second, neighbouring steps resemble each other, so they count for less (the *effective* sample size, A7.3). Start several chains at different places, and see whether they all tell the same story. If they don't, none of them has mixed."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "SGD as a random process, and hidden chains",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**The gap shrinks like $\\lambda_2^k$.** If you write the starting distribution in the eigenvectors of $P^\\top$, you get $pP^k = \\pi + c_2 \\lambda_2^k v_2 + \\dots$, because the largest eigenvalue is 1. All the others are smaller in absolute value and die out, the second-largest one last. The *spectral gap* $1 - |\\lambda_2|$ therefore decides on the mixing time (about $\\frac{1}{1 - |\\lambda_2|}$). On a graph, it's directly related to the second eigenvalue of the Laplacian from A7.7: a bottleneck means slow mixing. That's why MCMC gets stuck between two far-off peaks.\n\n**Hidden Markov models (HMM).** You don't see the state itself, only a trace of it: not *healthy or ill*, but the temperature. The *Viterbi algorithm* finds the most probable hidden sequence, and it does so by dynamic programming in $n \\cdot k^2$ steps instead of $k^n$. For decades, this was the heart of speech recognition, and it's still used for finding genes in DNA.\n\n**Markov decision processes.** If you may choose an *action* in each state, and get a reward for it, you're in reinforcement learning. The most important equation there (Bellman) says: *value of a state = reward now + expected value of the next one.*\n\n**Continuous time.** With infinitely small steps, the forward process becomes a *stochastic differential equation*: $dx = -\\frac12 \\beta x \\, dt + \\sqrt\\beta \\, dW$. Pull towards the middle, plus trembling. The theorem behind the way back (Anderson, 1982) is about 40 years older than its most famous application. And there's even an equation *without* noise that has the same distribution at each moment. With this, you need 20 to 50 steps instead of 1,000 (*DDIM*, *flow matching*).\n\n**Stochastic gradient descent** is a random process as well: the gradient of a small batch is the true one plus noise. With a constant learning rate, it doesn't come to rest in the minimum, but trembles around it, in a cloud whose width is proportional to $\\sqrt{\\text{learning rate}}$. That's why you lower the learning rate towards the end. And if you add exactly the right amount of noise on purpose (*Langevin dynamics*), the training becomes MCMC.\n\n**The schedule.** With the linear schedule, the picture is already ruined after half of the steps ($\\bar\\alpha_{500} = 0.08$), and the second half learns little. The *cosine schedule* destroys it more evenly ($\\bar\\alpha_{500} = 0.49$), and gives better pictures with the same effort."
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Why this matters in machine learning",
+          "content": "**Pictures from noise.** Stable Diffusion, DALL-E and Midjourney use the idea of part 5. The description in words is an additional input for the network: *which noise is in here, if this is supposed to be a fox in the snow?* In order to save effort, Stable Diffusion doesn't work with the pixels themselves, but with a compressed version of about 1/48 of the size.\n\n**Proteins.** With *RFdiffusion*, researchers begin with a random cloud of points in space, and go backwards to a protein that has never existed. In 2024, half of the Nobel Prize in Chemistry went to David Baker for designing proteins.\n\n**Prices.** For a hundred years, people have been modelling share prices as a random walk. The simplest forecast for tomorrow is: *the same as today*. If your model can't beat that (B7.3), then it hasn't found anything. The famous Black–Scholes formula for options is calculus with Brownian motion.\n\n**Waiting.** How many counters does a post office need? How many servers does a website need? Customers come at random and are served at random: this is a Markov chain on the numbers 0, 1, 2, ... It shows something that surprises everybody: at 80% load, there are on average 4 people in the shop, and at 95%, it's 19. So a system that's always fully loaded isn't efficient. It's a traffic jam."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A random walk gets as far as the square root of n. For twice the distance, you need four times as many steps.",
+              "A Markov chain only knows the present. All its rules are in one table with row sums of 1.",
+              "After k steps: multiply by P k times. In the long run, the start is forgotten.",
+              "The second-largest eigenvalue decides how fast. Bottlenecks make it slow.",
+              "MCMC works because uphill and downhill traffic are balanced for each pair.",
+              "Language models draw word after word, like a Markov chain with a very long memory and a calculated table.",
+              "Diffusion: weaken and add noise, with a direct shortcut to each step. The network learns to estimate the noise.",
+              "Backwards, you follow the compass (the score) in small steps, and new examples come out."
+            ],
+            "formulas": [
+              "\\text{distance} \\approx \\sqrt n",
+              "\\pi P = \\pi",
+              "x_t = \\sqrt{\\bar\\alpha_t}\\, x_0 + \\sqrt{1 - \\bar\\alpha_t}\\, \\varepsilon"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Three days of weather",
+          "data": {
+            "code": "rain = 1.0\nrain = round(rain * 0.8 + (1 - rain) * 0.4, 3)\nrain = round(rain * 0.8 + (1 - rain) * 0.4, 3)\nrain = round(rain * 0.8 + (1 - rain) * 0.4, 3)\nalways = 2 / 3\ngap = round(rain - always, 3)",
+            "trace": [
+              {
+                "line": 1,
+                "note": "It's raining today: certain.",
+                "vars": {
+                  "rain": 1.0
+                }
+              },
+              {
+                "line": 2,
+                "note": "Tomorrow: from rain with 0.8, from dry with 0.4.",
+                "vars": {
+                  "rain": 0.8
+                }
+              },
+              {
+                "line": 3,
+                "note": "The day after tomorrow. The same rule, starting from 0.8.",
+                "vars": {
+                  "rain": 0.72
+                }
+              },
+              {
+                "line": 4,
+                "note": "In three days.",
+                "vars": {
+                  "rain": 0.688
+                }
+              },
+              {
+                "line": 5,
+                "note": "The long run.",
+                "vars": {
+                  "rain": 0.688,
+                  "always": 0.6666666666666666
+                }
+              },
+              {
+                "line": 6,
+                "note": "The gap that's still left: 0.4³ of the first one.",
+                "vars": {
+                  "rain": 0.688,
+                  "always": 0.6666666666666666,
+                  "gap": 0.021
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 1,
+                "variable": "rain",
+                "answer": "0.8"
+              },
+              {
+                "atStep": 2,
+                "variable": "rain",
+                "answer": "0.72"
+              },
+              {
+                "atStep": 3,
+                "variable": "rain",
+                "answer": "0.688"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-walk",
+          "type": "runnable-code",
+          "title": "How far do you get without a goal?",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nprint(' steps   typical distance   square root   distance per step')\nfor n in (25, 100, 400, 1600):\n    end = rng.choice([-1, 1], size=(20_000, n)).sum(axis=1)   # 20,000 people, n coin tosses each\n    print(f'{n:>6} {np.sqrt((end ** 2).mean()):>18.1f} {n ** 0.5:>13.1f} {np.abs(end).mean() / n:>19.3f}')\n\n# Gambling: start with 50, win or lose 1 each time, stop at 0 or 100\ndef reaches_100(p):\n    q = (1 - p) / p\n    return 0.5 if p == 0.5 else (1 - q ** 50) / (1 - q ** 100)\nfor name, p in (('a fair coin', 0.5), ('a coin with 49%', 0.49), ('roulette, red', 18 / 38)):\n    print(f'{name:<16} chance of doubling the money: {reaches_100(p):.1%}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": " steps   typical distance   square root   distance per step\n    25                5.0           5.0               0.161\n   100               10.0          10.0               0.079\n   400               19.8          20.0               0.039\n  1600               39.9          40.0               0.020\na fair coin      chance of doubling the money: 50.0%\na coin with 49%  chance of doubling the money: 11.9%\nroulette, red    chance of doubling the money: 0.5%"
+          }
+        },
+        {
+          "id": "r-code-chain",
+          "type": "runnable-code",
+          "title": "Three ways to the long run",
+          "data": {
+            "code": "import numpy as np\nP = np.array([[0.8, 0.2],                                     # after rain : rain, dry\n              [0.4, 0.6]])                                    # after dry  : rain, dry\nrainy, dry = np.array([1.0, 0.0]), np.array([0.0, 1.0])\nprint('day   if it rains today   if it is dry today')\nfor day in range(9):\n    if day in (0, 1, 2, 4, 8):\n        print(f'{day:>3} {rainy[0]:>16.3f} {dry[0]:>20.3f}')\n    rainy, dry = rainy @ P, dry @ P\n\nvalues, vectors = np.linalg.eig(P.T)                          # the distribution that no longer changes\nv = vectors[:, np.argmax(values.real)].real\nprint('eigenvalues:', np.sort(values)[::-1].round(2), '| stationary:', (v / v.sum()).round(3))\n\nrng = np.random.default_rng(0)                                # and now live through 100,000 days\ntoday, count = 0, 0\nfor u in rng.random(100_000):\n    today = 0 if u < P[today, 0] else 1\n    count += today == 0\nprint(f'share of rainy days in one long life: {count / 100_000:.3f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "day   if it rains today   if it is dry today\n  0            1.000                0.000\n  1            0.800                0.400\n  2            0.720                0.560\n  4            0.675                0.650\n  8            0.667                0.666\neigenvalues: [1. +0.j 0.4+0.j] | stationary: [0.667 0.333]\nshare of rainy days in one long life: 0.667"
+          }
+        },
+        {
+          "id": "r-code-lib",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: a complete diffusion model in 20 lines",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nbetas = np.linspace(1e-4, 0.02, 1000)                         # the schedule of the first diffusion models (DDPM, 2020)\nleft = np.cumprod(1 - betas)                                  # how much of the original is still there\n\nx0 = np.where(rng.random(5000) < 0.7, -2, 2) + 0.3 * rng.normal(size=5000)       # the 'pictures': 70% near -2, 30% near +2\nfor t in (1, 100, 250, 500, 1000):\n    a = left[t - 1]\n    x = np.sqrt(a) * x0 + np.sqrt(1 - a) * rng.normal(size=5000)                  # jump straight to step t\n    print(f'step {t:>4}: original x {np.sqrt(a):.2f} + noise x {np.sqrt(1 - a):.2f} | between -1 and 1: {np.mean(np.abs(x) < 1):.0%}')\n\ndef score(x, a):                                              # which way does the density rise? (a network learns this)\n    s2, m = a * 0.09 + 1 - a, 2 * np.sqrt(a)\n    l, r = 0.7 * np.exp(-(x + m) ** 2 / 2 / s2), 0.3 * np.exp(-(x - m) ** 2 / 2 / s2)\n    return (l * (-m - x) + r * (m - x)) / (l + r) / s2\n\nx = rng.normal(size=5000)                                     # start with nothing but noise\nfor t in range(999, -1, -1):\n    x = (x + betas[t] * score(x, left[t])) / np.sqrt(1 - betas[t])\n    if t > 0:\n        x += np.sqrt(betas[t]) * rng.normal(size=5000)\nprint(f'made out of noise: {np.mean(x < 0):.0%} on the left, their mean {x[x < 0].mean():.2f}, spread {x[x < 0].std():.2f}')\nprint('the original     : 70% on the left, mean -2.00, spread 0.30')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "step    1: original x 1.00 + noise x 0.01 | between -1 and 1: 0%\nstep  100: original x 0.95 + noise x 0.32 | between -1 and 1: 2%\nstep  250: original x 0.72 + noise x 0.69 | between -1 and 1: 26%\nstep  500: original x 0.28 + noise x 0.96 | between -1 and 1: 62%\nstep 1000: original x 0.01 + noise x 1.00 | between -1 and 1: 68%\nmade out of noise: 72% on the left, their mean -1.99, spread 0.30\nthe original     : 70% on the left, mean -2.00, spread 0.30"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "A chain has the matrix $P = \\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}$. Each row has the sum 1.",
+              "The distribution $(\\frac12, \\frac12)$ satisfies $\\pi P = \\pi$, so it's stationary.",
+              "So after many steps, the chain is in state 1 with a probability of $\\frac12$, no matter where it started.",
+              "In a long life, it spends half of the time in each of the two states."
+            ],
+            "errorLine": 2,
+            "explanation": "This chain jumps back and forth in a fixed rhythm: if you start in 1, you're *certainly* in 1 after each even number of steps. Nothing is ever forgotten, because it's periodic (the second eigenvalue is $-1$). The time share (last step) is right all the same."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Which process is it?",
+          "data": {
+            "left": [
+              "The position of a grain of pollen in water",
+              "Active, sleeping, gone: from month to month",
+              "Accept uphill always, downhill sometimes",
+              "Weaken a picture a little, add a little noise",
+              "Only a fever is visible, not the illness itself"
+            ],
+            "right": [
+              "Brownian motion",
+              "A Markov chain",
+              "The Metropolis algorithm",
+              "Forward process of diffusion",
+              "A hidden Markov model"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "They all have the same skeleton: a state, a rule for the next step, and chance."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "How far does a random walk get in n steps?",
+                "back": "Typically √n."
+              },
+              {
+                "front": "What does 'Markov' mean?",
+                "back": "The next step depends only on the present state, not on the past."
+              },
+              {
+                "front": "How do you calculate the distribution after k steps?",
+                "back": "Multiply the starting distribution by P k times."
+              },
+              {
+                "front": "What's a stationary distribution?",
+                "back": "One that doesn't change with a step: πP = π."
+              },
+              {
+                "front": "What determines the mixing time?",
+                "back": "The second-largest eigenvalue: the gap shrinks by this factor with each step."
+              },
+              {
+                "front": "What's detailed balance?",
+                "back": "For each pair, as much traffic flows there as back. Then π is stationary."
+              },
+              {
+                "front": "What does a diffusion model learn?",
+                "back": "To estimate the noise that was mixed in (or the score, which is the same)."
+              },
+              {
+                "front": "What's ᾱₜ?",
+                "back": "The product of all (1 − β) up to t: how much of the original is still there."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend how a computer paints a picture that has never existed, starting with noise.",
+            "minChars": 100,
+            "modelAnswer": "For training, you take real pictures and mix in more and more noise, step by step, until nothing can be recognized. At each step, a network has to guess which noise has just been added. When it's good at this, you give it nothing but noise. It says what looks like noise in it, you take away a tiny bit of this, and ask again. After many small steps, a picture remains that fits the pictures it has learned from, but that isn't any of them.",
+            "rubric": [
+              "Mix noise into real pictures, step by step",
+              "A network learns to guess the noise",
+              "Start with pure noise and take away a little each time",
+              "The result is new, but from the same distribution"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "A bus: if it's punctual today, it will be tomorrow with $0.9$. If it's late today, it will be punctual tomorrow with $0.5$. (a) It's late today. What's the chance that it's punctual in two days? (b) What share of the days is it late in the long run? (c) How long does a streak of late days last on average?",
+          "solution": "$P = \\begin{pmatrix} 0.9 & 0.1 \\\\ 0.5 & 0.5 \\end{pmatrix}$ (punctual, late).\n\n**(a)** Tomorrow: $(0.5, 0.5)$. The day after tomorrow, punctual: $0.5 \\cdot 0.9 + 0.5 \\cdot 0.5 = 0.45 + 0.25 = 0.70$.\n\n**(b)** Balance: $\\pi_P \\cdot 0.1 = \\pi_L \\cdot 0.5$, so $\\pi_P = 5\\pi_L$. Together 1: $\\pi_L = \\frac16 \\approx 17\\%$.\n\nCheck: $\\frac56 \\cdot 0.9 + \\frac16 \\cdot 0.5 = 0.75 + 0.083 = 0.833 = \\frac56$ ✓.\n\n**(c)** On each late day, the streak ends with the probability $0.5$. The mean waiting time is $\\frac{1}{0.5} = 2$ days (geometric distribution, A5).\n\nIn the same way, a punctual streak lasts $\\frac{1}{0.1} = 10$ days. And $\\frac{2}{2 + 10} = \\frac16$: the same answer as in (b), by a completely different way!\n\n**The interesting thing about it:** if the bus were late with $\\frac16$ *independently* every day, a streak would last only $\\frac{1}{5/6} = 1.2$ days. The same *share* of late days, but in a chain, they come in clumps. For passengers, this makes a great difference."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "calculator",
+          "instruction": "A schedule with three steps: $\\beta = 0.1, \\; 0.2, \\; 0.5$. Calculate $\\bar\\alpha_1, \\bar\\alpha_2, \\bar\\alpha_3$. Jump with $x_0 = 3$ and $\\varepsilon = 1$ straight to step 3. A network estimates the noise as $\\hat\\varepsilon = 0.8$ instead of 1. What does it take for $x_0$? Why would the same error be more harmful with an even smaller $\\bar\\alpha$?",
+          "solution": "**The products:** $\\bar\\alpha_1 = 0.9$. $\\bar\\alpha_2 = 0.9 \\cdot 0.8 = 0.72$. $\\bar\\alpha_3 = 0.72 \\cdot 0.5 = 0.36$.\n\n**The jump:** $x_3 = \\sqrt{0.36} \\cdot 3 + \\sqrt{0.64} \\cdot 1 = 1.8 + 0.8 = 2.6$.\n\n**Taking the noise out** with $\\hat\\varepsilon = 0.8$:\n\n$$\\hat x_0 = \\frac{2.6 - 0.8 \\cdot 0.8}{0.6} = \\frac{1.96}{0.6} = 3.27$$\n\ninstead of 3. The error in the noise was $0.2$, and in the picture, it's $0.27$.\n\n**In general:** the error is multiplied by $\\frac{\\sqrt{1 - \\bar\\alpha}}{\\sqrt{\\bar\\alpha}}$. Here $\\frac{0.8}{0.6} = 1.33$. With $\\bar\\alpha = 0.01$, it would already be $\\frac{0.995}{0.1} \\approx 10$: an error of $0.2$ becomes 2.\n\nThat's why you don't believe the first estimate at high noise. You go one small step in its direction, and ask again. The later estimates correct the earlier ones."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "Your colleague has built a text generator with a Markov chain from 200 recipes of Meena's. With a memory of 1 word, nonsense comes out. With 5 words, perfect sentences. \"The longer, the better,\" he says. What's really happening? How do you measure which length is right? What's the difference to a transformer with a memory of 8,000 words?",
+          "solution": "**What's really happening:** 200 recipes are perhaps 30,000 words. Nearly every sequence of 5 words occurs in it *exactly once*. So the table has only one possible continuation in each row, with a probability of 100%. The generator doesn't write: it *copies out*. The sentences are perfect because they're Meena's own.\n\nIt's pure overfitting. The memory plays the same role as the depth of a tree (B3.5).\n\n**How do you show this to him?** Take the generated text, and look for sequences of 8 words in the original. With a memory of 5, you'll find nearly all of them.\n\n**How do you measure the right length?** Hold back 20 recipes. Calculate the probability the chain gives to these *unknown* texts, for memories of 1, 2, 3, ... (as the mean log probability per word, i.e. cross-entropy, A6.1). With a length of 5, most sequences are unknown: probability 0, log minus infinity. So you need a safety net:\n\n- *Smoothing:* give each word a tiny basic probability.\n- *Backing off:* if the 3 words are unknown, look at 2, then at 1.\n\nThe best length will probably be 2.\n\n**And the transformer?** In its case, too, almost every context of 8,000 words is unique. But it has no table with rows. It *calculates* the probabilities, and similar contexts give similar results because similar words have similar vectors. If it's seen *stir the lentils until*, it knows something about *stir the beans until*. For the table, these are two rows that have nothing to do with each other.\n\n(But large models, too, copy out if a text occurred very often in the training. The effect is the same, only rarer.)"
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "For an app, you're supposed to shuffle a list of 10,000 songs. A colleague does it like this: choose two neighbouring songs at random, swap them, and repeat this 100,000 times. The users complain: \"Songs from the same album still come one after the other!\" What's the problem, explained with the ideas of this chapter? How do you do it right?",
+          "solution": "**It's a Markov chain.** The state is the entire order. The stationary distribution really is *all orders equally likely*, so the idea isn't wrong. But the chain hasn't *mixed* yet.\n\n**Estimate:** follow a single song. With each swap, it's affected with a probability of about $\\frac{2}{10{,}000}$. With 100,000 swaps, it moves about 20 times, each time by one place to the left or right: a random walk with 20 steps. Typical distance: $\\sqrt{20} \\approx 4.5$ places. In a list with 10,000! So albums stay together, of course.\n\n**How many swaps would be necessary?** The song would have to get about 10,000 places far, so it needs $10{,}000^2 = 10^8$ steps *of its own*, and with every swap, only 2 of 10,000 songs move: so around $5 \\cdot 10^{11}$ swaps. Hopeless.\n\n**Do it right (Fisher–Yates):** go from the back to the front. Swap the last song with a *random* one from the whole list, then the last but one with a random one from the rest, and so on. After 9,999 swaps, *exactly* all orders are equally likely. No mixing time, no approximation. In Python: `random.shuffle`.\n\n**The difference:** the first method takes tiny steps, the second one jumps anywhere at once.\n\n**And one more surprise:** even then, users will complain. With genuine chance, two songs by the same artist come one after the other quite often. People expect chance to be *more evenly spread* than it is. That's why music apps today deliberately shuffle in a less random way, and spread the artists out."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** An aid organization looks after 400 hand pumps in villages. If a pump breaks, people walk for hours to get water, and on average, it takes 5 weeks until somebody comes to repair it. There are 3 mechanics, and a notebook for each pump: date of the visit, condition, what was replaced. How can you use the ideas of this chapter to plan where the mechanics drive each week? What do you need to know, what do you assume, and how do you find out if it's working?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. The states.** *Good, worn, broken.* From the notebooks: how often does *good* become *worn* within a month, and *worn* become *broken*? This gives a transition matrix. Perhaps: good → worn 6%, worn → broken 25%. With this, you calculate for each pump *how probable it is that it's broken now*, even though nobody has been there for weeks: start with the last visit, and multiply for each month.\n\n**2. Is the memory really unnecessary?** Presumably not. A pump that's 10 years old wears out faster than a new one, sandy water destroys seals, and a pump for 800 people is used more than one for 80. So have several matrices (by age, soil, number of users). With 400 notebooks, no more than 3 or 4 groups, otherwise there's nothing left to count.\n\n**3. The gaps in the data.** You only see the condition at the *visits*. If it was good in January and broken in June, you don't know when it happened. So don't count single steps, but look for the matrix whose *powers* fit the observed pairs best (maximum likelihood, A6.2). And pumps that were visited because somebody complained are broken more often: that's not a random sample.\n\n**4. Where to drive?** Not simply to the pump that's most probably broken. The benefit of a visit = probability that it's broken × number of people × distance to the next source of water. Plus: a *worn* seal for 2 dollars, replaced in time, saves a breakdown. Then combine it into routes: a mechanic who's already in the valley should also look at the three neighbouring pumps. (That's an optimization problem, A6.4.)\n\n**5. The simplest improvement has nothing to do with mathematics.** Give one person per village a phone number, and a small reward for a message: *pump is broken*. Then you no longer need to guess the state! After that, the model is only needed for the *worn* ones. Always ask first: can we *measure* it instead of estimating it?\n\n**6. Is it working?** Measure *days without water × people*, not the number of repairs. Begin in one of two similar districts, and compare over half a year. And ask the mechanics each week: where was the plan nonsense? They know which road is flooded in July.\n\nPoint 5 is the one that many forget because the mathematics is so beautiful."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "A random walk with steps of $\\pm 1$. What's the typical distance (standard deviation) after 900 steps?",
+              "answer": "30",
+              "tolerance": 0.001,
+              "hint": "$\\sqrt{900}$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "After 1 hour, a particle has drifted 2 mm (typically). How many hours does it take until it's 6 mm?",
+              "answer": "9",
+              "tolerance": 0.001,
+              "hint": "Three times as far: $3^2$."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "You start with 20 and stop at 0 or 80. The coin is fair. What's the probability of reaching 80?",
+              "answer": "0.25",
+              "tolerance": 0.001,
+              "hint": "$\\frac{20}{80}$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "$P = \\begin{pmatrix} 0.7 & 0.3 \\\\ 0.5 & 0.5 \\end{pmatrix}$, and you start in state 1. What's the probability of being in state 1 after two steps?",
+              "answer": "0.64",
+              "tolerance": 0.001,
+              "hint": "$0.7 \\cdot 0.7 + 0.3 \\cdot 0.5$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "The same chain in the long run: what share of the time is it in state 1?",
+              "answer": "0.625",
+              "tolerance": 0.001,
+              "hint": "$\\pi_1 \\cdot 0.3 = \\pi_2 \\cdot 0.5$, so $\\frac58$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "The second eigenvalue is $0.5$. The gap is $0.4$ today. How large is it after 3 steps?",
+              "answer": "0.05",
+              "tolerance": 0.0005,
+              "hint": "$0.4 \\cdot 0.5^3$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "In a text, *green* is followed by *tea* 6 times, by *tree* 3 times, and by *door* once. What's the probability of *tea* after *green*?",
+              "answer": "0.6",
+              "tolerance": 0.001,
+              "hint": "$\\frac{6}{10}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "$\\beta_1 = 0.1$ and $\\beta_2 = 0.3$. What's $\\bar\\alpha_2$?",
+              "answer": "0.63",
+              "tolerance": 0.001,
+              "hint": "$0.9 \\cdot 0.7$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "$\\bar\\alpha = 0.36$, $x_0 = 5$, $\\varepsilon = -0.5$. What's $x_t$?",
+              "answer": "2.6",
+              "tolerance": 0.001,
+              "hint": "$0.6 \\cdot 5 + 0.8 \\cdot (-0.5)$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `tomorrow(p, P)`: today's distribution `p` (a list) and the transition matrix `P` (a list of rows) give the distribution of tomorrow, rounded to 4 decimals.",
+              "initialCode": "def tomorrow(p, P):\n    # TODO\n    pass\n\nprint(tomorrow([1, 0], [[0.8, 0.2], [0.4, 0.6]]))",
+              "solution": "def tomorrow(p, P):\n    return [round(sum(p[i] * P[i][j] for i in range(len(p))), 4) for j in range(len(P[0]))]\n\nprint(tomorrow([1, 0], [[0.8, 0.2], [0.4, 0.6]]))",
+              "expected": "[0.8, 0.2]",
+              "tests": "_P = [[0.8, 0.2], [0.4, 0.6]]\nassert tomorrow([1, 0], _P) is not None, 'nothing is returned yet'\nassert tomorrow([1, 0], _P) == [0.8, 0.2]\nassert tomorrow([0.8, 0.2], _P) == [0.72, 0.28]\n_T = [[0.5, 0.5, 0], [0, 0.5, 0.5], [0.2, 0, 0.8]]\n_r = tomorrow([0.2, 0.3, 0.5], _T)\nassert _r == [0.2, 0.25, 0.55] and abs(sum(_r) - 1) < 1e-9",
+              "hints": [
+                "For each target state j: add up over all the starting states i.",
+                "`p[i] * P[i][j]`"
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `count_pairs(words)`: a dictionary of dictionaries. `count_pairs(words)[a][b]` is how often the word `b` comes directly after `a`.",
+              "initialCode": "def count_pairs(words):\n    # TODO\n    pass\n\nprint(count_pairs('the tea is hot the tea'.split()))",
+              "solution": "def count_pairs(words):\n    result = {}\n    for a, b in zip(words, words[1:]):\n        row = result.setdefault(a, {})\n        row[b] = row.get(b, 0) + 1\n    return result\n\nprint(count_pairs('the tea is hot the tea'.split()))",
+              "expected": "{'the': {'tea': 2}, 'tea': {'is': 1}, 'is': {'hot': 1}, 'hot': {'the': 1}}",
+              "tests": "_c = count_pairs('the tea is hot the tea'.split())\nassert _c is not None, 'nothing is returned yet'\nassert _c == {'the': {'tea': 2}, 'tea': {'is': 1}, 'is': {'hot': 1}, 'hot': {'the': 1}}\nassert count_pairs(['alone']) == {}\nassert count_pairs(['a', 'a', 'a', 'b']) == {'a': {'a': 2, 'b': 1}}",
+              "hints": [
+                "`zip(words, words[1:])` gives all the neighbouring pairs.",
+                "`result.setdefault(a, {})` gives the row for a, and creates it if necessary."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `how_much_left(betas)`: the list of all `ᾱ` values, i.e. the running products of `1 − β`, rounded to 4 decimals.",
+              "initialCode": "def how_much_left(betas):\n    # TODO\n    pass\n\nprint(how_much_left([0.1, 0.2, 0.5]))",
+              "solution": "def how_much_left(betas):\n    result, left = [], 1\n    for beta in betas:\n        left *= 1 - beta\n        result.append(round(left, 4))\n    return result\n\nprint(how_much_left([0.1, 0.2, 0.5]))",
+              "expected": "[0.9, 0.72, 0.36]",
+              "tests": "assert how_much_left([0.1]) is not None, 'nothing is returned yet'\nassert how_much_left([0.1, 0.2, 0.5]) == [0.9, 0.72, 0.36]\nassert how_much_left([]) == []\nassert how_much_left([0, 1, 0.5]) == [1, 0, 0]",
+              "hints": [
+                "Start with 1, and multiply by `1 - beta` in each step.",
+                "Append the interim result every time."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why does a random walk need four times as many steps for twice the distance?",
+              "options": [
+                "It gets tired",
+                "Because it changes direction four times",
+                "The variances of the steps add up, and the distance is their square root",
+                "Because there are four directions"
+              ],
+              "correctAnswer": 2,
+              "explanation": "Variance $n$, so distance $\\sqrt n$."
+            },
+            {
+              "id": "pcon-2",
+              "question": "When does a Markov chain forget where it started?",
+              "options": [
+                "If you can get from everywhere to everywhere, and it doesn't jump in a fixed rhythm",
+                "Always",
+                "Only if all the transitions are equally likely",
+                "Never"
+              ],
+              "correctAnswer": 0,
+              "explanation": "Irreducible and aperiodic. The second-largest eigenvalue is then smaller than 1 in absolute value."
+            },
+            {
+              "id": "pcon-3",
+              "question": "Why do you add noise in many small steps with diffusion, and not all at once?",
+              "options": [
+                "To save computing time",
+                "Because noise can't be added at once",
+                "So that the network needs fewer parameters",
+                "Because only a small step can be reversed well: there, it's nearly clear what was there before"
+              ],
+              "correctAnswer": 3,
+              "explanation": "Out of pure noise, a million pictures are possible. From a slightly noisy picture, hardly more than one."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements are true? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            4
+          ],
+          "explanation": "The walker doesn't return because of a 'balance', and a chain with a fixed rhythm doesn't converge.",
+          "options": [
+            "Each row of a transition matrix has the sum 1",
+            "After many heads in a row, tails becomes more likely",
+            "The gap to the stationary distribution shrinks by the second eigenvalue with each step",
+            "Every Markov chain converges",
+            "With diffusion, you can jump directly from the original to any step t"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Steps of ±1. After how many steps is the typical distance 12?",
+          "correctAnswer": "144",
+          "explanation": "$\\sqrt n = 12$, so $n = 144$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If the day before yesterday also matters, you can't use a Markov chain.",
+          "correctAnswer": 1,
+          "explanation": "False: make (yesterday, today) the state. Then it's a Markov chain again, with more states.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$P = \\begin{pmatrix} 0.9 & 0.1 \\\\ 0.3 & 0.7 \\end{pmatrix}$. What share of the time does the chain spend in state 1 in the long run?",
+          "correctAnswer": "0.75",
+          "explanation": "$\\pi_1 \\cdot 0.1 = \\pi_2 \\cdot 0.3$, so $\\pi_1 = 3\\pi_2 = 0.75$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Intuition",
+          "question": "Why does the Metropolis algorithm only need the ratio of two probabilities?",
+          "correctAnswer": 3,
+          "explanation": "Detailed balance only compares $\\pi_i$ and $\\pi_j$ with each other. A common factor cancels out.",
+          "options": [
+            "Because all states are equally likely",
+            "Because it only knows two states",
+            "Because it converges faster that way",
+            "Because the unknown total sum cancels out in it"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$\\bar\\alpha_t = 0.25$. By what factor is the original multiplied at step $t$?",
+          "correctAnswer": "0.5",
+          "explanation": "$\\sqrt{0.25} = 0.5$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "After 1,000 steps, the numbers are huge instead of normally distributed. What's wrong?",
+          "correctAnswer": 1,
+          "explanation": "Without weakening, the variance grows by β with every step: a random walk. With `np.sqrt(1 - beta) * x`, it stays at 1.",
+          "code": "for beta in betas:\n    x = x + np.sqrt(beta) * rng.normal(size=x.shape)",
+          "options": [
+            "The square root has to go",
+            "x has to be multiplied by sqrt(1 − beta) first",
+            "The noise must always be the same",
+            "The loop has to run backwards"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "Three MCMC chains with different starting points show the means 2.1, 2.0 and 7.8 after 5,000 steps. What do you conclude?",
+          "correctAnswer": 2,
+          "explanation": "They haven't mixed. Probably there are two far-off peaks. An average of the three would be meaningless.",
+          "options": [
+            "The mean is about 4",
+            "The third chain has a bug and is deleted",
+            "At least one chain is stuck: the results can't be used yet",
+            "2.0 is right, because it's in the majority"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Order the steps for training a diffusion model.",
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "Take a picture, make it noisy, let the network guess, improve it.",
+          "items": [
+            "Let the network estimate the noise from the noisy picture and t",
+            "Draw a picture from the data, and a random step t",
+            "Reduce the squared error between the estimate and the true noise",
+            "Mix the picture with random noise according to ᾱ"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"How does a diffusion model work?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Forward: a fixed Markov chain that weakens the data and adds Gaussian noise until only noise is left; a closed form jumps to each step",
+            "Training: a network predicts the noise (equivalently, the score) for a random step, with squared error",
+            "Sampling: start from noise and go backwards in small steps; mentions the cost and faster samplers such as DDIM"
+          ],
+          "explanation": "If you can also write down the closed form with the two square roots, you've convinced most interviewers."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Chance over time.** Build three machines that roll the dice again and again: a weather chain, a writer, and a tiny diffusion model.\n\n1. `walks`, `after`, `stationary` and `mixing`: how far, where to, and how fast?\n2. `learn`, `probability` and `write`: a generator that invents sentences.\n3. `signal_left`, `add_noise`, `remove_noise` and `backwards`: dissolve something in noise, and bring something new back.\n\nThen read the output. What happens to the mixing time when the ring becomes twice as long? Compare the two texts: which one sounds better, and which one consists almost only of copied pieces? And look at the last picture: these 5,000 numbers were made out of pure noise. Are the two heaps in the right place, with 70% and 30%?",
+      "initialCode": "import numpy as np\n\n\ndef walks(rng, walkers, steps):\n    # TODO: an array (walkers, steps + 1). Column 0 is 0, and in each step, everybody moves by -1 or +1 at random\n    pass\n\n\ndef after(P, start, days):\n    # TODO: the distribution after \"days\" steps, if you begin with the distribution \"start\"\n    pass\n\n\ndef stationary(P):\n    # TODO: the distribution with pi P = pi and the sum 1.\n    # Tip: a system of equations. (P.T - I) pi = 0, plus one row of ones that must give 1. np.linalg.lstsq\n    pass\n\n\ndef mixing(P, limit=0.25):\n    # TODO: the number of steps until, for EVERY starting state, half of the sum of |p - pi| is at most \"limit\"\n    pass\n\n\ndef learn(words, order=1):\n    # TODO: {state: {next word: count}}. A state is a tuple with the last \"order\" words\n    pass\n\n\ndef probability(model, sentence, order=1):\n    # TODO: the product of the probabilities of all the words after the first \"order\" ones. Unknown: 0\n    pass\n\n\ndef write(model, start, length, rng, order=1):\n    # TODO: begin with the list \"start\", and append random words (according to the counts) until there are \"length\" words.\n    # Stop earlier if the state is unknown\n    pass\n\n\ndef signal_left(betas):\n    # TODO: for each step, the product of all (1 - beta) up to there\n    pass\n\n\ndef add_noise(x0, left, noise):\n    # TODO: sqrt(left) * original + sqrt(1 - left) * noise\n    pass\n\n\ndef remove_noise(x, left, noise):\n    # TODO: the other way round: calculate x0 from x and the noise\n    pass\n\n\ndef backwards(x, betas, score, rng):\n    # TODO: from the last step to the first: x = (x + beta * score(x, left)) / sqrt(1 - beta), with left from signal_left.\n    # Then add sqrt(beta) * new noise (rng.normal(size=x.shape)), except in the very last step (t = 0)\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(0)\nif walks(rng, 1, 1) is not None:\n    path = walks(rng, 5000, 400)\n    print(\"typical distance after 25, 100, 400 steps:\", [round(float(path[:, n].std()), 1) for n in (25, 100, 400)])\nweather = np.array([[0.8, 0.2], [0.4, 0.6]])\nif after(weather, [1, 0], 1) is not None and stationary(weather) is not None:\n    print(\"rain after 1, 2, 3 days:\", [round(float(after(weather, [1, 0], d)[0]), 3) for d in (1, 2, 3)], \"| in the long run:\", stationary(weather).round(3))\nif mixing(weather) is not None:\n    for n in (10, 20, 40):\n        ring = 0.5 * np.eye(n) + 0.25 * (np.roll(np.eye(n), 1, axis=1) + np.roll(np.eye(n), -1, axis=1))\n        print(f\"a ring with {n} places is mixed after {mixing(ring)} steps\")\ntext = (\"the tea is hot . the tea is good . the day is hot . the stall is full . tea is good for the day . \"\n        \"the helper makes the tea . the niece reads the book . the book is good for the niece . the milk is hot . \"\n        \"the helper is late . the niece makes the milk hot . the day is good .\").split()\nif learn(text) is not None and write(learn(text), [\"the\"], 5, rng) is not None:\n    for order in (1, 3):\n        model = learn(text, order)\n        line = write(model, text[:order], 16, rng, order)\n        print(f\"memory {order}:\", \" \".join(line))\nif signal_left([0.1]) is not None and backwards(np.zeros(2), np.array([0.1]), lambda x, a: -x, rng) is not None:\n    betas = np.linspace(1e-4, 0.02, 1000)\n    left = signal_left(betas)\n    print(\"how much of the original is left after 100, 500, 1000 steps:\", np.sqrt(left[[99, 499, 999]]).round(2))\n\n    def score(x, a):   # two heaps: 70% at -2, 30% at +2, spread 0.3\n        s2, m = a * 0.09 + 1 - a, 2 * np.sqrt(a)\n        l, r = 0.7 * np.exp(-(x + m) ** 2 / 2 / s2), 0.3 * np.exp(-(x - m) ** 2 / 2 / s2)\n        return (l * (-m - x) + r * (m - x)) / (l + r) / s2\n\n    new = backwards(rng.normal(size=5000), betas, score, rng)\n    for low in np.arange(-3, 3, 0.5):\n        print(f\"{low:>5.1f} {'#' * int(np.mean((new >= low) & (new < low + 0.5)) * 100)}\")\n",
+      "tests": "import numpy as np\n_w = walks(np.random.default_rng(0), 4000, 100)\nassert _w is not None, 'walks returns nothing yet'\nassert _w.shape == (4000, 101) and np.all(_w[:, 0] == 0), 'everybody starts at 0'\nassert np.all(np.abs(np.diff(_w, axis=1)) == 1), 'each step is -1 or +1'\nassert 9.5 < _w[:, -1].std() < 10.5 and abs(_w[:, -1].mean()) < 0.7\n_P = np.array([[0.8, 0.2], [0.4, 0.6]])\n_a = after(_P, [1, 0], 2)\nassert _a is not None, 'after returns nothing yet'\nassert np.allclose(_a, [0.72, 0.28]) and np.allclose(after(_P, [0.5, 0.5], 1), [0.6, 0.4]) and np.allclose(after(_P, [0, 1], 0), [0, 1])\n_s = stationary(_P)\nassert _s is not None, 'stationary returns nothing yet'\nassert np.allclose(_s, [2 / 3, 1 / 3])\n_T = np.array([[0.5, 0.5, 0], [0, 0.2, 0.8], [0.6, 0, 0.4]])\nassert np.allclose(stationary(_T) @ _T, stationary(_T)) and np.isclose(stationary(_T).sum(), 1)\nassert np.allclose(stationary(np.array([[0, 1.0], [1, 0]])), [0.5, 0.5]), 'also for a chain that jumps back and forth'\n_m = mixing(_P)\nassert _m is not None, 'mixing returns nothing yet'\nassert _m == 2 and mixing(_P, 0.01) == 5, 'the worst starting state counts'\n_R = 0.5 * np.eye(10) + 0.25 * (np.roll(np.eye(10), 1, axis=1) + np.roll(np.eye(10), -1, axis=1))\nassert mixing(_R) == 10\nimport numpy as np\n_t = 'the tea is hot . the tea is good . the day is hot . tea is good for the day .'.split()\n_l = learn(_t)\nassert _l is not None, 'learn returns nothing yet'\nassert _l[('the',)] == {'tea': 2, 'day': 2} and _l[('good',)] == {'.': 1, 'for': 1} and _l[('tea',)] == {'is': 3}\n_2 = learn(_t, 2)\nassert _2[('tea', 'is')] == {'hot': 1, 'good': 2} and _2[('.', 'the')] == {'tea': 1, 'day': 1}\n_p = probability(_l, ['the', 'day', 'is', 'good', '.'])\nassert _p is not None, 'probability returns nothing yet'\nassert np.isclose(_p, 1 / 16)\nassert probability(_l, ['the', 'hot']) == 0 and probability(_l, ['moon', 'tea']) == 0, 'unknown: 0, and no crash'\nassert np.isclose(probability(_2, ['the', 'tea', 'is', 'good', '.'], 2), 1 * 2 / 3 * 1 / 2)\n_g = np.random.default_rng(1)\n_x = write(_l, ['the'], 12, _g)\nassert _x is not None, 'write returns nothing yet'\nassert len(_x) == 12 and _x[0] == 'the' and probability(_l, _x) > 0, 'only transitions that occur in the text'\n_f = [write({('a',): {'b': 3, 'c': 1}}, ['a'], 2, _g)[1] for _ in range(3000)]\nassert 0.71 < _f.count('b') / 3000 < 0.79, 'draw according to the counts'\nassert write({('a',): {'b': 1}}, ['a'], 9, _g) == ['a', 'b'], 'stop if the state is unknown'\n_y = write(_2, ['the', 'tea'], 4, _g, 2)\nassert len(_y) == 4 and probability(_2, _y, 2) > 0 and _y[:2] == ['the', 'tea']\n_z = ['the']\nwrite(_l, _z, 5, _g)\nassert _z == ['the'], 'do not change the list start'\nimport numpy as np\n_b = signal_left([0.1, 0.2, 0.5])\nassert _b is not None, 'signal_left returns nothing yet'\nassert np.allclose(_b, [0.9, 0.72, 0.36])\n_x = add_noise(np.array([2.0, 5.0]), 0.64, np.array([-1.0, 0.5]))\nassert _x is not None, 'add_noise returns nothing yet'\nassert np.allclose(_x, [1.0, 4.3])\n_o = remove_noise(_x, 0.64, np.array([-1.0, 0.5]))\nassert _o is not None, 'remove_noise returns nothing yet'\nassert np.allclose(_o, [2, 5])\n_one = backwards(np.array([1.0, -2.0]), np.array([0.19]), lambda x, a: -x * a, np.random.default_rng(0))\nassert _one is not None, 'backwards returns nothing yet'\nassert np.allclose(_one, np.array([1.0, -2.0]) * (1 - 0.19 * 0.81) / 0.9), 'no new noise in the last step'\n_g = np.random.default_rng(0)\n_betas = np.linspace(1e-4, 0.05, 300)\n_n = backwards(_g.normal(size=6000), _betas, lambda x, a: (3 * np.sqrt(a) - x) / (a * 0.25 + 1 - a), _g)\nassert abs(_n.mean() - 3) < 0.04 and abs(_n.std() - 0.5) < 0.03, 'out of pure noise, a bell at 3 with the spread 0.5 must come'\n_seen = []\nbackwards(np.zeros(1), np.array([0.1, 0.2, 0.5]), lambda x, a: _seen.append(round(float(a), 4)) or -x, _g)\nassert _seen == [0.36, 0.72, 0.9], 'from the last step to the first'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "The long run",
+          "description": "Walks, chains, mixing.",
+          "tests": "import numpy as np\n_w = walks(np.random.default_rng(0), 4000, 100)\nassert _w is not None, 'walks returns nothing yet'\nassert _w.shape == (4000, 101) and np.all(_w[:, 0] == 0), 'everybody starts at 0'\nassert np.all(np.abs(np.diff(_w, axis=1)) == 1), 'each step is -1 or +1'\nassert 9.5 < _w[:, -1].std() < 10.5 and abs(_w[:, -1].mean()) < 0.7\n_P = np.array([[0.8, 0.2], [0.4, 0.6]])\n_a = after(_P, [1, 0], 2)\nassert _a is not None, 'after returns nothing yet'\nassert np.allclose(_a, [0.72, 0.28]) and np.allclose(after(_P, [0.5, 0.5], 1), [0.6, 0.4]) and np.allclose(after(_P, [0, 1], 0), [0, 1])\n_s = stationary(_P)\nassert _s is not None, 'stationary returns nothing yet'\nassert np.allclose(_s, [2 / 3, 1 / 3])\n_T = np.array([[0.5, 0.5, 0], [0, 0.2, 0.8], [0.6, 0, 0.4]])\nassert np.allclose(stationary(_T) @ _T, stationary(_T)) and np.isclose(stationary(_T).sum(), 1)\nassert np.allclose(stationary(np.array([[0, 1.0], [1, 0]])), [0.5, 0.5]), 'also for a chain that jumps back and forth'\n_m = mixing(_P)\nassert _m is not None, 'mixing returns nothing yet'\nassert _m == 2 and mixing(_P, 0.01) == 5, 'the worst starting state counts'\n_R = 0.5 * np.eye(10) + 0.25 * (np.roll(np.eye(10), 1, axis=1) + np.roll(np.eye(10), -1, axis=1))\nassert mixing(_R) == 10"
+        },
+        {
+          "id": "m2",
+          "title": "The writer",
+          "description": "Learn, judge, write.",
+          "tests": "import numpy as np\n_t = 'the tea is hot . the tea is good . the day is hot . tea is good for the day .'.split()\n_l = learn(_t)\nassert _l is not None, 'learn returns nothing yet'\nassert _l[('the',)] == {'tea': 2, 'day': 2} and _l[('good',)] == {'.': 1, 'for': 1} and _l[('tea',)] == {'is': 3}\n_2 = learn(_t, 2)\nassert _2[('tea', 'is')] == {'hot': 1, 'good': 2} and _2[('.', 'the')] == {'tea': 1, 'day': 1}\n_p = probability(_l, ['the', 'day', 'is', 'good', '.'])\nassert _p is not None, 'probability returns nothing yet'\nassert np.isclose(_p, 1 / 16)\nassert probability(_l, ['the', 'hot']) == 0 and probability(_l, ['moon', 'tea']) == 0, 'unknown: 0, and no crash'\nassert np.isclose(probability(_2, ['the', 'tea', 'is', 'good', '.'], 2), 1 * 2 / 3 * 1 / 2)\n_g = np.random.default_rng(1)\n_x = write(_l, ['the'], 12, _g)\nassert _x is not None, 'write returns nothing yet'\nassert len(_x) == 12 and _x[0] == 'the' and probability(_l, _x) > 0, 'only transitions that occur in the text'\n_f = [write({('a',): {'b': 3, 'c': 1}}, ['a'], 2, _g)[1] for _ in range(3000)]\nassert 0.71 < _f.count('b') / 3000 < 0.79, 'draw according to the counts'\nassert write({('a',): {'b': 1}}, ['a'], 9, _g) == ['a', 'b'], 'stop if the state is unknown'\n_y = write(_2, ['the', 'tea'], 4, _g, 2)\nassert len(_y) == 4 and probability(_2, _y, 2) > 0 and _y[:2] == ['the', 'tea']\n_z = ['the']\nwrite(_l, _z, 5, _g)\nassert _z == ['the'], 'do not change the list start'"
+        },
+        {
+          "id": "m3",
+          "title": "Out of the noise",
+          "description": "Schedule, there and back.",
+          "tests": "import numpy as np\n_b = signal_left([0.1, 0.2, 0.5])\nassert _b is not None, 'signal_left returns nothing yet'\nassert np.allclose(_b, [0.9, 0.72, 0.36])\n_x = add_noise(np.array([2.0, 5.0]), 0.64, np.array([-1.0, 0.5]))\nassert _x is not None, 'add_noise returns nothing yet'\nassert np.allclose(_x, [1.0, 4.3])\n_o = remove_noise(_x, 0.64, np.array([-1.0, 0.5]))\nassert _o is not None, 'remove_noise returns nothing yet'\nassert np.allclose(_o, [2, 5])\n_one = backwards(np.array([1.0, -2.0]), np.array([0.19]), lambda x, a: -x * a, np.random.default_rng(0))\nassert _one is not None, 'backwards returns nothing yet'\nassert np.allclose(_one, np.array([1.0, -2.0]) * (1 - 0.19 * 0.81) / 0.9), 'no new noise in the last step'\n_g = np.random.default_rng(0)\n_betas = np.linspace(1e-4, 0.05, 300)\n_n = backwards(_g.normal(size=6000), _betas, lambda x, a: (3 * np.sqrt(a) - x) / (a * 0.25 + 1 - a), _g)\nassert abs(_n.mean() - 3) < 0.04 and abs(_n.std() - 0.5) < 0.03, 'out of pure noise, a bell at 3 with the spread 0.5 must come'\n_seen = []\nbackwards(np.zeros(1), np.array([0.1, 0.2, 0.5]), lambda x, a: _seen.append(round(float(a), 4)) or -x, _g)\nassert _seen == [0.36, 0.72, 0.9], 'from the last step to the first'"
+        }
+      ]
+    }
+  }
+}
