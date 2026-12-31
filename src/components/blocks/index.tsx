@@ -593,8 +593,13 @@ const PredictionBlock = ({
   );
 };
 
-const ComparisonBlock = ({ items, headers }: BlockProps) => (
+const ComparisonBlock = ({ items, headers, title }: BlockProps) => (
   <div className="border-3 border-brand-dark rounded-neo shadow-[4px_4px_0px_0px_#330C2F] overflow-hidden">
+    {title && (
+      <div className="px-4 py-3 bg-[#F1D6FF] border-b-3 border-brand-dark font-heading font-black text-sm uppercase tracking-wider text-brand-dark">
+        <RichText text={title} />
+      </div>
+    )}
     <div className="overflow-x-auto">
       <table className="w-full min-w-[480px] text-left border-collapse bg-white">
         <thead>
@@ -728,10 +733,11 @@ export const BlockRegistry: Record<BlockType, React.FC<BlockProps>> = {
       />
     );
   },
-  comparison: ({ data }) => {
+  comparison: ({ data, title }) => {
     const d = asRecord(data);
     return (
       <ComparisonBlock
+        title={title}
         items={Array.isArray(d.items) ? (d.items as unknown[][]) : undefined}
         headers={Array.isArray(d.headers) ? (d.headers as string[]) : undefined}
       />
