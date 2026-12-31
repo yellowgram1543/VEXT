@@ -34,6 +34,14 @@
     {
       "term": "pruning",
       "definition": "Cutting off branches that don't help with new data."
+    },
+    {
+      "term": "Cost-complexity pruning",
+      "definition": "Growing a full tree and cutting it back: each leaf has a price, and the branch that saves the fewest mistakes per leaf goes first."
+    },
+    {
+      "term": "feature importance",
+      "definition": "How much all the questions about one feature have lowered the impurity of a tree. The sum over all the features is 1."
     }
   ],
   "stages": {
@@ -46,11 +54,20 @@
           "content": "Meena is ill, and her nephew looks after the stall. He calls every five minutes. \"There's a man at the counter! What should I offer him?\"\n\nMeena sighs. \"Is it hot today?\"\n\n\"Yes.\"\n\n\"Is he older than sixty?\"\n\n\"No.\"\n\n\"Then lassi. If it's cool, always chai. And the old ones want chai even in the greatest heat.\"\n\nThe nephew writes it on a piece of cardboard: two questions, three answers. He doesn't call again all day.\n\nThat piece of cardboard is a **decision tree**. It needs no distances, no probabilities and no weights. Anyone can read it and check it. There's only one question left: how does a computer find the *right* questions, and when should it stop asking?"
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "A decision tree is the only model in this course that you can print on a card. In five parts, you'll learn to build one with a pencil, and to stop it from learning nonsense:\n\n1. **The first question:** how mixed is a group, and which question tidies it up best?\n2. **A whole tree by hand,** and the same with entropy.\n3. **When to stop:** limits, and pruning step by step.\n4. **Trees for numbers.**\n5. **Real data:** categories, gaps, and which feature matters.\n\nYou need shares and probabilities (A5.1) and overfitting (B1.3). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-def",
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Questions, branches, leaves",
+            "label": "Part 1: Questions, branches, leaves",
             "body": "A **[[decision tree]]** sorts an example by simple questions.\n\n- Each inner node asks about **one** feature: \"temperature ≤ 26?\" Yes goes to the left, and no to the right. Such a question is called a **[[split]]**.\n- Each **[[leaf]]** gives an answer: the most frequent class among the training examples that landed there. The share of this class serves as a probability.\n- For regression, a leaf gives the *mean* of its targets.\n\nThe *depth* is the number of questions on the longest path. A tree with a single question is called a *stump*."
           }
         },
@@ -182,6 +199,117 @@
           }
         },
         {
+          "id": "u-whole",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 2: A whole tree, with a pencil",
+            "body": "Up to now, somebody else has chosen the questions for you. Now we do everything ourselves, for eight new customers (temperature, age, drink):\n\n- **Chai:** (16°, 30), (18°, 60), (22°, 50), (32°, 65)\n- **Lassi:** (20°, 20), (27°, 40), (30°, 25), (35°, 35)\n\nFour and four, so $G = 0.5$. There are 8 different temperatures, so 7 middles between neighbours, and the same for the age: **14 possible questions**. The computer calculates the gain for every single one. No trick, just diligence."
+          }
+        },
+        {
+          "id": "u-table-gains",
+          "type": "comparison",
+          "title": "All 14 questions and their gains",
+          "data": {
+            "headers": [
+              "Question about age",
+              "Gain",
+              "Question about temperature",
+              "Gain "
+            ],
+            "items": [
+              [
+                "age ≤ 22.5",
+                "0.071",
+                "temperature ≤ 17",
+                "0.071"
+              ],
+              [
+                "age ≤ 27.5",
+                "0.167",
+                "temperature ≤ 19",
+                "0.167"
+              ],
+              [
+                "age ≤ 32.5",
+                "0.033",
+                "temperature ≤ 21",
+                "0.033"
+              ],
+              [
+                "age ≤ 37.5",
+                "0.125",
+                "temperature ≤ 24.5",
+                "0.125"
+              ],
+              [
+                "age ≤ 45",
+                "0.300",
+                "temperature ≤ 28.5",
+                "0.033"
+              ],
+              [
+                "age ≤ 55",
+                "0.167",
+                "temperature ≤ 31",
+                "0.000"
+              ],
+              [
+                "age ≤ 62.5",
+                "0.071",
+                "temperature ≤ 33.5",
+                "0.071"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-whole",
+          "type": "worked-example",
+          "title": "From the table to the finished tree",
+          "data": [
+            {
+              "label": "Check one row yourself",
+              "content": "Age ≤ 45: on the left 20, 25, 30, 35, 40 years: 1 chai, 4 lassi. $G_L = 1 - 0.2^2 - 0.8^2 = 0.32$. On the right 50, 60, 65: 3 chai, $G_R = 0$. Afterwards $\\frac58 \\cdot 0.32 + \\frac38 \\cdot 0 = 0.2$. Gain $0.3$ ✓."
+            },
+            {
+              "label": "The first question",
+              "content": "It's the largest number in the table. So: *age ≤ 45?* On the right, everybody drinks chai: a finished leaf."
+            },
+            {
+              "label": "Now forget the right side",
+              "content": "In the left group, there are 5 people, and the whole search starts again *with only them*: 4 temperatures and 4 ages to try."
+            },
+            {
+              "label": "The second question",
+              "content": "The only chai drinker there was at the stall at 16°, the coldest of the five. *Temperature ≤ 18?* makes both groups pure: gain $0.32$. No other question can do that."
+            },
+            {
+              "label": "The tree",
+              "content": "*Older than 45? Chai. Otherwise: up to 18°? Chai. Otherwise lassi.* All eight are right."
+            },
+            {
+              "label": "Look at the 18°",
+              "content": "The neighbours were 16° and 20°, so 18° is the middle. With so few customers, it could just as well be 17° or 19°. Thresholds from small data look more exact than they are."
+            }
+          ],
+          "meta": {
+            "insight": "That's the entire training of a decision tree: fill in a table, take the largest number, and start again in both halves."
+          }
+        },
+        {
+          "id": "u-qc-count",
+          "type": "quick-check",
+          "data": {
+            "question": "A feature has 101 different values in the training data. How many thresholds does the algorithm have to try for it?",
+            "format": "numeric",
+            "answer": "100",
+            "tolerance": 0.001,
+            "explanation": "One between each pair of neighbours: $101 - 1 = 100$."
+          }
+        },
+        {
           "id": "u-entropy",
           "type": "callout",
           "data": {
@@ -254,6 +382,36 @@
           }
         },
         {
+          "id": "u-we-entropy",
+          "type": "worked-example",
+          "title": "The same first question, measured in bits",
+          "data": [
+            {
+              "label": "Before",
+              "content": "4 chai, 4 lassi: $-\\frac12\\log_2\\frac12 - \\frac12\\log_2\\frac12 = 1$ bit."
+            },
+            {
+              "label": "Left (1 chai, 4 lassi)",
+              "content": "$-0.2 \\cdot \\log_2 0.2 - 0.8 \\cdot \\log_2 0.8 = 0.2 \\cdot 2.322 + 0.8 \\cdot 0.322 = 0.722$."
+            },
+            {
+              "label": "Right (3 chai)",
+              "content": "Pure: $0$."
+            },
+            {
+              "label": "Afterwards",
+              "content": "$\\frac58 \\cdot 0.722 + \\frac38 \\cdot 0 = 0.451$."
+            },
+            {
+              "label": "Information gain",
+              "content": "$1 - 0.451 = 0.549$ bits. With Gini, it was $0.3$. The numbers are different, but the *order* of the questions is nearly always the same, and only the order counts."
+            }
+          ],
+          "meta": {
+            "insight": "Never compare a Gini gain with an entropy gain: they're two different units, like metres and feet."
+          }
+        },
+        {
           "id": "u-prediction",
           "type": "prediction-prompt",
           "content": "You let a tree grow without any limit, until all the leaves are pure. No two customers have identical features. What's its accuracy on the training data?",
@@ -273,7 +431,7 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "When should it stop asking?",
+            "label": "Part 3: When should it stop asking?",
             "body": "Without a limit, a tree overfits nearly always. There are two ways out:\n\n**Stop early.** Set a limit in advance:\n\n- `max_depth`: at most so many questions in a row.\n- `min_samples_leaf`: at least so many examples in every leaf.\n\n**Cut back.** Grow a large tree first, and then remove the branches that hardly help. This is called **[[pruning]]**. In scikit-learn, the knob is `ccp_alpha`.\n\nChoose the limit by cross-validation (B1.7), as always."
           }
         },
@@ -322,6 +480,122 @@
           }
         },
         {
+          "id": "u-prune",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Pruning: every leaf costs money",
+            "body": "Stopping early has a disadvantage: sometimes a weak question is only the preparation for an excellent one (you'll see an example below). So it's often better to let the tree grow completely, and to cut it back *afterwards*.\n\nBut which branches have to go? **[[Cost-complexity pruning]]** gives each leaf a price $\\alpha$:\n\n$$\\text{cost} = \\text{mistakes} + \\alpha \\cdot \\text{number of leaves}$$\n\nA branch may stay if it saves more mistakes than its additional leaves cost. For each branch, you can calculate the price at which it falls:\n\n$$\\alpha = \\frac{\\text{mistakes without the branch} - \\text{mistakes with it}}{\\text{number of leaves that disappear}}$$\n\nYou always cut off the branch with the *smallest* $\\alpha$ first: the *weakest link*. In this way, you get a short list of trees, from the full one down to a single leaf. Cross-validation chooses among them."
+          }
+        },
+        {
+          "id": "u-we-prune",
+          "type": "worked-example",
+          "title": "Pruning with a pencil",
+          "data": [
+            {
+              "label": "The full tree",
+              "content": "100 customers, 60 chai and 40 lassi. The first question divides them into **L** (45 chai, 5 lassi) and **R** (15 chai, 35 lassi). L is divided again into (30, 0) and (15, 5), and R into (12, 3) and (3, 32). Four leaves."
+            },
+            {
+              "label": "Count the mistakes",
+              "content": "Each leaf predicts its majority: $0 + 5 + 3 + 3 = 11$ mistakes."
+            },
+            {
+              "label": "What does the question in L save?",
+              "content": "Without it, L is one leaf with 5 mistakes. With it: $0 + 5 = 5$. It saves *nothing*: $\\alpha = \\frac{5 - 5}{1} = 0$. (The groups did get purer, but the prediction is chai in both.) Off it goes, even for free."
+            },
+            {
+              "label": "And the question in R?",
+              "content": "Without it 15 mistakes, with it $3 + 3 = 6$: $\\alpha = \\frac{15 - 6}{1} = 9$."
+            },
+            {
+              "label": "The first question",
+              "content": "After cutting L, there are 3 leaves with 11 mistakes. A single leaf would have 40: $\\alpha = \\frac{40 - 11}{2} = 14.5$."
+            },
+            {
+              "label": "The weakest link first",
+              "content": "R falls at $\\alpha = 9$, leaving 2 leaves with $5 + 15 = 20$ mistakes. Then the first question at $\\frac{40 - 20}{1} = 20$."
+            },
+            {
+              "label": "The list",
+              "content": "Price below 9: 3 leaves. From 9 to 20: 2 leaves. Above 20: only the root. Check for $\\alpha = 10$: $11 + 30 = 41$, $\\; 20 + 20 = \\mathbf{40}$, $\\; 40 + 10 = 50$ ✓."
+            }
+          ],
+          "meta": {
+            "insight": "scikit-learn does the same, but it counts the Gini impurity instead of the mistakes. So its prices are small numbers such as 0.004."
+          }
+        },
+        {
+          "id": "u-table-limits",
+          "type": "comparison",
+          "title": "400 customers with some chance in their choices, 20 repetitions",
+          "data": {
+            "headers": [
+              "Model",
+              "Leaves (mean)",
+              "Training",
+              "New customers"
+            ],
+            "items": [
+              [
+                "no limit",
+                "76",
+                "100%",
+                "75%"
+              ],
+              [
+                "depth by cross-validation",
+                "4.2",
+                "86%",
+                "85%"
+              ],
+              [
+                "pruned by cross-validation",
+                "3.0",
+                "85%",
+                "85%"
+              ],
+              [
+                "logistic regression",
+                "–",
+                "75%",
+                "75%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-limits",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "The world",
+              "content": "Up to 24°: chai. Above: lassi, but people over 60 stay with chai. Nobody keeps to it completely, so even somebody who knows the rule only gets $86\\%$."
+            },
+            {
+              "label": "Without a limit",
+              "content": "$76$ leaves for a rule that needs 3! Perfect in training, and on new customers, ten points are lost."
+            },
+            {
+              "label": "With a limit",
+              "content": "Both ways get to about $85\\%$: nearly as good as knowing the rule."
+            },
+            {
+              "label": "Which of the two?",
+              "content": "Here it makes no difference. Pruning finds the smaller tree. The limit for the depth is easier to explain. Take whichever you like, but take one."
+            },
+            {
+              "label": "Logistic regression",
+              "content": "Only $75\\%$. *Lassi if it's warm AND you're young* isn't a straight line. The tree finds such an \"and\" by itself."
+            }
+          ],
+          "meta": {
+            "insight": "If the truth really were a straight line, the result would be the other way round. So always try both."
+          }
+        },
+        {
           "id": "u-viz-paint",
           "type": "visualizer",
           "title": "A world made of rectangles",
@@ -349,7 +623,7 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Trees for numbers",
+            "label": "Part 4: Trees for numbers",
             "body": "For regression, only two things change:\n\n- A leaf predicts the **mean** of its targets.\n- A split is good if it lowers the **squared error** around the means of the two groups.\n\nSo a regression tree is a staircase: constant within each leaf, with a jump at each threshold. It can imitate any curve with enough steps. But it can never predict a value above the largest mean of a leaf, or below the smallest. If prices keep rising every year, a tree won't follow them."
           }
         },
@@ -430,6 +704,81 @@
           }
         },
         {
+          "id": "u-table-reg",
+          "type": "comparison",
+          "title": "Six points with the values 2, 2.5, 2, 5, 5.5, 5: where do we cut?",
+          "data": {
+            "headers": [
+              "Cut",
+              "Mean left | right",
+              "Squared error left + right",
+              "Together"
+            ],
+            "items": [
+              [
+                "after point 1",
+                "2.00 | 4.00",
+                "0.00 + 10.50",
+                "10.50"
+              ],
+              [
+                "after point 2",
+                "2.25 | 4.38",
+                "0.12 + 7.69",
+                "7.81"
+              ],
+              [
+                "after point 3",
+                "2.17 | 5.17",
+                "0.17 + 0.17",
+                "0.33"
+              ],
+              [
+                "after point 4",
+                "2.88 | 5.25",
+                "6.19 + 0.12",
+                "6.31"
+              ],
+              [
+                "after point 5",
+                "3.40 | 5.00",
+                "11.70 + 0.00",
+                "11.70"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-reg",
+          "type": "worked-example",
+          "title": "One row of this table by hand",
+          "data": [
+            {
+              "label": "Without a cut",
+              "content": "The mean of all six is $\\frac{22}{6} = 3.67$. The squared error: $13.83$."
+            },
+            {
+              "label": "Cut after point 3, left",
+              "content": "$2, 2.5, 2$: mean $2.17$. Errors $-0.17, \\; 0.33, \\; -0.17$. Squared and added: $0.17$."
+            },
+            {
+              "label": "Right",
+              "content": "$5, 5.5, 5$: mean $5.17$, and again $0.17$."
+            },
+            {
+              "label": "Together",
+              "content": "$0.33$ instead of $13.83$. The smallest sum of all the rows, so this is the cut."
+            },
+            {
+              "label": "What the tree predicts",
+              "content": "Up to 3.5: $2.17$. Above: $5.17$. For $x = 100$, too: $5.17$. A tree has no idea of a trend."
+            }
+          ],
+          "meta": {
+            "insight": "It's the same table as before, only with \"squared error\" instead of \"impurity\". And the difference to the error without a cut is the gain."
+          }
+        },
+        {
           "id": "u-counter",
           "type": "counterexample",
           "title": "When no first question helps",
@@ -447,6 +796,116 @@
             "answer": "0.18",
             "tolerance": 0.001,
             "explanation": "$1 - 0.81 - 0.01 = 0.18$."
+          }
+        },
+        {
+          "id": "u-real",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: Categories, gaps, and important features",
+            "body": "**Categories.** *Which festival is it?* There's no order in it, so \"≤\" makes no sense. The question is then: which festivals go to the left? With $k$ categories, there are $2^{k-1} - 1$ ways to divide them. With 20 cities, that's more than 500,000!\n\nFor two classes (or numbers as the target), there's a wonderful shortcut: **sort the categories by their mean target, and then only cut this row.** It's been proven that the best division is always among these $k - 1$ cuts. LightGBM and CatBoost use this idea. scikit-learn's trees can't read categories: there, you need one-hot or target encoding (B6.1).\n\n**Gaps.** What does a tree do with a customer whose age is unknown? It can simply *try out* at each question whether the ones with a gap should go to the left or to the right, and take the better one. So you don't have to fill in anything. Newer versions of scikit-learn, XGBoost and LightGBM do this by themselves.\n\n**Which feature matters?** Add up the gain of all the questions about a feature, each one weighted by the share of examples that reach it. Then scale so that the sum is 1. That's the **[[feature importance]]** of a tree."
+          }
+        },
+        {
+          "id": "u-we-cat",
+          "type": "worked-example",
+          "title": "Four festivals, three cuts",
+          "data": [
+            {
+              "label": "The data",
+              "content": "Share of lassi: Holi 80%, Diwali 20%, Eid 60%, no festival 10%."
+            },
+            {
+              "label": "All the divisions",
+              "content": "$2^{4-1} - 1 = 7$: {Holi} against the rest, {Diwali} against the rest, {Holi, Diwali} against {Eid, none}, ..."
+            },
+            {
+              "label": "Sort",
+              "content": "None 10%, Diwali 20%, Eid 60%, Holi 80%."
+            },
+            {
+              "label": "Only cut this row",
+              "content": "{none} | {Diwali, Eid, Holi}, or {none, Diwali} | {Eid, Holi}, or {none, Diwali, Eid} | {Holi}. Three instead of seven."
+            },
+            {
+              "label": "Why is that enough?",
+              "content": "A division such as {none, Holi} | {Diwali, Eid} mixes the lowest with the highest. Swap Holi and Diwali, and both sides become purer."
+            }
+          ],
+          "meta": {
+            "insight": "But be careful: a category with only 2 customers has a mean of 0%, 50% or 100% by pure chance, and lands at the edge of the row."
+          }
+        },
+        {
+          "id": "u-we-importance",
+          "type": "worked-example",
+          "title": "The importance in our tree of eight customers",
+          "data": [
+            {
+              "label": "The first question",
+              "content": "Age, gain $0.3$. All 8 of 8 customers reach it: $1 \\cdot 0.3 = 0.3$."
+            },
+            {
+              "label": "The second question",
+              "content": "Temperature, gain $0.32$. Only 5 of 8 reach it: $\\frac58 \\cdot 0.32 = 0.2$."
+            },
+            {
+              "label": "Together",
+              "content": "$0.5$. That's exactly the impurity at the beginning, because all the leaves are pure in the end."
+            },
+            {
+              "label": "Scale",
+              "content": "Age $\\frac{0.3}{0.5} = 60\\%$, temperature $\\frac{0.2}{0.5} = 40\\%$."
+            }
+          ],
+          "meta": {
+            "insight": "It says how much this tree has used a feature, and not whether the feature is a cause."
+          }
+        },
+        {
+          "id": "u-table-imp",
+          "type": "comparison",
+          "title": "We secretly add a random customer number. Its importance?",
+          "data": {
+            "headers": [
+              "",
+              "temperature",
+              "age",
+              "income (useless)",
+              "customer number (useless)"
+            ],
+            "items": [
+              [
+                "tree without a limit",
+                "39%",
+                "38%",
+                "11%",
+                "12%"
+              ],
+              [
+                "tree with depth 3",
+                "51%",
+                "46%",
+                "2%",
+                "2%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-prediction-imp",
+          "type": "prediction-prompt",
+          "content": "Look at the first row. Why do two useless columns get so much importance in the tree without a limit?",
+          "data": {
+            "options": [
+              "They're secretly useful",
+              "Deep down in the tree, only a few customers are left, and one of many random thresholds always separates them",
+              "The importance is calculated incorrectly",
+              "Because they aren't scaled"
+            ],
+            "answer": "Deep down in the tree, only a few customers are left, and one of many random thresholds always separates them.",
+            "explanation": "The deep questions learn chance by heart, and each one collects a little gain. In the tree with depth 3, there are hardly any such questions. A more honest measure is the *permutation importance* on new data (B4.1)."
           }
         },
         {
@@ -519,8 +978,8 @@
         {
           "id": "u-deeper",
           "type": "go-deeper",
-          "title": "How to prune, and why Gini is no accident",
-          "content": "**Paying for leaves.** *Cost-complexity pruning* adds a price for each leaf:\n\n$$\\text{error of the tree} + \\alpha \\cdot \\text{number of leaves}.$$\n\nFor $\\alpha = 0$, the large tree wins. The larger $\\alpha$, the more branches are cut, until only the root is left. That's the same idea as the lasso (B2.4): a penalty for complexity. $\\alpha$ is found by cross-validation.\n\nWhy not simply stop at the first split with a small gain? Because sometimes a weak question makes an excellent one possible afterwards, as in the example with age and time.\n\n**Gini and the squared error.** Write the two classes as 0 and 1. The variance of a group is $p(1-p)$, and the Gini impurity is $2p(1-p)$. So Gini is exactly twice the variance! Classification and regression trees do the same thing.\n\n**Why the gain is never negative.** Gini and entropy are curved downwards (concave). The value for the mixed group is therefore always at least as large as the weighted mean of its parts. That's Jensen's inequality (A6.5).\n\n**How expensive is it?** Sort each feature, and then slide the threshold along while updating the counts. For $N$ examples and $d$ features, this costs about $d \\cdot N\\log N$ per level. A prediction needs only as many steps as the tree is deep.\n\n**Where it comes from.** *CART* by Breiman, Friedman, Olshen and Stone (1984) uses Gini and yes/no questions; scikit-learn builds on it. Ross Quinlan's *ID3* and *C4.5* use entropy.",
+          "title": "Gini is no accident, and what a tree costs",
+          "content": "**Gini and the squared error.** Write the two classes as 0 and 1. The variance of a group is $p(1-p)$, and the Gini impurity is $2p(1-p)$. So Gini is exactly twice the variance! Classification and regression trees do the same thing.\n\n**Why the gain is never negative.** Gini and entropy are curved downwards (concave). The value for the mixed group is therefore always at least as large as the weighted mean of its parts. That's Jensen's inequality (A6.5).\n\n**How expensive is it?** Sort each feature, and then slide the threshold along while updating the counts. For $N$ examples and $d$ features, this costs about $d \\cdot N\\log N$ per level. A prediction needs only as many steps as the tree is deep.\n\n**Where it comes from.** *CART* by Breiman, Friedman, Olshen and Stone (1984) uses Gini and yes/no questions; scikit-learn builds on it. Ross Quinlan's *ID3* and *C4.5* use entropy.",
           "data": {
             "level": "advanced"
           }
@@ -549,7 +1008,9 @@
               "The best question is the one that lowers the impurity most.",
               "Gini and entropy measure how mixed a group is. They nearly always lead to similar trees.",
               "The algorithm is greedy: it never looks further than one question ahead.",
-              "Without a limit, a tree learns the training data by heart. Limit the depth or prune.",
+              "Without a limit, a tree learns the training data by heart. Limit the depth, or prune: the branch that saves the least per leaf goes first.",
+              "Categories: sort them by their mean target, then cut. Gaps: try out which side is better.",
+              "For numbers, the tree lowers the squared error, and each leaf predicts the mean.",
               "Trees need no scaling, find interactions by themselves, and can be read by people.",
               "They're unstable, and draw only horizontal and vertical borders. Many trees together solve this."
             ],
@@ -708,6 +1169,17 @@
           }
         },
         {
+          "id": "r-code-grow",
+          "type": "runnable-code",
+          "title": "The complete tree grows by itself",
+          "data": {
+            "code": "rows = [(16, 30, 'chai'), (18, 60, 'chai'), (20, 20, 'lassi'), (22, 50, 'chai'),\n        (27, 40, 'lassi'), (30, 25, 'lassi'), (32, 65, 'chai'), (35, 35, 'lassi')]\nnames = ['temperature', 'age']\n\ndef gini(group):\n    share = sum(r[2] == 'chai' for r in group) / len(group)\n    return 2 * share * (1 - share)\n\ndef grow(group, indent=''):                                   # the function calls itself for both halves\n    best = (0, None, None)\n    for f in range(2):\n        values = sorted(r[f] for r in group)\n        for a, b in zip(values, values[1:]):\n            t = (a + b) / 2\n            left, right = [r for r in group if r[f] <= t], [r for r in group if r[f] > t]\n            if left and right:\n                after = (len(left) * gini(left) + len(right) * gini(right)) / len(group)\n                best = max(best, (round(gini(group) - after, 6), f, t), key=lambda c: c[0])\n    gain, f, t = best\n    if f is None:                                             # nothing gets purer any more: a leaf\n        print(f'{indent}-> {group[0][2]} ({len(group)})')\n        return\n    print(f'{indent}{names[f]} <= {t:g}?   gain {gain:.3f}')\n    grow([r for r in group if r[f] <= t], indent + '    yes ')\n    grow([r for r in group if r[f] > t], indent + '    no  ')\n\ngrow(rows)",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "age <= 45?   gain 0.300\n    yes temperature <= 18?   gain 0.320\n    yes     yes -> chai (1)\n    yes     no  -> lassi (4)\n    no  -> chai (3)"
+          }
+        },
+        {
           "id": "r-code-unstable",
           "type": "runnable-code",
           "title": "Same world, different trees",
@@ -716,6 +1188,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "sample 1: first question: temperature <= 26?\nsample 2: first question: age <= 61?\nsample 3: first question: income <= 66?\nsample 4: first question: temperature <= 18?\nsample 5: first question: temperature <= 28?\nsample 6: first question: age <= 36?\nsample 7: first question: age <= 54?\nsample 8: first question: temperature <= 37?"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: prune, compare, print the rules",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.model_selection import GridSearchCV\nfrom sklearn.tree import DecisionTreeClassifier, export_text\n\ndef world(n, seed):                                           # cold: chai. Otherwise lassi, except for older people\n    r = np.random.default_rng(seed)\n    X = np.c_[r.uniform(15, 40, n), r.uniform(18, 80, n), r.uniform(10, 90, n)]\n    p = np.where(X[:, 0] <= 24, 0.1, np.where(X[:, 1] > 60, 0.2, 0.85))\n    return X, (r.random(n) < p).astype(int)\nX, y = world(400, 1)\nX_new, y_new = world(4000, 99)\n\nfull = DecisionTreeClassifier(random_state=0).fit(X, y)\npath = full.cost_complexity_pruning_path(X, y)                # all the prices at which a branch falls\nprint('prices to try:', len(path.ccp_alphas))\nsearch = GridSearchCV(DecisionTreeClassifier(random_state=0), {'ccp_alpha': np.unique(path.ccp_alphas.clip(0))}, cv=5).fit(X, y)\npruned = search.best_estimator_\nfor name, m in (('no limit', full), ('pruned', pruned)):\n    print(f'{name:<9} {m.get_n_leaves():>3} leaves   training {m.score(X, y):.0%}   new customers {m.score(X_new, y_new):.0%}')\nprint(export_text(pruned, feature_names=['temperature', 'age', 'income'], decimals=0))\nprint('importance:', dict(zip(['temperature', 'age', 'income'], pruned.feature_importances_.round(2).tolist())))",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "prices to try: 26\nno limit   70 leaves   training 100%   new customers 74%\npruned      3 leaves   training 85%   new customers 85%\n|--- temperature <= 24\n|   |--- class: 0\n|--- temperature >  24\n|   |--- age <= 60\n|   |   |--- class: 1\n|   |--- age >  60\n|   |   |--- class: 0\n\nimportance: {'temperature': 0.51, 'age': 0.49, 'income': 0.0}"
           }
         },
         {
@@ -850,6 +1336,18 @@
           "iconName": "calculator",
           "instruction": "You replace the feature \"income\" by its logarithm. Does the tree change? And what would change for logistic regression?",
           "solution": "The logarithm keeps the order of all the values. A question only asks who's on which side of a threshold. For each split on the income, there's one on the logarithm with exactly the same two groups. So the tree makes the same groups and has the same accuracy on the training data. (On new data, tiny differences are possible, because the middle between two values lies elsewhere.) For logistic regression, the model really changes, because it uses the *size* of the values."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "A full tree has 4 leaves. The root has 200 customers: 120 stay, 80 leave. The first question gives A (100 stay, 20 leave) and B (20 stay, 60 leave). A is divided into (70, 2) and (30, 18), and B into (15, 10) and (5, 50). Prune it by hand: which question falls at which price, counted in mistakes? Which tree is the cheapest for $\\alpha = 7$?",
+          "solution": "**The full tree:** mistakes $2 + 18 + 10 + 5 = 35$ with 4 leaves.\n\n**The question in A:** without it, A predicts *stay* and makes 20 mistakes. With it, $2 + 18 = 20$. Both halves still predict *stay*! $\\alpha = 0$. It falls first.\n\n**The question in B:** without it, B predicts *leave* and makes 20 mistakes. With it: the left half (15, 10) predicts *stay*, 10 mistakes, and the right one 5. So $15$. $\\alpha = \\frac{20 - 15}{1} = 5$.\n\n**The first question** (after both cuts): 2 leaves with $20 + 20 = 40$ mistakes. A single leaf: 80. $\\alpha = \\frac{80 - 40}{1} = 40$.\n\n**The list:** below 5: 3 leaves (35 mistakes). From 5 to 40: 2 leaves (40 mistakes). Above: 1 leaf (80).\n\n**For $\\alpha = 7$:** $35 + 21 = 56$ against $40 + 14 = \\mathbf{54}$ against $80 + 7 = 87$. So two leaves: only the first question remains.\n\n**A thought about it:** the question in A is useless for the *yes/no* prediction, but not worthless. In the first half, 3% leave, and in the second one, 38%. If you want to call the 50 customers most at risk, you'd like to keep it! That's why scikit-learn prunes with the impurity and not with the mistakes."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** In 60 village health posts, nurses with little training decide every day whether a child with a fever must be taken to hospital (4 hours away) or can be treated at home. You have 8,000 old records with 30 columns, and a doctor's later judgement: *it was serious* (6%) or not. You're to design a card with at most 5 questions. How do you build it? What do you do about the different costs of the two mistakes, about the fact that some measurements aren't available everywhere, and how do you find out whether the card is really better than what the nurses do now?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Only questions that can really be answered there.** Before any tree: strike out all the columns that need a laboratory, and those that were only filled in *at the hospital* (that's a leak, B1.2). What's left is perhaps: age, days of fever, breaths per minute, drinks or not, cramps, stiff neck.\n\n**2. The mistakes don't cost the same.** A child sent away who is seriously ill may die. A journey for nothing costs a day and money. Decide on a ratio *with the doctors*, for example 1 : 50, and give the serious cases this weight in training (`class_weight`). The question is then not *\\\"which is more likely?\\\"* (always *not serious*: 94%!), but *\\\"is the risk in this leaf above 2%?\\\"*. Write the risk in each leaf on the card.\n\n**3. A small tree, but not blindly.** Depth 3 or 4, and at least 100 children per leaf, so that the risk in it means something. Trees are unstable: build 50 trees from random samples, and see which first questions keep coming up. Let the doctors choose among equally good ones. *Breathing fast?* is better than *weight ≤ 7.35 kg*.\n\n**4. Round thresholds.** *More than 48.5 breaths* becomes *more than 50*. Check how much that costs: usually nothing.\n\n**5. Compare with the simplest thing.** There are already such cards, for example those of the WHO for childhood illnesses. If yours isn't clearly better than that, take the tested one.\n\n**6. Testing.** Divide by *health posts*, not by children. Count: how many serious cases are missed (this must be close to 0), and how many journeys are for nothing? Then a trial: half of the posts get the card, drawn by lot, half don't yet. And compare with the *nurses' present decisions*, not with a perfect world.\n\n**7. The card isn't the boss.** The most important line stands at the bottom: *If you're worried, send the child, whatever the card says.* And someone has to look at every missed case.\n\nPoints 2 and 7 decide. A model with 95% accuracy that never sends anybody to hospital would be the worst card of all."
         }
       ]
     },
@@ -896,6 +1394,38 @@
               "answer": "30",
               "tolerance": 0.001,
               "hint": "The mean."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "A feature has 40 different values. How many thresholds does the algorithm try for it?",
+              "answer": "39",
+              "tolerance": 0.001,
+              "hint": "The middles between neighbours."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "A group has 2 chai and 6 lassi. What's its entropy in bits? (3 decimals)",
+              "answer": "0.811",
+              "tolerance": 0.001,
+              "hint": "$-0.25\\log_2 0.25 - 0.75\\log_2 0.75$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "Regression: a cut gives the groups $(1, 3)$ and $(10, 10, 13)$. What's the sum of the squared errors around the two means?",
+              "answer": "8",
+              "tolerance": 0.001,
+              "hint": "Means 2 and 11: $1 + 1$ and $1 + 1 + 4$."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A branch with 4 leaves makes 6 mistakes. As a single leaf, it would make 18. At which price $\\alpha$ per leaf is it cut off?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "$\\frac{18 - 6}{4 - 1}$"
             }
           ]
         },
@@ -923,6 +1453,19 @@
               "tests": "_t = ('temperature', 26, 'chai', ('age', 62.5, 'lassi', 'chai'))\nassert walk(_t, {'temperature': 33, 'age': 40}) == 'lassi' and walk(_t, {'temperature': 33, 'age': 70}) == 'chai'\nassert walk(_t, {'temperature': 26}) == 'chai', 'equal to the threshold: left. The age is not needed there'\nassert walk('water', {}) == 'water', 'a tree can be a single leaf'",
               "hints": [
                 "Repeat until `tree` is a string."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `best_cut(x, y)` for a regression tree: `x` is sorted, and all its values are different. Return the pair `(threshold, error)` with the smallest sum of squared errors around the two means. The threshold is the middle between two neighbours. Round the error to 3 decimals.",
+              "initialCode": "def best_cut(x, y):\n    # TODO\n    pass\n\nprint(best_cut([1, 2, 3, 4, 5, 6], [2, 2.5, 2, 5, 5.5, 5]))",
+              "solution": "def error(values):\n    mean = sum(values) / len(values)\n    return sum((v - mean) ** 2 for v in values)\n\ndef best_cut(x, y):\n    options = []\n    for k in range(1, len(x)):\n        options.append((error(y[:k]) + error(y[k:]), (x[k - 1] + x[k]) / 2))\n    smallest, threshold = min(options)\n    return threshold, round(smallest, 3)\n\nprint(best_cut([1, 2, 3, 4, 5, 6], [2, 2.5, 2, 5, 5.5, 5]))",
+              "expected": "(3.5, 0.333)",
+              "tests": "assert best_cut([1, 2], [0, 1]) is not None, 'nothing is returned yet'\nassert best_cut([1, 2, 3, 4, 5, 6], [2, 2.5, 2, 5, 5.5, 5]) == (3.5, 0.333)\nassert best_cut([1, 2], [5, 9]) == (1.5, 0)\nassert best_cut([0, 10, 20, 30], [1, 7, 7, 7]) == (5, 0), 'the groups may have different sizes'\nassert best_cut([1, 2, 4, 8], [1, 3, 10, 14]) == (3, 10)",
+              "hints": [
+                "Write a helper that gives the squared error of a list around its mean.",
+                "Try each k from 1 to len(x) − 1: the first k values go to the left."
               ]
             }
           ]

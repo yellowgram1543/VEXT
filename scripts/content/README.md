@@ -5,6 +5,7 @@ Every real chapter is **generated** by a Python script, so every number in the l
 ```
 scripts/content/
   verify_chapter.py                  # correctness checks for any chapter (run it on every chapter)
+  deepen/                            # adds depth to finished chapters; run these after the generators
   chapter_kit.py                     # shared helpers for the generators, used from B7 on
   math-for-ai/
     a7_1_tensors.py                  # generates chapters/01-tensors-and-einsum.json
