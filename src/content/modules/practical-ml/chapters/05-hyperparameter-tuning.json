@@ -26,6 +26,18 @@
     {
       "term": "patience",
       "definition": "How many rounds without improvement you allow before you stop."
+    },
+    {
+      "term": "Successive halving",
+      "definition": "Starts with many settings and a small budget, throws out the worst ones in each round, and gives the rest more."
+    },
+    {
+      "term": "Bayesian optimization",
+      "definition": "A small model estimates for every setting which error to expect and how uncertain that is, and so chooses the next try."
+    },
+    {
+      "term": "expected improvement",
+      "definition": "By how much a try will beat the present best on average, if everything that isn't better counts as 0."
     }
   ],
   "stages": {
@@ -38,12 +50,78 @@
           "content": "Meena has a new stove with five knobs: flame, time, lid, height, air. The manual is in a language nobody can read.\n\nThe helper has a plan. \"Three positions for each knob, and we try *everything*!\" He takes a pen and calculates. $3 \\cdot 3 \\cdot 3 \\cdot 3 \\cdot 3 = 243$ pots of chai. \"Hm.\"\n\n\"In the evening, I'd have drunk 243 cups and still know only three positions of the flame\", says Meena. \"Turn all the knobs *at random*, twenty times. Write down each one. Then we look at what the good ones have in common.\"\n\nAfter twenty pots, it's clear: only the flame and the time matter. The other three hardly make a difference.\n\n\"Number 14 was the best!\" shouts the helper. \"Nobody makes better chai!\" Meena smiles. \"Maybe number 14 was also just lucky. Cook it again tomorrow, for customers who haven't tasted any of the twenty. Then we'll know.\""
         },
         {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Turning knobs is the part of the work that eats the most computing time, and often brings the least. Five parts, so that you spend it well:\n\n1. **Which knobs are there,** and which ones are worth your time?\n2. **Grid and dice.**\n3. **Smarter searches:** halving, and a model that learns from all the previous tries.\n4. **Luck:** why the best score lies, and how to report an honest one.\n5. **A plan** that you can use tomorrow.\n\nYou need cross-validation (B1.7). For part 3, the normal distribution (A5.7). A good place for a break is after part 3."
+          }
+        },
+        {
           "id": "u-idea",
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Learned or chosen?",
+            "label": "Part 1: Learned or chosen?",
             "body": "- **Parameters** are learned by the model itself: the weights of a line, the splits of a tree.\n- **[[hyperparameter]]s** are set by *you* before the training: the depth of the tree, the penalty $\\lambda$, the learning rate, the number of neighbours.\n\nWhy can't the model learn the depth on the training data, too? Because deeper always looks better there (B1.3). You need data that the training hasn't seen. So tuning means:\n\n1. Choose a setting.\n2. Measure it with cross-validation (B1.7).\n3. Repeat, and take the best one."
+          }
+        },
+        {
+          "id": "u-table-knobs",
+          "type": "comparison",
+          "title": "The knobs that are worth turning, the most important one first",
+          "data": {
+            "headers": [
+              "Model",
+              "Turn this",
+              "Usual range",
+              "Leave alone at first"
+            ],
+            "items": [
+              [
+                "ridge, lasso",
+                "the penalty λ",
+                "0.001 to 1,000, log",
+                "everything else"
+              ],
+              [
+                "logistic regression",
+                "C (= 1/λ)",
+                "0.001 to 100, log",
+                "the solver"
+              ],
+              [
+                "kNN",
+                "k, then the distance",
+                "1 to 50",
+                "the search method"
+              ],
+              [
+                "SVM with RBF",
+                "C and γ together",
+                "both log, 5 powers of ten",
+                "the tolerance"
+              ],
+              [
+                "random forest",
+                "max_features, min_samples_leaf",
+                "√d to d, 1 to 20",
+                "the number of trees: simply 300 or more"
+              ],
+              [
+                "gradient boosting",
+                "learning rate, with early stopping; then depth",
+                "0.01 to 0.3 log, 2 to 8",
+                "at least 4 others"
+              ],
+              [
+                "neural network",
+                "learning rate",
+                "0.00001 to 0.1, log",
+                "the exact number of neurons"
+              ]
+            ]
           }
         },
         {
@@ -51,7 +129,7 @@
           "type": "callout",
           "data": {
             "variant": "definition",
-            "label": "Grid search: try everything",
+            "label": "Part 2: Grid search, try everything",
             "body": "In a **[[grid search]]**, you write down a list of values for each knob, and every combination is tried:\n\n```python\ngrid = {\"max_depth\": [2, 4, 6, 8], \"learning_rate\": [0.01, 0.1, 1]}\nGridSearchCV(model, grid, cv=5)\n```\n\nThese are $4 \\cdot 3 = 12$ settings, times 5 folds, plus 1 training at the end: 61 trainings.\n\nWith one or two knobs, that's fine. But each additional knob *multiplies* the work. With 6 values each, three knobs already need 216 settings."
           }
         },
@@ -154,6 +232,181 @@
           }
         },
         {
+          "id": "u-smart",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Learn from the tries you've already made",
+            "body": "Random search has a bad memory: the 40th try knows nothing about the 39 before it. Two ideas use what's already been learned.\n\n**[[Successive halving]]: throw out losers early.** Give many settings a *small* budget (little data, or few rounds). Keep the best third, and give them three times the budget. And so on. Bad settings nearly always show themselves early.\n\n**[[Bayesian optimization]]: a map of the hills.** After each training, a second, tiny model estimates two things for *every* place:\n\n- Which error do I *expect* there?\n- How *uncertain* am I?\n\nThe next try goes where the hope is greatest: either because it looks good there, or because nobody's been there yet. (Exploit and explore, as in everyday life: your favourite restaurant or the new one?)\n\nThe usual measure for this hope is the **[[expected improvement]]**: *by how much will I beat my present best on average, if I count everything that isn't better as 0?*"
+          }
+        },
+        {
+          "id": "u-we-halving",
+          "type": "worked-example",
+          "title": "Halving with 27 settings",
+          "data": [
+            {
+              "label": "Round 1",
+              "content": "27 settings with the budget 1 each (say, 1,000 rows). Cost: 27."
+            },
+            {
+              "label": "Round 2",
+              "content": "The best 9, with the budget 3. Cost: 27."
+            },
+            {
+              "label": "Round 3",
+              "content": "The best 3, with the budget 9. Cost: 27."
+            },
+            {
+              "label": "Round 4",
+              "content": "The winner, with the full budget of 27. Cost: 27."
+            },
+            {
+              "label": "Together",
+              "content": "$108$, instead of $27 \\cdot 27 = 729$. Nearly seven times as cheap!"
+            },
+            {
+              "label": "The danger",
+              "content": "A low learning rate starts slowly and wins in the end. It gets thrown out in round 1. *Hyperband* therefore runs several versions at the same time, some of them with a more generous start."
+            }
+          ],
+          "meta": {
+            "insight": "Every round costs the same. That's no coincidence: a third of the settings, three times the budget."
+          }
+        },
+        {
+          "id": "u-we-ei",
+          "type": "worked-example",
+          "title": "Expected improvement, calculated",
+          "data": [
+            {
+              "label": "Our best error so far",
+              "content": "$5.0$. Smaller is better. Two candidates for the next try."
+            },
+            {
+              "label": "Candidate A: safe",
+              "content": "Expected $4.8$, uncertainty $0.1$. It's nearly always better than 5.0, but only by about $0.2$. Expected improvement: $0.20$."
+            },
+            {
+              "label": "Candidate B: adventurous",
+              "content": "Expected $5.2$, so *worse*! But the uncertainty is $1.0$. In 42% of the cases, it's still better than 5.0, and then often by a lot. Expected improvement: $0.31$."
+            },
+            {
+              "label": "Decision",
+              "content": "B. Even though the mean says it's worse."
+            },
+            {
+              "label": "The formula",
+              "content": "With $z = \\frac{\\text{best} - \\mu}{\\sigma}$: $\\;\\text{EI} = (\\text{best} - \\mu)\\,\\Phi(z) + \\sigma\\,\\varphi(z)$. For B: $z = -0.2$, so $-0.2 \\cdot 0.42 + 1 \\cdot 0.39 = 0.31$ ✓."
+            },
+            {
+              "label": "Candidate C",
+              "content": "Expected $5.5$, uncertainty $0.2$: practically $0$. We know that it's bad there, so nobody goes there again."
+            }
+          ],
+          "meta": {
+            "insight": "A bad result isn't a wasted try. It crosses out an area."
+          }
+        },
+        {
+          "id": "u-we-tpe",
+          "type": "worked-example",
+          "title": "The way Optuna does it: compare good and bad tries",
+          "data": [
+            {
+              "label": "16 tries behind us",
+              "content": "We sort them by error: the best 4 are *good*, and the other 12 *bad*."
+            },
+            {
+              "label": "Where were the learning rates?",
+              "content": "*Good:* 0 low, 3 medium, 1 high. *Bad:* 6 low, 2 medium, 4 high."
+            },
+            {
+              "label": "The ratio of the shares",
+              "content": "Medium: $\\frac{3/4}{2/12} = 4.5$. High: $\\frac{1/4}{4/12} = 0.75$. Low: $0$."
+            },
+            {
+              "label": "The next try",
+              "content": "Draw where the ratio is large: medium. (Smooth curves instead of three boxes, and never exactly 0, so that no area dies out completely.)"
+            },
+            {
+              "label": "Why is this popular?",
+              "content": "It also works with *categories* and with knobs that only exist sometimes (*the depth only matters if the model is a tree*)."
+            }
+          ],
+          "meta": {
+            "insight": "This method is called TPE (tree-structured Parzen estimator). It's the default in the library Optuna."
+          }
+        },
+        {
+          "id": "u-table-search",
+          "type": "comparison",
+          "title": "Four knobs, noisy measurements: how far is the winner from the best possible error? (20 repetitions)",
+          "data": {
+            "headers": [
+              "Search",
+              "after 10 tries",
+              "after 20",
+              "after 40"
+            ],
+            "items": [
+              [
+                "grid with 3 values each",
+                "0.88",
+                "0.72",
+                "0.67"
+              ],
+              [
+                "random",
+                "0.72",
+                "0.50",
+                "0.33"
+              ],
+              [
+                "Bayesian (expected improvement)",
+                "0.39",
+                "0.23",
+                "0.11"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-search",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "The dice beat the grid",
+              "content": "$0.33$ against $0.67$. The grid only knows three values of the most important knob, and the best one lies between two of them."
+            },
+            {
+              "label": "The Bayesian search",
+              "content": "After 20 tries ($0.23$), it's better than random search after 40 ($0.33$)."
+            },
+            {
+              "label": "When is it worth it?",
+              "content": "If *one* training takes an hour. If it takes a second, simply roll the dice 500 times: that needs no extra library and runs on all cores at the same time."
+            },
+            {
+              "label": "How large is the difference really?",
+              "content": "All this is about tenths. A missing feature or 10% wrong labels often cost ten times as much."
+            }
+          ],
+          "meta": {
+            "insight": "Compare the methods by the number of trainings, not by the number of steps. That's what you pay for."
+          }
+        },
+        {
+          "id": "u-optuna",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "What it looks like with Optuna",
+            "body": "```python\nimport optuna\n\ndef objective(trial):\n    model = HistGradientBoostingRegressor(\n        learning_rate=trial.suggest_float(\"lr\", 0.01, 0.3, log=True),\n        max_depth=trial.suggest_int(\"depth\", 2, 8),\n        l2_regularization=trial.suggest_float(\"l2\", 1e-3, 10, log=True))\n    return -cross_val_score(model, X, y, cv=5, scoring=\"neg_mean_absolute_error\").mean()\n\nstudy = optuna.create_study()\nstudy.optimize(objective, n_trials=60)\nprint(study.best_params)\n```\n\nYou only write down *what* may be turned. The library decides where to go next, and can stop hopeless tries early (*pruning*)."
+          }
+        },
+        {
           "id": "u-viz-log",
           "type": "visualizer",
           "title": "A typical curve on a log scale",
@@ -234,7 +487,7 @@
           "type": "callout",
           "data": {
             "variant": "theorem",
-            "label": "The best result is also the luckiest",
+            "label": "Part 4: The best result is also the luckiest",
             "body": "Each cross-validation score is a bit off by chance. If you take the *best* of many scores, you also pick the one with the most luck. So **`best_score_` is too optimistic**, and the more settings you try, the worse it gets.\n\nIn the next stage, you'll see it with pure chance data: the best of 30 settings reports 61%, although only 50% is possible.\n\nThe chosen setting may still be a good one. Only its *score* must not go into the report.",
             "proof": "Take 40 settings that are all equally good, with scores that fluctuate with a standard deviation of 2 points. The largest of 40 normal random numbers lies on average about 2.2 standard deviations above the mean. So the winner looks more than 4 points better than it is, and there wasn't even a difference."
           }
@@ -489,6 +742,45 @@
           }
         },
         {
+          "id": "u-plan",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: A plan for tomorrow",
+            "body": "1. **The simplest model first.** Ridge or logistic regression, one knob, one minute. That's the bar.\n2. **Your real model with default values.** Is it clearly better? If not, look at the data, not at the knobs.\n3. **Fix the folds and the metric.** Write down how much the score wobbles if only the random seed changes. Improvements smaller than this don't count.\n4. **30 to 60 random tries** with wide ranges on a log scale, for the 2 to 4 most important knobs.\n5. **Look at the best ten, not only at the winner.** Do they all have a high learning rate? Is the winner at the edge? Then shift the range.\n6. **A second round** in the smaller range, perhaps Bayesian.\n7. **Stop** when a round brings less than the wobbling. Test once, and write down everything."
+          }
+        },
+        {
+          "id": "u-we-top",
+          "type": "worked-example",
+          "title": "Read the result like a detective",
+          "data": [
+            {
+              "label": "The best five of 40 tries",
+              "content": "Learning rate: $0.03, \\; 0.05, \\; 0.04, \\; 0.03, \\; 0.06$. Depth: $2, \\; 7, \\; 4, \\; 3, \\; 6$. Errors: $4.10$ to $4.13$."
+            },
+            {
+              "label": "The learning rate",
+              "content": "All between 0.03 and 0.06, although 0.001 to 1 was allowed. This knob *matters*, and we've found its place."
+            },
+            {
+              "label": "The depth",
+              "content": "Anything from 2 to 7. It hardly matters. Take the smallest: simpler, faster, less overfitting."
+            },
+            {
+              "label": "The errors",
+              "content": "$4.10$ or $4.13$: with a wobble of $0.05$, that's a tie. The *winner* isn't special."
+            },
+            {
+              "label": "The next step",
+              "content": "Stop turning. You're on a flat plateau, and that's good news: small changes won't break anything."
+            }
+          ],
+          "meta": {
+            "insight": "A winner that stands alone, with bad neighbours all around, is probably luck."
+          }
+        },
+        {
           "id": "u-pitfall-test",
           "type": "pitfall",
           "meta": {
@@ -507,8 +799,8 @@
         {
           "id": "u-deeper",
           "type": "go-deeper",
-          "title": "Smarter than chance",
-          "content": "**Successive halving.** Start with 32 settings and very little data. Keep the better half, and double the data. Repeat until one is left. All rounds together cost only 160 units instead of $32 \\cdot 16 = 512$. In scikit-learn: `HalvingRandomSearchCV`.\n\n**Bayesian optimization.** A second model learns from all the previous tries where good settings could be, and where it's still uncertain. The next try goes there. This pays off if a single training takes hours. Well-known libraries are Optuna and scikit-optimize.\n\n**The one-standard-error rule.** Among all the settings that are within one standard error of the best, take the *simplest* one. It's nearly as good, and less likely to be a lucky winner.\n\n**Which knobs matter?** Plot the score against each knob from your random search. If the points form a flat cloud, forget this knob. If there's a slope, search there again.\n\n**Good starting ranges.** Boosting: learning rate 0.01 to 0.3, depth 3 to 8. Forest: `max_features` first, and simply enough trees. Ridge and logistic regression: penalty from $10^{-4}$ to $10^{4}$. SVM: $C$ and $\\gamma$ together, both on a log scale (B3.4).\n\n**In parallel.** Random tries don't depend on each other. With `n_jobs=-1`, all the processor cores work at the same time.\n\n**Write it down.** Save each try with its setting, score, data version and seed. In a month, you won't remember.",
+          "title": "What's behind it, and several goals",
+          "content": "**The one-standard-error rule.** Among all the settings that are within one standard error of the best, take the *simplest* one. It's nearly as good, and less likely to be a lucky winner.\n\n**Which knobs matter?** Plot the score against each knob from your random search. If the points form a flat cloud, forget this knob. If there's a slope, search there again.\n\n**Good starting ranges.** Boosting: learning rate 0.01 to 0.3, depth 3 to 8. Forest: `max_features` first, and simply enough trees. Ridge and logistic regression: penalty from $10^{-4}$ to $10^{4}$. SVM: $C$ and $\\gamma$ together, both on a log scale (B3.4).\n\n**In parallel.** Random tries don't depend on each other. With `n_jobs=-1`, all the processor cores work at the same time.\n\n**Write it down.** Save each try with its setting, score, data version and seed. In a month, you won't remember.\n\n**The model behind it: a Gaussian process.** It assumes that similar settings have similar errors. How similar is determined by a kernel (B3.4). From this follows a normal distribution for every untested place: near the known points narrow, far away wide. For $n$ tries, it costs about $n^3$ steps: negligible for 200 tries, and hopeless for 100,000.\n\n**Settings with several goals.** Accurate *and* fast? Then there's no single winner, but a *Pareto front*: all the settings that nobody beats in both respects. Show them to your team, and let them choose.\n\n**Large language models** are far too expensive to be tuned directly. Instead, one tunes small versions, and transfers the settings by rules (*scaling laws*, *µP*) to the large one.",
           "data": {
             "level": "advanced"
           }
@@ -530,7 +822,9 @@
               "Search learning rates and penalties on a log scale, and check the edges.",
               "The best score of a search is too optimistic.",
               "Report the score of a test set used once, or of a nested cross-validation.",
-              "Early stopping finds the number of rounds during training."
+              "Early stopping finds the number of rounds during training.",
+              "Halving throws out losers early. Bayesian optimization goes where the expected improvement is greatest.",
+              "Look at the best ten tries, not only at the winner. Stop when the gain is smaller than the wobbling."
             ],
             "formulas": [
               "P = 1 - (1 - q)^n",
@@ -691,6 +985,21 @@
           }
         },
         {
+          "id": "r-code-bo",
+          "type": "runnable-code",
+          "title": "Bayesian optimization in 25 lines",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.gaussian_process import GaussianProcessRegressor\nfrom sklearn.gaussian_process.kernels import RBF, WhiteKernel\nfrom scipy.stats import norm\nrng = np.random.default_rng(1)\n\ndef train(x):                                                 # pretend this takes an hour: error for the learning rate 10 ** x\n    return 3 + 2.0 * (x + 1.3) ** 2 - 0.9 * np.exp(-(x + 3.2) ** 2 / 0.1) + 0.03 * rng.normal()\n\nplaces = np.linspace(-4, 0, 401)\nX = [-3.8, -2.0, -0.2]                                        # three first tries\nY = [train(x) for x in X]\nmodel = GaussianProcessRegressor(1.0 * RBF(0.6, (0.2, 2)) + WhiteKernel(0.01, (1e-4, 0.1)), normalize_y=True, random_state=0)\nprint('try   learning rate   expected   +- unsure   measured')\nfor k in range(4, 13):\n    model.fit(np.array(X)[:, None], Y)                        # 1. what do I believe, and how sure am I?\n    m, s = model.predict(places[:, None], return_std=True)\n    z = (min(Y) - m) / s\n    hope = (min(Y) - m) * norm.cdf(z) + s * norm.pdf(z)       # 2. expected improvement\n    i = int(np.argmax(hope))                                  # 3. go where the hope is greatest\n    X.append(float(places[i])); Y.append(train(places[i]))\n    print(f'{k:>3} {10 ** X[-1]:>15.4f} {m[i]:>10.2f} {s[i]:>11.2f} {Y[-1]:>10.2f}')\nprint(f'best: learning rate {10 ** X[int(np.argmin(Y))]:.3f} with the error {min(Y):.2f} (the lowest possible is about 3.00)')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scipy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "try   learning rate   expected   +- unsure   measured\n  4          0.0209       5.64        4.01       3.25\n  5          0.0380       3.08        0.13       3.06\n  6          0.0407       3.05        0.07       3.03\n  7          0.0407       3.04        0.05       3.00\n  8          0.0417       3.03        0.05       3.03\n  9          0.0417       3.03        0.05       3.02\n 10          0.0417       3.03        0.04       3.02\n 11          0.0417       3.03        0.04       3.01\n 12          0.0417       3.02        0.04       3.03\nbest: learning rate 0.041 with the error 3.00 (the lowest possible is about 3.00)"
+          }
+        },
+        {
           "id": "r-code-luck",
           "type": "runnable-code",
           "title": "Tuning on pure chance (takes a little while)",
@@ -702,6 +1011,21 @@
               "scikit-learn"
             ],
             "expectedOutput": "average over 5 datasets of pure chance\nthe best of 30 settings reports:  61%\nnested cross-validation reports:  45%"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: bar, default, dice, then look closely",
+          "data": {
+            "code": "import numpy as np\nfrom scipy.stats import loguniform, randint, uniform\nfrom sklearn.datasets import load_diabetes\nfrom sklearn.ensemble import GradientBoostingRegressor\nfrom sklearn.linear_model import RidgeCV\nfrom sklearn.model_selection import KFold, RandomizedSearchCV, cross_val_score, train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_diabetes(return_X_y=True)\nX, X_test, y, y_test = train_test_split(X, y, test_size=0.3, random_state=0)\nfolds = KFold(5, shuffle=True, random_state=0)\nscore = lambda m: -cross_val_score(m, X, y, cv=folds, scoring='neg_mean_absolute_error').mean()\n\nsimple = make_pipeline(StandardScaler(), RidgeCV(np.logspace(-2, 3, 20)))     # 1. what does the simplest model achieve?\ndefault = GradientBoostingRegressor(random_state=0)                           # 2. what do the default values achieve?\nspaces = {'learning_rate': loguniform(0.005, 0.3), 'n_estimators': randint(50, 400), 'max_depth': randint(1, 6),\n          'min_samples_leaf': randint(1, 40), 'subsample': uniform(0.5, 0.5)}\nsearch = RandomizedSearchCV(default, spaces, n_iter=30, cv=folds, scoring='neg_mean_absolute_error', random_state=0).fit(X, y)      # 3. roll the dice\nprint('                        cross-validation   test')\nfor name, m, s in (('ridge', simple, score(simple)), ('boosting, default', default, score(default)), ('boosting, 30 tries', search.best_estimator_, -search.best_score_)):\n    print(f'{name:<24} {s:>15.1f} {np.abs(m.fit(X, y).predict(X_test) - y_test).mean():>6.1f}')\n\nr = search.cv_results_                                        # 4. learn from ALL the tries, not only from the winner\nbest = np.argsort(r['rank_test_score'])[:8]\nprint('the 8 best tries: depth', sorted(int(r['param_max_depth'][i]) for i in best), '| learning rate', sorted(round(float(r['param_learning_rate'][i]), 3) for i in best))",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scipy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "                        cross-validation   test\nridge                               45.3   44.4\nboosting, default                   49.2   48.2\nboosting, 30 tries                  45.1   46.2\nthe 8 best tries: depth [1, 1, 1, 1, 1, 3, 5, 5] | learning rate [0.015, 0.032, 0.034, 0.042, 0.047, 0.051, 0.063, 0.07]"
           }
         },
         {
@@ -836,6 +1160,18 @@
           "iconName": "calculator",
           "instruction": "Your cross-validation scores fluctuate by about 1.5 points by chance. You try 100 settings, and the best one is 3 points above the average. Is it really better?",
           "solution": "Not proven at all! The largest of 100 random values lies on average about 2.5 standard deviations above the mean, so $2.5 \\cdot 1.5 \\approx 3.8$ points, even if all the settings are equally good. Your winner with 3 points is even below that. Test the top five again with different folds (repeated cross-validation), or on a fresh test set."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "calculator",
+          "instruction": "After 5 tries, your best error is $8.0$. A model gives you for three places (expected error, uncertainty): $P = (7.9, \\; 0.1), \\; Q = (8.5, \\; 1.0), \\; R = (8.0, \\; 0.5)$. Calculate the expected improvement of all three. (Use $\\Phi(1) = 0.841, \\varphi(1) = 0.242$; $\\Phi(-0.5) = 0.309, \\varphi(-0.5) = 0.352$; $\\Phi(0) = 0.5, \\varphi(0) = 0.399$.) Where do you go next? And where would you go if it were your *last* try, and you had to use its result afterwards?",
+          "solution": "**P:** $z = \\frac{8 - 7.9}{0.1} = 1$. $\\text{EI} = 0.1 \\cdot 0.841 + 0.1 \\cdot 0.242 = 0.108$.\n\n**Q:** $z = \\frac{8 - 8.5}{1} = -0.5$. $\\text{EI} = -0.5 \\cdot 0.309 + 1 \\cdot 0.352 = 0.198$.\n\n**R:** $z = 0$. $\\text{EI} = 0 + 0.5 \\cdot 0.399 = 0.200$.\n\n**The next try:** R, a hair ahead of Q. P, with the best expected value, is far behind: there's hardly anything to gain there.\n\n**The last try, and you have to use the result:** now a bad outcome hurts, because you can no longer fall back on the 8.0. Then the expected error alone counts: P with $7.9$.\n\nBut in most cases, it isn't like that. If the last try turns out badly, you simply take the old setting with 8.0. Then the expected improvement is still the right measure, and R stays the best choice.\n\n**The lesson:** uncertainty is valuable as long as you're allowed to throw bad results away. That's why you should be bold at the beginning of a search."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** You're to improve a model that predicts for 200 greenhouses how much to water tomorrow. One training takes 40 minutes. You've got one computer and two weeks. The model has 11 knobs. Your boss would like *\"the optimum\"*. At present, the mean error is 0.9 litres per m², and the sensors themselves are only accurate to about 0.5 litres. How do you spend the two weeks? What do you tell your boss, and when do you stop?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. How much is there to win at all?** The sensors have an error of 0.5. No model can get below about that. So between 0.9 and perhaps 0.55, there's room of 0.35. How much of this can knobs bring? From experience, 0.02 to 0.08. *That's the first sentence to the boss.*\n\n**2. The budget.** 14 days × 24 hours × 60 minutes = 20,160 minutes, so about 500 trainings. With 5 folds, that's only 100 settings. For 11 knobs, that's little. So:\n\n- *Make the training cheaper.* Does a quarter of the data give the same *order* of the settings? Try it with 10 settings. If so: 10 minutes instead of 40.\n- *Fewer knobs.* 3 or 4 really matter. Which ones? After 30 random tries, you can see it: draw the error against each knob.\n\n**3. The first week isn't for knobs.** Rather for:\n\n- *Where are the errors?* Sort the 200 greenhouses by error. I'd bet that 15 of them cause half of it. Broken sensors? Another plant? A leak? Repairing one valve beats every Bayesian optimization.\n- *New columns:* the weather forecast, the age of the plants, yesterday's error.\n- *The right test:* train on the past, test on the following weeks. And whole greenhouses held back, if new ones are to be added.\n\n**4. The second week:** 30 random tries over one night. Look at them. A second round with 30 tries (Bayesian, because each one is expensive) in the smaller range. Early stopping for the number of rounds.\n\n**5. When do I stop?** Train the present best model 5 times with different random seeds. If the error wobbles by 0.01, then an improvement of 0.005 is nothing. If the last 20 tries brought less than 0.01: stop. The computer may be bored.\n\n**6. What do I tell the boss?** *\\\"There's no optimum that we could find, and we don't need one. In two weeks, we got from 0.90 to 0.74. 0.12 of it came from 9 repaired sensors and the weather forecast, and 0.04 from the settings. The rest is mostly the inaccuracy of the sensors. If you want more, buy better ones, and not a larger computer.\\\"*\n\n**7. And the question that nobody has asked:** is 0.1 litres more accurate worth anything at all? How do the plants react to 10% too much or too little water? Perhaps the mean error has long been good enough, and what matters are the 5 days a year with an error of 6 litres.\n\nPoints 1 and 3 decide. Turning knobs is so tempting because it feels like work, and the computer does it alone."
         }
       ]
     },
@@ -882,6 +1218,38 @@
               "answer": "4",
               "tolerance": 0.001,
               "hint": "After round 4, two rounds bring nothing better."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Successive halving starts with 81 settings and keeps a third each time, with three times the budget. The first budget is 1. What does the *whole* thing cost (rounds with 81, 27, 9, 3 and 1 settings)?",
+              "answer": "405",
+              "tolerance": 0.001,
+              "hint": "$5 \\cdot 81$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "The best error so far is 10. A candidate has the expected value 10 and the uncertainty 2. What's its expected improvement? ($\\varphi(0) = 0.399$; 2 decimals)",
+              "answer": "0.80",
+              "tolerance": 0.005,
+              "hint": "$2 \\cdot 0.399$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "TPE: of the 5 good tries, 4 have a depth below 4. Of the 20 bad ones, 5 do. What's the ratio of the shares?",
+              "answer": "3.2",
+              "tolerance": 0.001,
+              "hint": "$\\frac{4/5}{5/20}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A training takes 6 minutes. A random search with 20 settings and 5 folds runs on 4 cores at the same time. How many hours does it take (without the final training)?",
+              "answer": "2.5",
+              "tolerance": 0.001,
+              "hint": "$\\frac{100 \\cdot 6}{4 \\cdot 60}$"
             }
           ]
         },
@@ -909,6 +1277,19 @@
               "tests": "assert halving([1, 2, 3, 4, 5, 6, 7, 8], lambda s, budget: abs(s - 6)) == 6, 'keep the smaller errors'\n_seen = []\ndef _e(s, budget):\n    _seen.append(budget)\n    return s\nassert halving([4, 3, 2, 1], _e) == 1\nassert _seen == [1, 1, 1, 1, 2, 2], 'four settings with the budget 1, then two with the budget 2'\nassert halving(['only'], lambda s, b: 0) == 'only'",
               "hints": [
                 "`sorted(settings, key=...)` and then the first half."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `next_box(tries, good)`: the idea of TPE with boxes. `tries` is a list of tuples `(box, error)`. The `good` tries with the smallest errors are the good ones, and all the others are bad. For every box, calculate `(share among the good + 0.01) / (share among the bad + 0.01)`. Return the box with the largest ratio.",
+              "initialCode": "def next_box(tries, good):\n    # TODO\n    pass\n\nprint(next_box([('low', 9), ('low', 8), ('mid', 3), ('mid', 4), ('high', 5), ('high', 7), ('mid', 6)], 3))",
+              "solution": "def next_box(tries, good):\n    ranked = [box for box, _ in sorted(tries, key=lambda t: t[1])]\n    best, rest = ranked[:good], ranked[good:]\n    ratio = lambda b: (best.count(b) / len(best) + 0.01) / (rest.count(b) / len(rest) + 0.01)\n    return max(sorted(set(ranked)), key=ratio)\n\nprint(next_box([('low', 9), ('low', 8), ('mid', 3), ('mid', 4), ('high', 5), ('high', 7), ('mid', 6)], 3))",
+              "expected": "mid",
+              "tests": "_t = [('low', 9), ('low', 8), ('mid', 3), ('mid', 4), ('high', 5), ('high', 7), ('mid', 6)]\nassert next_box(_t, 3) is not None, 'nothing is returned yet'\nassert next_box(_t, 3) == 'mid'\nassert next_box([('a', 1), ('a', 9), ('a', 9), ('a', 9), ('b', 2), ('b', 8)], 2) == 'b', 'the share counts, not the number: a is much more frequent among the bad ones'\nassert next_box([('x', 5), ('y', 1), ('x', 6), ('x', 7)], 1) == 'y'",
+              "hints": [
+                "Sort by error, and split after `good`.",
+                "For each box: the share among the good divided by the share among the bad (both plus 0.01)."
               ]
             }
           ]
