@@ -13,6 +13,7 @@ scripts/content/
     a7_4_stats_tests.py              # generates chapters/04-statistical-tests.json
     a7_5_complex.py                  # generates chapters/05-complex-numbers.json
     a7_6_fourier.py                  # generates chapters/06-fourier-transform.json
+    a7_7_graphs.py                   # generates chapters/07-graphs.json
     solutions/
       01-tensors-and-einsum.apply.py
       02-numerical-stability.apply.py
@@ -20,6 +21,7 @@ scripts/content/
       04-statistical-tests.apply.py
       05-complex-numbers.apply.py
       06-fourier-transform.apply.py
+      07-graphs.apply.py
   classification/
     b3_1_knn.py                      # generates chapters/01-k-nearest-neighbors.json
     b3_2_naive_bayes.py              # generates chapters/02-naive-bayes.json

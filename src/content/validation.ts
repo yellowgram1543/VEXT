@@ -293,6 +293,7 @@ export const GraphVisualizerDataSchema = z.object({
       z.object({
         from: z.string().min(1),
         to: z.string().min(1),
+        directed: z.boolean().optional(),
         label: z.string().optional(),
         color: z.string().optional(),
         width: z.number().positive().optional(),

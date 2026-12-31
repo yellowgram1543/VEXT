@@ -16,6 +16,7 @@ interface Node {
 }
 
 interface Edge {
+  directed?: boolean; // false: a plain line without an arrowhead
   from: string;
   to: string;
   label?: string;
@@ -67,7 +68,7 @@ export default function GraphVisualizer({ data, title, className }: GraphVisuali
               id={markerId}
               markerWidth="10"
               markerHeight="7"
-              refX="15" // Offset so it doesn't overlap circle
+              refX="10" // The tip sits exactly at the end of the line
               refY="3.5"
               orient="auto"
             >
@@ -80,17 +81,23 @@ export default function GraphVisualizer({ data, title, className }: GraphVisuali
             const end = findNode(edge.to);
             if (!start || !end) return null;
 
+            // Stop at the border of the target node, so that it doesn't cover the arrowhead.
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+            const length = end.type === 'rect' ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy);
+            const reach = length > 0 ? Math.max(0, 1 - ((end.size || 20) / 2 + 2) / length) : 1;
+
             return (
               <g key={`edge-${i}`} style={{ color: edge.color || '#330C2F' }}>
                 <line
                   x1={start.x}
                   y1={start.y}
-                  x2={end.x}
-                  y2={end.y}
+                  x2={start.x + dx * reach}
+                  y2={start.y + dy * reach}
                   stroke="currentColor"
                   strokeWidth={edge.width || 2}
                   strokeOpacity={edge.opacity || 0.3}
-                  markerEnd={`url(#${markerId})`}
+                  markerEnd={edge.directed === false ? undefined : `url(#${markerId})`}
                 />
                 {edge.label && (
                   <text
