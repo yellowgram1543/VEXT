@@ -182,7 +182,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 | 3 | `cl-svm-margin` / `03-svm-maximum-margin` | Margin · hard-margin SVM · support vectors · dual problem | `function-plot`, `constraint-plot` | Hard-margin SVM from scratch: find the support vectors |
 | 4 | `cl-svm-soft-kernels` / `04-soft-margin-and-kernels` | Soft margin & C · kernel trick · RBF & polynomial kernels · hinge loss | `boundary-painter`, `function-plot` | Compare kernels on moons data |
 | 5 | `cl-decision-trees` / `05-decision-trees` | Splits · Gini & entropy · depth & overfitting · interpretability · regression trees | `tree-viewer`, `boundary-painter`, `function-plot`, `loss` | Decision stump, then a tree, from scratch |
-| 6 | `cl-generative-lda` / `06-generative-vs-discriminative-lda` | Generative vs discriminative · LDA (shared covariance) · QDA · LDA vs logistic regression · supervised dim reduction | `function-plot`, `boundary-painter` | LDA & QDA from scratch in NumPy |
+| 6 | `cl-generative-lda` / `06-generative-vs-discriminative-lda` | Portraits vs. lines · LDA with one feature: border, shares, the hidden sigmoid · pooled covariance and Mahalanobis distance · QDA and shrinkage · LDA as a projection (Fisher) · outliers, and an honest comparison | `function-plot`, `geometry` | LDA and QDA with shrinkage from scratch, Fisher's direction, and spotting strangers |
 
 ### B4. Ensemble Methods (`ensembles`)
 

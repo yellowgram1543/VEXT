@@ -11,13 +11,14 @@ scripts/content/
     b3_3_svm_margin.py               # generates chapters/03-svm-maximum-margin.json
     b3_4_soft_kernels.py             # generates chapters/04-soft-margin-and-kernels.json
     b3_5_trees.py                    # generates chapters/05-decision-trees.json
+    b3_6_lda.py                      # generates chapters/06-generative-vs-discriminative-lda.json (needs scikit-learn)
     solutions/
       01-k-nearest-neighbors.apply.py
       02-naive-bayes.apply.py
       03-svm-maximum-margin.apply.py
       04-soft-margin-and-kernels.apply.py
       05-decision-trees.apply.py
-      06-generative-vs-discriminative-lda.apply.py   # this chapter has no generator: edit its JSON
+      06-generative-vs-discriminative-lda.apply.py
   ensembles/
     b4_1_forests.py                  # generates chapters/01-bagging-random-forests.json
     b4_2_adaboost.py                 # generates chapters/02-adaboost-and-boosting.json

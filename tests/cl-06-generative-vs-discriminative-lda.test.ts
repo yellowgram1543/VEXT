@@ -53,9 +53,9 @@ describe('B3.6 Generative vs. Discriminative Models & LDA', () => {
 
   it('numeric answers accept fractions and decimals within tolerance', () => {
     const q6 = questions.find((q) => q.id === 'q6')!
-    expect(gradeQuiz([q6], { q6: '1.5' }).score).toBe(1)
-    expect(gradeQuiz([q6], { q6: '3/2' }).score).toBe(1)
-    expect(gradeQuiz([q6], { q6: '1.0' }).score).toBe(0)
+    expect(gradeQuiz([q6], { q6: '3' }).score).toBe(1)
+    expect(gradeQuiz([q6], { q6: '6/2' }).score).toBe(1)
+    expect(gradeQuiz([q6], { q6: '12' }).score).toBe(0) // multiplied by the variance instead of dividing
   })
 
   it('graded blocks accept their own answers and reject wrong ones', () => {
