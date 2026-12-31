@@ -13,6 +13,7 @@ scripts/content/
     b3_4_soft_kernels.py             # generates chapters/04-soft-margin-and-kernels.json
     b3_5_trees.py                    # generates chapters/05-decision-trees.json
     b3_6_lda.py                      # generates chapters/06-generative-vs-discriminative-lda.json (needs scikit-learn)
+    b3_7_neighbours.py               # generates chapters/07-fast-neighbour-search.json
     solutions/
       01-k-nearest-neighbors.apply.py
       02-naive-bayes.apply.py
@@ -20,6 +21,7 @@ scripts/content/
       04-soft-margin-and-kernels.apply.py
       05-decision-trees.apply.py
       06-generative-vs-discriminative-lda.apply.py
+      07-fast-neighbour-search.apply.py
   ensembles/
     b4_1_forests.py                  # generates chapters/01-bagging-random-forests.json
     b4_2_adaboost.py                 # generates chapters/02-adaboost-and-boosting.json

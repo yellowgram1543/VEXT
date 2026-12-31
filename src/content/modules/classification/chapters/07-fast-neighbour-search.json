@@ -1,0 +1,1457 @@
+{
+  "id": "cl-neighbours",
+  "slug": "07-fast-neighbour-search",
+  "title": "Fast Neighbour Search",
+  "glossary": [
+    {
+      "term": "KD-tree",
+      "definition": "Divides the points in the middle, again and again, along one axis at a time. When searching, whole regions can be left out."
+    },
+    {
+      "term": "approximate nearest neighbour",
+      "definition": "A search that nearly always finds very near neighbours, but doesn't guarantee the nearest ones. Much faster."
+    },
+    {
+      "term": "recall@k",
+      "definition": "The share of the k true neighbours that the search has found."
+    },
+    {
+      "term": "locality-sensitive hashing",
+      "definition": "Hashing in which similar vectors land in the same drawer with a high probability.",
+      "latex": "p = 1 - \\tfrac{\\theta}{180°}"
+    },
+    {
+      "term": "inverted file index",
+      "definition": "The vectors are sorted into piles, and only the piles nearest to the question are opened."
+    },
+    {
+      "term": "HNSW",
+      "definition": "A graph with several floors: at the top few points with long links, and at the bottom all of them. Greedy search from top to bottom."
+    },
+    {
+      "term": "vector database",
+      "definition": "A fast neighbour search, plus everything around it: saving, updating, access rights, filters."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Friend of a Friend",
+          "content": "Meena's stall now has its own app with a function that everybody loves: *\"Customers with a taste like yours also order ...\"*. Behind it is a simple kNN: look for the most similar customers.\n\nWith 200 customers, the answer came at once. Now there are 2 million in the whole city, and the app takes eight seconds.\n\n\"It compares you with *everybody*,\" explains the niece. \"Two million times, for every single question.\"\n\n\"Nonsense,\" says Meena. \"If I need a good plumber, do I ask two million people? I ask Ravi. He doesn't know one, but he knows somebody in the building trade. And *he* knows one. Three questions.\"\n\n\"And what if there's a better plumber whom none of them knows?\"\n\nMeena shrugs. \"Then I'll have the second-best plumber in the city. But I'll have him *today*.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "In B3.1, you got to know kNN. It has one weakness: it compares the question with *every* example. This chapter shows how to find neighbours without looking at everything. The same methods are the heart of every **vector database**, and so of search engines, recommendations and chatbots that look things up. Five parts:\n\n1. **The bill:** when does brute force become too slow?\n2. **KD-trees:** divide the map, and leave out whole regions. Always exact.\n3. **The curse:** why this trick fails with many dimensions.\n4. **Three ways of being approximately right:** hashing, piles, and friends of friends.\n5. **Which one when?** And how to measure how much is lost.\n\nYou need kNN (B3.1) and a bit of probability (A5.1). A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-bill",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: The bill",
+            "body": "**Brute force** compares the question with all $n$ points. Each comparison costs $d$ steps, one for each number in the vector. Together: $n \\cdot d$.\n\n- 10,000 customers with 20 numbers: 200,000 steps. A computer does that in less than a millisecond. *Don't build anything cleverer!*\n- 100 million documents with 768 numbers each: 77 billion steps *per question*. Even at 100 billion steps per second, that's nearly a second, for one single user.\n\nAnd the memory: $100 \\text{ million} \\cdot 768 \\cdot 4 \\text{ bytes} \\approx 307$ gigabytes.\n\n**A small trick for the last step.** To find the 10 nearest, you don't have to *sort* all the distances. You keep a list of the best 10 so far, and compare each new one only with the worst of them. (In Python: `heapq`, or `np.argpartition`.)"
+          }
+        },
+        {
+          "id": "u-kd",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: The KD-tree",
+            "body": "You're looking for the nearest chai stall on a city map. Do you measure the distance to all the stalls in the country? No. You leave out whole cities at once, because they *can't* be nearer.\n\nA **[[KD-tree]]** does exactly this:\n\n**Building:** take the direction in which the points are most spread out. Divide at the median: half of the points to the left, half to the right. Repeat this in both halves until only a few points are left in each box.\n\n**Searching:** go down to the box in which the question lies. Find the best one there. Then on the way back, ask at each border: *could something better lie on the other side?* The border is $b$ away from me, and my best one is $r$ away:\n\n- $b > r$: impossible. Leave out the entire other half!\n- $b \\le r$: I have to look.\n\nThe answer is always *exactly right*. And in two or three dimensions, only about $\\log_2 n$ steps are needed instead of $n$: for 100,000 points, about 17 decisions and a few boxes."
+          }
+        },
+        {
+          "id": "u-viz-kd",
+          "type": "visualizer",
+          "title": "Six stalls, and a border at 6 (east)",
+          "data": {
+            "lens": "geometry",
+            "visualizerData": {
+              "gridSize": 10,
+              "xAxisLabel": "east",
+              "yAxisLabel": "north",
+              "polygons": [
+                {
+                  "points": [
+                    [
+                      5.95,
+                      0
+                    ],
+                    [
+                      6.05,
+                      0
+                    ],
+                    [
+                      6.05,
+                      9.5
+                    ],
+                    [
+                      5.95,
+                      9.5
+                    ]
+                  ],
+                  "color": "#330C2F"
+                }
+              ],
+              "points": [
+                {
+                  "x": 1,
+                  "y": 2,
+                  "label": "A",
+                  "color": "#3B82F6",
+                  "radius": 5
+                },
+                {
+                  "x": 3,
+                  "y": 6,
+                  "label": "B",
+                  "color": "#3B82F6",
+                  "radius": 5
+                },
+                {
+                  "x": 4,
+                  "y": 1,
+                  "label": "C",
+                  "color": "#3B82F6",
+                  "radius": 5
+                },
+                {
+                  "x": 6,
+                  "y": 5,
+                  "label": "D",
+                  "color": "#E07A5F",
+                  "radius": 5
+                },
+                {
+                  "x": 8,
+                  "y": 3,
+                  "label": "E",
+                  "color": "#E07A5F",
+                  "radius": 5
+                },
+                {
+                  "x": 9,
+                  "y": 7,
+                  "label": "F",
+                  "color": "#E07A5F",
+                  "radius": 5
+                },
+                {
+                  "x": 8,
+                  "y": 4,
+                  "label": "Q",
+                  "color": "#7B287D",
+                  "radius": 6
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-we-kd",
+          "type": "worked-example",
+          "title": "A search that saves half",
+          "data": [
+            {
+              "label": "The tree",
+              "content": "Six stalls: $A(1, 2), B(3, 6), C(4, 1), D(6, 5), E(8, 3), F(9, 7)$. The border is at $x = 6$: to the left $A, B, C$, to the right $D, E, F$."
+            },
+            {
+              "label": "The question",
+              "content": "I'm standing at $Q = (8, 4)$. So to the right."
+            },
+            {
+              "label": "Look there",
+              "content": "$E$: distance $1$. $D$: $\\sqrt{4 + 1} \\approx 2.24$. $F$: $\\sqrt{1 + 9} \\approx 3.16$. Best: $E$ with $1$."
+            },
+            {
+              "label": "The question at the border",
+              "content": "The border is $8 - 6 = 2$ away. My best one is only $1$ away. So nobody on the left can be nearer!"
+            },
+            {
+              "label": "The result",
+              "content": "3 distances instead of 6. With a million points, this saving is repeated at each of the 20 levels."
+            }
+          ],
+          "meta": {
+            "insight": "For the comparison with the border, you don't have to calculate a single distance. One subtraction, and half of the world is gone."
+          }
+        },
+        {
+          "id": "u-we-kd2",
+          "type": "worked-example",
+          "title": "A search that doesn't save anything",
+          "data": [
+            {
+              "label": "The question",
+              "content": "I'm standing at $(6.5, 4)$, just beside the border. To the right again."
+            },
+            {
+              "label": "Look there",
+              "content": "$D$: $\\sqrt{0.25 + 1} \\approx 1.12$. $E$: $\\sqrt{2.25 + 1} \\approx 1.80$. Best: $D$ with $1.12$."
+            },
+            {
+              "label": "The question at the border",
+              "content": "The border is only $0.5$ away, and $0.5 < 1.12$. There could be somebody just behind it!"
+            },
+            {
+              "label": "So look on the left, too",
+              "content": "$C$: $3.91$. $B$: $4.03$. $A$: $5.85$. Nobody better."
+            },
+            {
+              "label": "The result",
+              "content": "$D$ is right, but we've looked at all six."
+            }
+          ],
+          "meta": {
+            "insight": "Close to a border, the tree has to look on both sides. Remember this sentence: in part 3, suddenly EVERY point is close to a border."
+          }
+        },
+        {
+          "id": "u-ball",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "A relative: the ball tree",
+            "body": "A KD-tree divides with straight borders along the axes. A **ball tree** puts the points into balls instead: a centre and a radius. The question then is: *is even the nearest edge of the ball further away than my best one?* This follows from the triangle inequality, so it works with *every* real distance, even if there are no axes.\n\nIt usually lasts a little longer than the KD-tree when the dimensions rise. scikit-learn has both, and chooses by itself with `algorithm='auto'`."
+          }
+        },
+        {
+          "id": "u-curse",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Part 3: The curse strikes",
+            "body": "You met the curse of dimensionality in B3.1. Here you can *measure* it. We've scattered 10,000 random points in a cube, built a KD-tree, and counted: what share of the points does it have to look at in order to find *one* nearest neighbour?"
+          }
+        },
+        {
+          "id": "u-viz-curse",
+          "type": "visualizer",
+          "title": "Share of the points that the KD-tree looks at (in %)",
+          "data": {
+            "lens": "distribution",
+            "visualizerData": {
+              "labels": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "10",
+                "12",
+                "16",
+                "20"
+              ],
+              "values": [
+                0.2,
+                0.7,
+                2.7,
+                11.8,
+                40.4,
+                83.7,
+                99.8,
+                100.0
+              ],
+              "xAxisLabel": "number of dimensions",
+              "yAxisLabel": "% of 10,000 points"
+            }
+          }
+        },
+        {
+          "id": "u-table-curse",
+          "type": "comparison",
+          "title": "Why does this happen?",
+          "data": {
+            "headers": [
+              "Dimensions",
+              "2",
+              "4",
+              "8",
+              "12",
+              "16",
+              "20"
+            ],
+            "items": [
+              [
+                "points looked at",
+                "0.2%",
+                "0.7%",
+                "11.8%",
+                "83.7%",
+                "99.8%",
+                "100.0%"
+              ],
+              [
+                "nearest, compared with the average distance",
+                "1%",
+                "8%",
+                "25%",
+                "36%",
+                "44%",
+                "49%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-curse",
+          "type": "worked-example",
+          "title": "Reading the table",
+          "data": [
+            {
+              "label": "Two dimensions",
+              "content": "The nearest neighbour is only 1% as far away as an average point. The circle around me is tiny, and hardly touches a border. 0.2% are enough."
+            },
+            {
+              "label": "Eight dimensions",
+              "content": "The nearest one is already 25% as far away as the average. 11.8%."
+            },
+            {
+              "label": "Twenty dimensions",
+              "content": "49%! Even the nearest one is *far away*. The ball around me is so large that it crosses practically every border: 100.0%."
+            },
+            {
+              "label": "The bitter bill",
+              "content": "The tree looks at everything, *and* has the additional work of climbing. It's now slower than brute force."
+            },
+            {
+              "label": "But",
+              "content": "These were completely random points. Real data often lie on a much simpler surface inside the space (B5.3, PCA). Then the *real* number of dimensions counts, and not the number of columns."
+            }
+          ],
+          "meta": {
+            "insight": "Rule of thumb: up to about 10 dimensions a tree, above that brute force, or else approximate search."
+          }
+        },
+        {
+          "id": "u-qc-border",
+          "type": "quick-check",
+          "data": {
+            "question": "You're searching with a KD-tree. Your best distance so far is $3$. The question has the $x$-value $10$, and the border is at $x = 6$. How many units is the border away? (And think about it: do you have to look on the other side?)",
+            "format": "numeric",
+            "answer": "4",
+            "tolerance": 0.001,
+            "explanation": "$10 - 6 = 4$. That's more than 3, so the other side can be left out."
+          }
+        },
+        {
+          "id": "u-approx",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: Give up a little, gain a lot",
+            "body": "A text is turned into a vector with several hundred numbers (you'll build such *embeddings* in Part D). So trees are of no help. The way out is Meena's: **the second-best plumber, but today.**\n\nThis is called **[[approximate nearest neighbour]]** search (ANN). It doesn't guarantee that you find the real neighbours. You measure how good it is with **[[recall@k]]**:\n\n$$\\text{recall@}k = \\frac{\\text{how many of the true } k \\text{ neighbours were found?}}{k}$$\n\nAt a recall@10 of 95%, on average half a neighbour out of ten is missing, and usually a nearly equally good one takes its place. For recommendations, nobody notices that.\n\nThere are three great ideas for it."
+          }
+        },
+        {
+          "id": "u-lsh",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Idea 1: Similar things into the same drawer",
+            "body": "Normal hash functions (as in a Python dictionary) spread similar keys as far apart as possible. **[[Locality-sensitive hashing]]** (LSH) wants the opposite: *similar vectors shall land in the same drawer.*\n\nThe trick for angles: take a random line (in many dimensions: a random plane) through the origin. On which side does the vector lie? That gives one bit. With 8 random planes, you get 8 bits, for example `10110010`. That's the number of the drawer.\n\nTwo vectors with the angle $\\theta$ between them are separated by a random plane with the probability $\\frac{\\theta}{180°}$. So they get the same bit with\n\n$$p = 1 - \\frac{\\theta}{180°}$$\n\nWhen searching, you only look into the drawer that has the same number as your question."
+          }
+        },
+        {
+          "id": "u-we-lsh",
+          "type": "worked-example",
+          "title": "How often does it work?",
+          "data": [
+            {
+              "label": "Two similar vectors",
+              "content": "Angle $30°$. The same bit with $p = 1 - \\frac{30}{180} = \\frac56 \\approx 0.83$."
+            },
+            {
+              "label": "Four bits",
+              "content": "All four must be the same: $0.83^4 \\approx 0.48$. In half of the cases, we'd miss each other!"
+            },
+            {
+              "label": "Several cupboards",
+              "content": "So use 5 cupboards with different planes. *One* match is enough: $1 - (1 - 0.48)^5 \\approx 0.96$."
+            },
+            {
+              "label": "Two unrelated vectors",
+              "content": "Angle $90°$: $p = 0.5$, four bits: $0.0625$, five cupboards: $1 - 0.9375^5 \\approx 0.28$."
+            },
+            {
+              "label": "The two knobs",
+              "content": "More *bits*: the drawers get smaller, and fewer wrong candidates come. More *cupboards*: fewer good ones are lost. Both together make the difference between 0.96 and 0.28 larger and larger."
+            }
+          ],
+          "meta": {
+            "insight": "In the end, the real distances are calculated for all the candidates found. The drawers only preselect, and never decide."
+          }
+        },
+        {
+          "id": "u-viz-lsh",
+          "type": "visualizer",
+          "title": "A switch made of chance",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 180,
+                "label": "angle between the two vectors (degrees)"
+              },
+              "y": {
+                "min": 0,
+                "max": 1.02,
+                "label": "probability of being found"
+              },
+              "params": [
+                {
+                  "name": "k",
+                  "min": 1,
+                  "max": 16,
+                  "step": 1,
+                  "value": 4,
+                  "label": "bits per cupboard"
+                },
+                {
+                  "name": "m",
+                  "min": 1,
+                  "max": 60,
+                  "step": 1,
+                  "value": 5,
+                  "label": "cupboards"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "1-(1-(1-x/180)^k)^m",
+                  "label": "found",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "30",
+                  "y": "1-(1-(1-30/180)^k)^m",
+                  "label": "similar",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "90",
+                  "y": "1-(1-(1-90/180)^k)^m",
+                  "label": "unrelated",
+                  "color": "#3B82F6"
+                }
+              ],
+              "instructions": "Try 12 bits and 30 cupboards: the curve becomes a switch. Similar ones are nearly always found, and unrelated ones nearly never. The price: 30 cupboards in the memory."
+            }
+          }
+        },
+        {
+          "id": "u-ivf",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Idea 2: Piles with a representative",
+            "body": "Sort all the vectors into, say, 100 piles in advance, so that similar ones lie together. For each pile, remember its centre. (A method for this is k-means, which you'll build in B5.1.)\n\n**Searching:** compare the question only with the 100 *centres*. Open the nearest 3 piles, and look through them completely.\n\nThat's 100 + about 300 comparisons instead of 10,000. In vector databases, this is called an **[[inverted file index]]** (IVF). The knob is the number of piles that you open: 1 is fast, 100 is exact.\n\nIt misses a neighbour if this one lies just behind the border of a pile that you didn't open. Again the borders!"
+          }
+        },
+        {
+          "id": "u-graph",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Idea 3: Friends of friends",
+            "body": "The third idea is Meena's plumber. Connect each vector with about 10 to 20 of its nearest neighbours: a network of friendships. (Building it takes time, but you only do it once.)\n\n**Searching:** begin anywhere. Look at all the friends of this point. Go to the one who's nearest to the question. Again and again. If no friend is nearer than you are, you've arrived.\n\nThere are two dangers:\n\n- **Getting stuck.** You're standing in front of a hollow, and none of your friends is nearer, but behind it, it would go on. Remedy: don't only remember *one* place, but the best 40 so far, and look at all of their friends, too.\n- **Endless paths.** If everybody only knows their next-door neighbours, it takes for ever to cross the city, or you never leave your own quarter. Remedy: a few *long* friendships. *Ravi knows somebody in the building trade.*"
+          }
+        },
+        {
+          "id": "u-hnsw",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "HNSW: motorway, main road, lane",
+            "body": "The most successful method makes this systematic. **[[HNSW]]** (*hierarchical navigable small world*, Malkov and Yashunin, 2016) builds several floors:\n\n- On the ground floor are *all* the points, each connected with its near neighbours.\n- On the first floor, there's only a random selection of about a sixteenth of them. So their connections are automatically longer.\n- On the second floor again only a sixteenth of these, and so on.\n\n**Searching:** begin at the very top. Walk as close as you can. Then go down one floor and continue from there. First the motorway, then the main road, and at the end the lane.\n\nWith each floor, the remaining distance gets smaller. So the number of steps only grows with about $\\log n$: a million or a billion points hardly makes a difference for the *time* (but it does for the memory: all the friendships have to be stored)."
+          }
+        },
+        {
+          "id": "u-table-ann",
+          "type": "comparison",
+          "title": "10,000 vectors with 32 numbers each: 10 neighbours for 100 questions",
+          "data": {
+            "headers": [
+              "Method",
+              "Knob",
+              "Looked at",
+              "Recall@10"
+            ],
+            "items": [
+              [
+                "everything",
+                "–",
+                "100%",
+                "100%"
+              ],
+              [
+                "LSH",
+                "8 bits, 5 tables",
+                "3.0%",
+                "59%"
+              ],
+              [
+                "LSH",
+                "8 bits, 20 tables",
+                "10.2%",
+                "95%"
+              ],
+              [
+                "LSH",
+                "12 bits, 60 tables",
+                "3.3%",
+                "94%"
+              ],
+              [
+                "Piles",
+                "open 1 of 100",
+                "2.3%",
+                "94%"
+              ],
+              [
+                "Piles",
+                "open 3 of 100",
+                "5.2%",
+                "98%"
+              ],
+              [
+                "Piles",
+                "open 10 of 100",
+                "15.4%",
+                "100%"
+              ],
+              [
+                "Graph, only near links",
+                "remember 100",
+                "4.0%",
+                "14%"
+              ],
+              [
+                "Graph with long links",
+                "remember 40",
+                "6.1%",
+                "92%"
+              ],
+              [
+                "Graph with long links",
+                "remember 100",
+                "12.1%",
+                "100%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-ann",
+          "type": "worked-example",
+          "title": "What the table shows",
+          "data": [
+            {
+              "label": "The knobs",
+              "content": "For each method: more work, more recall. You buy accuracy with time."
+            },
+            {
+              "label": "The network without long links",
+              "content": "14% recall! The walk stays trapped in the quarter where it began. The memory for 100 places doesn't help, either."
+            },
+            {
+              "label": "Four long friendships per point",
+              "content": "92% and 100%. *The same points, the same neighbours*, and only a few random acquaintances more."
+            },
+            {
+              "label": "The piles",
+              "content": "With one single pile, already 94%. That's because our vectors really do lie in groups here. That was easy for this method."
+            },
+            {
+              "label": "The warning",
+              "content": "So this table isn't a ranking! With other data, the order changes. In public comparisons with real vectors, graph methods such as HNSW are usually at the front."
+            }
+          ],
+          "meta": {
+            "insight": "Always measure with YOUR vectors: take 1,000 questions, calculate the true neighbours once by brute force, and turn the knobs."
+          }
+        },
+        {
+          "id": "u-prediction-long",
+          "type": "prediction-prompt",
+          "content": "Why is the network with only near links so bad, although each point really knows its 12 nearest neighbours?",
+          "data": {
+            "options": [
+              "Because the points are too close together",
+              "Because the distances are calculated wrongly",
+              "Because brute force would be faster",
+              "Because friendships only exist within the groups: from one group, no path leads to another one"
+            ],
+            "answer": "Because friendships only exist within the groups: from one group, no path leads to another one.",
+            "explanation": "If all your friends live in your own street, and all of their friends do, too, you'll never get out of the street. A few chance acquaintances change everything. Sociologists call this \"small world\": over about six acquaintances, you reach nearly everybody on earth."
+          }
+        },
+        {
+          "id": "u-choose",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: Which one when?",
+            "body": "**A decision that nearly always works:**\n\n1. **Fewer than about 100,000 vectors?** Brute force. On a graphics card even a few million. Always exact, nothing to build, nothing to maintain.\n2. **Few dimensions (up to about 10), such as places on a map?** KD-tree or ball tree. Exact and fast.\n3. **Many vectors, many dimensions, enough memory?** HNSW.\n4. **So many vectors that they don't fit into the memory?** Piles (IVF) with compressed vectors.\n\n**What a [[vector database]] adds:** it's one of these methods, plus everything around it: saving, adding and deleting, access rights, and *filters* (\"only documents from 2026\"). The filters are the tricky part: if only 1% of the vectors are allowed, the graph walks past forbidden points nearly all the time. Good databases then switch to brute force within this 1%."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Approximate search makes my kNN worse",
+          "meta": {
+            "misconception": "If the search only finds 95% of the neighbours, my classifier loses 5% of its accuracy.",
+            "correction": "No. The five neighbours vote. If one of them is replaced by the next-best one, this one usually has the same class, because it lies in the same region. Between 95% and 100% recall, the accuracy of a kNN often changes by a few tenths of a percent, or not at all. In one of our code examples, each picture is boiled down to 64 bits (instead of 64 numbers), and most digits are still recognized. What counts is the accuracy of the final result, and not the recall. So measure both, and stop turning the knob as soon as the result no longer gets better."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: drawers and bills",
+          "data": {
+            "explanation": "$0.75^2 = 0.5625$, $1 - 0.4375^2 \\approx 0.81$. And $1{,}000$ centres plus $5 \\cdot 1{,}000$ vectors: $6{,}000$ instead of a million.",
+            "steps": [
+              {
+                "content": "Two vectors have an angle of $45°$. LSH with 2 bits and 2 cupboards."
+              },
+              {
+                "blank": true,
+                "prompt": "The probability of the same bit: $1 - \\frac{45}{180} = \\;?$",
+                "format": "numeric",
+                "answer": "0.75"
+              },
+              {
+                "blank": true,
+                "prompt": "Both bits the same (4 decimals): $\\;?$",
+                "format": "numeric",
+                "answer": "0.5625"
+              },
+              {
+                "blank": true,
+                "prompt": "In at least one of the two cupboards (2 decimals): $1 - (1 - 0.5625)^2 = \\;?$",
+                "format": "numeric",
+                "answer": "0.81"
+              },
+              {
+                "content": "1 million vectors in 1,000 equally large piles. We open 5 of them."
+              },
+              {
+                "blank": true,
+                "prompt": "How many comparisons are needed, including those with the centres? $\\;?$",
+                "format": "numeric",
+                "answer": "6000"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-table",
+          "type": "comparison",
+          "title": "Everything at a glance",
+          "data": {
+            "headers": [
+              "Method",
+              "Exact?",
+              "Good for",
+              "Weakness"
+            ],
+            "items": [
+              [
+                "Brute force",
+                "yes",
+                "up to about 100,000",
+                "grows with the number"
+              ],
+              [
+                "KD-tree, ball tree",
+                "yes",
+                "few dimensions",
+                "above about 10 dimensions useless"
+              ],
+              [
+                "LSH",
+                "no",
+                "simple, with a provable chance",
+                "many cupboards, much memory"
+              ],
+              [
+                "Piles (IVF)",
+                "no",
+                "huge amounts, little memory",
+                "misses things at the borders"
+              ],
+              [
+                "HNSW",
+                "no",
+                "many dimensions, very fast",
+                "memory, slow to build, deleting is hard"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-pitfall-metric",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I built the index with Euclidean distance. For the search, I'll simply use the cosine.",
+            "correction": "An index is built for *one* distance. The borders, piles and friendships belong to it. With another one, you'll find other, wrong neighbours, without any error message. The simplest solution: first bring all vectors to length 1. Then $\\lVert a - b \\rVert^2 = 2 - 2 \\cos\\theta$, so both distances give the same order, and nothing can go wrong. But the *question* must have the length 1 as well!"
+          }
+        },
+        {
+          "id": "u-pitfall-knob",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "The example in the documentation uses ef = 40, so I'll do that, too.",
+            "correction": "The right value depends on your data, the number of vectors and on $k$. If the amount grows from 100,000 to 10 million, the recall falls silently with the same setting. Nobody notices, because *some* answers always come back. So measure the recall with a few hundred questions regularly, just like the accuracy of a model."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Compressed vectors and the right long links",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Compressing vectors.** A vector with 768 numbers takes 3,072 bytes. *Product quantization* (Jégou and others, 2011) cuts it into, say, 96 pieces of 8 numbers. For each piece, k-means looks for 256 typical patterns, and you only store the number of the most similar one: 1 byte. So 96 bytes instead of 3,072, *32 times less*. The distance to the question is then 96 look-ups in a table that has been calculated once per question: $\\hat d^2 = \\sum_{m} \\lVert q_m - c_{m, i_m} \\rVert^2$. That's how a billion vectors fit onto one machine. At the end, the best 100 are usually checked again with the exact vectors (*re-ranking*).\n\n**How good can LSH be?** If near points have the same bit with $p_1$ and far ones with $p_2$, you choose $k = \\frac{\\ln n}{\\ln (1/p_2)}$ bits (so that about one wrong candidate is left per cupboard), and need $L = n^{\\rho}$ cupboards with\n\n$$\\rho = \\frac{\\ln (1/p_1)}{\\ln (1/p_2)} < 1.$$\n\nFor $30°$ against $90°$: $\\rho = \\frac{0.182}{0.693} \\approx 0.26$. So with a million vectors, $10^{6 \\cdot 0.26} \\approx 38$ cupboards instead of a million comparisons. It's one of the few methods with a *proof*. In practice, graphs are usually faster nevertheless.\n\n**The right long friendships.** Kleinberg showed in 2000: on a two-dimensional grid with additional random links, a greedy search is only fast (about $(\\log n)^2$ steps) if a link of length $r$ occurs with a frequency proportional to $r^{-2}$, so $r^{-d}$ in general. Then there are equally many friendships *on each scale*: street, quarter, city, country. If all of them are too long, you jump back and forth over the goal, and if all are too short, you crawl. The floors of HNSW create exactly this mixture, without anybody having to calculate the lengths.\n\n**Selecting friends cleverly.** HNSW doesn't simply connect a point with its nearest neighbours. A candidate is only accepted if it's nearer to the new point than to all the friends *already chosen*. Thus the friendships point in *different directions* and also lead out of a dense group. In our experiment, this was exactly what was missing."
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Why this matters in machine learning",
+          "content": "**Chatbots that look things up.** If you ask a question about a company's 50,000 documents, the question is first turned into a vector. A vector database looks for the 10 most similar paragraphs, and only these are given to the language model (*RAG*). If the neighbour search fails, even the best model answers nonsense: it hasn't seen the right page. So the recall of the search is one of the first things that you check.\n\n**Spotify** published its library *Annoy* in 2013: a forest of random trees that divide the points again and again with random planes. It was made for music recommendations, and can be used by many processes at the same time from one file.\n\n**Facebook's FAISS** (2017) contains nearly all the methods of this chapter, and showed how to build a neighbour graph for a billion pictures. Many vector databases use FAISS or HNSW internally.\n\n**Finding duplicates.** Whoever wants to remove double texts from billions of web pages can't compare everything with everything. Here, LSH is still the standard (for sets of words with *MinHash*). The training data of large language models are cleaned in this way.\n\n**In an interview:** \"How does a vector database work?\" You can now draw the graph, explain the long friendships, name the three knobs (friends per point, memory when searching, memory when building), and say when you'd simply use brute force. That's more than most people can."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "Brute force costs number times dimensions. Up to about 100,000 vectors, it's often the best choice.",
+              "A KD-tree leaves out a whole region if its border is further away than the best one so far.",
+              "With many dimensions, everything is far away, every ball crosses every border, and the tree looks at everything.",
+              "Approximate search exchanges a bit of recall for a lot of speed. Measure recall@k with your own data.",
+              "LSH: similar vectors land in the same drawer with a high probability. Several cupboards catch the losses.",
+              "Piles: compare with the centres first, and then only open the nearest ones.",
+              "Graphs: go from friend to friend. Without a few long friendships, the search gets stuck.",
+              "HNSW has several floors: first the motorway, then the lane."
+            ],
+            "formulas": [
+              "p = 1 - \\tfrac{\\theta}{180°}",
+              "P(\\text{found}) = 1 - (1 - p^k)^L",
+              "\\text{recall@}k = \\tfrac{\\text{found} \\,\\cap\\, \\text{true}}{k}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "A vector looks for its drawer",
+          "data": {
+            "code": "vector = [2, -1]\nplanes = [[1, 0], [1, 1], [0, 1], [-1, 2]]\nsums = [p[0] * vector[0] + p[1] * vector[1] for p in planes]\nbits = [1 if s > 0 else 0 for s in sums]\nbucket = ''.join(str(b) for b in bits)",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The vector.",
+                "vars": {
+                  "vector": [
+                    2,
+                    -1
+                  ]
+                }
+              },
+              {
+                "line": 2,
+                "note": "Four random directions (each stands for a plane).",
+                "vars": {
+                  "vector": [
+                    2,
+                    -1
+                  ],
+                  "planes": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      -1,
+                      2
+                    ]
+                  ]
+                }
+              },
+              {
+                "line": 3,
+                "note": "The dot product with each direction.",
+                "vars": {
+                  "vector": [
+                    2,
+                    -1
+                  ],
+                  "planes": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      -1,
+                      2
+                    ]
+                  ],
+                  "sums": [
+                    2,
+                    1,
+                    -1,
+                    -4
+                  ]
+                }
+              },
+              {
+                "line": 4,
+                "note": "On which side? Positive gives 1, otherwise 0.",
+                "vars": {
+                  "vector": [
+                    2,
+                    -1
+                  ],
+                  "planes": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      -1,
+                      2
+                    ]
+                  ],
+                  "sums": [
+                    2,
+                    1,
+                    -1,
+                    -4
+                  ],
+                  "bits": [
+                    1,
+                    1,
+                    0,
+                    0
+                  ]
+                }
+              },
+              {
+                "line": 5,
+                "note": "The four bits are the number of the drawer.",
+                "vars": {
+                  "vector": [
+                    2,
+                    -1
+                  ],
+                  "planes": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      -1,
+                      2
+                    ]
+                  ],
+                  "sums": [
+                    2,
+                    1,
+                    -1,
+                    -4
+                  ],
+                  "bits": [
+                    1,
+                    1,
+                    0,
+                    0
+                  ],
+                  "bucket": "1100"
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "sums",
+                "answer": "[2, 1, -1, -4]"
+              },
+              {
+                "atStep": 3,
+                "variable": "bits",
+                "answer": "[1, 1, 0, 0]"
+              },
+              {
+                "atStep": 4,
+                "variable": "bucket",
+                "answer": "1100"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-kd",
+          "type": "runnable-code",
+          "title": "Build a KD-tree and watch it break down",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\n\ndef build(X, rows, leaf=10):                                  # divide in the middle, again and again\n    if len(rows) <= leaf:\n        return rows\n    axis = np.ptp(X[rows], axis=0).argmax()                   # the direction in which the points are most spread out\n    rows = rows[np.argsort(X[rows, axis])]\n    m = len(rows) // 2\n    return axis, X[rows[m], axis], build(X, rows[:m]), build(X, rows[m:])\n\ndef visit(X, node, q, state):                                 # state: [points looked at, best squared distance]\n    if not isinstance(node, tuple):\n        state[0] += len(node)\n        state[1] = min(state[1], ((X[node] - q) ** 2).sum(1).min())\n        return\n    axis, border, left, right = node\n    near, far = (left, right) if q[axis] < border else (right, left)\n    visit(X, near, q, state)\n    if (q[axis] - border) ** 2 <= state[1]:                   # could something better lie beyond the border?\n        visit(X, far, q, state)\n\nprint('dimensions   points looked at   nearest compared with the average')\nfor d in (2, 4, 8, 12, 20):\n    X, Q = rng.random((5000, d)), rng.random((20, d))\n    tree, total, ratio = build(X, np.arange(5000)), 0, 0\n    for q in Q:\n        state = [0, np.inf]\n        visit(X, tree, q, state)\n        total += state[0] / 20\n        ratio += np.sqrt(state[1]) / np.linalg.norm(X - q, axis=1).mean() / 20\n    print(f'{d:>10} {total / 5000:>18.1%} {ratio:>15.0%}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "dimensions   points looked at   nearest compared with the average\n         2               0.3%              1%\n         4               1.3%             10%\n         8              16.5%             28%\n        12              91.9%             39%\n        20             100.0%             52%"
+          }
+        },
+        {
+          "id": "r-code-lsh",
+          "type": "runnable-code",
+          "title": "Bits and cupboards",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nX = rng.normal(size=(20000, 20))\nq = X[0] + 0.25 * rng.normal(size=20)                         # very similar to the first one\ncosine = X @ q / np.linalg.norm(X, axis=1) / np.linalg.norm(q)\nangle = np.degrees(np.arccos(cosine))\nprint('angle to the most similar vector:', angle.min().round(0), 'degrees; typical angle:', np.median(angle).round(0))\n\nprint('bits  tables   candidates   found in 100 trials')\nfor bits, tables in ((4, 1), (8, 1), (8, 5), (12, 5), (12, 20)):\n    found, size = 0, 0\n    for trial in range(100):\n        same = np.zeros(20000 if trial < 3 else 1, bool)      # count the candidates only three times, to save time\n        for t in range(tables):\n            planes = rng.normal(size=(bits, 20))\n            code = planes @ q > 0\n            same |= ((X[:len(same)] @ planes.T > 0) == code).all(axis=1)\n        found += same[0]\n        size += same.sum() / 3 if trial < 3 else 0\n    print(f'{bits:>4} {tables:>7} {size / 20000:>12.1%} {found:>12}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "angle to the most similar vector: 16.0 degrees; typical angle: 90.0\nbits  tables   candidates   found in 100 trials\n   4       1         6.6%           69\n   8       1         0.4%           46\n   8       5         3.3%           97\n  12       5         0.7%           91\n  12      20         1.1%          100"
+          }
+        },
+        {
+          "id": "r-code-lib",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: scikit-learn, exact and rough",
+          "data": {
+            "code": "import time\nimport numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import cross_val_score\nfrom sklearn.neighbors import KNeighborsClassifier, NearestNeighbors\n\nrng = np.random.default_rng(0)\nprint('same answers, different speed (2,000 questions, 20,000 points):')\nfor d in (3, 30):\n    X, Q = rng.random((20000, d)), rng.random((2000, d))\n    times, answers = {}, {}\n    for method in ('brute', 'kd_tree', 'ball_tree'):\n        model = NearestNeighbors(n_neighbors=5, algorithm=method).fit(X)\n        start = time.perf_counter()\n        answers[method] = model.kneighbors(Q[:200 if d > 10 else 2000])[1]\n        times[method] = time.perf_counter() - start\n    same = all((answers[m] == answers['brute']).all() for m in answers)\n    print(f'{d:>3} dimensions: {'a tree is faster ' if min(times, key=times.get) != 'brute' else 'brute force is faster'}   all the same answers: {same}')\n\nX, y = load_digits(return_X_y=True)                            # does an approximate search harm kNN?\nexact = cross_val_score(KNeighborsClassifier(5), X, y, cv=5).mean()\nplanes = rng.normal(size=(64, 64))\nbits = ((X - X.mean(0)) @ planes.T > 0).astype(int)            # only 64 bits per picture instead of 64 numbers!\nrough = cross_val_score(KNeighborsClassifier(5, metric='hamming'), bits, y, cv=5).mean()\nprint(f'digits: exact neighbours {exact:.1%}, neighbours from 64 bits {rough:.1%}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "same answers, different speed (2,000 questions, 20,000 points):\n  3 dimensions: a tree is faster    all the same answers: True\n 30 dimensions: brute force is faster   all the same answers: True\ndigits: exact neighbours 96.3%, neighbours from 64 bits 91.1%"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "We search in a KD-tree for the nearest neighbour of $(5, 5)$. The best one so far has a distance of $2$.",
+              "At the next node, the border is at $x = 6.5$. So it's $1.5$ away.",
+              "Since $1.5 < 2$, nothing better can lie on the other side, and we leave it out.",
+              "At the next one, the border is at $y = 9$, so $4$ away: we leave this side out."
+            ],
+            "errorLine": 2,
+            "explanation": "The other way round! The border is *nearer* than our best one, so there could be a point just behind it, for example at a distance of 1.6. We have to look. You may only leave out the other side if the border is *further away* than the best one, as in the last line."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Which method would you use?",
+          "data": {
+            "left": [
+              "Nearest petrol station, 30,000 places",
+              "5,000 documents as vectors",
+              "20 million product pictures as vectors, enough memory",
+              "2 billion vectors that don't fit into the memory",
+              "Find nearly identical texts among billions"
+            ],
+            "right": [
+              "KD-tree with 2 dimensions",
+              "Brute force",
+              "HNSW",
+              "Piles with compressed vectors",
+              "LSH"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "The number of vectors, the number of dimensions, and the memory: these three questions decide."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "When may a KD-tree leave out one side?",
+                "back": "If the border is further away than the best distance so far."
+              },
+              {
+                "front": "Why do trees fail with many dimensions?",
+                "back": "Even the nearest neighbour is far away, so the ball around the question crosses nearly every border."
+              },
+              {
+                "front": "What's recall@10?",
+                "back": "The share of the 10 true neighbours that the approximate search has found."
+              },
+              {
+                "front": "What does one LSH bit say?",
+                "back": "On which side of a random plane the vector lies."
+              },
+              {
+                "front": "More bits per cupboard?",
+                "back": "Smaller drawers: fewer wrong candidates, but more good ones are lost."
+              },
+              {
+                "front": "What are long links good for in a graph?",
+                "back": "They lead quickly into distant regions, so the search doesn't get stuck."
+              },
+              {
+                "front": "What are the floors in HNSW?",
+                "back": "Upper ones have few points and long links, and the lowest one has all the points."
+              },
+              {
+                "front": "What do you do with fewer than 100,000 vectors?",
+                "back": "Brute force: exact, simple, and fast enough."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend how you can find the most similar one among a billion pictures without comparing with all of them.",
+            "minChars": 100,
+            "modelAnswer": "Each picture is turned into a list of numbers, and similar pictures have similar lists. In advance, you connect each picture with a few similar ones, and in addition with a few very different ones, like a network of friends. When searching, you begin anywhere, and always go to the friend who's most similar to your picture. Thanks to the long friendships, you get into the right region after a few steps, and there, the near ones lead you to the goal. You don't always find the very best one, but nearly always a very good one, and that after a few thousand comparisons instead of a billion.",
+            "rubric": [
+              "Pictures become vectors",
+              "A network of near and distant friends",
+              "Always go on to the one that's most similar",
+              "The result is approximate, but very fast"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "Build a KD-tree by hand for the points $A(2, 3), B(5, 4), C(9, 6), D(4, 7), E(8, 1), F(7, 2), G(1, 9), H(6, 8)$: first divide by $x$ in the middle, and then each half by $y$. Then look for the nearest neighbour of $(6, 3)$. How many distances did you need?",
+          "solution": "**First division by $x$.** Sorted: $G(1), A(2), D(4), B(5) \\mid H(6), F(7), E(8), C(9)$. Border: $x = 6$.\n\n**Left by $y$:** $A(3), B(4) \\mid D(7), G(9)$. Border: $y = 7$.\n\n**Right by $y$:** $E(1), F(2) \\mid C(6), H(8)$. Border: $y = 6$.\n\n**The search for $(6, 3)$:** $x = 6$ is not smaller than 6, so to the right. $y = 3 < 6$, so to the box $\\{E, F\\}$.\n\n- $E(8, 1)$: $\\sqrt{4 + 4} \\approx 2.83$\n- $F(7, 2)$: $\\sqrt{1 + 1} \\approx 1.41$. Best so far.\n\n**Way back.** Border $y = 6$: $3$ away, more than $1.41$. Leave out $\\{C, H\\}$.\n\nBorder $x = 6$: $0$ away! So look to the left. There, $y = 3 < 7$, so the box $\\{A, B\\}$:\n\n- $A(2, 3)$: $4$\n- $B(5, 4)$: $\\sqrt{1 + 1} \\approx 1.41$. The same distance!\n\nBorder $y = 7$: $4$ away. Leave out $\\{D, G\\}$.\n\n**Result:** $F$ and $B$ are equally near ($\\sqrt 2$). Needed: 4 distances instead of 8."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "calculator",
+          "instruction": "LSH with 6 bits. Similar vectors have an angle of $18°$, and irrelevant ones $90°$. How many cupboards do you need so that a similar vector is found with at least 99%? What share of the irrelevant ones do you then have to look at?",
+          "solution": "**One bit:** $1 - \\frac{18}{180} = 0.9$. **Six bits:** $0.9^6 \\approx 0.531$.\n\n**$L$ cupboards:** $1 - (1 - 0.531)^L \\ge 0.99$, so $0.469^L \\le 0.01$.\n\n$L \\ge \\frac{\\ln 0.01}{\\ln 0.469} = \\frac{-4.605}{-0.758} \\approx 6.1$. So **7 cupboards**.\n\n**Irrelevant ones:** $0.5^6 = 0.0156$ per cupboard. In at least one of 7: $1 - 0.9844^7 \\approx 0.104$.\n\nYou still have to look at about **10%** of everything. A tenfold gain, but not more.\n\n**With 12 bits:** $0.9^{12} \\approx 0.282$, $L \\ge \\frac{4.605}{0.332} \\approx 13.9$, so 14 cupboards. Irrelevant: $0.5^{12} = 0.00024$, times 14: about $0.34\\%$. Twice as much memory, but 30 times less work when searching! For large amounts, many bits *and* many cupboards are worth it."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "A company has 80,000 help articles as vectors with 384 numbers. A consultant recommends a vector database for 2,000 dollars a month. Calculate roughly what brute force would cost, and write a recommendation. What would have to change for you to decide differently?",
+          "solution": "**The bill:** $80{,}000 \\cdot 384 \\approx 31$ million multiplications per question. A normal processor core does several billion per second with NumPy: so roughly 5 to 10 milliseconds. Memory: $80{,}000 \\cdot 384 \\cdot 4 \\approx 123$ megabytes. That fits onto any telephone.\n\nAt 20 questions per second, that's about 10 to 20% of one core.\n\n**Recommendation:** load the vectors into a NumPy array, one matrix multiplication per question, `argpartition`, finished. Exact, 20 lines of code, no maintenance, no additional system that can fail. If you already have a normal database, an extension for vectors is often enough (for example for PostgreSQL), and you get saving, rights and filters at no extra cost.\n\n**What would change my mind:**\n\n- a hundred times more vectors (8 million): then 0.5 to 1 second per question\n- several thousand questions per second\n- permanent adding and deleting by many users at once, with access rights per document\n- a team that otherwise has to build all of this itself\n\nAnd even then, I'd first measure what recall and what waiting time are really needed. Technology that you don't need is the most expensive one."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "Your search with HNSW has a recall@10 of 97%. Then a filter is added: \"only documents that this user may see\". For some users, the recall falls to 30%, and sometimes not even 10 results come back. Explain why, and name three possible solutions with their disadvantages.",
+          "solution": "**Why?** The walk through the graph collects, for example, the best 40 candidates, *and only then* are the forbidden ones thrown out. If a user may only see 2% of the documents, on average less than one of the 40 is left.\n\n**Solution 1: collect more.** Remember 2,000 candidates instead of 40. Simple, but slow, and for users with 0.1%, not enough either.\n\n**Solution 2: filter while walking.** You also walk *over* forbidden points (they're needed as bridges!), but only collect permitted ones. Then the search doesn't stop until there are enough permitted ones. The result is better, but with very strict filters, the walk becomes very long, because it nearly only meets forbidden ones. If you leave out the forbidden ones *as bridges, too*, the network falls apart: that's the \"only near links\" from our table again.\n\n**Solution 3: filter first, then brute force.** If only a few thousand documents remain, just calculate them all. Exact and fast. For users who may see nearly everything, it's too slow.\n\n**What good systems do:** estimate how many are permitted, and choose: few → solution 3, many → solution 2.\n\n**Alternative:** a separate small index per customer or department, if the groups are clearly divided. Clean and safe, but with many overlapping rights, there will be a lot of them.\n\n**And one more thought:** here, it isn't only about recall, but about *access rights*. A forbidden document must never appear, not even by mistake. So check the rights once more at the very end, whichever solution you choose."
+        },
+        {
+          "id": "r-p5",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A museum has 3 million photos of artworks, and visitors shall take a picture with their phone and find out in under half a second which work it is. The photos of the visitors are crooked, dark, and partly covered. Every week, 5,000 works are added. Plan the search. How do you get from a picture to a vector? Which index? How do you notice that the *right* one isn't in there at all? How do you measure whether it works?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. The vector is more important than the index.** The best search is of no use if a crooked photo and the original have different vectors. So use a network that's been trained to give similar vectors for the same work under different light and from different angles. Create training pairs yourself: turn, darken, cover, add reflections. (You'll learn how in Part D: contrastive learning.)\n\n**2. The size.** 3 million × 512 numbers × 4 bytes ≈ 6 GB. Fits into the memory. HNSW with 16 to 32 friends per point: a few milliseconds per question. Brute force on a graphics card would even be possible, too (1.5 billion steps, a few milliseconds): exact, and new works are simply appended. Calculate both.\n\n**3. Then check more closely.** The index gives the 50 best candidates. A slower, more precise method compares them in detail (for example, do characteristic points in both pictures match geometrically?). That's the funnel from B7.5.\n\n**4. \"Not in the collection.\"** The search *always* returns something. So you need a limit: is the best one clearly nearer than the second-best *other* work? Below the limit, the app says honestly: \"I'm not sure. Is it one of these three?\" Set the limit with photos of works that are deliberately *not* in there.\n\n**5. New works.** HNSW can add things while running. 5,000 per week are no problem. Withdrawn works: mark them as deleted, and rebuild the index once a month.\n\n**6. Measuring.** Real visitors' photos, not the clean ones! 500 works, photographed by 20 people with old phones. Recall@1 and recall@50 of the whole path, *separately*: does the vector fail, or the index? For this, compare with brute force: if that finds it and HNSW doesn't, turn the knobs. If brute force doesn't find it either, no index will help.\n\n**7. Half a second** includes the upload! In the museum, the network is bad. So calculate the vector on the phone (2 KB instead of 3 MB are sent).\n\nThe separation in point 6 is the most valuable thought: *is it the vector, or the search?* In practice, it's nearly always the vector."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "5 million vectors with 200 numbers each. How many *billion* multiplications does brute force need per question?",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "$5 \\cdot 10^6 \\cdot 200$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "KD-tree: the question has $y = 12$, and the border is at $y = 9$. Up to which best distance may you leave out the other side?",
+              "answer": "3",
+              "tolerance": 0.001,
+              "hint": "$12 - 9$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "A balanced tree with 1,024 points and one point per box. How many decisions are needed to get to the bottom?",
+              "answer": "10",
+              "tolerance": 0.001,
+              "hint": "$2^{10} = 1024$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "LSH: the angle is $60°$. With what probability is one bit the same? (3 decimals)",
+              "answer": "0.667",
+              "tolerance": 0.001,
+              "hint": "$1 - \\frac{60}{180}$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "The same bit with $p = 0.9$. All 5 bits the same with ...? (2 decimals)",
+              "answer": "0.59",
+              "tolerance": 0.006,
+              "hint": "$0.9^5$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "One cupboard finds the neighbour with 40%. Three independent ones? (3 decimals)",
+              "answer": "0.784",
+              "tolerance": 0.001,
+              "hint": "$1 - 0.6^3$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "The true neighbours: $\\{2, 5, 7, 9, 11\\}$. Found: $\\{2, 5, 8, 9, 30\\}$. What's the recall@5?",
+              "answer": "0.6",
+              "tolerance": 0.001,
+              "hint": "2, 5 and 9."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "1 million vectors in 2,000 equal piles, 8 are opened. How many comparisons including the centres?",
+              "answer": "6000",
+              "tolerance": 0.5,
+              "hint": "$2000 + 8 \\cdot 500$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Two vectors of length 1 with an angle of $60°$. What's their *squared* Euclidean distance? ($\\cos 60° = 0.5$)",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "$2 - 2 \\cos\\theta$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `top_k(distances, k)`: the positions of the `k` smallest distances, the smallest first, *without* sorting the whole list: keep only the best `k` so far. With equal distances, the smaller position comes first. (The tests count comparisons only roughly: a list with at most `k` entries is what matters.)",
+              "initialCode": "def top_k(distances, k):\n    # TODO\n    pass\n\nprint(top_k([5, 1, 4, 2, 3], 3))",
+              "solution": "import bisect\n\ndef top_k(distances, k):\n    best = []\n    for i, d in enumerate(distances):\n        if len(best) < k or (d, i) < best[-1]:\n            bisect.insort(best, (d, i))\n            if len(best) > k:\n                best.pop()\n    return [i for d, i in best]\n\nprint(top_k([5, 1, 4, 2, 3], 3))",
+              "expected": "[1, 3, 4]",
+              "tests": "assert top_k([5, 1, 4, 2, 3], 3) is not None, 'nothing is returned yet'\nassert top_k([5, 1, 4, 2, 3], 3) == [1, 3, 4]\nassert top_k([2, 1, 1, 2], 3) == [1, 2, 0], 'ties: the smaller position first'\nassert top_k([7], 5) == [0]\nassert top_k([3, 2, 1], 1) == [2]\nimport random\nrandom.seed(0)\n_d = [random.random() for _ in range(3000)]\nassert top_k(_d, 10) == sorted(range(3000), key=lambda i: _d[i])[:10]",
+              "hints": [
+                "Keep a sorted list of pairs `(distance, position)`.",
+                "`bisect.insort` inserts at the right place, and `pop()` throws out the worst one."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `buckets(vectors, planes)`: a dictionary from the bit pattern (as text, for example `'101'`) to the list of positions of the vectors with this pattern. The bit is 1 if the dot product with the plane is *greater* than 0.",
+              "initialCode": "def buckets(vectors, planes):\n    # TODO\n    pass\n\nprint(buckets([[2, -1], [3, -1], [-1, 2]], [[1, 0], [0, 1]]))",
+              "solution": "def buckets(vectors, planes):\n    result = {}\n    for i, v in enumerate(vectors):\n        key = ''.join('1' if sum(a * b for a, b in zip(v, p)) > 0 else '0' for p in planes)\n        result.setdefault(key, []).append(i)\n    return result\n\nprint(buckets([[2, -1], [3, -1], [-1, 2]], [[1, 0], [0, 1]]))",
+              "expected": "{'10': [0, 1], '01': [2]}",
+              "tests": "_b = buckets([[2, -1], [3, -1], [-1, 2]], [[1, 0], [0, 1]])\nassert _b is not None, 'nothing is returned yet'\nassert _b == {'10': [0, 1], '01': [2]}\nassert buckets([[0, 0]], [[1, 1]]) == {'0': [0]}, 'exactly 0 gives the bit 0'\nassert buckets([[1, 2, 3], [2, 4, 6]], [[1, -1, 0], [0, 1, 0], [1, 1, -1]]) == {'010': [0, 1]}, 'the length plays no role'",
+              "hints": [
+                "For each plane: `sum(a * b for a, b in zip(v, p))`.",
+                "`result.setdefault(key, []).append(i)` creates the list if it doesn't exist yet."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `walk(points, friends, start, goal)`: greedy search on a number line. `points[i]` is the position of the point `i`, and `friends[i]` is the list of its friends. Always go to the friend who's nearest to the `goal` (with a tie: the first one in the list), but only if they're *nearer* than you are. Return the path as a list of points, including the start.",
+              "initialCode": "def walk(points, friends, start, goal):\n    # TODO\n    pass\n\npoints = [0, 10, 20, 30, 40, 50]\nfriends = {0: [1, 4], 1: [0, 2], 2: [1, 3], 3: [2, 4], 4: [3, 5, 0], 5: [4]}\nprint(walk(points, friends, 0, 48))",
+              "solution": "def walk(points, friends, start, goal):\n    path = [start]\n    while True:\n        here = path[-1]\n        best = min(friends[here], key=lambda i: abs(points[i] - goal), default=here)\n        if abs(points[best] - goal) >= abs(points[here] - goal):\n            return path\n        path.append(best)\n\npoints = [0, 10, 20, 30, 40, 50]\nfriends = {0: [1, 4], 1: [0, 2], 2: [1, 3], 3: [2, 4], 4: [3, 5, 0], 5: [4]}\nprint(walk(points, friends, 0, 48))",
+              "expected": "[0, 4, 5]",
+              "tests": "_p = [0, 10, 20, 30, 40, 50]\n_f = {0: [1, 4], 1: [0, 2], 2: [1, 3], 3: [2, 4], 4: [3, 5, 0], 5: [4]}\nassert walk(_p, _f, 0, 48) is not None, 'nothing is returned yet'\nassert walk(_p, _f, 0, 48) == [0, 4, 5], 'the long friendship saves three steps'\nassert walk(_p, _f, 5, 12) == [5, 4, 0, 1], 'a jump past the goal, and one step back'\nassert walk(_p, _f, 2, 21) == [2], 'nobody is nearer'\nassert walk([0, 5, 9], {0: [], 1: [0, 2], 2: [1]}, 0, 9) == [0], 'without friends, you stay'\nassert walk(_p, {i: [j for j in (i - 1, i + 1) if 0 <= j < 6] for i in range(6)}, 0, 50) == [0, 1, 2, 3, 4, 5], 'only near friends: a long way'",
+              "hints": [
+                "A loop that ends when no friend is nearer.",
+                "`min(friends[here], key=..., default=here)` also works for an empty list."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why does a KD-tree look at nearly all the points when there are 20 dimensions?",
+              "options": [
+                "Because the tree is built wrongly",
+                "Because sorting takes longer",
+                "Because even the nearest neighbour is far away, so nearly every border is nearer than the best distance",
+                "Because the median can't be calculated in 20 dimensions"
+              ],
+              "correctAnswer": 2,
+              "explanation": "The ball around the question must be large enough to contain a neighbour. In 20 dimensions, it then sticks out of nearly every box."
+            },
+            {
+              "id": "pcon-2",
+              "question": "You raise the number of bits per cupboard in LSH from 8 to 16, and change nothing else. What happens?",
+              "options": [
+                "Fewer candidates, but also a lower recall",
+                "More candidates and a higher recall",
+                "The same recall, only faster",
+                "The angles get smaller"
+              ],
+              "correctAnswer": 0,
+              "explanation": "With 16 bits, all 16 must match. This rarely happens, even for similar vectors. You need more cupboards to make up for it."
+            },
+            {
+              "id": "pcon-3",
+              "question": "Your approximate search has a recall@10 of 96%. The recommendations are just as good as with an exact search, but twenty times faster. What do you do?",
+              "options": [
+                "Raise the recall to 100%",
+                "Go back to brute force, because mistakes are mistakes",
+                "Reduce the number of dimensions to 2",
+                "Leave it as it is: what counts is the final result"
+              ],
+              "correctAnswer": 3,
+              "explanation": "The missing neighbours are replaced by nearly equally good ones. Whoever insists on 100% pays twenty times as much for nothing."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements are true? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            4
+          ],
+          "explanation": "LSH may miss neighbours. And brute force is often the best choice for small amounts.",
+          "options": [
+            "A KD-tree always finds the true nearest neighbour",
+            "LSH guarantees that the nearest neighbour is found",
+            "In a graph search, long links prevent you from staying in one region",
+            "Brute force should never be used",
+            "An index only fits the distance for which it was built"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Two vectors have an angle of $36°$. With what probability do they get the same LSH bit?",
+          "correctAnswer": "0.8",
+          "explanation": "$1 - \\frac{36}{180} = 0.8$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "With 500 dimensions and random data, a KD-tree is clearly faster than brute force.",
+          "correctAnswer": 1,
+          "explanation": "False: it looks at practically all the points, and climbing around in the tree costs time in addition.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "One cupboard finds a similar vector with a probability of 50%. With what probability do 4 independent cupboards find it? (4 decimals)",
+          "correctAnswer": "0.9375",
+          "explanation": "$1 - 0.5^4 = 0.9375$.",
+          "tolerance": 0.0006
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Intuition",
+          "question": "What do the upper floors of HNSW do?",
+          "correctAnswer": 3,
+          "explanation": "Few points, long links: like a motorway. Only on the ground floor do you look for the exact house.",
+          "options": [
+            "They save the vectors that are used most often",
+            "They contain the exact distances",
+            "They reduce the number of dimensions",
+            "They bring you quickly into the right region, in a few long steps"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Of the 10 true neighbours, an approximate search finds 9 for the first question, 10 for the second, and 8 for the third. What's the mean recall@10?",
+          "correctAnswer": "0.9",
+          "explanation": "$\\frac{0.9 + 1 + 0.8}{3} = 0.9$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "The KD-tree search sometimes returns the wrong neighbour. What's wrong?",
+          "correctAnswer": 1,
+          "explanation": "It must go to the other side if the border is *nearer* than the best one: `abs(q[axis] - border) <= best_distance`.",
+          "code": "search(near)\nif abs(q[axis] - border) > best_distance:\n    search(far)",
+          "options": [
+            "`near` must be searched after `far`",
+            "The comparison is the wrong way round: it leaves out exactly the sides that it must look at",
+            "`abs` is superfluous",
+            "The border must be the mean instead of the median"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "Exact search: the kNN has an accuracy of 91.2%. With HNSW and a recall of 90%: 91.0%. With a recall of 99%: 91.2%, but three times slower. What's a sensible choice?",
+          "correctAnswer": 2,
+          "explanation": "0.2 percentage points against three times the time: usually the fast one is good enough. But that's a decision with your costs in mind, and not a law of nature.",
+          "options": [
+            "Only the exact search is correct",
+            "99%, because recall must always be at least 99%",
+            "Usually the setting with 90%: the final result is nearly the same",
+            "None of them, because the accuracy is below 95%"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Order the steps for setting up an approximate search.",
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "First the truth, then the index, then the knobs. And then keep watching.",
+          "items": [
+            "Turn the knobs until the recall and the time fit",
+            "Calculate the true neighbours for about 1,000 real questions by brute force",
+            "In operation: check the recall regularly, since the amount grows",
+            "Build the index with the right distance"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"How does a vector database find similar documents so quickly?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Approximate instead of exact: with many dimensions, trees fail, and brute force costs n times d",
+            "Explains one method properly, for example HNSW: a graph with near and long links, several floors, greedy search with a memory",
+            "Names the trade-off and its measure: recall@k against time and memory, and that brute force is enough for small amounts"
+          ],
+          "explanation": "A good last sentence: \"And I'd measure the recall with our own questions before I trust any default setting.\""
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Build the core of a vector database.** Three ways to find neighbours without looking at everything.\n\n1. `brute`, `build` and `nearest`: the exact answer, first simply, and then with a KD-tree that counts its own work.\n2. `signature`, `lsh_candidates` and `recall`: drawers for similar vectors, and a measure for what gets lost.\n3. `graph_search`: from friend to friend, with a memory.\n\nThen read the output. From how many dimensions on is the tree no longer worth it? What do 20 cupboards bring compared with 5, and what do they cost? And look at the last two lines: the near friends are identical in both of them. Try 1 and 20 random friends instead of 6. Is more always better?",
+      "initialCode": "import heapq\nimport numpy as np\n\n\ndef brute(X, q, k):\n    # TODO: the numbers of the k nearest rows of X (Euclidean), the nearest first. With a tie: the smaller number first.\n    pass\n\n\ndef build(X, rows=None, leaf=5):\n    # TODO: rows = the row numbers in this box (None: all of them). If there are at most \"leaf\" of them, return the array itself.\n    # Otherwise: axis = the column with the largest range (max - min). Sort the rows by it (stable), middle = len // 2.\n    # Return the tuple (axis, border, left tree, right tree). The border is the value of the row at position \"middle\",\n    # which belongs to the right-hand side.\n    pass\n\n\ndef nearest(X, tree, q):\n    # TODO: (number of the nearest row, number of rows whose distance was calculated).\n    # First visit the side on which q lies (left if q[axis] < border). Visit the other one only if the border\n    # isn't further away than the best distance so far.\n    pass\n\n\ndef signature(X, planes):\n    # TODO: for each row of X (or a single vector) one whole number: bit i is 1 if the dot product with planes[i] is > 0.\n    # Bit i counts 2 ** i.\n    pass\n\n\ndef lsh_candidates(X, q, tables):\n    # TODO: tables is a list of \"planes\" arrays. All rows that have the same signature as q in at least one of them, sorted.\n    pass\n\n\ndef recall(found, truth):\n    # TODO: two lists of lists: the mean share of the true neighbours that were found\n    pass\n\n\ndef graph_search(X, links, q, k, ef, start=0):\n    # TODO: greedy walk with a memory of the \"ef\" best points so far.\n    #   todo: a heap with the points whose friends still have to be looked at (nearest first), at first only the start.\n    #   Take the nearest one out of it. If the memory is full, and this point is further away than the worst one in the memory: stop.\n    #   Otherwise look at each friend that hasn't been seen yet. If the memory isn't full, or the friend is nearer than the worst one:\n    #   put it into both todo and the memory (and throw the worst one out of the memory if there are more than ef).\n    # Return (the k best ones, the nearest first; number of points seen)\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(0)\nif build(rng.random((20, 2))) is not None and nearest(rng.random((20, 2)), build(rng.random((20, 2))), np.zeros(2)) is not None:\n    for d in (2, 5, 10, 20):\n        P = rng.random((2000, d))\n        tree = build(P)\n        print(f\"{d:>2} dimensions: the tree looks at {np.mean([nearest(P, tree, q)[1] for q in rng.random((10, d))]) / 2000:.1%} of the points\")\n\ncentres = rng.normal(size=(40, 16))\nX = centres[rng.integers(40, size=2000)] + 0.6 * rng.normal(size=(2000, 16))\nQ = centres[rng.integers(40, size=40)] + 0.6 * rng.normal(size=(40, 16))\nif brute(X, Q[0], 10) is not None and recall([[1]], [[1]]) is not None:\n    truth = [brute(X, q, 10) for q in Q]\n    if lsh_candidates(X, Q[0], [rng.normal(size=(4, 16))]) is not None:\n        for bits, tables in ((8, 5), (8, 20)):\n            planes = [rng.normal(size=(bits, 16)) for _ in range(tables)]\n            ids = [lsh_candidates(X, q, planes) for q in Q]\n            found = [[c[i] for i in brute(X[c], q, 10)] if c else [] for c, q in zip(ids, Q)]\n            print(f\"LSH, {bits} bits, {tables:>2} cupboards:  looked at {np.mean([len(c) for c in ids]) / 2000:>5.1%}   recall {recall(found, truth):.0%}\")\n    D = (X ** 2).sum(1)[:, None] + (X ** 2).sum(1) - 2 * X @ X.T\n    near = [set(row[1:9].tolist()) for row in np.argsort(D, axis=1)]\n    for i in range(2000):\n        for j in list(near[i]):\n            near[j].add(i)\n    mixed = [s | set(rng.integers(2000, size=6).tolist()) for s in near]\n    if graph_search(X, near, Q[0], 10, 30) is not None:\n        for name, links in ((\"only near friends\", near), (\"plus 6 random ones\", mixed)):\n            out = [graph_search(X, links, q, 10, 30) for q in Q]\n            print(f\"graph, {name:<19} looked at {np.mean([n for _, n in out]) / 2000:>5.1%}   recall {recall([f for f, _ in out], truth):.0%}\")\n",
+      "tests": "import numpy as np\n_X = np.array([[1.0, 2], [3, 6], [4, 1], [6, 5], [8, 3], [9, 7]])\n_b = brute(_X, np.array([8.0, 4]), 3)\nassert _b is not None, 'brute returns nothing yet'\nassert list(_b) == [4, 3, 5] and list(brute(np.zeros((4, 2)), np.ones(2), 2)) == [0, 1]\n_t = build(_X, leaf=3)\nassert _t is not None, 'build returns nothing yet'\nassert _t[0] == 0 and _t[1] == 6 and sorted(_t[2]) == [0, 1, 2] and sorted(_t[3]) == [3, 4, 5]\nassert build(np.array([[0.0, 0], [1, 9], [2, 5], [0, 3]]), leaf=2)[:2] == (1, 5), 'the column with the largest range'\n_n = nearest(_X, _t, np.array([8.0, 4]))\nassert _n is not None, 'nearest returns nothing yet'\nassert tuple(_n) == (4, 3), 'the left half can be left out'\nassert tuple(nearest(_X, _t, np.array([6.5, 4]))) == (3, 6), 'near the border, you have to look on both sides'\n_r = np.random.default_rng(0)\n_P = _r.random((1500, 3))\n_tree, _seen = build(_P), []\nfor _q in _r.random((60, 3)) * 1.2 - 0.1:\n    _i, _c = nearest(_P, _tree, _q)\n    assert _i == brute(_P, _q, 1)[0], 'the answer must always be exact'\n    _seen.append(_c)\nassert np.mean(_seen) < 120, 'and it should save most of the work'\nimport numpy as np\n_s = signature(np.array([[2.0, -1], [-1, 2], [0, 0]]), np.array([[1.0, 0], [1, 1], [0, 1], [-1, 2]]))\nassert _s is not None, 'signature returns nothing yet'\nassert list(_s) == [3, 14, 0], 'bit 0 counts 1, bit 1 counts 2, bit 2 counts 4, ...; exactly 0 gives no bit'\nassert int(np.ravel(signature(np.array([2.0, -1]), np.array([[1.0, 0], [0, 1]])))[0]) == 1, 'a single vector, too'\n_X = np.array([[1.0, 0.2], [1, -0.2], [-1, 0.1], [0.2, 1], [3, 0.5]])\n_A, _B = np.array([[1.0, 0], [0, 1]]), np.array([[1.0, 1], [1, -1]])\n_c = lsh_candidates(_X, np.array([1.0, 0.1]), [_A])\nassert _c is not None, 'lsh_candidates returns nothing yet'\nassert list(_c) == [0, 3, 4] and list(lsh_candidates(_X, np.array([1.0, 0.1]), [_A, _B])) == [0, 1, 3, 4], 'one cupboard is enough'\n_r = np.random.default_rng(0)\n_v, _u = np.array([1.0, 0]), np.array([np.cos(np.pi / 6), np.sin(np.pi / 6)])\n_p = signature(np.array([_v, _u]), _r.normal(size=(40, 2)))\n_e = recall([[1, 2, 3], [4, 5]], [[3, 9, 1], [4, 5]])\nassert _e is not None, 'recall returns nothing yet'\nassert np.isclose(_e, (2 / 3 + 1) / 2) and recall([[]], [[1, 2]]) == 0 and recall([[1]], [[1, 2]]) == 0.5, 'divide by the number of true neighbours'\nimport numpy as np\n_X = np.array([[0.0], [10], [20], [30], [40], [50]])\n_L = [[1, 4], [0, 2], [1, 3], [2, 4], [3, 5, 0], [4]]\n_g = graph_search(_X, _L, np.array([48.0]), 1, 1)\nassert _g is not None, 'graph_search returns nothing yet'\nassert list(_g[0]) == [5] and _g[1] == 5, '0 sees 1 and 4, 4 sees 3 and 5, and 5 sees nothing new'\n_trap = np.array([[0.0], [6], [-3], [9.0]])\n_way = [[1, 2], [0], [0, 3], [2]]\nassert list(graph_search(np.arange(4.0)[:, None], [[1], [0], [3], [2]], np.array([0.0]), 1, 4, start=3)[0]) == [2], 'begin at the start point: from there, 0 and 1 cannot be reached'\nassert list(graph_search(_trap, _way, np.array([10.0]), 1, 1)[0]) == [1], 'with a memory of 1, you get stuck'\nassert list(graph_search(_trap, _way, np.array([10.0]), 2, 3)[0]) == [3, 1], 'with a larger one, you find the way around'\n_r = np.random.default_rng(0)\n_P = _r.normal(size=(400, 4))\n_D = ((_P[:, None] - _P[None]) ** 2).sum(-1)\n_N = [set(row[1:7].tolist()) | set(_r.integers(400, size=2).tolist()) for row in np.argsort(_D, axis=1)]\n_out = [graph_search(_P, _N, _q, 5, 40, 7) for _q in _r.normal(size=(30, 4))]\n_r = np.random.default_rng(0)\n_r.normal(size=(400, 4))\nassert all(len(a) == 5 and len(set(a)) == 5 for a, n in _out) and np.mean([n for a, n in _out]) < 250\n_q = _P[3] + 0.01\n_f = graph_search(_P, _N, _q, 5, 40, 7)[0]\nassert _f[0] == 3 and list(_f) == sorted(_f, key=lambda i: ((_P[i] - _q) ** 2).sum()), 'the nearest first'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Exact",
+          "description": "Brute force and KD-tree.",
+          "tests": "import numpy as np\n_X = np.array([[1.0, 2], [3, 6], [4, 1], [6, 5], [8, 3], [9, 7]])\n_b = brute(_X, np.array([8.0, 4]), 3)\nassert _b is not None, 'brute returns nothing yet'\nassert list(_b) == [4, 3, 5] and list(brute(np.zeros((4, 2)), np.ones(2), 2)) == [0, 1]\n_t = build(_X, leaf=3)\nassert _t is not None, 'build returns nothing yet'\nassert _t[0] == 0 and _t[1] == 6 and sorted(_t[2]) == [0, 1, 2] and sorted(_t[3]) == [3, 4, 5]\nassert build(np.array([[0.0, 0], [1, 9], [2, 5], [0, 3]]), leaf=2)[:2] == (1, 5), 'the column with the largest range'\n_n = nearest(_X, _t, np.array([8.0, 4]))\nassert _n is not None, 'nearest returns nothing yet'\nassert tuple(_n) == (4, 3), 'the left half can be left out'\nassert tuple(nearest(_X, _t, np.array([6.5, 4]))) == (3, 6), 'near the border, you have to look on both sides'\n_r = np.random.default_rng(0)\n_P = _r.random((1500, 3))\n_tree, _seen = build(_P), []\nfor _q in _r.random((60, 3)) * 1.2 - 0.1:\n    _i, _c = nearest(_P, _tree, _q)\n    assert _i == brute(_P, _q, 1)[0], 'the answer must always be exact'\n    _seen.append(_c)\nassert np.mean(_seen) < 120, 'and it should save most of the work'"
+        },
+        {
+          "id": "m2",
+          "title": "Drawers",
+          "description": "Bits, cupboards and recall.",
+          "tests": "import numpy as np\n_s = signature(np.array([[2.0, -1], [-1, 2], [0, 0]]), np.array([[1.0, 0], [1, 1], [0, 1], [-1, 2]]))\nassert _s is not None, 'signature returns nothing yet'\nassert list(_s) == [3, 14, 0], 'bit 0 counts 1, bit 1 counts 2, bit 2 counts 4, ...; exactly 0 gives no bit'\nassert int(np.ravel(signature(np.array([2.0, -1]), np.array([[1.0, 0], [0, 1]])))[0]) == 1, 'a single vector, too'\n_X = np.array([[1.0, 0.2], [1, -0.2], [-1, 0.1], [0.2, 1], [3, 0.5]])\n_A, _B = np.array([[1.0, 0], [0, 1]]), np.array([[1.0, 1], [1, -1]])\n_c = lsh_candidates(_X, np.array([1.0, 0.1]), [_A])\nassert _c is not None, 'lsh_candidates returns nothing yet'\nassert list(_c) == [0, 3, 4] and list(lsh_candidates(_X, np.array([1.0, 0.1]), [_A, _B])) == [0, 1, 3, 4], 'one cupboard is enough'\n_r = np.random.default_rng(0)\n_v, _u = np.array([1.0, 0]), np.array([np.cos(np.pi / 6), np.sin(np.pi / 6)])\n_p = signature(np.array([_v, _u]), _r.normal(size=(40, 2)))\n_e = recall([[1, 2, 3], [4, 5]], [[3, 9, 1], [4, 5]])\nassert _e is not None, 'recall returns nothing yet'\nassert np.isclose(_e, (2 / 3 + 1) / 2) and recall([[]], [[1, 2]]) == 0 and recall([[1]], [[1, 2]]) == 0.5, 'divide by the number of true neighbours'"
+        },
+        {
+          "id": "m3",
+          "title": "Friends of friends",
+          "description": "Graph search with a memory.",
+          "tests": "import numpy as np\n_X = np.array([[0.0], [10], [20], [30], [40], [50]])\n_L = [[1, 4], [0, 2], [1, 3], [2, 4], [3, 5, 0], [4]]\n_g = graph_search(_X, _L, np.array([48.0]), 1, 1)\nassert _g is not None, 'graph_search returns nothing yet'\nassert list(_g[0]) == [5] and _g[1] == 5, '0 sees 1 and 4, 4 sees 3 and 5, and 5 sees nothing new'\n_trap = np.array([[0.0], [6], [-3], [9.0]])\n_way = [[1, 2], [0], [0, 3], [2]]\nassert list(graph_search(np.arange(4.0)[:, None], [[1], [0], [3], [2]], np.array([0.0]), 1, 4, start=3)[0]) == [2], 'begin at the start point: from there, 0 and 1 cannot be reached'\nassert list(graph_search(_trap, _way, np.array([10.0]), 1, 1)[0]) == [1], 'with a memory of 1, you get stuck'\nassert list(graph_search(_trap, _way, np.array([10.0]), 2, 3)[0]) == [3, 1], 'with a larger one, you find the way around'\n_r = np.random.default_rng(0)\n_P = _r.normal(size=(400, 4))\n_D = ((_P[:, None] - _P[None]) ** 2).sum(-1)\n_N = [set(row[1:7].tolist()) | set(_r.integers(400, size=2).tolist()) for row in np.argsort(_D, axis=1)]\n_out = [graph_search(_P, _N, _q, 5, 40, 7) for _q in _r.normal(size=(30, 4))]\n_r = np.random.default_rng(0)\n_r.normal(size=(400, 4))\nassert all(len(a) == 5 and len(set(a)) == 5 for a, n in _out) and np.mean([n for a, n in _out]) < 250\n_q = _P[3] + 0.01\n_f = graph_search(_P, _N, _q, 5, 40, 7)[0]\nassert _f[0] == 3 and list(_f) == sorted(_f, key=lambda i: ((_P[i] - _q) ** 2).sum()), 'the nearest first'"
+        }
+      ]
+    }
+  }
+}

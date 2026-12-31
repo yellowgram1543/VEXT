@@ -15,10 +15,10 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 | Part | Modules | Chapters | Main sources |
 |------|---------|----------|--------------|
 | **A. Math for ML** | A1–A6 | 44 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
-| **B. Classical ML** | B1–B7 | 42 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
+| **B. Classical ML** | B1–B7 | 43 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
 | **C. Deep Learning Foundations** | C1–C3 | 20 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
 | **D. Advanced Architectures** | D1–D3 | 16 | Later chapters of Géron and Goodfellow, key papers |
-| **Total** | **19 modules** | **122 chapters** | |
+| **Total** | **19 modules** | **123 chapters** | |
 
 **Suggested first release (MVP):** Part A, modules A1–A4 (28 chapters). Ship and test those with real learners before writing Part B.
 
@@ -183,6 +183,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 | 4 | `cl-svm-soft-kernels` / `04-soft-margin-and-kernels` | Soft margin & C · kernel trick · RBF & polynomial kernels · hinge loss | `boundary-painter`, `function-plot` | Compare kernels on moons data |
 | 5 | `cl-decision-trees` / `05-decision-trees` | Splits · Gini & entropy · depth & overfitting · interpretability · regression trees | `tree-viewer`, `boundary-painter`, `function-plot`, `loss` | Decision stump, then a tree, from scratch |
 | 6 | `cl-generative-lda` / `06-generative-vs-discriminative-lda` | Portraits vs. lines · LDA with one feature: border, shares, the hidden sigmoid · pooled covariance and Mahalanobis distance · QDA and shrinkage · LDA as a projection (Fisher) · outliers, and an honest comparison | `function-plot`, `geometry` | LDA and QDA with shrinkage from scratch, Fisher's direction, and spotting strangers |
+| 7 | `cl-neighbours` / `07-fast-neighbour-search` | The bill for brute force · KD-tree and ball tree · why trees fail in many dimensions · approximate search and recall@k: LSH, piles (IVF), graphs and HNSW · vector databases | `geometry`, `distribution`, `function-plot` | KD-tree, LSH and a graph search from scratch |
 
 ### B4. Ensemble Methods (`ensembles`)
 
@@ -381,7 +382,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A6 Optimization | 5 | 5 draft (`01-gradient-descent`, `02-step-size-and-momentum`, `03-stochastic-gradient-descent`, `04-constrained-optimization-lagrange`, `05-convex-optimization`). Module content complete |
 | B1 ML Foundations | 7 | 7 draft (`01-what-is-machine-learning`, `02-train-validation-test`, `03-bias-variance-tradeoff`, `04-mle-and-map`, `05-regression-metrics`, `06-classification-metrics`, `07-cross-validation`). Module content complete |
 | B2 Linear Models | 6 | 6 draft (`01-linear-regression`, `02-regression-with-gradient-descent`, `03-polynomial-features`, `04-ridge-lasso`, `05-logistic-regression`, `06-softmax-multiclass`). Module content complete |
-| B3 Classification | 6 | 6 draft (`01-k-nearest-neighbors`, `02-naive-bayes`, `03-svm-maximum-margin`, `04-soft-margin-and-kernels`, `05-decision-trees`, `06-generative-vs-discriminative-lda`). Module content complete |
+| B3 Classification | 7 | 7 draft (`01-k-nearest-neighbors`, `02-naive-bayes`, `03-svm-maximum-margin`, `04-soft-margin-and-kernels`, `05-decision-trees`, `06-generative-vs-discriminative-lda`, `07-fast-neighbour-search`). Module content complete |
 | B4 Ensembles | 4 | 4 draft (`01-bagging-random-forests`, `02-adaboost-and-boosting`, `03-gradient-boosting`, `04-voting-and-stacking`). Module content complete |
 | B5 Unsupervised | 6 | 6 draft (`01-k-means`, `02-gaussian-mixtures-em`, `03-principal-component-analysis`, `04-t-sne-and-umap`, `05-anomaly-detection`, `06-dbscan-and-hierarchical-clustering`). Module content complete |
 | B6 Practical ML | 6 | 6 draft (`01-feature-engineering-scaling`, `02-missing-data`, `03-sklearn-pipelines`, `04-imbalanced-data`, `05-hyperparameter-tuning`, `06-end-to-end-project`), 0 todo |
