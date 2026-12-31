@@ -13,6 +13,7 @@ import { DevContentErrorsBanner } from '@/components/StatusBanners'
 import { getAllModules, getLocalChapterBySlug } from '@/lib/content-loader'
 import { toPublicChapter } from '@/lib/public-chapter'
 import { getPrerequisiteChapter, isChapterLocked } from '@/lib/progress-utils'
+import { getAllGlossaryEntries } from '@/lib/study-library'
 
 export const dynamic = 'force-dynamic'
 
@@ -111,12 +112,14 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
   const devContentErrors =
     process.env.NODE_ENV !== 'production' ? topic.validationErrors ?? [] : []
   const publicTopic = toPublicChapter(topic)
+  const globalGlossary = getAllGlossaryEntries()
 
   return (
     <main className="min-h-screen bg-background animate-fade-in">
       <DevContentErrorsBanner errors={devContentErrors} />
       <TopicFlow
         topic={publicTopic}
+        globalGlossary={globalGlossary}
         initialHighestStage={initialHighestStage}
         initialSolvedPracticeIds={initialSolvedPracticeIds}
         canResetDev={process.env.NODE_ENV !== 'production'}

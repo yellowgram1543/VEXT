@@ -20,4 +20,12 @@ describe('RichText parser: glossary links vs literal matrices', () => {
     const nodes = parseRichInlines('The SVD of [[2, 2], [−1, 1]]');
     expect(nodes.some((n) => n.type === 'glossary-term')).toBe(false);
   });
+
+  it('keeps symbolic comma-separated matrices like [[r, p]] as plain text', () => {
+    const nodes = parseRichInlines('Compare [[r, p]] with [[p, r]] and [[k, p]].');
+    expect(nodes.some((n) => n.type === 'glossary-term')).toBe(false);
+    const text = nodes.map((n) => ('text' in n ? n.text : '')).join('');
+    expect(text).toContain('[[r, p]]');
+    expect(text).toContain('[[k, p]]');
+  });
 });

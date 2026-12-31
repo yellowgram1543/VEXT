@@ -1,4 +1,5 @@
 import { getAllModules, getLocalChapterBySlug } from '@/lib/content-loader';
+import type { GlossaryEntry } from '@/components/GlossaryContext';
 
 export interface CompletedGlossaryItem {
   term: string;
@@ -51,6 +52,38 @@ export function getCompletedGlossary(completedChapterIds: ReadonlySet<string>): 
   }
 
   return items.sort((a, b) => a.term.localeCompare(b.term));
+}
+
+/**
+ * Collects every glossary entry across all non-dev local chapters so any
+ * chapter can fall back to earlier/other chapters' definitions for [[term]]
+ * hover links while still preferring its own chapter-local definitions.
+ */
+export function getAllGlossaryEntries(): GlossaryEntry[] {
+  const modules = getAllModules();
+  const seen = new Set<string>();
+  const entries: GlossaryEntry[] = [];
+
+  for (const mod of modules) {
+    if ((mod as { devOnly?: boolean }).devOnly) continue;
+    for (const chRef of mod.chapters || []) {
+      const ch = getLocalChapterBySlug(chRef.slug.current);
+      if (!ch || !Array.isArray(ch.glossary)) continue;
+      for (const entry of ch.glossary) {
+        if (!entry?.term) continue;
+        const key = entry.term.toLowerCase().trim();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        entries.push({
+          term: entry.term,
+          definition: entry.definition,
+          latex: entry.latex,
+        });
+      }
+    }
+  }
+
+  return entries;
 }
 
 export function getCompletedFormulasByModule(

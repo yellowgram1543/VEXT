@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { CheckCircle2, Lock, Play, ArrowRight, ArrowLeft, Sparkles, RotateCcw } from 'lucide-react';
 import { useProgress } from './ProgressContext';
 import Visualizer from './visualizers';
-import { GlossaryProvider } from './GlossaryContext';
+import { GlossaryProvider, type GlossaryEntry } from './GlossaryContext';
 import NotesDrawer from './NotesDrawer';
 import ChapterOutline from './ChapterOutline';
 import { buildChapterOutline } from '@/lib/chapter-outline';
@@ -22,6 +22,7 @@ import type { AnswerValue, PublicQuizQuestion, QuizBreakdown } from '@/lib/quiz-
 
 interface TopicFlowProps {
   topic: Topic;
+  globalGlossary?: GlossaryEntry[];
   initialHighestStage: StageType;
   initialSolvedPracticeIds?: string[];
   canResetDev?: boolean;
@@ -32,6 +33,7 @@ type BlockStatus = 'COMPLETED' | 'ACTIVE' | 'LOCKED';
 
 export default function TopicFlow({
   topic,
+  globalGlossary = [],
   initialHighestStage,
   initialSolvedPracticeIds = [],
   canResetDev = false,
@@ -484,7 +486,7 @@ export default function TopicFlow({
   };
 
   return (
-    <GlossaryProvider terms={topic.glossary}>
+    <GlossaryProvider terms={topic.glossary} fallbackTerms={globalGlossary}>
       <div className="w-full pb-8 flex flex-col min-h-screen">
         {renderStageIndicator()}
         {unlockError && (
