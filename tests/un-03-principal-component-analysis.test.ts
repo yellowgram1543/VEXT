@@ -60,6 +60,8 @@ describe("B5.3 Principal Component Analysis", () => {
   it('graded blocks accept their own answers and reject wrong ones', () => {
     expect(checkBlockAnswer(block('u-qc'), '0.75').correct).toBe(true)
     expect(checkBlockAnswer(block('u-qc'), '6').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-var'), '3').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-var'), '4').correct).toBe(false)
     expect(checkBlockAnswer(block('r-spot'), 2).correct).toBe(true)
     expect(checkBlockAnswer(block('r-spot'), 1).correct).toBe(false)
   })

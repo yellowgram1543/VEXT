@@ -106,10 +106,38 @@ assert 0.6 * 3 + 0.8 * 4 == 5 and 0.6 * 5 + 0.8 * 10 == 11 and 10 * 1000 + 10 * 
 hm = _ns["how_many"]
 assert hm([5, 3, 1, 1], 0.9) == 3 and hm([7, 2, 0.6, 0.4], 0.9) == 2 and 6 / 8 == 0.75 and 8 / 10 == 0.8
 
+# one day on one wall, and four days on three walls
+_c4 = np.array([[2.0, 1], [-2, -1], [1, 2], [-1, -2]])
+_S = _c4.T @ _c4 / 4
+_u = np.array([0.6, 0.8])
+assert np.allclose(_c4 @ _u, [2, -2, 2.2, -2.2]) and np.allclose(_c4[0] - 2 * _u, [0.8, -0.6]) and close(_u @ _S @ _u, 4.42) and np.allclose(_S @ _u, [3.1, 3.2]) and close((4 + 4 + 4.84 + 4.84) / 4, 4.42)
+assert np.allclose(_S @ [1, 0], [2.5, 2]) and np.allclose(_S @ [1, 1], [4.5, 4.5]) and np.allclose(_S @ [1, -1], [0.5, -0.5])
+# power iteration by hand
+_p, _path = np.array([1.0, 0]), []
+for _ in range(3):
+    _p = _S @ _p
+    _p = _p / np.linalg.norm(_p)
+    _path.append([round(float(v), 2) for v in _p])
+assert _path == [[0.78, 0.62], [0.72, 0.7], [0.71, 0.71]] and close(0.5 / 4.5, 0.1111)
+# a covariance matrix with unequal variances
+_T = np.array([[5.0, 2], [2, 2]])
+assert np.allclose(np.linalg.eigvalsh(_T), [1, 6]) and np.allclose(_T @ [2, 1], [12, 6]) and np.allclose(_T @ [1, -2], [1, -2]) and round(6 / 7, 2) == 0.86
+_a, _b = np.array([2, 1]) / 5**0.5, np.array([1, -2]) / 5**0.5
+assert round(float(_a @ [6, 1]), 2) == 5.81 and np.allclose((_a @ [6, 1]) * _a, [5.2, 2.6]) and round(float(_b @ [6, 1]), 2) == 1.79 and close((_b @ [6, 1]) ** 2, 3.2) and close(0.8**2 + 1.6**2, 3.2)
+# SVD of the four days
+assert np.allclose(_c4.T @ _c4, [[10, 8], [8, 10]]) and round(18**0.5, 2) == 4.24 == round(float(np.linalg.svd(_c4)[1][0]), 2) and 18 / 4 == 4.5
+# units: distance in km or in m, correlation 0.5
+assert np.allclose(np.linalg.eigvalsh([[1, 0.5], [0.5, 1]]), [0.5, 1.5]) and np.linalg.eigvalsh([[1e6, 500], [500, 1]])[1] / 1000001 > 0.999999
+# exercises
+assert np.allclose(np.linalg.eigvalsh([[6, 2], [2, 3]]), [2, 7]) and np.allclose(np.array([[6, 2], [2, 3]]) @ [2, 1], [14, 7]) and close((2 * 4 + 1 * 2) ** 2 / 5, 20)
+assert np.allclose(np.linalg.eigvalsh([[3, 1], [1, 3]]), [2, 4]) and 0.6 * 5 + 0.8 * 0 == 3 and close(25 - 9, 16)
+
 PIX = np.frombuffer(zlib.decompress(base64.b64decode(DIGITS)), dtype=np.uint8).reshape(-1, 64).astype(float)
 _, _, _dv = _ns["fit_pca"](PIX)
 CUM = _ns["explained"](_dv)
 K90, K10 = hm(_dv, 0.9), int(round(100 * CUM[9]))
+DIGIT_ROWS = [[str(k), f"{100 * CUM[k - 1]:.0f}%", f"{100 * (_dv[k - 1] / _dv.sum()):.1f}%", f"{100 - round(100 * CUM[k - 1])}%"] for k in (1, 2, 5, 10, 20, 40)]
+print("digits", DIGIT_ROWS)
 print(PIX.shape, "10 components:", CUM[9].round(3), " 90% needs", K90, " 2 components:", CUM[1].round(3))
 
 
@@ -204,6 +232,30 @@ for k in range(1, d + 1):
 
 OUT_POWER, OUT_HIDDEN = run(CODE_POWER), run(CODE_HIDDEN)
 print(OUT_POWER, OUT_HIDDEN, sep="\n")
+
+CODE_LOST = """import math, random
+random.seed(2)
+# two types of apples: the size varies a lot, but only the colour tells the types apart
+apples = [(random.gauss(0, 3), random.gauss(0.5 if i % 2 else -0.5, 0.15), i % 2) for i in range(400)]
+
+n = len(apples)
+ms, mc = sum(a[0] for a in apples) / n, sum(a[1] for a in apples) / n
+rows = [(s - ms, c - mc, t) for s, c, t in apples]
+vs, vc = sum(r[0] ** 2 for r in rows) / n, sum(r[1] ** 2 for r in rows) / n
+cov = sum(r[0] * r[1] for r in rows) / n
+
+big = (vs + vc) / 2 + math.sqrt(((vs - vc) / 2) ** 2 + cov ** 2)       # sum and product, as in the lesson
+small = vs + vc - big
+length = math.hypot(cov, big - vs)
+first = (cov / length, (big - vs) / length)
+second = (-first[1], first[0])
+
+for name, u, value in [('first', first, big), ('second', second, small)]:
+    z = [r[0] * u[0] + r[1] * u[1] for r in rows]
+    right = sum((v > 0) == bool(r[2]) for v, r in zip(z, rows)) / n
+    print(f'{name:<6} component keeps {value / (big + small):>5.1%} of the variance and tells the types apart in {max(right, 1 - right):.0%} of the cases')"""
+OUT_LOST = run(CODE_LOST)
+print(OUT_LOST)
 
 # ---------------------------------------------------------------------------
 # Apply
@@ -351,10 +403,13 @@ chapter = {
             "blocks": [
                 {"id": "u-story", "type": "story", "title": "The Shadow of the Teapot",
                  "content": "In the evening, the lamp throws the shadow of the teapot onto the wall. Meena's niece turns the pot in her hands.\n\nFrom the front, the shadow is just a round blob. It could be anything: a ball, a melon. Then she turns it to the side. Now there's a handle, a belly, a spout. \"*That's* a teapot!\" shouts a child.\n\nThe pot has three dimensions, the shadow only two. Something always gets lost. But *how much* depends on the direction from which you look.\n\n\"It's the same with my notebook,\" says Meena. \"Twenty columns: chai, samosas, sugar, cups washed, people at the bench. On busy days, all of them go up. On quiet days, all of them go down. Actually, it's only *one* number, written down twenty times.\"\n\n**Principal component analysis** looks for the best direction for the lamp: the shadow in which the data remains as recognisable as possible."},
+                {"id": "u-map", "type": "callout",
+                 "data": {"variant": "key-idea", "label": "Five parts, from the shadow to the matrix",
+                          "body": "PCA connects nearly everything from Part A: projections, covariance, eigenvectors, Lagrange, SVD. So it's a good test of how firmly these are in place, and a good moment to refresh them. Five parts:\n\n1. **The shadow:** four days on three different walls, measured by hand.\n2. **The covariance matrix:** one small table that knows the shadow in *every* direction.\n3. **Eigenvectors:** the special directions, found in three ways.\n4. **Compress and rebuild:** a complete example, real images, and the SVD.\n5. **Traps:** units, lost classes, and curved data.\n\nIf eigenvectors feel far away, read A3.2 again before part 3. A good place for a break is after part 2."}},
                 {"id": "u-idea", "type": "callout",
                  "data": {"variant": "key-idea", "label": "Few new features instead of many old ones",
                           "body": "**[[dimensionality reduction]]** describes the same examples with fewer numbers. What's that good for?\n\n- To *see* data with 50 features, you need 2.\n- Many features say nearly the same. That costs time and memory.\n- With many features, distances lose their meaning (B3.1).\n\n**[[principal component analysis]]** (PCA) looks for new features that are mixtures of the old ones: for example $0.7 \\cdot$ chai $+ \\,0.7\\cdot$ samosas. The first one keeps as much variance as possible. The second one is perpendicular to it, and keeps as much as possible of the rest, and so on. These directions are called **[[principal component]]**s."}},
-                {"id": "u-viz-shadow", "type": "visualizer", "title": "Turn the wall",
+                {"id": "u-viz-shadow", "type": "visualizer", "title": "Part 1: Turn the wall",
                  "data": {"lens": "function-plot", "visualizerData": {
                      "x": {"min": -3, "max": 3, "label": "chai (minus the mean)"},
                      "y": {"min": -3, "max": 3, "label": "samosas (minus the mean)"},
@@ -362,13 +417,58 @@ chapter = {
                      "functions": [{"expr": f"x*{W}/{U}", "label": "the wall", "color": GREY, "dashed": True}],
                      "points": [{"x": str(p), "y": str(q), "label": "day", "color": ORANGE} for p, q in ((2, 1), ("0-2", "0-1"), (1, 2), ("0-1", "0-2"))] + SHADOWS,
                      "instructions": "The orange points are four days, and the purple ones their shadows on the line. Turn the line. At 45 degrees, the shadows are spread out the most, and lie closest to the orange points. At 135 degrees, they're crowded in the middle: there, all the days look nearly the same."}}},
+                {"id": "u-we-shadow", "type": "worked-example", "title": "One day and its shadow",
+                 "data": [
+                     {"label": "The day", "content": "Compared with the mean, 2 units more chai and 1 unit more samosas: $\\mathbf{x} = (2, 1)$."},
+                     {"label": "The wall", "content": "We choose the direction $\\mathbf{u} = (0.6,\\ 0.8)$. Its length is $\\sqrt{0.36 + 0.64} = 1$."},
+                     {"label": "Where does the shadow fall?", "content": "$z = 0.6 \\cdot 2 + 0.8 \\cdot 1 = 2$. So it's 2 steps along the wall, at the point $2 \\cdot (0.6, 0.8) = (1.2,\\ 1.6)$."},
+                     {"label": "What's lost?", "content": "The way from the shadow back to the day: $(2, 1) - (1.2, 1.6) = (0.8,\\ -0.6)$. Its length is $1$."},
+                     {"label": "Pythagoras", "content": "Kept: $2^2 = 4$. Lost: $1^2 = 1$. Together $5$, and that's $2^2 + 1^2$, the squared length of the day itself ✓."}],
+                 "meta": {"insight": "The 5 belongs to the day, and no wall can change it. You can only decide how it's divided into kept and lost. More on one side always means less on the other."}},
+                {"id": "u-we-walls", "type": "worked-example", "title": "Four days, three walls",
+                 "data": [
+                     {"label": "The days", "content": "$(2, 1)$, $(-2, -1)$, $(1, 2)$ and $(-1, -2)$. Altogether, there's $5 + 5 + 5 + 5 = 20$ to be divided, so 5 per day."},
+                     {"label": "Wall 1: only chai", "content": "Direction $(1, 0)$. The shadows are $2, -2, 1, -1$. The variance is $\\frac{4 + 4 + 1 + 1}{4} = 2.5$. Half is kept."},
+                     {"label": "Wall 2: (0.6, 0.8)", "content": "The shadows are $2, -2, 2.2, -2.2$. The variance is $\\frac{4 + 4 + 4.84 + 4.84}{4} = 4.42$. Much better."},
+                     {"label": "Wall 3: the diagonal", "content": "The shadows are $2.12, -2.12, 2.12, -2.12$. The variance is $4.5$. Better still, but only a little."},
+                     {"label": "What does it look like?", "content": "On wall 3, you can clearly see two busy days and two quiet ones. But $(2, 1)$ and $(1, 2)$ fall on the same place: you can't tell them apart any more."}],
+                 "meta": {"insight": "Is there an even better wall? We could go on trying for ever. The next two parts show how to find the best one without trying."}},
                 {"id": "u-max", "type": "callout",
-                 "data": {"variant": "definition", "label": "Largest variance, smallest loss",
+                 "data": {"variant": "definition", "label": "Part 2: Largest variance, smallest loss",
                           "body": "Subtract the mean from each feature. The shadow of an example $\\mathbf{x}$ on a direction $\\mathbf{u}$ of length 1 (its **[[projection]]**, A2) is the number $z = \\mathbf{u}^T\\mathbf{x}$.\n\nWe look for the direction with the largest variance of these numbers. If $S$ is the covariance matrix (A5), the variance along $\\mathbf{u}$ is\n\n$$\\mathbf{u}^T S\\, \\mathbf{u}.$$\n\nThere's a second way to say it: look for the line that the points are *closest* to. Both give the same answer! What a point has in the direction of the line, it can't have away from it (Pythagoras). The total stays the same, so more variance means less loss."}},
+                {"id": "u-we-cov", "type": "worked-example", "title": "Why the covariance matrix knows every shadow",
+                 "data": [
+                     {"label": "The matrix", "content": "For the four days: $S = \\begin{pmatrix} 2.5 & 2 \\\\ 2 & 2.5 \\end{pmatrix}$. The variances are on the diagonal, and the covariance is beside it."},
+                     {"label": "A new wall", "content": "$\\mathbf{u} = (0.6, 0.8)$. We want the variance of the shadows, but without calculating the four shadows again."},
+                     {"label": "Multiply once", "content": "$S\\mathbf{u} = (2.5 \\cdot 0.6 + 2 \\cdot 0.8,\\;\\; 2 \\cdot 0.6 + 2.5 \\cdot 0.8) = (3.1,\\ 3.2)$."},
+                     {"label": "Multiply again", "content": "$\\mathbf{u}^T(S\\mathbf{u}) = 0.6 \\cdot 3.1 + 0.8 \\cdot 3.2 = 1.86 + 2.56 = 4.42$. The same as before ✓."},
+                     {"label": "Why does it work?", "content": "One squared shadow is $(u_1x_1 + u_2x_2)^2 = u_1^2x_1^2 + 2u_1u_2x_1x_2 + u_2^2x_2^2$. Take the average over all days: $u_1^2 \\cdot 2.5 + 2u_1u_2 \\cdot 2 + u_2^2 \\cdot 2.5$."},
+                     {"label": "Look closely", "content": "Only the averages of $x_1^2$, $x_1x_2$ and $x_2^2$ are needed. And exactly these are in the matrix!"}],
+                 "meta": {"insight": "It doesn't matter whether there are four days or four million: three numbers are enough for every possible wall. That's why you calculate the matrix once, and then work only with it."}},
+                {"id": "u-qc-var", "type": "quick-check",
+                 "data": {"question": "The covariance matrix is $S = \\begin{pmatrix} 3 & 1 \\\\ 1 & 3 \\end{pmatrix}$. What's the variance of the shadows along $\\mathbf{u} = (1, 0)$?",
+                          "format": "numeric", "answer": "3", "tolerance": 0.001, "explanation": "$S\\mathbf{u} = (3, 1)$, and $\\mathbf{u}^TS\\mathbf{u} = 3$. That's simply the variance of the first feature."}},
                 {"id": "u-eig", "type": "callout",
-                 "data": {"variant": "theorem", "label": "The answer: eigenvectors",
+                 "data": {"variant": "theorem", "label": "Part 3: The answer is eigenvectors",
                           "body": "The best directions are the **eigenvectors** of the covariance matrix (A3), and the variances along them are the **eigenvalues**:\n\n$$S\\,\\mathbf{u}_k = \\lambda_k\\,\\mathbf{u}_k, \\qquad \\lambda_1 \\ge \\lambda_2 \\ge \\dots$$\n\nThe recipe:\n\n1. Subtract the mean of each feature.\n2. Compute the covariance matrix $S$.\n3. Find its eigenvalues and eigenvectors.\n4. Keep the $k$ directions with the largest eigenvalues.\n\nSince $S$ is symmetric, the directions are always perpendicular to each other.",
                           "proof": "Maximize $\\mathbf{u}^TS\\mathbf{u}$ with the constraint $\\mathbf{u}^T\\mathbf{u} = 1$. The Lagrange condition (A6.4) is $2S\\mathbf{u} = 2\\lambda\\mathbf{u}$: an eigenvector! And the variance there is $\\mathbf{u}^TS\\mathbf{u} = \\lambda\\mathbf{u}^T\\mathbf{u} = \\lambda$. So take the largest eigenvalue."}},
+                {"id": "u-we-turn", "type": "worked-example", "title": "What a matrix does to an arrow",
+                 "data": [
+                     {"label": "Take any arrow", "content": "$S \\cdot (1, 0) = (2.5,\\ 2)$. The arrow has become longer, and it has *turned* towards the diagonal."},
+                     {"label": "Another one", "content": "$S \\cdot (0.6, 0.8) = (3.1,\\ 3.2)$. Turned again, a little closer to the diagonal."},
+                     {"label": "The special one", "content": "$S \\cdot (1, 1) = (4.5,\\ 4.5)$. Not turned at all! Only $4.5$ times as long."},
+                     {"label": "The second special one", "content": "$S \\cdot (1, -1) = (0.5,\\ -0.5)$. The same direction, half as long."},
+                     {"label": "Names", "content": "The directions that aren't turned are the eigenvectors, and the factors $4.5$ and $0.5$ are the eigenvalues."}],
+                 "meta": {"insight": "Why should just these be the best walls? At the best wall, a small turn no longer improves anything. If $S\\mathbf{u}$ pointed anywhere else, it would show you in which direction to turn in order to gain more variance. Only when it points along $\\mathbf{u}$ itself is there nothing left to gain."}},
+                {"id": "u-viz-turn", "type": "visualizer", "title": "Find the direction that isn't turned",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": -6.5, "max": 6.5, "label": "first feature"}, "y": {"min": -4, "max": 6, "label": "second feature"},
+                     "params": [{"name": "a", "min": 1, "max": 179, "step": 1, "value": 70, "label": "direction in degrees"}],
+                     "functions": [{"expr": "x*sin(a*3.14159265/180)/cos(a*3.14159265/180)", "label": "your direction", "color": ORANGE, "dashed": True},
+                                   {"expr": "x*(2*cos(a*3.14159265/180) + 2*sin(a*3.14159265/180))/(5*cos(a*3.14159265/180) + 2*sin(a*3.14159265/180))", "label": "after the matrix", "color": PURPLE}],
+                     "points": [{"x": "cos(a*3.14159265/180)", "y": "sin(a*3.14159265/180)", "label": "your arrow (length 1)", "color": ORANGE},
+                                {"x": "5*cos(a*3.14159265/180) + 2*sin(a*3.14159265/180)", "y": "2*cos(a*3.14159265/180) + 2*sin(a*3.14159265/180)", "label": "after the matrix", "color": PURPLE}],
+                     "instructions": "This time, the matrix is $\\begin{pmatrix} 5 & 2 \\\\ 2 & 2 \\end{pmatrix}$. Turn the orange arrow until both lines lie on top of each other. That happens twice: near 27 degrees, where the purple point is 6 away from the centre, and near 117 degrees, where it's only 1 away. These are the two eigenvectors, and 6 and 1 are the eigenvalues. The next example but one calculates them."}}},
                 {"id": "u-we", "type": "worked-example", "title": "Four days, from two numbers to one",
                  "data": [
                      {"label": "Data", "content": "Chai and samosas (in tens): $(12, 11)$, $(8, 9)$, $(11, 12)$, $(9, 8)$. The mean is $(10, 10)$."},
@@ -378,6 +478,32 @@ chapter = {
                      {"label": "Compress", "content": "The first day becomes the single number $\\frac{2 + 1}{\\sqrt2} \\approx 2.12$."},
                      {"label": "Rebuild", "content": "$(10, 10) + 2.12 \\cdot \\frac{1}{\\sqrt2}(1, 1) = (11.5, 11.5)$ instead of $(12, 11)$."}],
                  "meta": {"insight": "The first component means \"a busy day\". It keeps 4.5 of 5, so 90% of the variance. What's lost is the small difference between chai and samosas."}},
+                {"id": "u-we-uneven", "type": "worked-example", "title": "When the variances aren't equal",
+                 "data": [
+                     {"label": "The matrix", "content": "$S = \\begin{pmatrix} 5 & 2 \\\\ 2 & 2 \\end{pmatrix}$. Chai varies more than samosas. Now the diagonal is no longer the answer, so we have to calculate."},
+                     {"label": "Two facts from A3", "content": "The eigenvalues add up to the sum of the diagonal: $5 + 2 = 7$. Their product is the determinant: $5 \\cdot 2 - 2 \\cdot 2 = 6$."},
+                     {"label": "Find the numbers", "content": "Which two numbers have the sum 7 and the product 6? $6$ and $1$."},
+                     {"label": "The first direction", "content": "$S\\mathbf{u} = 6\\mathbf{u}$. The first line says $5u_1 + 2u_2 = 6u_1$, so $u_1 = 2u_2$. That's $(2, 1)$. Check: $S \\cdot (2, 1) = (12, 6)$ ✓."},
+                     {"label": "Length 1", "content": "$\\mathbf{u}_1 = \\frac{1}{\\sqrt5}(2, 1)$."},
+                     {"label": "The second one", "content": "Perpendicular to it: $\\frac{1}{\\sqrt5}(1, -2)$. Check: $S \\cdot (1, -2) = (1, -2)$ ✓, so the eigenvalue is 1."},
+                     {"label": "Meaning", "content": "The first direction keeps $\\frac67 \\approx 86\\%$. It's still \"a busy day\", but chai counts twice as much as samosas."}],
+                 "meta": {"insight": "With two features, this always works with sum and product. With 64 features, nobody does it by hand. Then the computer uses a trick that's even simpler."}},
+                {"id": "u-we-power", "type": "worked-example", "title": "The trick: just multiply again and again",
+                 "data": [
+                     {"label": "The idea", "content": "Each multiplication turns an arrow a little towards the main direction. So let's do it several times!"},
+                     {"label": "Start anywhere", "content": "$(1, 0)$, with the matrix of the four days, $\\begin{pmatrix} 2.5 & 2 \\\\ 2 & 2.5 \\end{pmatrix}$."},
+                     {"label": "First time", "content": "$(2.5,\\ 2)$. Bring it to the length 1: $(0.78,\\ 0.62)$."},
+                     {"label": "Second time", "content": "After multiplying and shortening: $(0.72,\\ 0.70)$."},
+                     {"label": "Third time", "content": "$(0.71,\\ 0.71)$. That's the diagonal, to two decimals."},
+                     {"label": "Why so fast?", "content": "Each arrow is a mixture of both eigenvectors. One part grows by $4.5$ each time, and the other only by $0.5$. So the wrong part shrinks to a ninth, compared with the right one, in every step."}],
+                 "meta": {"insight": "This is called power iteration. If the two largest eigenvalues are nearly equal, it takes much longer, because then neither of them wins clearly. You'll find it as code in the next stage."}},
+                {"id": "u-viz-power", "type": "visualizer", "title": "How quickly does the wrong part disappear?",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": 0, "max": 30, "label": "number of multiplications"}, "y": {"min": 0, "max": 1.05, "label": "wrong part compared with the right one"},
+                     "params": [{"name": "r", "min": 0.02, "max": 0.98, "step": 0.02, "value": 0.12, "label": "second eigenvalue divided by the first"}, {"name": "n", "min": 0, "max": 30, "step": 1, "value": 2, "label": "multiplications"}],
+                     "functions": [{"expr": "exp(x*log(r))", "label": "what's still wrong", "color": PURPLE}, {"expr": "0.01", "label": "1%", "color": GREY, "dashed": True}],
+                     "points": [{"x": "n", "y": "exp(n*log(r))", "label": "you", "color": ORANGE}],
+                     "instructions": "In our example, the ratio is $\\frac{0.5}{4.5} \\approx 0.11$: after three steps, practically nothing is wrong any more. Set the ratio to $0.9$: even after 30 steps, about 4% are left. Google's first ranking of web pages was calculated in this way, too, with a matrix of millions of rows."}}},
                 {"id": "u-viz-angle", "type": "visualizer", "title": "Variance for every direction",
                  "data": {"lens": "function-plot", "visualizerData": {
                      "x": {"min": 0, "max": 180, "label": "direction in degrees"},
@@ -388,13 +514,22 @@ chapter = {
                                    {"expr": "2.5 - c*sin(2*x*3.14159265/180)", "label": "mean squared distance (lost)", "color": ORANGE, "dashed": True}],
                      "points": [{"x": "a", "y": "2.5 + c*sin(2*a*3.14159265/180)", "label": "you", "color": PURPLE}],
                      "instructions": "Kept and lost always add up to 5, the total variance. The peak is at 45 degrees with the height $4.5$: the first eigenvalue. The valley at 135 degrees is the second one, $0.5$. Now set the covariance to 0: the curve becomes flat. Then no direction is better than the others, and PCA can't save anything."}}},
-                {"id": "u-fill", "type": "fill-step", "title": "Your turn: how much is kept?",
+                {"id": "u-fill", "type": "fill-step", "title": "Part 4, your turn: how much is kept?",
                  "data": {"steps": [
                      {"content": "Three features have the eigenvalues 6, 3 and 1."},
                      {"blank": True, "prompt": "The first component keeps this share of the variance: $\\;?$", "format": "numeric", "answer": "0.6", "tolerance": 0.001},
                      {"blank": True, "prompt": "The first two together keep $\\;?$", "format": "numeric", "answer": "0.9", "tolerance": 0.001},
                      {"blank": True, "prompt": "With two components, the mean reconstruction error is $\\;?$", "format": "numeric", "answer": "1"}],
                      "explanation": "The error is exactly the sum of the eigenvalues that were left out."}},
+                {"id": "u-we-day", "type": "worked-example", "title": "Compress a day, rebuild it, and check the loss",
+                 "data": [
+                     {"label": "Given", "content": "The mean is $(20, 10)$, and the covariance matrix is the uneven one from part 3, with the first direction $\\frac{1}{\\sqrt5}(2, 1)$. A new day has $26$ chai and $11$ samosas."},
+                     {"label": "Subtract the mean", "content": "$(26, 11) - (20, 10) = (6,\\ 1)$. Never forget this step!"},
+                     {"label": "Compress", "content": "$z = \\frac{2 \\cdot 6 + 1 \\cdot 1}{\\sqrt5} = \\frac{13}{\\sqrt5} \\approx 5.81$. This one number is all that we store."},
+                     {"label": "Rebuild", "content": "$\\frac{13}{\\sqrt5} \\cdot \\frac{1}{\\sqrt5}(2, 1) = \\frac{13}{5}(2, 1) = (5.2,\\ 2.6)$. Plus the mean: $(25.2,\\ 12.6)$."},
+                     {"label": "The loss", "content": "$(26, 11) - (25.2, 12.6) = (0.8,\\ -1.6)$. Squared: $0.64 + 2.56 = 3.2$."},
+                     {"label": "Where did it go?", "content": "The second coordinate would have been $\\frac{6 - 2}{\\sqrt5} \\approx 1.79$, and its square is $3.2$ ✓. Exactly the part that we threw away."}],
+                 "meta": {"insight": "On an average day, the loss is as large as the second eigenvalue, 1. This day loses more, because it's unusual: much chai, but hardly more samosas. In B5.5, such a large loss becomes an alarm signal."}},
                 {"id": "u-howmany", "type": "callout",
                  "data": {"variant": "definition", "label": "How many components?",
                           "body": "The **[[explained variance]]** of component $k$ is $\\frac{\\lambda_k}{\\sum_j \\lambda_j}$. Add up the shares from the largest to the smallest:\n\n- **To look at:** 2 or 3, simply because we can't draw more.\n- **To compress:** as many as are needed for, say, 90% or 95%.\n- **As a preparation for a model:** treat the number as a knob, and choose it by cross-validation.\n\nThe **[[reconstruction error]]** with $k$ components is the sum of the remaining eigenvalues. It's the smallest possible loss for any flat subspace with $k$ dimensions."}},
@@ -406,11 +541,21 @@ chapter = {
                      "functions": [{"expr": CURVE, "label": "share of the variance kept", "color": PURPLE}, {"expr": "0.9", "label": "90%", "color": GREY, "dashed": True}],
                      "points": [{"x": "k", "y": CURVE.replace("x", "k"), "label": "you", "color": ORANGE}],
                      "instructions": f"These are the 200 small images of the Apply stage. Two components keep only about {round(100 * CUM[1])}% of the variance, 10 about {K10}%, and {K90} about 90%. The curve rises steeply at first and then flattens out: neighbouring pixels are strongly related, so many of the 64 say nearly the same."}}},
+                {"id": "u-digits", "type": "comparison", "title": "The same images in numbers",
+                 "data": {"headers": ["Components", "Variance kept", "The last one brings", "Variance lost"], "items": DIGIT_ROWS}},
                 {"id": "u-svd", "type": "callout",
                  "data": {"variant": "key-idea", "label": "A second way to compute it: SVD",
                           "body": "You don't need the covariance matrix at all. The singular value decomposition (A3) of the *centred* data gives the same result directly:\n\n$$X = U\\,\\Sigma\\,V^T.$$\n\n- The rows of $V^T$ are the principal components.\n- The variances are $\\lambda_k = \\frac{\\sigma_k^2}{N}$ (many programs divide by $N - 1$).\n- The compressed data is $Z = XV_k = U_k\\Sigma_k$.\n\nThis is more accurate, because squaring the numbers loses digits. The covariance matrix, in turn, is faster if there are many examples and few features. scikit-learn's `PCA` chooses between the two by itself. For huge data, there's a randomized version that computes only the first few components."}},
+                {"id": "u-we-svd", "type": "worked-example", "title": "The same four days with the SVD",
+                 "data": [
+                     {"label": "The data as a matrix", "content": "Four rows: $(2, 1), (-2, -1), (1, 2), (-1, -2)$. Already centred."},
+                     {"label": "Without dividing", "content": "$X^TX = \\begin{pmatrix} 10 & 8 \\\\ 8 & 10 \\end{pmatrix}$. That's 4 times the covariance matrix, so the eigenvalues are 4 times as large, too: $18$ and $2$."},
+                     {"label": "Singular values", "content": "They're the square roots: $\\sigma_1 = \\sqrt{18} \\approx 4.24$ and $\\sigma_2 = \\sqrt2 \\approx 1.41$."},
+                     {"label": "Back to the variance", "content": "$\\frac{\\sigma_1^2}{N} = \\frac{18}{4} = 4.5$ ✓. The directions are the same."},
+                     {"label": "A frequent mistake", "content": "The *share* of the variance is $\\frac{18}{18 + 2} = 90\\%$. If you take the singular values without squaring them, you get $\\frac{4.24}{4.24 + 1.41} = 75\\%$, which is wrong."}],
+                 "meta": {"insight": "Two ways to the same place: covariance matrix plus eigenvectors, or the SVD directly. In code, the SVD needs one line."}},
                 {"id": "u-prediction", "type": "prediction-prompt",
-                 "content": "You describe people by their height in metres and their yearly income in rupees. You don't standardize. What will the first principal component be?",
+                 "content": "**Part 5: traps.** You describe people by their height in metres and their yearly income in rupees. You don't standardize. What will the first principal component be?",
                  "data": {"options": ["A mixture of both", "Practically only the income", "Practically only the height", "Their ratio"],
                           "answer": "Practically only the income.",
                           "explanation": "PCA looks for the largest variance. The income varies by many thousands, and the height by a few tenths. The first component would \"explain 99.99% of the variance\", and you'd have learned nothing. So standardize features with different units first."}},
@@ -423,6 +568,14 @@ chapter = {
                      "functions": [{"expr": "0.5 + 0.5*sqrt((1 - x^2)^2 + 4*r^2*x^2)/(1 + x^2)", "label": "explained variance", "color": PURPLE}],
                      "points": [{"x": "s", "y": "0.5 + 0.5*sqrt((1 - s^2)^2 + 4*r^2*s^2)/(1 + s^2)", "label": "you", "color": ORANGE}],
                      "instructions": "With the correlation 0, the two features have nothing to do with each other. Still, the first component explains 96% as soon as one of them varies five times as much. That's only an effect of the units! At the scale 1 (standardized), the share shows the real relationship: 50% without correlation, and more with it."}}},
+                {"id": "u-we-units", "type": "worked-example", "title": "Kilometres or metres?",
+                 "data": [
+                     {"label": "Two features", "content": "The distance to the customer and his order, both with the variance 1 and the correlation $0.5$. $S = \\begin{pmatrix} 1 & 0.5 \\\\ 0.5 & 1 \\end{pmatrix}$."},
+                     {"label": "In kilometres", "content": "The eigenvalues are $1.5$ and $0.5$. The first component is the diagonal and keeps 75%. Both features count equally."},
+                     {"label": "Now in metres", "content": "All the distances are 1,000 times larger. The variance becomes $1{,}000{,}000$, and the covariance $500$."},
+                     {"label": "Again", "content": "The first component is practically $(1, 0)$, only the distance, and \"keeps\" $99.9999\\%$."},
+                     {"label": "What has changed?", "content": "Nothing in the world. Only the unit! And still, one result says \"both belong together\", and the other one \"only the distance matters\"."}],
+                 "meta": {"insight": "Dividing each feature by its standard deviation removes the units. Then PCA works with the *correlation* matrix. Only leave it out if all the features have the same unit and their different spread really means something, as with pixels."}},
                 {"id": "u-counter", "type": "counterexample", "title": "Little variance can be the most important thing",
                  "meta": {"misconception": "The components with a small variance are only noise. I can safely drop them before training a classifier.",
                           "correction": "PCA doesn't know what you want to predict. Suppose two types of apples hardly differ in size, but the size itself varies a lot, and the tiny difference in *colour* tells them apart. PCA keeps the size and throws away the colour. After that, no classifier in the world can help you. So for prediction, always compare: with PCA and without. If you have labels, there are methods that use them, such as *linear discriminant analysis*, or simply a penalty like ridge (B2.4)."}},
@@ -477,6 +630,8 @@ chapter = {
                  "data": {"code": CODE_POWER, "editable": True, "packages": [], "expectedOutput": OUT_POWER}},
                 {"id": "r-code-hidden", "type": "runnable-code", "title": "Six columns, two causes",
                  "data": {"code": CODE_HIDDEN, "editable": True, "packages": [], "expectedOutput": OUT_HIDDEN}},
+                {"id": "r-code-lost", "type": "runnable-code", "title": "The colour that got lost",
+                 "data": {"code": CODE_LOST, "editable": True, "packages": [], "expectedOutput": OUT_LOST}},
                 {"id": "r-spot", "type": "spot-the-error", "title": "Find the flaw",
                  "data": {"mode": "math",
                           "lines": ["The mean of the data is $(10, 10)$, and the first direction is $\\mathbf{u} = (0.6, 0.8)$.",
@@ -515,6 +670,12 @@ chapter = {
                 {"id": "r-p3", "iconName": "calculator",
                  "instruction": "1,000 images with 64 pixels each are compressed with 10 components. How many numbers must be stored in total? What's that as a share of the original?",
                  "solution": "10 coordinates per image: 10,000 numbers. In addition, 10 directions with 64 weights each (640), and the mean image (64). In total, 10,704 instead of 64,000 numbers, about 17%. The directions are stored only once. So the more images there are, the closer you get to $\\frac{10}{64} \\approx 16\\%$. With only 20 images, PCA would hardly be worth it: $200 + 704 = 904$ instead of 1,280."},
+                {"id": "r-p4", "iconName": "calculator",
+                 "instruction": "Do a complete PCA by hand. The covariance matrix is $\\begin{pmatrix} 6 & 2 \\\\ 2 & 3 \\end{pmatrix}$, and the mean is $(0, 0)$. Find both eigenvalues (with sum and product), the first direction, and its share of the variance. Then compress the example $(4, 2)$ to one number, and rebuild it. How large is the loss, and why?",
+                 "solution": "**Eigenvalues:** the sum is $9$ and the product $18 - 4 = 14$. So $7$ and $2$.\n\n**Direction:** $6u_1 + 2u_2 = 7u_1$ gives $u_1 = 2u_2$, so $\\frac{1}{\\sqrt5}(2, 1)$. Check: $S \\cdot (2, 1) = (14, 7)$ ✓.\n\n**Share:** $\\frac79 \\approx 78\\%$.\n\n**Compress:** $z = \\frac{2 \\cdot 4 + 1 \\cdot 2}{\\sqrt5} = \\frac{10}{\\sqrt5} \\approx 4.47$.\n\n**Rebuild:** $\\frac{10}{5}(2, 1) = (4,\\ 2)$. Nothing is lost! The example lies exactly on the first direction. On average, though, an example loses 2, the second eigenvalue."},
+                {"id": "r-p5", "iconName": "help",
+                 "instruction": "Six features of a shop: number of customers, cups sold, income, temperature, rain (yes or no), and distance of the shop from the station. The first component has the weights $(0.57, 0.58, 0.57, 0.02, -0.08, 0.01)$, and the second one $(0.05, 0.06, 0.03, 0.70, -0.70, 0.02)$. Give both of them a name. What would you like to know before you use them to predict tomorrow's sales?",
+                 "solution": "**First component:** customers, cups and income all go up together, and the rest hardly counts: \"how much is going on\". **Second component:** warm and dry on the one side, cool and wet on the other: \"the weather\". The distance from the station appears in neither: it probably never changes, or has nothing to do with the rest.\n\n**Before using them:** Were the features standardized? (Probably yes, otherwise the income would dominate.) How much do the two keep? And above all: the first component contains the *cups sold*, which is what you want to predict! For tomorrow, you don't know that number yet. So this column has to go before the PCA, or you have a leak (B6.1). The weather component would be useful, with the forecast for tomorrow."},
             ],
         },
         # =====================================================================
@@ -536,6 +697,18 @@ chapter = {
                     {"id": "pm-5", "type": "math-numerical",
                      "question": "The eigenvalues are 5, 3, 1 and 1. How many components do you need for at least 90%?",
                      "answer": "3", "tolerance": 0.001, "hint": "50%, 80%, 90%, 100%"},
+                    {"id": "pm-6", "type": "math-numerical",
+                     "question": "A centred example is $(5, 0)$, and the direction $(0.6, 0.8)$. How much of its squared length is *lost*?",
+                     "answer": "16", "tolerance": 0.001, "hint": "$z = 3$. The squared length is 25, and $z^2 = 9$ is kept."},
+                    {"id": "pm-7", "type": "math-numerical",
+                     "question": "The covariance matrix is $\\begin{pmatrix} 3 & 1 \\\\ 1 & 3 \\end{pmatrix}$. What's its largest eigenvalue?",
+                     "answer": "4", "tolerance": 0.001, "hint": "The sum is 6 and the product 8."},
+                    {"id": "pm-8", "type": "math-numerical",
+                     "question": "The covariance matrix is $\\begin{pmatrix} 5 & 2 \\\\ 2 & 2 \\end{pmatrix}$. What's the variance of the shadows along $\\mathbf{u} = (0.6, 0.8)$?",
+                     "answer": "5", "tolerance": 0.001, "hint": "$0.36 \\cdot 5 + 2 \\cdot 0.48 \\cdot 2 + 0.64 \\cdot 2$"},
+                    {"id": "pm-9", "type": "math-numerical",
+                     "question": "The singular values of the centred data are 4 and 3. What share of the variance does the first component keep?",
+                     "answer": "0.64", "tolerance": 0.001, "hint": "Square them first."},
                 ]},
                 "coding": {"questions": [
                     {"id": "pc-1", "type": "code-completion",
@@ -552,6 +725,13 @@ chapter = {
                      "expected": "[11.5, 11.5]",
                      "tests": "assert rebuild_one([12, 11], [10, 10], [0.5 ** 0.5, 0.5 ** 0.5]) == [11.5, 11.5]\nassert rebuild_one([13, 14], [10, 10], [0.6, 0.8]) == [13, 14], 'this example lies exactly on the line'\nassert rebuild_one([5, 7, 9], [1, 2, 3], [0, 1, 0]) == [1, 7, 3], 'only the second feature survives. The others become the mean'",
                      "hints": ["Subtract the mean, take the dot product, multiply by `u`, and add the mean again."]},
+                    {"id": "pc-3", "type": "code-completion",
+                     "instruction": "Write `main_direction(S, steps)`: the power iteration. `S` is a covariance matrix as a list of rows. Start with a vector full of ones, multiply by `S` and bring it to the length 1, `steps` times. Return the direction, rounded to 3 decimals.",
+                     "initialCode": "import math\n\ndef main_direction(S, steps):\n    # TODO\n    pass\n\nprint(main_direction([[5, 2], [2, 2]], 50))",
+                     "solution": "import math\n\ndef main_direction(S, steps):\n    u = [1.0] * len(S)\n    for _ in range(steps):\n        v = [sum(a * b for a, b in zip(row, u)) for row in S]\n        length = math.sqrt(sum(x * x for x in v))\n        u = [x / length for x in v]\n    return [round(x, 3) for x in u]\n\nprint(main_direction([[5, 2], [2, 2]], 50))",
+                     "expected": "[0.894, 0.447]",
+                     "tests": "assert main_direction([[5, 2], [2, 2]], 50) == [0.894, 0.447], 'the direction (2, 1), with the length 1'\nassert main_direction([[3, 0, 0], [0, 1, 0], [0, 0, 2]], 60) == [1, 0, 0], 'any number of features'\nassert main_direction([[4, 0], [0, 3]], 1) == [0.8, 0.6], 'after a single step, it is only on its way'",
+                     "hints": ["Each entry of the new vector is the dot product of one row of `S` with `u`.", "Divide by the length after each multiplication, or the numbers become huge."]},
                 ]},
                 "concept": {"questions": [
                     {"id": "pcon-1", "question": "Two features are completely uncorrelated and both standardized. What does PCA bring?",
