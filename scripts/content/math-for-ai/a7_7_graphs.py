@@ -501,15 +501,15 @@ Point 2 is the one that decides. And ask the 30 themselves first: *what would ha
 ]))
 
 PRACTICE = (maths([
-    (r"An undirected graph has 5 nodes and 6 edges. What's the sum of all the degrees?", "12", 0.001, "Each edge counts at both ends."),
-    (r"6 people, and everybody knows everybody. How many edges are there?", "15", 0.001, r"$\frac{6 \cdot 5}{2}$"),
-    (r"A star: one node in the middle, 5 around it. How many walks with 2 steps lead from the middle back to the middle?", "5", 0.001, "Out and back."),
-    (r"A page has the rank $0.3$ and 3 links. $d = 0.8$. How much does it pass on to each of them?", "0.08", 0.0005, r"$0.8 \cdot \frac{0.3}{3}$"),
-    (r"50 pages, $d = 0.85$. What does each page get at least?", "0.003", 0.0001, r"$\frac{0.15}{50}$"),
-    (r"The row a – b – c with $f = (3, 1, 2)$. What's $f^\top L f$?", "5", 0.001, r"$(3-1)^2 + (1-2)^2$"),
-    (r"A Laplacian has the eigenvalue 0 exactly 3 times. Into how many separate pieces does the graph fall?", "3", 0.001, "One zero for each piece."),
-    (r"A node has the value 2, and its three neighbours have 4, 6 and 8. New value (mean including itself)?", "5", 0.001, r"$\frac{2 + 4 + 6 + 8}{4}$"),
-    (r"A GNN looks at 10 neighbours per layer (sampled). How many nodes in the outermost ring does one prediction need at most with 3 layers?", "1000", 0.5, r"$10^3$"),
+    (r"An undirected graph has 5 nodes and 6 edges. What's the sum of all the degrees?", "12", 0.001, r"By the handshaking lemma, every undirected edge contributes to the degree of both its endpoints: $\sum_v \deg(v) = 2|E|$."),
+    (r"6 people, and everybody knows everybody. How many edges are there?", "15", 0.001, r"In a complete graph $K_n$, count the unordered pairs of distinct vertices: $\binom{n}{2} = \frac{n(n - 1)}{2}$."),
+    (r"A star: one node in the middle, 5 around it. How many walks with 2 steps lead from the middle back to the middle?", "5", 0.001, r"Each 2-step closed walk leaves the centre to one neighbour and returns immediately — equal to the centre's degree."),
+    (r"A page has the rank $0.3$ and 3 links. $d = 0.8$. How much does it pass on to each of them?", "0.08", 0.0005, r"With damping factor $d$, a page splits $d \cdot \text{rank}$ equally across all of its outgoing links."),
+    (r"50 pages, $d = 0.85$. What does each page get at least?", "0.003", 0.0001, r"The teleportation term distributes the remaining $(1 - d)$ probability mass uniformly across all $N$ pages."),
+    (r"The row a – b – c with $f = (3, 1, 2)$. What's $f^\top L f$?", "5", 0.001, r"Use the Laplacian quadratic form: $f^\top L f = \sum_{(u,v) \in E} (f_u - f_v)^2$, summing squared differences across every edge."),
+    (r"A Laplacian has the eigenvalue 0 exactly 3 times. Into how many separate pieces does the graph fall?", "3", 0.001, r"The multiplicity of eigenvalue $0$ of the graph Laplacian equals the number of connected components."),
+    (r"A node has the value 2, and its three neighbours have 4, 6 and 8. New value (mean including itself)?", "5", 0.001, r"With self-loops included, average the node's own value together with all of its neighbours' values."),
+    (r"A GNN looks at 10 neighbours per layer (sampled). How many nodes in the outermost ring does one prediction need at most with 3 layers?", "1000", 0.5, r"At each GNN layer the receptive field multiplies by the fan-out $k$, so $L$ layers reach up to $k^L$ boundary nodes."),
 ]), coding([
     ("Write `degrees(edges)`: from a list of undirected edges such as `[('a', 'b'), ('b', 'c')]`, make a dictionary with the number of friends of each person.",
      "def degrees(edges):\n    # TODO\n    pass\n\nprint(degrees([('a', 'b'), ('b', 'c')]))",
