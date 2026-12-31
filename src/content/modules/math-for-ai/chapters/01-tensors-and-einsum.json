@@ -1173,7 +1173,7 @@
               "question": "How many numbers does a tensor with the shape $(5, 2, 3, 4)$ have?",
               "answer": "120",
               "tolerance": 0.001,
-              "hint": "$5 \\cdot 2 \\cdot 3 \\cdot 4$"
+              "hint": "The total number of elements in a tensor is the product of all its axis lengths."
             },
             {
               "id": "pm-2",
@@ -1181,7 +1181,7 @@
               "question": "Shape $(4, 5, 6)$. What's the stride of the first axis?",
               "answer": "30",
               "tolerance": 0.001,
-              "hint": "$5 \\cdot 6$"
+              "hint": "In row-major (C-order) memory, an axis's stride is the product of all axis sizes to its right."
             },
             {
               "id": "pm-3",
@@ -1189,7 +1189,7 @@
               "question": "The same shape. At which place in the memory is position $[1, 2, 3]$?",
               "answer": "45",
               "tolerance": 0.001,
-              "hint": "$30 + 12 + 3$"
+              "hint": "Compute the flat memory index as the dot product of the coordinates with the tensor's strides."
             },
             {
               "id": "pm-4",
@@ -1197,7 +1197,7 @@
               "question": "The shapes $(7, 1)$ and $(1, 9)$ are added. How many numbers does the result have?",
               "answer": "63",
               "tolerance": 0.001,
-              "hint": "$(7, 9)$"
+              "hint": "Apply NumPy broadcasting rules axis by axis (size 1 stretches to match the other), then multiply the resulting shape dimensions."
             },
             {
               "id": "pm-5",
@@ -1205,7 +1205,7 @@
               "question": "The shapes $(3, 1, 5)$ and $(4, 1)$ are added. How long is the *middle* axis of the result?",
               "answer": "4",
               "tolerance": 0.001,
-              "hint": "$(4, 1)$ becomes $(1, 4, 1)$."
+              "hint": "Align shapes from the right (left-padding the shorter shape with 1s), then take the maximum size along each axis."
             },
             {
               "id": "pm-6",
@@ -1213,7 +1213,7 @@
               "question": "`einsum('i,i->', a, b)` with $a = (1, 2, 3)$ and $b = (4, 0, 2)$?",
               "answer": "10",
               "tolerance": 0.001,
-              "hint": "$4 + 0 + 6$"
+              "hint": "An index repeated in both inputs and absent from the output (`i,i->`) is a dot product: multiply matching entries and sum."
             },
             {
               "id": "pm-7",
@@ -1221,7 +1221,7 @@
               "question": "`einsum('ij->', A)` with $A = \\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}$?",
               "answer": "10",
               "tolerance": 0.001,
-              "hint": "Everything is summed."
+              "hint": "When the output after `->` is empty, every axis in the input is summed out into a single scalar."
             },
             {
               "id": "pm-8",
@@ -1229,7 +1229,7 @@
               "question": "How many multiplications does `einsum('bqd,bkd->bqk')` need for $b = 2$, $q = 10$, $k = 20$, $d = 5$?",
               "answer": "2000",
               "tolerance": 0.001,
-              "hint": "$2 \\cdot 10 \\cdot 20 \\cdot 5$"
+              "hint": "For a single einsum contraction, the multiplication count is the product of all distinct index sizes appearing in the equation."
             },
             {
               "id": "pm-9",
@@ -1237,7 +1237,7 @@
               "question": "$(20, 100) \\cdot (100, 2) \\cdot (2, 50)$: how many multiplications does the *cheaper* order need?",
               "answer": "6000",
               "tolerance": 0.001,
-              "hint": "First the left pair: $20 \\cdot 100 \\cdot 2 + 20 \\cdot 2 \\cdot 50$."
+              "hint": "Compare the total multiply count $(m \\cdot n \\cdot p + m \\cdot p \\cdot q)$ for grouping `(AB)C` versus `A(BC)` and pick the smaller one."
             }
           ]
         },

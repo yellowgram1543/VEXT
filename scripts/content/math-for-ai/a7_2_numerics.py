@@ -256,7 +256,7 @@ You already met this number in A6.1: there, it decided how slowly gradient desce
         "x": {"min": -3, "max": 5, "label": "x"}, "y": {"min": -3, "max": 5, "label": "y"},
         "params": [{"name": "c", "min": 1.9, "max": 2.3, "step": 0.01, "value": 2.1, "label": "right-hand side of the second equation"}, {"name": "e", "min": 0.05, "max": 1, "step": 0.05, "value": 0.1, "label": "how different are the lines?"}],
         "functions": [{"expr": "2-x", "label": "x + y = 2", "color": PURPLE}, {"expr": "(c-x)/(1+e)", "label": "x + (1 + e) y = c", "color": ORANGE}],
-        "points": [{"x": "2-(c-2)/e", "y": "(c-2)/e", "label": "solution", "color": DARK}],
+        "points": [{"x": "2-(c-2)/e", "y": "(c-2)/e", "label": "intersection", "color": DARK}],
         "instructions": "Move the right-hand side by only 0.01 or 0.02 at a time, and watch how far the solution slides. Then make the lines clearly different (0.5 or more): now the solution hardly reacts. The computer is the same, only the task has become kinder."}),
     compare("u-table-hilbert", "A famous nasty matrix (Hilbert), solved in float64. The right answer is always 1", ["Size", "Condition number", "Largest error", "The same with the normal equations"], [[a, exp10(c), exp10(e), exp10(f)] for a, c, e, f in HILB]),
     worked("u-we-hilbert", "Reading the table", [
@@ -442,15 +442,15 @@ The most important insight is in point 2: *mixed* precision doesn't mean "everyt
 ]))
 
 PRACTICE = (maths([
-    (r"You calculate with three digits. What's $2000 + 3$?", "2000", 0.001, r"$2003$ is rounded to three digits."),
-    (r"The softmax of $(700, 700, 700, 700)$: what's each probability?", "0.25", 0.001, "After subtracting the maximum, all of them are 0."),
-    (r"$\ln(e^{300} + e^{300} + e^{300})$? ($\ln 3 = 1.0986$, 2 decimals)", "301.1", 0.006, r"$300 + \ln 3$"),
-    (r"The condition number is $10^9$. How many of the 16 digits of float64 are left, approximately?", "7", 0.001, r"$16 - 9$"),
-    (r"$A$ has the condition number $10^4$. What's the exponent of ten of the condition number of $A^\top A$?", "8", 0.001, "It's squared."),
-    (r"The singular values of a matrix are $50, 4$ and $0.5$. What's its condition number?", "100", 0.001, r"$\frac{50}{0.5}$"),
-    (r"What's the sum of the logarithms (base 10) of 300 probabilities of 0.001 each?", "-900", 0.001, r"$300 \cdot (-3)$. The product would be $10^{-900}$, so 0."),
-    (r"A model has 7 billion numbers. How many gigabytes does it need in float16? (2 bytes each, 1 GB = $10^9$ bytes)", "14", 0.001, r"$7 \cdot 2$"),
-    (r"A gradient has the value $3 \cdot 10^{-8}$. By which power of two must you multiply it at least so that it's larger than $6 \cdot 10^{-5}$ (the normal range of float16)? Give the exponent.", "11", 0.001, r"$\frac{6 \cdot 10^{-5}}{3 \cdot 10^{-8}} = 2000 < 2^{11}$"),
+    (r"You calculate with three digits. What's $2000 + 3$?", "2000", 0.001, r"Keep only the top 3 significant digits after adding — check whether the small addend survives rounding."),
+    (r"The softmax of $(700, 700, 700, 700)$: what's each probability?", "0.25", 0.001, r"Subtract the maximum logit before exponentiating (shift-invariance of softmax), then check the symmetry of identical inputs."),
+    (r"$\ln(e^{300} + e^{300} + e^{300})$? ($\ln 3 = 1.0986$, 2 decimals)", "301.1", 0.006, r"Use the log-sum-exp trick: factor out the maximum exponent $m$ via $\ln\sum e^{x_i} = m + \ln\sum e^{x_i - m}$."),
+    (r"The condition number is $10^9$. How many of the 16 digits of float64 are left, approximately?", "7", 0.001, r"A condition number of $10^k$ roughly costs $k$ decimal digits of precision."),
+    (r"$A$ has the condition number $10^4$. What's the exponent of ten of the condition number of $A^\top A$?", "8", 0.001, r"Recall how forming the normal-equations matrix $A^\top A$ changes the condition number: $\kappa(A^\top A) = \kappa(A)^2$."),
+    (r"The singular values of a matrix are $50, 4$ and $0.5$. What's its condition number?", "100", 0.001, r"The 2-norm condition number is the ratio of the largest singular value to the smallest: $\sigma_{\max} / \sigma_{\min}$."),
+    (r"What's the sum of the logarithms (base 10) of 300 probabilities of 0.001 each?", "-900", 0.001, r"Using $\log_{10}(\prod p_i) = \sum \log_{10} p_i$, multiply the log of one probability by the number of terms."),
+    (r"A model has 7 billion numbers. How many gigabytes does it need in float16? (2 bytes each, 1 GB = $10^9$ bytes)", "14", 0.001, r"Multiply the parameter count by the bytes per float16 value, then divide by $10^9$ to convert to GB."),
+    (r"A gradient has the value $3 \cdot 10^{-8}$. By which power of two must you multiply it at least so that it's larger than $6 \cdot 10^{-5}$ (the normal range of float16)? Give the exponent.", "11", 0.001, r"Divide the target normal threshold by the tiny gradient to find the minimum scale factor, then pick the smallest integer $k$ with $2^k$ above it."),
 ]), coding([
     ("Write `log_sum_exp(x)` for a list of numbers, without NumPy. It must work for `[1000, 1001]` and for `[-1000, -1001]`.",
      "import math\n\ndef log_sum_exp(x):\n    # TODO\n    pass\n\nprint(log_sum_exp([1000, 1001, 1002]))",

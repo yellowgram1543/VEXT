@@ -438,7 +438,7 @@
                 {
                   "x": "2-(c-2)/e",
                   "y": "(c-2)/e",
-                  "label": "solution",
+                  "label": "intersection",
                   "color": "#330C2F"
                 }
               ],
@@ -880,7 +880,7 @@
                   "powers": [
                     0.135,
                     0.368,
-                    1.0
+                    1
                   ]
                 }
               },
@@ -902,7 +902,7 @@
                   "powers": [
                     0.135,
                     0.368,
-                    1.0
+                    1
                   ],
                   "total": 1.503
                 }
@@ -925,7 +925,7 @@
                   "powers": [
                     0.135,
                     0.368,
-                    1.0
+                    1
                   ],
                   "total": 1.503,
                   "shares": [
@@ -1157,7 +1157,7 @@
               "question": "You calculate with three digits. What's $2000 + 3$?",
               "answer": "2000",
               "tolerance": 0.001,
-              "hint": "$2003$ is rounded to three digits."
+              "hint": "Keep only the top 3 significant digits after adding — check whether the small addend survives rounding."
             },
             {
               "id": "pm-2",
@@ -1165,7 +1165,7 @@
               "question": "The softmax of $(700, 700, 700, 700)$: what's each probability?",
               "answer": "0.25",
               "tolerance": 0.001,
-              "hint": "After subtracting the maximum, all of them are 0."
+              "hint": "Subtract the maximum logit before exponentiating (shift-invariance of softmax), then check the symmetry of identical inputs."
             },
             {
               "id": "pm-3",
@@ -1173,7 +1173,7 @@
               "question": "$\\ln(e^{300} + e^{300} + e^{300})$? ($\\ln 3 = 1.0986$, 2 decimals)",
               "answer": "301.1",
               "tolerance": 0.006,
-              "hint": "$300 + \\ln 3$"
+              "hint": "Use the log-sum-exp trick: factor out the maximum exponent $m$ via $\\ln\\sum e^{x_i} = m + \\ln\\sum e^{x_i - m}$."
             },
             {
               "id": "pm-4",
@@ -1181,7 +1181,7 @@
               "question": "The condition number is $10^9$. How many of the 16 digits of float64 are left, approximately?",
               "answer": "7",
               "tolerance": 0.001,
-              "hint": "$16 - 9$"
+              "hint": "A condition number of $10^k$ roughly costs $k$ decimal digits of precision."
             },
             {
               "id": "pm-5",
@@ -1189,7 +1189,7 @@
               "question": "$A$ has the condition number $10^4$. What's the exponent of ten of the condition number of $A^\\top A$?",
               "answer": "8",
               "tolerance": 0.001,
-              "hint": "It's squared."
+              "hint": "Recall how forming the normal-equations matrix $A^\\top A$ changes the condition number: $\\kappa(A^\\top A) = \\kappa(A)^2$."
             },
             {
               "id": "pm-6",
@@ -1197,7 +1197,7 @@
               "question": "The singular values of a matrix are $50, 4$ and $0.5$. What's its condition number?",
               "answer": "100",
               "tolerance": 0.001,
-              "hint": "$\\frac{50}{0.5}$"
+              "hint": "The 2-norm condition number is the ratio of the largest singular value to the smallest: $\\sigma_{\\max} / \\sigma_{\\min}$."
             },
             {
               "id": "pm-7",
@@ -1205,7 +1205,7 @@
               "question": "What's the sum of the logarithms (base 10) of 300 probabilities of 0.001 each?",
               "answer": "-900",
               "tolerance": 0.001,
-              "hint": "$300 \\cdot (-3)$. The product would be $10^{-900}$, so 0."
+              "hint": "Using $\\log_{10}(\\prod p_i) = \\sum \\log_{10} p_i$, multiply the log of one probability by the number of terms."
             },
             {
               "id": "pm-8",
@@ -1213,7 +1213,7 @@
               "question": "A model has 7 billion numbers. How many gigabytes does it need in float16? (2 bytes each, 1 GB = $10^9$ bytes)",
               "answer": "14",
               "tolerance": 0.001,
-              "hint": "$7 \\cdot 2$"
+              "hint": "Multiply the parameter count by the bytes per float16 value, then divide by $10^9$ to convert to GB."
             },
             {
               "id": "pm-9",
@@ -1221,7 +1221,7 @@
               "question": "A gradient has the value $3 \\cdot 10^{-8}$. By which power of two must you multiply it at least so that it's larger than $6 \\cdot 10^{-5}$ (the normal range of float16)? Give the exponent.",
               "answer": "11",
               "tolerance": 0.001,
-              "hint": "$\\frac{6 \\cdot 10^{-5}}{3 \\cdot 10^{-8}} = 2000 < 2^{11}$"
+              "hint": "Divide the target normal threshold by the tiny gradient to find the minimum scale factor, then pick the smallest integer $k$ with $2^k$ above it."
             }
           ]
         },

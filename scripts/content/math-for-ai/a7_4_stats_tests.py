@@ -458,15 +458,15 @@ Point 6 is the most important one. Every rule in statistics can be got round, if
 ]))
 
 PRACTICE = (maths([
-    (r"Mean of the sample $52$, compared with $50$. Spread $6$, $n = 36$. What's the t-value?", "2", 0.001, r"$\frac{2}{6 / 6}$"),
-    (r"The differences of three pairs: $1, 2, 3$. What's the t-value? (2 decimals)", "3.46", 0.006, r"Mean 2, variance 1: $\frac{2}{\sqrt{1/3}}$"),
-    (r"A paired test with 18 people. How many degrees of freedom?", "17", 0.001, r"$n - 1$"),
-    (r"A cell: row sum 40, column sum 30, total 120. What's the expected number?", "10", 0.001, r"$\frac{40 \cdot 30}{120}$"),
-    (r"Observed $18, 12$. Expected $15, 15$. What's $\chi^2$?", "1.2", 0.001, r"$\frac{9}{15} + \frac{9}{15}$"),
-    (r"Only A is right 12 times, and only B 28 times. What's the McNemar value?", "6.4", 0.001, r"$\frac{16^2}{40}$"),
-    (r"The difference is 3, and the spread 15. How many examples per group do you need for 80% power (rule of thumb)?", "400", 0.5, r"$d = 0.2$: $\frac{16}{0.04}$"),
-    (r"10 tests with Bonferroni and an overall level of 5%. What's the limit for each one?", "0.005", 0.00001, r"$\frac{0.05}{10}$"),
-    (r"The p-values: $0.004, 0.03, 0.035, 0.2$. How many does Benjamini–Hochberg accept at 5%?", "3", 0.001, r"The staircase: $0.0125, 0.025, 0.0375, 0.05$. The LAST hit counts: $0.035 \le 0.0375$."),
+    (r"Mean of the sample $52$, compared with $50$. Spread $6$, $n = 36$. What's the t-value?", "2", 0.001, r"Use the one-sample $t$-statistic: $t = \frac{\bar{x} - \mu_0}{s / \sqrt{n}}$."),
+    (r"The differences of three pairs: $1, 2, 3$. What's the t-value? (2 decimals)", "3.46", 0.006, r"Compute the sample mean $\bar{d}$ and sample standard deviation $s_d$ (with $n - 1$ in the denominator) of the differences, then apply $\bar{d} / (s_d / \sqrt{n})$."),
+    (r"A paired test with 18 people. How many degrees of freedom?", "17", 0.001, r"A paired $t$-test reduces to a one-sample test on the $n$ differences, so degrees of freedom is $n - 1$."),
+    (r"A cell: row sum 40, column sum 30, total 120. What's the expected number?", "10", 0.001, r"Under independence in a contingency table, $E_{ij} = \frac{(\text{row total}) \times (\text{column total})}{\text{grand total}}$."),
+    (r"Observed $18, 12$. Expected $15, 15$. What's $\chi^2$?", "1.2", 0.001, r"Sum $\frac{(O_i - E_i)^2}{E_i}$ across all categories."),
+    (r"Only A is right 12 times, and only B 28 times. What's the McNemar value?", "6.4", 0.001, r"Use McNemar's statistic on the discordant counts $b$ and $c$: $\chi^2 = \frac{(b - c)^2}{b + c}$."),
+    (r"The difference is 3, and the spread 15. How many examples per group do you need for 80% power (rule of thumb)?", "400", 0.5, r"Compute Cohen's standardized effect size $d = \Delta / \sigma$ first, then apply the 80%-power rule of thumb $n \approx 16 / d^2$."),
+    (r"10 tests with Bonferroni and an overall level of 5%. What's the limit for each one?", "0.005", 0.00001, r"Bonferroni divides the overall significance level $\alpha$ equally across all $m$ tests."),
+    (r"The p-values: $0.004, 0.03, 0.035, 0.2$. How many does Benjamini–Hochberg accept at 5%?", "3", 0.001, r"Sort the $m$ p-values, compare the $k$-th smallest against $(k / m)\alpha$, and find the **largest** $k$ that passes — Benjamini–Hochberg rejects all $1 \dots k$."),
 ]), coding([
     ("Write `paired_t(a, b)`: the t-value for the differences `b - a`, rounded to 2 decimals.",
      "import math\n\ndef paired_t(a, b):\n    # TODO\n    pass\n\nprint(paired_t([82, 75, 90, 68, 77], [84, 78, 91, 72, 79]))",

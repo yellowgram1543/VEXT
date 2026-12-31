@@ -435,15 +435,15 @@ The batch-independence test is the pearl of this list: five lines, and it works 
 ]))
 
 PRACTICE = (maths([
-    (r"How many numbers does a tensor with the shape $(5, 2, 3, 4)$ have?", "120", 0.001, r"$5 \cdot 2 \cdot 3 \cdot 4$"),
-    (r"Shape $(4, 5, 6)$. What's the stride of the first axis?", "30", 0.001, r"$5 \cdot 6$"),
-    (r"The same shape. At which place in the memory is position $[1, 2, 3]$?", "45", 0.001, r"$30 + 12 + 3$"),
-    (r"The shapes $(7, 1)$ and $(1, 9)$ are added. How many numbers does the result have?", "63", 0.001, r"$(7, 9)$"),
-    (r"The shapes $(3, 1, 5)$ and $(4, 1)$ are added. How long is the *middle* axis of the result?", "4", 0.001, r"$(4, 1)$ becomes $(1, 4, 1)$."),
-    (r"`einsum('i,i->', a, b)` with $a = (1, 2, 3)$ and $b = (4, 0, 2)$?", "10", 0.001, r"$4 + 0 + 6$"),
-    (r"`einsum('ij->', A)` with $A = \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}$?", "10", 0.001, "Everything is summed."),
-    (r"How many multiplications does `einsum('bqd,bkd->bqk')` need for $b = 2$, $q = 10$, $k = 20$, $d = 5$?", "2000", 0.001, r"$2 \cdot 10 \cdot 20 \cdot 5$"),
-    (r"$(20, 100) \cdot (100, 2) \cdot (2, 50)$: how many multiplications does the *cheaper* order need?", "6000", 0.001, r"First the left pair: $20 \cdot 100 \cdot 2 + 20 \cdot 2 \cdot 50$."),
+    (r"How many numbers does a tensor with the shape $(5, 2, 3, 4)$ have?", "120", 0.001, r"The total number of elements in a tensor is the product of all its axis lengths."),
+    (r"Shape $(4, 5, 6)$. What's the stride of the first axis?", "30", 0.001, r"In row-major (C-order) memory, an axis's stride is the product of all axis sizes to its right."),
+    (r"The same shape. At which place in the memory is position $[1, 2, 3]$?", "45", 0.001, r"Compute the flat memory index as the dot product of the coordinates with the tensor's strides."),
+    (r"The shapes $(7, 1)$ and $(1, 9)$ are added. How many numbers does the result have?", "63", 0.001, r"Apply NumPy broadcasting rules axis by axis (size 1 stretches to match the other), then multiply the resulting shape dimensions."),
+    (r"The shapes $(3, 1, 5)$ and $(4, 1)$ are added. How long is the *middle* axis of the result?", "4", 0.001, r"Align shapes from the right (left-padding the shorter shape with 1s), then take the maximum size along each axis."),
+    (r"`einsum('i,i->', a, b)` with $a = (1, 2, 3)$ and $b = (4, 0, 2)$?", "10", 0.001, r"An index repeated in both inputs and absent from the output (`i,i->`) is a dot product: multiply matching entries and sum."),
+    (r"`einsum('ij->', A)` with $A = \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}$?", "10", 0.001, r"When the output after `->` is empty, every axis in the input is summed out into a single scalar."),
+    (r"How many multiplications does `einsum('bqd,bkd->bqk')` need for $b = 2$, $q = 10$, $k = 20$, $d = 5$?", "2000", 0.001, r"For a single einsum contraction, the multiplication count is the product of all distinct index sizes appearing in the equation."),
+    (r"$(20, 100) \cdot (100, 2) \cdot (2, 50)$: how many multiplications does the *cheaper* order need?", "6000", 0.001, r"Compare the total multiply count $(m \cdot n \cdot p + m \cdot p \cdot q)$ for grouping `(AB)C` versus `A(BC)` and pick the smaller one."),
 ]), coding([
     ("Write `broadcast(a, b)` for two shapes (tuples): return the shape of the result, or `None` if they don't fit.",
      "def broadcast(a, b):\n    # TODO\n    pass\n\nprint(broadcast((8, 1, 6), (7, 1)))",

@@ -478,15 +478,15 @@ The heart of it is point 1. In 2007, banks made the same mistake with home loans
 ]))
 
 PRACTICE = (maths([
-    (r"With 400 samples, the standard error is $0.5$. What is it with 10,000 samples?", "0.1", 0.0005, r"25 times as many samples: divide by 5."),
-    (r"The probabilities are $0.3, 0.3, 0.4$. The random number is $u = 0.61$. Which word (counted from 0)?", "2", 0.001, r"Borders: $0.3, 0.6, 1$"),
-    (r"Rejection sampling: 2,000 darts, 300 accepted. The box has an area of $4$. What's the estimate for the area under the curve?", "0.6", 0.001, r"$4 \cdot \frac{300}{2000}$"),
-    (r"$p(x) = 0.1$ and $q(x) = 0.4$ at a place. What's the importance weight?", "0.25", 0.001, r"$\frac{0.1}{0.4}$"),
-    (r"The weights are $4, 0, 0, 0$. What's the effective sample size?", "1", 0.001, r"$\frac{4^2}{4^2}$"),
-    (r"Metropolis: $f(\text{old}) = 10$, $f(\text{new}) = 4$. With what probability does he go?", "0.4", 0.001, r"$\frac{4}{10}$"),
-    (r"Two words have the scores $3$ and $1$. With which temperature do the scores become $6$ and $2$?", "0.5", 0.001, r"$\frac3T = 6$"),
-    (r"The probabilities are $0.6, 0.2, 0.1, 0.06, 0.04$. How many words does top-p with $0.85$ keep?", "3", 0.001, r"$0.6, 0.8, 0.9$"),
-    (r"Three villages with $f = 2, 3, 5$. What share of the days does the walker spend in the last one in the long run?", "0.5", 0.001, r"$\frac{5}{10}$"),
+    (r"With 400 samples, the standard error is $0.5$. What is it with 10,000 samples?", "0.1", 0.0005, r"Monte Carlo standard error shrinks as $1 / \sqrt{n}$: find the ratio of sample sizes and take its square root."),
+    (r"The probabilities are $0.3, 0.3, 0.4$. The random number is $u = 0.61$. Which word (counted from 0)?", "2", 0.001, r"Build the cumulative probabilities (CDF) first, then find the first bucket whose cumulative total exceeds $u$."),
+    (r"Rejection sampling: 2,000 darts, 300 accepted. The box has an area of $4$. What's the estimate for the area under the curve?", "0.6", 0.001, r"Multiply the bounding box's total area by the fraction of darts accepted."),
+    (r"$p(x) = 0.1$ and $q(x) = 0.4$ at a place. What's the importance weight?", "0.25", 0.001, r"The importance weight is the ratio of the target density to the proposal density: $w(x) = p(x) / q(x)$."),
+    (r"The weights are $4, 0, 0, 0$. What's the effective sample size?", "1", 0.001, r"Use Kish's effective sample size formula: $\text{ESS} = \frac{(\sum w_i)^2}{\sum w_i^2}$."),
+    (r"Metropolis: $f(\text{old}) = 10$, $f(\text{new}) = 4$. With what probability does he go?", "0.4", 0.001, r"For a symmetric proposal, Metropolis accepts a proposed move with probability $\min\big(1,\; f(\text{new}) / f(\text{old})\big)$."),
+    (r"Two words have the scores $3$ and $1$. With which temperature do the scores become $6$ and $2$?", "0.5", 0.001, r"Temperature scaling divides every logit by $T$: solve $z / T = z_{\text{scaled}}$ for $T$."),
+    (r"The probabilities are $0.6, 0.2, 0.1, 0.06, 0.04$. How many words does top-p with $0.85$ keep?", "3", 0.001, r"Sort probabilities from largest to smallest and accumulate until the running sum first reaches or exceeds $p$."),
+    (r"Three villages with $f = 2, 3, 5$. What share of the days does the walker spend in the last one in the long run?", "0.5", 0.001, r"The stationary distribution is proportional to $f$: divide the target state's weight by the sum of all weights."),
 ]), coding([
     ("Write `top_p(probs, limit)`: `probs` is a dictionary word → probability. Keep the most probable words until their sum reaches *at least* the limit, and divide so that the sum is 1 again. Round to 3 decimals.",
      "def top_p(probs, limit):\n    # TODO\n    pass\n\nprint(top_p({'chai': 0.5, 'coffee': 0.25, 'water': 0.15, 'sand': 0.1}, 0.8))",
