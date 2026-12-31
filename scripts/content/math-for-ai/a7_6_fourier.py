@@ -433,15 +433,15 @@ Points 3 and 4 decide. And one more idea: ask an old beekeeper to listen to 50 r
 ]))
 
 PRACTICE = (maths([
-    (r"The signal $(2, 6, 2, 6)$. What's $X_0$?", "16", 0.001, "The sum."),
-    (r"The same signal. What's $X_2$? (test wave $1, -1, 1, -1$)", "-8", 0.001, r"$2 - 6 + 2 - 6$"),
-    (r"90 days of data, peak at $k = 6$. How long does one swing last, in days?", "15", 0.001, r"$\frac{90}{6}$"),
-    (r"$n = 200$ and $|X_k| = 50$ (with $0 < k < 100$). What's the amplitude of this wave?", "0.5", 0.001, r"$\frac{2 \cdot 50}{200}$"),
-    (r"500 measurements per second. Up to which frequency (in hertz) can you see?", "250", 0.001, r"$\frac{500}{2}$"),
-    (r"100 measurements per second, and a vibration of 88 hertz. At which frequency does it appear?", "12", 0.001, r"$100 - 88$"),
-    (r"A measurement lasts 4 seconds. What's the distance between two neighbouring frequencies, in hertz?", "0.25", 0.001, r"$\frac14$"),
-    (r"How many steps does an FFT need for $n = 4096$ (rule of thumb $n \log_2 n$)?", "49152", 0.5, r"$4096 \cdot 12$"),
-    (r"You convolve a signal with 100 values and a pattern with 29 values. Up to which length do you have to fill up with zeros at least?", "128", 0.001, r"$100 + 29 - 1$"),
+    (r"The signal $(2, 6, 2, 6)$. What's $X_0$?", "16", 0.001, r"The DC component $X_0$ uses the constant wave $e^{0} = 1$, which sums all signal samples."),
+    (r"The same signal. What's $X_2$? (test wave $1, -1, 1, -1$)", "-8", 0.001, r"Take the dot product of the signal with the alternating test wave."),
+    (r"90 days of data, peak at $k = 6$. How long does one swing last, in days?", "15", 0.001, r"If $k$ complete cycles fit inside a window of length $T$, one cycle has period $T / k$."),
+    (r"$n = 200$ and $|X_k| = 50$ (with $0 < k < 100$). What's the amplitude of this wave?", "0.5", 0.001, r"For a real signal, a non-DC, non-Nyquist frequency splits its energy across $+k$ and $-k$, so the real wave's amplitude is $\frac{2|X_k|}{n}$."),
+    (r"500 measurements per second. Up to which frequency (in hertz) can you see?", "250", 0.001, r"By the Nyquist–Shannon limit, the highest frequency you can capture without aliasing is half the sampling rate ($f_s / 2$)."),
+    (r"100 measurements per second, and a vibration of 88 hertz. At which frequency does it appear?", "12", 0.001, r"A frequency above Nyquist folds back across $f_s / 2$: its aliased frequency is $|f_s - f|$."),
+    (r"A measurement lasts 4 seconds. What's the distance between two neighbouring frequencies, in hertz?", "0.25", 0.001, r"Frequency resolution $\Delta f$ is the reciprocal of the total recording duration: $1 / T$."),
+    (r"How many steps does an FFT need for $n = 4096$ (rule of thumb $n \log_2 n$)?", "49152", 0.5, r"Find $\log_2 n$ (the power of 2 that gives $n$), then multiply by $n$."),
+    (r"You convolve a signal with 100 values and a pattern with 29 values. Up to which length do you have to fill up with zeros at least?", "128", 0.001, r"Linear convolution of lengths $L_1$ and $L_2$ has length $L_1 + L_2 - 1$, so zero-pad at least to that length to avoid circular wrap-around."),
 ]), coding([
     ("Write `strength(x, k)`: the amplitude of the wave with `k` swings (with `0 < k < n / 2`), with a loop and `cmath`. Round to 3 decimals.",
      "import cmath, math\n\ndef strength(x, k):\n    # TODO\n    pass\n\nprint(strength([3, 1, -1, 1], 1))",

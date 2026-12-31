@@ -401,15 +401,15 @@ Better: use only the *distances* $|r_i - r_j|$ between pairs of atoms (and angle
 ]))
 
 PRACTICE = (maths([
-    (r"The real part of $(4 + i)(2 - 3i)$?", "11", 0.001, r"$8 - 12i + 2i - 3i^2$"),
-    (r"The length of $5 - 12i$?", "13", 0.001, r"$\sqrt{25 + 144}$"),
-    (r"$(2 + i)(2 - i)$?", "5", 0.001, r"$|z|^2$"),
-    (r"What's $i^{10}$? (a real number)", "-1", 0.001, r"$i^4 = 1$, so $i^{10} = i^2$."),
-    (r"The angle of $-3i$ in degrees, between $-180$ and $180$?", "-90", 0.001, "The point lies straight down."),
-    (r"$z$ has the length $2$ and the angle $15°$. What's the angle of $z^6$ in degrees?", "90", 0.001, r"$6 \cdot 15$"),
-    (r"The eigenvalues of a matrix are $0.3 \pm 0.4i$. By which factor does an arrow shrink per step (in the long run)?", "0.5", 0.001, r"$\sqrt{0.09 + 0.16}$"),
-    (r"What's the sum of all ten tenth roots of unity?", "0", 0.001, "They pull equally in all directions."),
-    (r"RoPE with one pair and $\theta = 45°$. Two identical words with the length 1 at the positions 9 and 5. What's their score?", "-1", 0.001, r"$4 \cdot 45° = 180°$"),
+    (r"The real part of $(4 + i)(2 - 3i)$?", "11", 0.001, r"Expand $(a + bi)(c + di) = (ac - bd) + (ad + bc)i$ using $i^2 = -1$ and take only the real part."),
+    (r"The length of $5 - 12i$?", "13", 0.001, r"The modulus (length) of $a + bi$ is $\sqrt{a^2 + b^2}$."),
+    (r"$(2 + i)(2 - i)$?", "5", 0.001, r"Multiplying a complex number by its conjugate gives its squared modulus: $z \bar{z} = |z|^2 = a^2 + b^2$."),
+    (r"What's $i^{10}$? (a real number)", "-1", 0.001, r"Powers of $i$ repeat every 4 steps ($i^4 = 1$): take the exponent modulo 4."),
+    (r"The angle of $-3i$ in degrees, between $-180$ and $180$?", "-90", 0.001, r"Locate the point on the complex plane (negative imaginary axis) and measure its angle from the positive real axis."),
+    (r"$z$ has the length $2$ and the angle $15°$. What's the angle of $z^6$ in degrees?", "90", 0.001, r"By De Moivre's rule, raising $z$ to the $n$-th power multiplies its angle by $n$."),
+    (r"The eigenvalues of a matrix are $0.3 \pm 0.4i$. By which factor does an arrow shrink per step (in the long run)?", "0.5", 0.001, r"For complex conjugate eigenvalues $\lambda = a \pm bi$, the per-step scaling factor is the modulus $|\lambda| = \sqrt{a^2 + b^2}$."),
+    (r"What's the sum of all ten tenth roots of unity?", "0", 0.001, r"The $n$-th roots of unity are spaced evenly around the unit circle — think about the symmetry of their vector sum."),
+    (r"RoPE with one pair and $\theta = 45°$. Two identical words with the length 1 at the positions 9 and 5. What's their score?", "-1", 0.001, r"RoPE rotates each token by $m\theta$, so the dot product of two identical unit vectors depends only on their relative offset: $\cos\big((m - n)\theta\big)$."),
 ]), coding([
     ("Write `multiply(a, b)` for complex numbers as pairs `(real, imaginary)`, without Python's complex numbers.",
      "def multiply(a, b):\n    # TODO\n    pass\n\nprint(multiply((2, 3), (1, -1)))",
