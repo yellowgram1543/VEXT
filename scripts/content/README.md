@@ -27,6 +27,10 @@ scripts/content/
       02-adaboost-and-boosting.apply.py
       03-gradient-boosting.apply.py
       04-voting-and-stacking.apply.py
+  unsupervised/
+    b5_1_kmeans.py                   # generates chapters/01-k-means.json
+    solutions/
+      01-k-means.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json
