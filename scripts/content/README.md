@@ -32,11 +32,13 @@ scripts/content/
     b5_2_gmm.py                      # generates chapters/02-gaussian-mixtures-em.json
     b5_3_pca.py                      # generates chapters/03-principal-component-analysis.json
     b5_4_tsne.py                     # generates chapters/04-t-sne-and-umap.json (uses the digits of b5_3_pca.py)
+    b5_5_anomaly.py                  # generates chapters/05-anomaly-detection.json
     solutions/
       01-k-means.apply.py
       02-gaussian-mixtures-em.apply.py
       03-principal-component-analysis.apply.py
       04-t-sne-and-umap.apply.py
+      05-anomaly-detection.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json
