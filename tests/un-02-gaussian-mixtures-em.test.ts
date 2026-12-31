@@ -60,6 +60,8 @@ describe("B5.2 Gaussian Mixtures and EM", () => {
   it('graded blocks accept their own answers and reject wrong ones', () => {
     expect(checkBlockAnswer(block('u-qc'), '0.2').correct).toBe(true)
     expect(checkBlockAnswer(block('u-qc'), '0.25').correct).toBe(false)
+    expect(checkBlockAnswer(block('u-qc-density'), '0.06').correct).toBe(true)
+    expect(checkBlockAnswer(block('u-qc-density'), '0.12').correct).toBe(false)
     expect(checkBlockAnswer(block('r-spot'), 2).correct).toBe(true)
     expect(checkBlockAnswer(block('r-spot'), 1).correct).toBe(false)
   })

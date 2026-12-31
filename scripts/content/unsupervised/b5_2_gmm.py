@@ -43,6 +43,70 @@ assert close(0.6 * 0.1 / (0.6 * 0.1 + 0.4 * 0.1), 0.6) and 5 * 6 + 200 == 230 an
 BIC = lambda p, n, ll: p * math.log(n) - 2 * ll
 assert close(BIC(5, 100, -500), 1023.0, 0.05) and close(BIC(8, 100, -497), 1030.8, 0.05)
 
+# a guest with 8 minutes, line by line
+assert close(math.exp(-1.125), 0.325) and close(math.exp(-0.98), 0.375) and close(bell(8, 5, 2), 0.0648, 5e-5) and close(bell(8, 15, 5), 0.0299, 5e-5)
+assert round(0.5 * 0.0648 + 0.5 * 0.0299, 3) == 0.047 and round(0.0648 / (0.0648 + 0.0299), 2) == 0.68
+assert round(0.5 * bell(5, 5, 2) + 0.5 * bell(5, 15, 5), 2) == 0.11 and round(0.5 * bell(40, 5, 2) + 0.5 * bell(40, 15, 5), 9) == 1.49e-07
+# four guests, two bells with the width 2 at 2 and 6: the share of the first bell is the sigmoid of 4 - x
+V4 = [1, 3, 7, 9]
+_sg = lambda z: 1 / (1 + math.exp(-z))
+_r4 = [bell(x, 2, 2) / (bell(x, 2, 2) + bell(x, 6, 2)) for x in V4]
+assert all(close(a, _sg(4 - x), 1e-12) for a, x in zip(_r4, V4)) and [round(v, 2) for v in _r4] == [0.95, 0.73, 0.05, 0.01]
+_n1 = sum(_r4)
+_m1, _m2 = sum(r * x for r, x in zip(_r4, V4)) / _n1, sum((1 - r) * x for r, x in zip(_r4, V4)) / (4 - _n1)
+assert round(_n1, 2) == 1.74 and round(_m1, 2) == 2.04 and round(_m2, 2) == 7.28 and round(_n1 / 4, 2) == 0.43
+
+
+def em_round(gs, xs):
+    ll = sum(math.log(sum(w * bell(x, m, s) for w, m, s in gs)) for x in xs)
+    rs = [[w * bell(x, m, s) / sum(a * bell(x, b, c) for a, b, c in gs) for x in xs] for w, m, s in gs]
+    new = []
+    for r in rs:
+        n = sum(r)
+        m = sum(a * x for a, x in zip(r, xs)) / n
+        new.append((n / len(xs), m, math.sqrt(sum(a * (x - m) ** 2 for a, x in zip(r, xs)) / n)))
+    return ll, rs, new
+
+
+ROWS, _gs = [], [(0.5, 2, 2), (0.5, 6, 2)]
+for _i in range(12):
+    _ll, _rs, _new = em_round(_gs, V4)
+    if _i in (0, 1, 2, 3, 11):
+        ROWS.append([f"{_gs[0][1]:.2f} / {_gs[1][1]:.2f}", f"{_gs[0][2]:.2f} / {_gs[1][2]:.2f}", " ".join(f"{v:.2f}" for v in _rs[0]), f"{_ll:.2f}"])
+    _gs = _new
+print("rounds", *ROWS, sep="\n")
+assert ROWS[-1][0] == "2.00 / 8.00" and ROWS[-1][1] == "1.00 / 1.00"
+_lls = [float(r[3]) for r in ROWS]
+assert _lls == sorted(_lls)
+# the lower bound with numbers: weight times height is 0.03 and 0.01
+assert round(math.log(0.04), 2) == -3.22 and round(0.5 * math.log(0.06) + 0.5 * math.log(0.02), 2) == -3.36 and round(math.log(0.06), 2) == -2.81 and round(math.log(0.02), 2) == -3.91
+assert round(0.9 * math.log(0.03 / 0.9) + 0.1 * math.log(0.01 / 0.1), 2) == -3.29
+# an ellipse by hand: (0,0), (4,2), (2,4) with 1, 0.5, 0.5
+assert (4 * 0.5 + 2 * 0.5) / 2 == 1.5 and (2.25 + 0.5 * 6.25 + 0.5 * 0.25) / 2 == 2.75 and (2.25 + 0.5 * 1.25 + 0.5 * 1.25) / 2 == 1.75
+# exercise: 0, 2, 6 with bells at 1 and 5
+_r3 = [_sg(3 - x) for x in (0, 2, 6)]
+assert [round(v, 2) for v in _r3] == [0.95, 0.73, 0.05] and round(sum(_r3), 2) == 1.73 and round(sum(r * x for r, x in zip(_r3, (0, 2, 6))) / sum(_r3), 2) == 1.01
+assert round(sum((1 - r) * x for r, x in zip(_r3, (0, 2, 6))) / (3 - sum(_r3)), 2) == 4.93 and round(_sg(12 - 8), 2) == 0.98
+assert 3 * (2 + 3) + 2 == 17 and 3 * (10 + 55) + 2 == 197 and 3 * (10 + 10) + 2 == 62
+# the curve and its lower bound for one unknown mean (for the picture)
+_part = lambda x, m: f"exp(0-({x}-{m})^2/8)"
+LL = lambda m: " + ".join(f"log({_part(x, 2)} + {_part(x, m)})" for x in V4)
+R2 = lambda x: f"{_part(x, 'a')}/({_part(x, 2)} + {_part(x, 'a')})"
+BOUND = f"({LL('a')}) + (" + " + ".join(f"({R2(x)})*(({x}-a)^2 - ({x}-x)^2)" for x in V4).replace("-x)^2", "-X)^2").replace("X", "x") + ")/8"
+NEXT = "(" + " + ".join(f"{x}*({R2(x)})" for x in V4) + ")/(" + " + ".join(R2(x) for x in V4) + ")"
+_ev = lambda e, **v: eval(e.replace("^", "**"), {"exp": math.exp, "log": math.log, **v})
+for _a in (3.5, 5, 9, 11):
+    assert close(_ev(BOUND, a=_a, x=_a), _ev(LL("a"), a=_a), 1e-9) and all(_ev(BOUND, a=_a, x=v) <= _ev(LL("x"), x=v) + 1e-9 for v in range(0, 15))
+    _b = _ev(NEXT, a=_a)
+    assert _ev(LL("x"), x=_b) >= _ev(LL("a"), a=_a) and _ev(BOUND, a=_a, x=_b) >= _ev(BOUND, a=_a, x=_b + 0.01)
+print("path from 4:", end=" ")
+_a = 4
+for _ in range(12):
+    print(round(_a, 2), end=" ")
+    _a = _ev(NEXT, a=_a)
+print("heights", round(_ev(LL("x"), x=4), 2), round(_ev(LL("x"), x=_a), 2), round(_ev(LL("x"), x=2), 2), round(_ev(LL("x"), x=14), 2))
+LAST_MEAN = round(_a, 1)
+
 TRACE_CODE = """minutes = [2, 5, 10]
 quick = [1.0, 0.5, 0.0]
 size = sum(quick)
@@ -132,6 +196,29 @@ print(f'mixture: means   {m1:.1f} and {m2:.1f}, widths {s1:.1f} and {s2:.1f}, up
 
 OUT_EM, OUT_HARD = run(CODE_EM), run(CODE_HARD)
 print(OUT_EM, OUT_HARD, sep="\n")
+
+CODE_FOUR = """import math
+guests = [1, 3, 7, 9]
+A, B = (0.5, 2, 2), (0.5, 6, 2)                     # weight, mean, width. Try B = (0.5, 2, 2)!
+
+def part(x, group):                                 # weight times height
+    w, m, s = group
+    return w * math.exp(-(x - m) ** 2 / (2 * s * s)) / (s * math.sqrt(2 * math.pi))
+
+def new_group(shares):                              # M-step
+    n = sum(shares)
+    m = sum(r * x for r, x in zip(shares, guests)) / n
+    v = sum(r * (x - m) ** 2 for r, x in zip(shares, guests)) / n
+    return n / len(guests), m, max(math.sqrt(v), 0.1)      # no needles, please
+
+for round_ in range(12):
+    share = [part(x, A) / (part(x, A) + part(x, B)) for x in guests]           # E-step
+    loglik = sum(math.log(part(x, A) + part(x, B)) for x in guests)
+    if round_ in (0, 1, 2, 3, 11):
+        print(f'{round_:>2}  means {A[1]:.2f} {B[1]:.2f}  shares of A', *(f'{r:.2f}' for r in share), f' log-likelihood {loglik:.2f}')
+    A, B = new_group(share), new_group([1 - r for r in share])"""
+OUT_FOUR = run(CODE_FOUR)
+print(OUT_FOUR)
 
 # ---------------------------------------------------------------------------
 # Apply
@@ -268,8 +355,11 @@ chapter = {
             "blocks": [
                 {"id": "u-story", "type": "story", "title": "Two Thirds a Quick One",
                  "content": "For a week, the helper has written down how long each guest stays at the stall. Only the minutes, nothing else.\n\nMeena looks at the list. \"There are two kinds. The quick ones drink up and go: about five minutes. And the talkers stay for a quarter of an hour, some shorter, some much longer.\"\n\n\"And this one here, with eight minutes?\"\n\n\"Hm. A slow quick one or a fast talker. I'd say, two thirds quick.\"\n\n\"But you must decide!\"\n\n\"Why?\" asks her niece. \"Two thirds is an honest answer.\" She thinks. \"But how do you know that the quick ones stay for *five* minutes? For that, you'd have to know who's a quick one. And to know who's a quick one, you'd have to know how long they stay.\"\n\nA circle! And yet there's a way out: **guess first, then improve, again and again**. It's called the **EM algorithm**, and it's one of the most beautiful ideas in this course."},
+                {"id": "u-map", "type": "callout",
+                 "data": {"variant": "key-idea", "label": "A circle, and five parts to get out of it",
+                          "body": "EM is short to program and hard to believe: we start with a wrong guess, and it gets right by itself. So we take our time here:\n\n1. **The mixture:** one guest, calculated line by line.\n2. **EM by hand:** four guests, one complete round, and then the whole way to the end.\n3. **Why it always gets better:** a lower curve that touches the upper one.\n4. **Traps:** needles, wrong starts, and what happens with two features.\n5. **How many bells?** And what a mixture is good for besides grouping.\n\nPart 3 is the most difficult one. You can use EM without it, but then it stays a magic trick. A good place for a break is after part 2."}},
                 {"id": "u-mix", "type": "callout",
-                 "data": {"variant": "definition", "label": "A mixture of bells",
+                 "data": {"variant": "definition", "label": "Part 1: A mixture of bells",
                           "body": "A **[[Gaussian mixture model]]** (GMM) imagines that the data was made like this:\n\n1. Choose a group at random. Group $k$ has the probability $\\pi_k$, its **[[mixture weight]]**.\n2. Draw a value from the bell curve of this group, with the mean $\\mu_k$ and the standard deviation $\\sigma_k$.\n\nSo the density of the data is\n\n$$p(x) = \\sum_k \\pi_k\\, \\mathcal{N}(x \\mid \\mu_k, \\sigma_k).$$\n\nWe see only the values. The group is a **[[hidden variable]]**: it was there, but nobody wrote it down.\n\nThis is the same picture as in Gaussian naive Bayes (B3.2). There, we knew the classes. Here, we have to find them."}},
                 {"id": "u-viz-mix", "type": "visualizer", "title": "Two bells make one curve",
                  "data": {"lens": "function-plot", "visualizerData": {
@@ -282,9 +372,29 @@ chapter = {
                                    {"expr": Q, "label": "quick guests", "color": ORANGE, "dashed": True},
                                    {"expr": T, "label": "talkers", "color": BLUE, "dashed": True}],
                      "instructions": "Only the purple curve can be seen in the data. The dashed ones are what we want to find. Move the mean of the talkers closer to 5: the two humps melt into one. From which point on can your eye no longer see that there are two groups? The algorithm sometimes still can, but the closer they are, the more data it needs."}}},
+                {"id": "u-we-make", "type": "worked-example", "title": "How the model imagines a day at the stall",
+                 "data": [
+                     {"label": "The recipe", "content": "60% of the guests are quick (mean 5, standard deviation 2), and 40% are talkers (mean 15, standard deviation 5)."},
+                     {"label": "First guest: which group?", "content": "Draw a number between 0 and 1: $0.31$. That's below $0.6$, so he's a quick one."},
+                     {"label": "First guest: how long?", "content": "Draw from the quick bell: $6.2$ minutes."},
+                     {"label": "Second guest", "content": "The number is $0.87$: a talker. Draw from the wide bell: $11.4$ minutes."},
+                     {"label": "What gets written down", "content": "Only $6.2$ and $11.4$. The numbers $0.31$ and $0.87$, and so the groups, are forgotten."}],
+                 "meta": {"insight": "This little story runs *forwards*, from groups to minutes. Our job is to run it *backwards*: from the minutes to the groups. That's what Bayes' rule is for."}},
                 {"id": "u-resp", "type": "callout",
                  "data": {"variant": "definition", "label": "Who's responsible for this guest?",
                           "body": "If we knew the bells, then Bayes' rule would tell us how much a guest belongs to each group. This share is called the **[[responsibility]]**:\n\n$$r_{k} = \\frac{\\pi_k\\, \\mathcal{N}(x \\mid \\mu_k, \\sigma_k)}{\\sum_j \\pi_j\\, \\mathcal{N}(x \\mid \\mu_j, \\sigma_j)}.$$\n\nQuick guests: mean 5, standard deviation 2. Talkers: mean 15, standard deviation 5. Both are equally frequent. Somebody stays for 10 minutes, exactly in the middle:\n\n- Height of the quick bell: $0.0088$.\n- Height of the talkers' bell: $0.0484$.\n\nSo $r = 0.15$ for quick and $0.85$ for talker! k-means would have flipped a coin. The mixture knows that the talkers vary more. This is **[[soft clustering]]**."}},
+                {"id": "u-we-eight", "type": "worked-example", "title": "Eight minutes, line by line",
+                 "data": [
+                     {"label": "Distance to the quick mean", "content": "$8 - 5 = 3$ minutes. That's $\\frac32 = 1.5$ standard deviations."},
+                     {"label": "Height of the quick bell", "content": "$\\frac{1}{2\\sqrt{2\\pi}}\\, e^{-1.5^2/2} = 0.1995 \\cdot 0.325 \\approx 0.0648$."},
+                     {"label": "Distance to the talkers' mean", "content": "$8 - 15 = -7$ minutes. That's $1.4$ standard deviations. So he's a little *closer* to the talkers, if you count in standard deviations!"},
+                     {"label": "Height of the talkers' bell", "content": "$\\frac{1}{5\\sqrt{2\\pi}}\\, e^{-1.4^2/2} = 0.0798 \\cdot 0.375 \\approx 0.0299$."},
+                     {"label": "Both groups equally frequent", "content": "Weight times height: $0.0324$ and $0.0150$. Together: $0.0474$."},
+                     {"label": "The share", "content": "$\\frac{0.0324}{0.0474} \\approx 0.68$: two thirds quick, just as Meena said."}],
+                 "meta": {"insight": "Two things decide: how many standard deviations away you are, and how high the bell is at all. A wide bell has to spread its area, so it's flat everywhere. That's why the quick group wins here in the end."}},
+                {"id": "u-qc-density", "type": "quick-check",
+                 "data": {"question": "Two groups are equally frequent (weights $0.5$ and $0.5$). For a guest, the bells have the heights $0.1$ and $0.02$. What's the density of the mixture at this place?",
+                          "format": "numeric", "answer": "0.06", "tolerance": 0.0001, "explanation": "$0.5 \\cdot 0.1 + 0.5 \\cdot 0.02 = 0.06$. It's the denominator of the responsibilities."}},
                 {"id": "u-viz-resp", "type": "visualizer", "title": "From certain to undecided and back",
                  "data": {"lens": "function-plot", "visualizerData": {
                      "x": {"min": -5, "max": 20, "label": "minutes"},
@@ -296,7 +406,7 @@ chapter = {
                      "points": [{"x": "t", "y": f"{Q}/({Q} + {T.replace('m', '15')})".replace("exp", "EXP").replace("x", "t").replace("EXP", "exp"), "label": "guest", "color": ORANGE}],
                      "instructions": "At 8 minutes, the guest is about two thirds quick, just as Meena said. Raise the share of quick guests overall: the curve moves to the right, because the prior counts too. And look at the far left: there, the share falls again! Extremely small values fit the wide bell better than the narrow one. (Negative minutes don't exist, of course, but the bells don't know that.)"}}},
                 {"id": "u-em", "type": "callout",
-                 "data": {"variant": "key-idea", "label": "EM: out of the circle",
+                 "data": {"variant": "key-idea", "label": "Part 2: EM, out of the circle",
                           "body": "If we knew the bells, we could compute the responsibilities. If we knew the responsibilities, we could compute the bells. So the **[[EM algorithm]]** does both in turn:\n\n1. **Start** with any guess for the bells.\n2. **E-step** (*expectation*): compute the responsibilities with the current bells.\n3. **M-step** (*maximization*): compute new bells. Each example counts as much as it belongs to the group.\n4. Repeat from 2 until hardly anything changes.\n\nCompare this with k-means (B5.1): *assign* and *move*. EM is the same dance, only softer. Instead of \"all or nothing\", each guest is shared out."}},
                 {"id": "u-we", "type": "worked-example", "title": "An M-step by hand",
                  "data": [
@@ -305,6 +415,23 @@ chapter = {
                      {"label": "Mean", "content": "$\\frac{1 \\cdot 2 + 0.5 \\cdot 5}{1.5} = 3$ minutes."},
                      {"label": "Variance", "content": "$\\frac{1 \\cdot (2-3)^2 + 0.5 \\cdot (5-3)^2}{1.5} = 2$. So the standard deviation is about $1.41$."}],
                  "meta": {"insight": "These are the usual formulas for mean and variance. The only new thing is that a guest may count as half a guest."}},
+                {"id": "u-we-round", "type": "worked-example", "title": "One complete round with four guests",
+                 "data": [
+                     {"label": "Data", "content": "Four guests stayed for $1, 3, 7$ and $9$ minutes. You can see at once: two short ones, two long ones. The algorithm doesn't know that."},
+                     {"label": "A bad start", "content": "Bell A at 2, bell B at 6, both with the standard deviation 2 and the weight $0.5$. (B is clearly in the wrong place.)"},
+                     {"label": "E-step: a shortcut", "content": "With equal widths and weights, everything cancels except the distances: $\\ln\\frac{\\text{A}}{\\text{B}} = \\frac{(x-6)^2 - (x-2)^2}{8} = \\frac{32 - 8x}{8} = 4 - x$. So the share of A is $\\sigma(4 - x)$, the sigmoid from B2.5!"},
+                     {"label": "E-step: the shares of A", "content": "$x = 1$: $\\sigma(3) = 0.95$. $x = 3$: $\\sigma(1) = 0.73$. $x = 7$: $\\sigma(-3) = 0.05$. $x = 9$: $\\sigma(-5) = 0.01$."},
+                     {"label": "M-step: size of A", "content": "$0.95 + 0.73 + 0.05 + 0.01 = 1.74$ guests. The weight is $\\frac{1.74}{4} \\approx 0.43$. B gets the other $2.26$."},
+                     {"label": "M-step: mean of A", "content": "$\\frac{0.95 \\cdot 1 + 0.73 \\cdot 3 + 0.05 \\cdot 7 + 0.01 \\cdot 9}{1.74} \\approx 2.04$."},
+                     {"label": "M-step: mean of B", "content": "With the shares $0.05, 0.27, 0.95, 0.99$: about $7.28$. In a single round, B has moved from 6 to 7.28!"}],
+                 "meta": {"insight": "Look at the guest with 3 minutes: 27% of him still belong to B, and pull it to the left. In the next round, B is further away, so his share gets smaller, and he pulls less. The two groups let go of each other little by little."}},
+                {"id": "u-rounds", "type": "comparison", "title": "The whole way (now the widths are learned, too)",
+                 "data": {"headers": ["Round", "Means A / B", "Widths A / B", "Shares of A for 1, 3, 7, 9", "Log-likelihood"],
+                          "items": [[n] + r for n, r in zip(("start", "1", "2", "3", "11"), ROWS)]}},
+                {"id": "u-prediction-same", "type": "prediction-prompt",
+                 "content": "What happens if both bells start in *exactly* the same place, with the same width and weight?",
+                 "data": {"options": ["They find the two groups, only more slowly", "They stay identical for ever", "One of them disappears", "The program crashes"], "answer": "They stay identical for ever.",
+                          "explanation": "Everybody belongs to both bells with 50%. So both get the same new mean and the same new width, and the game starts again. Nothing tells them apart. That's why the start must be a little different for each bell. You'll meet the same problem in Part C: the weights of a neural network mustn't all start equal, either."}},
                 {"id": "u-fill", "type": "fill-step", "title": "Your turn: E and M",
                  "data": {"steps": [
                      {"content": "E-step: for a guest, weight times height is $0.03$ for the quick bell and $0.01$ for the talkers' bell."},
@@ -321,11 +448,28 @@ chapter = {
                      "algorithm": "kmeans", "k": 3, "dataset": "anisotropic", "seed": 4, "init": "kmeans++", "showInertia": True,
                      "instructions": "The same points as above. k-means only knows distances to the centres, so it cuts the long clouds with straight borders. Compare the examples at the ends of the clouds. In which picture would you have grouped them as you see them here?"}}},
                 {"id": "u-like", "type": "callout",
-                 "data": {"variant": "theorem", "label": "It gets better in every round",
+                 "data": {"variant": "theorem", "label": "Part 3: It gets better in every round",
                           "body": "EM looks for the maximum of the log-likelihood (B1.4):\n\n$$\\ln L = \\sum_i \\ln \\sum_k \\pi_k\\, \\mathcal{N}(x_i \\mid \\mu_k, \\sigma_k).$$\n\nThe sum *inside* the logarithm makes this awkward: there's no simple formula for the best values. EM gets around that. And it has a wonderful property: **no round ever lowers the likelihood.** No learning rate is needed, and nothing can explode.\n\nLike k-means, though, it finds only a *local* maximum. So use several starts here too. A k-means result is a popular starting point.",
                           "proof": "For any responsibilities $r$, Jensen's inequality (A6.5) gives a lower bound: $\\ln\\sum_k p_k \\ge \\sum_k r_k \\ln\\frac{p_k}{r_k}$. The E-step chooses $r$ so that both sides are equal: the bound touches the curve. The M-step maximizes the bound. The curve lies above it, so it has risen at least as much."}},
+                {"id": "u-we-bound", "type": "worked-example", "title": "The lower bound, with numbers",
+                 "data": [
+                     {"label": "One guest", "content": "Weight times height is $0.03$ for A and $0.01$ for B. His part of the log-likelihood is $\\ln(0.03 + 0.01) = \\ln 0.04 \\approx -3.22$."},
+                     {"label": "The awkward sum", "content": "There's a plus inside the logarithm, so we can't take it apart. We'd like to have the logarithms of the single bells, because $\\ln e^{\\dots}$ is easy."},
+                     {"label": "A trick", "content": "Choose any shares, for example half and half, and write $0.04 = 0.5 \\cdot 0.06 + 0.5 \\cdot 0.02$. An average of two numbers!"},
+                     {"label": "Jensen", "content": "The logarithm of an average is at least the average of the logarithms: $0.5 \\ln 0.06 + 0.5 \\ln 0.02 \\approx -3.36$. That's below $-3.22$ ✓. A lower bound."},
+                     {"label": "Better shares", "content": "With $0.9$ and $0.1$: $0.9 \\ln\\frac{0.03}{0.9} + 0.1 \\ln\\frac{0.01}{0.1} \\approx -3.29$. Closer."},
+                     {"label": "The best shares", "content": "With $0.75$ and $0.25$, both numbers in the average are $0.04$: $\\frac{0.03}{0.75} = \\frac{0.01}{0.25}$. Now nothing is lost, and we get exactly $-3.22$."},
+                     {"label": "Do you recognize them?", "content": "$0.75$ and $0.25$ are the responsibilities! The E-step isn't just a sensible idea: it's the choice that makes the bound touch the curve."}],
+                 "meta": {"insight": "Jensen's inequality becomes an equality if there's nothing to average, because all the numbers are the same. That's exactly what the responsibilities achieve."}},
+                {"id": "u-viz-bound", "type": "visualizer", "title": "Climb the hill with a ladder from below",
+                 "data": {"lens": "function-plot", "visualizerData": {
+                     "x": {"min": 0, "max": 14, "label": "mean of bell B (everything else stays fixed)"}, "y": {"min": -7, "max": 0.5, "label": "log-likelihood (shifted)"},
+                     "params": [{"name": "a", "min": 2.5, "max": 13, "step": 0.1, "value": 4, "label": "current mean of B"}],
+                     "functions": [{"expr": LL("x"), "label": "the real log-likelihood", "color": PURPLE}, {"expr": BOUND, "label": "lower bound after the E-step", "color": ORANGE, "dashed": True}],
+                     "points": [{"x": "a", "y": LL("a"), "label": "you are here", "color": PURPLE}, {"x": NEXT, "y": BOUND.replace("-x)^2", "-X)^2").replace("X", NEXT), "label": "top of the bound", "color": ORANGE}],
+                     "instructions": "The four guests again: 1, 3, 7, 9. Bell A stays at 2. The E-step builds the orange curve: it touches the purple one at your place, and lies below it everywhere else. The M-step jumps to its top (orange point). Now set the slider to this value, and look again: a new bound, a new top. $4 \\to 6.3 \\to 7.4 \\to 7.8$, and at about 7.9 you stay. Why can it never go down? Because the purple curve is always above the orange one, and the orange one goes up."}}},
                 {"id": "u-prediction", "type": "prediction-prompt",
-                 "content": "One bell of the mixture sits exactly on a single guest, and becomes narrower and narrower. What happens to the likelihood?",
+                 "content": "**Part 4: traps.** One bell of the mixture sits exactly on a single guest, and becomes narrower and narrower. What happens to the likelihood?",
                  "data": {"options": ["It falls to 0", "It stays the same", "It grows without end", "It becomes negative"],
                           "answer": "It grows without end.",
                           "explanation": "The narrower the bell, the higher it is at its centre: $\\frac{1}{\\sigma\\sqrt{2\\pi}}$. For $\\sigma \\to 0$, that's infinite! So the \"best\" model of all would be a useless needle on one guest. It's the strangest kind of overfitting. All libraries prevent it with a smallest allowed width (`reg_covar` in scikit-learn)."}},
@@ -338,9 +482,32 @@ chapter = {
                      "points": [{"x": "7", "y": "0.5*exp(0-1/2)/(2*2.5066) + 0.5/(s*2.5066)", "label": "the guest at 7", "color": ORANGE}]
                                + [{"x": v, "y": "0", "label": "other guests", "color": GREY} for v in ("2", "3.5", "4.5", "5", "5.5", "6.2", "8.5")],
                      "instructions": "One bell is wide and covers everyone. The other one sits on the guest at 7. Make it narrower: the density at this one point shoots up, and it doesn't cost the others much. That's exactly what the likelihood rewards. A sensible smallest width, or a restart, solves the problem."}}},
+                {"id": "u-we-2d", "type": "worked-example", "title": "Two features: how a bell becomes a slanted ellipse",
+                 "data": [
+                     {"label": "Data", "content": "Three guests with two features (minutes and cups): $(0, 0)$, $(4, 2)$ and $(2, 4)$. Their shares in this group are $1$, $0.5$ and $0.5$. The size is 2."},
+                     {"label": "Mean", "content": "First feature: $\\frac{0 + 0.5 \\cdot 4 + 0.5 \\cdot 2}{2} = 1.5$. Second: also $1.5$."},
+                     {"label": "Distances from the mean", "content": "$(-1.5, -1.5)$, $(2.5, 0.5)$ and $(0.5, 2.5)$."},
+                     {"label": "The variances", "content": "First feature: $\\frac{2.25 + 0.5 \\cdot 6.25 + 0.5 \\cdot 0.25}{2} = 2.75$. The second one is the same."},
+                     {"label": "The covariance", "content": "Multiply the two distances: $2.25$, $1.25$ and $1.25$. So $\\frac{2.25 + 0.5 \\cdot 1.25 + 0.5 \\cdot 1.25}{2} = 1.75$."},
+                     {"label": "The matrix", "content": "$\\Sigma = \\begin{pmatrix} 2.75 & 1.75 \\\\ 1.75 & 2.75 \\end{pmatrix}$. The positive covariance tilts the ellipse: whoever stays longer also drinks more."}],
+                 "meta": {"insight": "k-means only learns a centre for each group. A mixture also learns how far the group reaches, and in which direction. That's why it can describe long, slanted clouds."}},
                 {"id": "u-bic", "type": "callout",
-                 "data": {"variant": "definition", "label": "How many bells?",
+                 "data": {"variant": "definition", "label": "Part 5: How many bells?",
                           "body": "More bells always fit at least as well. But this time, we have a real probability model, and so a better tool than the elbow: the **[[BIC]]**,\n\n$$\\text{BIC} = p\\,\\ln N - 2\\ln L.$$\n\n$p$ is the number of free parameters. For $k$ bells with one feature, it's $3k - 1$: $k$ means, $k$ widths, and $k - 1$ weights (the last one follows from the sum 1). **Smaller is better.**\n\nExample with 100 guests: two bells reach $\\ln L = -500$, and three $-497$.\n\n- $k = 2$: $5 \\cdot 4.605 + 1000 \\approx 1023$.\n- $k = 3$: $8 \\cdot 4.605 + 994 \\approx 1031$.\n\nThe third bell fits a little better, but not enough for its price. So take two."}},
+                {"id": "u-we-count", "type": "worked-example", "title": "Counting parameters with more features",
+                 "data": [
+                     {"label": "Two features, three bells", "content": "Each bell has 2 numbers for the mean and 3 for the covariance matrix (two variances and one covariance, because it's symmetric). That's 5 per bell."},
+                     {"label": "The weights", "content": "3 bells have 3 weights, but only 2 are free, because the sum is 1. In total: $3 \\cdot 5 + 2 = 17$."},
+                     {"label": "Ten features", "content": "10 for the mean, and $\\frac{10 \\cdot 11}{2} = 55$ for the matrix. In total: $3 \\cdot 65 + 2 = 197$."},
+                     {"label": "What BIC says to that", "content": "With 1,000 guests, each parameter costs $\\ln 1000 \\approx 6.9$ points. 180 additional parameters have to earn their price."},
+                     {"label": "A cheaper shape", "content": "Only ellipses parallel to the axes: 10 variances instead of 55 numbers. In total: $3 \\cdot 20 + 2 = 62$."}],
+                 "meta": {"insight": "It's the tradeoff from B1.3 again. A free shape can follow everything, but needs a lot of data. A restricted shape is wrong in the details, but calm."}},
+                {"id": "u-we-uses", "type": "worked-example", "title": "One model, three jobs",
+                 "data": [
+                     {"label": "Grouping", "content": "The guest with 8 minutes is 68% quick. You can act on it: offer him a second cup, but don't put out a chair yet."},
+                     {"label": "Finding strange cases", "content": "At 5 minutes, the density of the mixture is about $0.11$. For a guest with 40 minutes, it's $0.00000015$. Something's wrong there: perhaps he fell asleep, or somebody forgot to stop the clock (B5.5)."},
+                     {"label": "Inventing data", "content": "Run the story from the beginning: draw a group, then a time. So you can simulate a whole week, and test whether you have enough chairs."}],
+                 "meta": {"insight": "k-means only gives you groups. A mixture is a complete description of how the data comes about, and that's why it can do more. Models that can *create* data will become important again in Part D."}},
                 {"id": "u-counter", "type": "counterexample", "title": "Several bells don't always mean several groups",
                  "meta": {"misconception": "BIC says $k = 3$, so there are three kinds of guests.",
                           "correction": "It only says that three *bells* describe the data well. If the real distribution isn't bell-shaped at all, the model stacks several bells to imitate its shape. Waiting times, for example, are often strongly skewed: many short, few very long. One single, homogeneous group of this kind quickly gets two or three bells. So look at the bells: are they clearly separated, or do they lie on top of each other? Taking the logarithm of the values first often makes one bell out of three."}},
@@ -394,6 +561,8 @@ chapter = {
                  "data": {"code": CODE_EM, "editable": True, "packages": [], "expectedOutput": OUT_EM}},
                 {"id": "r-code-hard", "type": "runnable-code", "title": "A narrow and a wide group",
                  "data": {"code": CODE_HARD, "editable": True, "packages": [], "expectedOutput": OUT_HARD}},
+                {"id": "r-code-four", "type": "runnable-code", "title": "Four guests, every round",
+                 "data": {"code": CODE_FOUR, "editable": True, "packages": [], "expectedOutput": OUT_FOUR}},
                 {"id": "r-spot", "type": "spot-the-error", "title": "Find the flaw",
                  "data": {"mode": "math",
                           "lines": ["The quick group has the mean 5, and the talkers have the mean 15.",
@@ -432,6 +601,12 @@ chapter = {
                 {"id": "r-p3", "iconName": "calculator",
                  "instruction": "For 1,000 guests, you get $\\ln L = -3200$ with two bells, $-3150$ with three, and $-3146$ with four. Which $k$ does BIC choose? ($\\ln 1000 \\approx 6.908$)",
                  "solution": "$k = 2$: $5 \\cdot 6.908 + 6400 \\approx 6434.5$. $k = 3$: $8 \\cdot 6.908 + 6300 \\approx 6355.3$. $k = 4$: $11 \\cdot 6.908 + 6292 \\approx 6368.0$. So $k = 3$. The step from two to three bells brings 50 points of likelihood for 3 parameters: very worthwhile. The step from three to four brings only 4. For each additional bell, the gain must be at least $\\frac{3 \\cdot 6.908}{2} \\approx 10.4$."},
+                {"id": "r-p4", "iconName": "calculator",
+                 "instruction": "One complete round by hand. Three guests: $0, 2, 6$ minutes. Bell A starts at 1, bell B at 5, both with the standard deviation 2 and the weight $0.5$. Find the shares (first simplify $\\ln\\frac{A}{B}$), the new weight of A and both new means. How would the shares look if both standard deviations were 1 instead?",
+                 "solution": "**Simplify:** $\\ln\\frac{A}{B} = \\frac{(x-5)^2 - (x-1)^2}{8} = \\frac{24 - 8x}{8} = 3 - x$. So the share of A is $\\sigma(3 - x)$.\n\n**Shares of A:** $\\sigma(3) = 0.95$, $\\sigma(1) = 0.73$ and $\\sigma(-3) = 0.05$.\n\n**Size:** $1.73$, so the weight is $\\frac{1.73}{3} \\approx 0.58$.\n\n**Mean of A:** $\\frac{0 + 0.73 \\cdot 2 + 0.05 \\cdot 6}{1.73} \\approx 1.01$.\n\n**Mean of B:** the shares are $0.05, 0.27, 0.95$, together $1.27$. $\\frac{0.27 \\cdot 2 + 0.95 \\cdot 6}{1.27} \\approx 4.93$.\n\n**With the standard deviation 1:** the denominator is 2 instead of 8, so the share is $\\sigma(12 - 4x)$. For $x = 2$, that's $\\sigma(4) \\approx 0.98$ instead of $0.73$. Narrow bells make harder decisions. If you go on like this, you arrive at k-means."},
+                {"id": "r-p5", "iconName": "help",
+                 "instruction": "You run EM five times with different starts and $k = 3$. The final log-likelihoods are $-1204$, $-1204$, $-1251$, $-1203$ and $-880$. What do you make of these five numbers? What do you check before you choose a model?",
+                 "solution": "**$-1204, -1204, -1203$:** three different starts lead to practically the same result. That's probably the good solution.\n\n**$-1251$:** stuck in a poorer local maximum. Discard it.\n\n**$-880$:** far better than all the others. That's suspicious, and not a stroke of luck! Look at the weights and widths: probably one bell has shrunk to a needle on one or a few examples. Discard it, too, or set a smallest width and start again.\n\nBefore choosing: plot the three bells over a histogram, compare the likelihood on data that wasn't used for the training, and check with BIC whether three bells are better than two or four. The numbering of the groups can be different in each run, even if the solutions are the same."},
             ],
         },
         # =====================================================================
@@ -453,6 +628,18 @@ chapter = {
                     {"id": "pm-5", "type": "math-numerical",
                      "question": "Two groups have the weights $0.6$ and $0.4$. For a guest, both bells have the same height. What's the responsibility of the first group?",
                      "answer": "0.6", "tolerance": 0.001, "hint": "The heights cancel out."},
+                    {"id": "pm-6", "type": "math-numerical",
+                     "question": "Group A has the weight $0.25$ and the height $0.06$ for a guest. Group B has $0.75$ and $0.02$. What's the responsibility of A?",
+                     "answer": "0.5", "tolerance": 0.001, "hint": "Weight times height: $0.015$ for both."},
+                    {"id": "pm-7", "type": "math-numerical",
+                     "question": "Two guests with 4 and 10 minutes belong to a group with $0.8$ and $0.2$. What's the new mean of the group?",
+                     "answer": "5.2", "tolerance": 0.001, "hint": "$\\frac{0.8 \\cdot 4 + 0.2 \\cdot 10}{1}$"},
+                    {"id": "pm-8", "type": "math-numerical",
+                     "question": "How many free parameters does a mixture of 2 bells with two features and full covariance matrices have?",
+                     "answer": "11", "tolerance": 0.001, "hint": "Each bell: 2 for the mean and 3 for the matrix. Plus one free weight."},
+                    {"id": "pm-9", "type": "math-numerical",
+                     "question": "Two bells have the same width 2 and the same weight, with the means 2 and 6. For which value does a guest belong to both by half?",
+                     "answer": "4", "tolerance": 0.001, "hint": "The share is $\\sigma(4 - x)$."},
                 ]},
                 "coding": {"questions": [
                     {"id": "pc-1", "type": "code-completion",
@@ -469,6 +656,13 @@ chapter = {
                      "expected": "(0.5, 3.0, 1.414)",
                      "tests": "assert new_group([2, 5, 10], [1, 0.5, 0]) == (0.5, 3, 1.414)\nassert new_group([1, 5], [1, 1]) == (1, 3, 2), 'with full membership: the usual mean and standard deviation'\nassert new_group([0, 10, 20, 30], [0.2, 0.2, 0, 0]) == (0.1, 5, 5)",
                      "hints": ["Divide by the sum of the responsibilities, and not by the number of values. Only the weight is divided by the number."]},
+                    {"id": "pc-3", "type": "code-completion",
+                     "instruction": "Write `log_likelihood(values, groups)`: `groups` is a list of `(weight, mean, std)`. For each value, add up weight times height over all the groups, take the logarithm, and add everything up. Round to 2 decimals. This time, you need the complete formula of the bell, with $\\frac{1}{\\sigma\\sqrt{2\\pi}}$.",
+                     "initialCode": "import math\n\ndef log_likelihood(values, groups):\n    # TODO\n    pass\n\nprint(log_likelihood([1, 3, 7, 9], [(0.5, 2, 2), (0.5, 6, 2)]))\nprint(log_likelihood([1, 3, 7, 9], [(0.5, 2, 1), (0.5, 8, 1)]))",
+                     "solution": "import math\n\ndef log_likelihood(values, groups):\n    total = 0\n    for x in values:\n        density = sum(w * math.exp(-(x - m) ** 2 / (2 * s * s)) / (s * math.sqrt(2 * math.pi)) for w, m, s in groups)\n        total += math.log(density)\n    return round(total, 2)\n\nprint(log_likelihood([1, 3, 7, 9], [(0.5, 2, 2), (0.5, 6, 2)]))\nprint(log_likelihood([1, 3, 7, 9], [(0.5, 2, 1), (0.5, 8, 1)]))",
+                     "expected": "-10.3\n-8.45",
+                     "tests": "assert log_likelihood([1, 3, 7, 9], [(0.5, 2, 2), (0.5, 6, 2)]) == -10.3, 'the start of the example with four guests'\nassert log_likelihood([1, 3, 7, 9], [(0.5, 2, 1), (0.5, 8, 1)]) == -8.45, 'the end of the example: larger, so better'\nassert log_likelihood([0], [(1, 0, 1)]) == -0.92, 'one bell with one guest at its centre'\nassert log_likelihood([5], [(0.2, 5, 1), (0.8, 5, 4)]) == -1.84, 'use the weights'",
+                     "hints": ["First the sum over the groups, and then the logarithm. Not the other way round!"]},
                 ]},
                 "concept": {"questions": [
                     {"id": "pcon-1", "question": "Which data speaks clearly for a mixture instead of k-means?",
