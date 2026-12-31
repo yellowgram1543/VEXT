@@ -78,8 +78,10 @@ scripts/content/
       06-end-to-end-project.apply.py
   applied-ml/
     b7_1_text.py                     # generates chapters/01-text-features.json
+    b7_2_selection.py                # generates chapters/02-feature-selection.json
     solutions/
       01-text-features.apply.py
+      02-feature-selection.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json
