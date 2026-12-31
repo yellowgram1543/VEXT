@@ -17,6 +17,16 @@ scripts/content/
       03-svm-maximum-margin.apply.py
       04-soft-margin-and-kernels.apply.py
       05-decision-trees.apply.py
+  ensembles/
+    b4_1_forests.py                  # generates chapters/01-bagging-random-forests.json
+    b4_2_adaboost.py                 # generates chapters/02-adaboost-and-boosting.json
+    b4_3_gradient_boosting.py        # generates chapters/03-gradient-boosting.json
+    b4_4_stacking.py                 # generates chapters/04-voting-and-stacking.json
+    solutions/
+      01-bagging-random-forests.apply.py
+      02-adaboost-and-boosting.apply.py
+      03-gradient-boosting.apply.py
+      04-voting-and-stacking.apply.py
   linear-algebra/
     a1_1_systems.py                  # generates chapters/01-systems-of-equations.json
     a1_2_matrices.py                 # generates chapters/02-matrices.json

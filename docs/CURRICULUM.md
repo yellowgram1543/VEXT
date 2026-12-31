@@ -189,10 +189,10 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 
 | # | Chapter | Subtopics | Lens | Apply |
 |---|---------|-----------|------|-------|
-| 1 | `en-bagging-rf` / `01-bagging-random-forests` | Bootstrap · bagging · random forests · out-of-bag error · feature importance | `boundary`, `interpreter` | Random forest vs one tree |
-| 2 | `en-boosting` / `02-adaboost-and-boosting` | Weak learners · AdaBoost weights · sequential correction | `simulator` | AdaBoost with stumps |
-| 3 | `en-gradient-boosting` / `03-gradient-boosting` | Fitting residuals · learning rate & trees · XGBoost/LightGBM in practice | `loss`, `comparator` | Gradient boosting by hand (residual fitting) |
-| 4 | `en-stacking` / `04-voting-and-stacking` | Hard/soft voting · stacking · when ensembles help | pipeline | Stack 3 models |
+| 1 | `en-bagging-rf` / `01-bagging-random-forests` | Bootstrap · bagging · random forests · out-of-bag error · feature importance | `function-plot`, `loss`, `boundary-painter` | Random forest vs one tree |
+| 2 | `en-boosting` / `02-adaboost-and-boosting` | Weak learners · AdaBoost weights · sequential correction · exponential loss | `function-plot`, `loss` | AdaBoost with stumps |
+| 3 | `en-gradient-boosting` / `03-gradient-boosting` | Fitting residuals · learning rate & trees · XGBoost/LightGBM in practice · other losses · early stopping | `loss`, `function-plot` | Gradient boosting by hand (residual fitting) |
+| 4 | `en-stacking` / `04-voting-and-stacking` | Hard/soft voting · stacking · out-of-fold predictions · when ensembles help | `function-plot`, `boundary-painter`, `pipeline` | Stack 3 models |
 
 ### B5. Unsupervised Learning (`unsupervised`)
 
@@ -363,7 +363,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B1 ML Foundations | 7 | 7 draft (`01-what-is-machine-learning`, `02-train-validation-test`, `03-bias-variance-tradeoff`, `04-mle-and-map`, `05-regression-metrics`, `06-classification-metrics`, `07-cross-validation`). Module content complete |
 | B2 Linear Models | 6 | 6 draft (`01-linear-regression`, `02-regression-with-gradient-descent`, `03-polynomial-features`, `04-ridge-lasso`, `05-logistic-regression`, `06-softmax-multiclass`). Module content complete |
 | B3 Classification | 5 | 5 draft (`01-k-nearest-neighbors`, `02-naive-bayes`, `03-svm-maximum-margin`, `04-soft-margin-and-kernels`, `05-decision-trees`). Module content complete |
-| B4 Ensembles | 4 | todo |
+| B4 Ensembles | 4 | 4 draft (`01-bagging-random-forests`, `02-adaboost-and-boosting`, `03-gradient-boosting`, `04-voting-and-stacking`). Module content complete |
 | B5 Unsupervised | 5 | todo |
 | B6 Practical ML | 6 | todo |
 | C1 Neural Networks | 5 | todo |
