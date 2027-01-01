@@ -259,7 +259,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 
 **Code note:** PyTorch does **not** run in Pyodide. Two options:
 - **C1–C2:** build networks **in NumPy from scratch**. This works in the browser and is better for learning.
-- **C3 (PyTorch):** decided: the code runs in Google Colab or Kaggle (`notebooks/`, block type `notebook-code`). The page shows each program with a question and its hidden output. Practice and Apply are solved in the notebook, whose tests print a check number that the learner types on the page.
+- **C3 (PyTorch):** decided: the code runs in Google Colab or Kaggle (`notebooks/`, block type `notebook-code`). The page shows each program with a question and its hidden output. Practice and Apply are solved in the notebook, whose tests print an output (a sentence, a small picture, a result) that the learner pastes on the page.
 
 ### C1. Neural Network Basics (`neural-networks`)
 

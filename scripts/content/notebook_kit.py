@@ -5,7 +5,8 @@ so that both always show the same code. Every output on the page comes from a re
     nb = Notebook("c3-1-tensors-and-autograd", title, intro)
     nb.code(id, title, code, ask)      -> a notebook-code block for the page, and a cell in the notebook
     nb.text(markdown)                  -> only in the notebook
-    nb.problem(title, text, starter, solution, check)   -> a cell to fill in, and a cell that prints a check number
+    nb.problem(title, text, starter, solution, check)   -> a cell to fill in, and a cell that prints an output: a
+                                                            sentence, a small picture, a result ... The learner pastes it on the page
     nb.save()
 """
 import contextlib
@@ -16,13 +17,14 @@ import os
 from chapter_kit import ROOT
 
 HELPER = '''def show_result(check):
-    """Runs a check. If everything is right, it prints the number that you type on the page."""
+    """Runs the tests. If everything is right, it prints an output. Copy this output to the page."""
     try:
-        number = check()
+        output = check()
     except Exception as e:
         print("Not yet:", e if isinstance(e, AssertionError) and str(e) else f"{type(e).__name__}: {e}")
     else:
-        print("All right! Your check number:", number)'''
+        print("All right! Copy this output to the page:")
+        print(output)'''
 
 
 class Notebook:
@@ -56,7 +58,7 @@ class Notebook:
         return {"id": id, "type": "notebook-code", "title": title, "data": {"code": code, "output": out, "notebook": self.file, "cell": str(self.n), "ask": ask}}
 
     def problem(self, title, text, starter, solution, check):
-        """`check` is the source of a function check() that returns the check number. Returns that number."""
+        """`check` is the source of a function check() that returns the output as a text. Returns that text."""
         names = dict(self.names) | self.solved
         cell = check + "\n\nshow_result(check)"
         self._run(starter, empty := dict(names))
@@ -64,16 +66,16 @@ class Notebook:
         assert said.startswith("Not yet:"), (title, "the starter must not pass", said)
         self._run(solution, names)
         said = self._run(cell, names)
-        assert "check number:" in said, (title, said)
+        assert said.startswith("All right!"), (title, said)
         for k, v in names.items():
             if k not in self.names and k != "check":
                 self.solved[k] = v
         self.text(f"### {title}\n\n{text.strip()}")
         self._cell(starter)
         self._cell("# Run this cell to check your solution. You don't need to change anything here.\n" + cell)
-        number = said.split(": ")[-1]
-        print(f"--- {title}: {number}")
-        return number
+        output = said.split("\n", 1)[1]
+        print(f"--- {title}:\n{output}")
+        return output
 
     def save(self):
         out = os.path.join(ROOT, self.file)
@@ -87,16 +89,30 @@ class Notebook:
         print("wrote", self.file)
 
 
-def number_apply(instruction, numbers, titles, file):
-    """An Apply stage that is solved in the notebook. The page only asks for the check numbers."""
+CLEAN = "' '.join(str({}).split('to the page:')[-1].lower().split())"
+
+
+def output_test(name, expected, where):
+    """A test that compares a pasted output. Spaces, line breaks and capital letters don't matter."""
     import hashlib
 
-    names = [f"check_{i}" for i in range(1, len(numbers) + 1)]
-    code = "# Solve the milestones in the notebook. Each one prints a check number at the end.\n# Type the numbers here instead of None, and run the tests.\n" + "\n".join(f"{n} = None" for n in names) + "\n"
-    tests = []
-    for i, (n, v) in enumerate(zip(names, numbers), 1):
-        key = hashlib.sha256(f"{file}-{n}-{v}".encode()).hexdigest()[:16]
-        tests.append(f"import hashlib\nassert {n} is not None, 'Solve milestone {i} in the notebook, and type its check number here'\nassert hashlib.sha256(f'{file}-{n}-{{{n}}}'.encode()).hexdigest()[:16] == '{key}', 'That is not the check number of milestone {i}. Is the last line of the check cell \"All right!\"?'")
-    solution = "\n".join(f"{n} = {v}" for n, v in zip(names, numbers)) + "\n"
+    clean = lambda t: " ".join(t.split("to the page:")[-1].lower().split())
+    key = hashlib.sha256(clean(expected).encode()).hexdigest()[:16]
+    return (f"import hashlib\n_text = {CLEAN.format(name)}\nassert _text, 'Solve {where} in the notebook, and paste its output between the quotes'\n"
+            f"assert hashlib.sha256(_text.encode()).hexdigest()[:16] == '{key}', 'This is not the output of {where}. Copy everything below the line that begins with All right!'")
+
+
+def output_question(instruction, expected, where, hints):
+    """A question for the coding tab: solved in the notebook, and the output is pasted here. For chapter_kit.coding()."""
+    form = '# Paste the output of the notebook between the quotes\noutput = """{}"""\nprint(output)'
+    return (instruction, form.format(""), form.format("\n" + expected + "\n"), output_test("output", expected, where), hints)
+
+
+def output_apply(instruction, outputs, titles):
+    """An Apply stage that is solved in the notebook. The page compares the pasted outputs."""
+    names = [f"output_{i}" for i in range(1, len(outputs) + 1)]
+    code = "# Solve the milestones in the notebook. When the tests pass, each one prints an output.\n# Paste the three outputs between the quotes, and run the tests.\n" + "\n\n".join(f'{n} = """\n"""' for n in names) + "\n"
+    tests = [output_test(n, v, f"milestone {i}") for i, (n, v) in enumerate(zip(names, outputs), 1)]
+    solution = "\n\n".join(f'{n} = """\n{v}\n"""' for n, v in zip(names, outputs)) + "\n"
     return {"instruction": instruction.strip(), "initialCode": code, "tests": "\n".join(tests),
             "milestones": [{"id": f"m{i}", "title": a, "description": b, "tests": t} for i, ((a, b), t) in enumerate(zip(titles, tests), 1)]}, solution

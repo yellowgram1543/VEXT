@@ -11,7 +11,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 from chapter_kit import *  # noqa: E402,F403
-from notebook_kit import Notebook, number_apply  # noqa: E402
+from notebook_kit import Notebook, output_apply, output_question  # noqa: E402
 
 import torch
 
@@ -36,6 +36,25 @@ print(a.dtype, b.dtype, c.shape)
 print(b * 2 + 1)
 print(torch.arange(6).reshape(2, 3))
 print('numpy:', np.zeros(3).dtype, '| torch:', torch.zeros(3).dtype)""", "What kinds of numbers are in `a` and in `b`?")
+C_FLOAT = nb.code("u-nb-float", "Where float32 ends", """big = torch.tensor(16_777_216.0)                       # 2 to the power of 24
+print('float32:', (big + 1 == big).item(), '| float64:', (big.double() + 1 == big.double()).item())
+print('sum of ten times 0.1:', sum([torch.tensor(0.1)] * 10).item())
+print('int + float gives', (torch.tensor([1, 2]) + torch.tensor([0.5, 0.5])).dtype)
+print('7 / 2 =', (torch.tensor(7) / 2).item(), '| 7 // 2 =', (torch.tensor(7) // 2).item())
+try:
+    torch.ones(2, 2) @ torch.ones(2, 2, dtype=torch.float64)
+except RuntimeError as e:
+    print('float32 @ float64:', str(e).splitlines()[0][:70])""", "Is it possible that `big + 1` is equal to `big`?")
+C_SEED = nb.code("u-nb-seed", "Chance that can be repeated", """torch.manual_seed(0)
+a = torch.rand(3)
+b = torch.rand(3)
+torch.manual_seed(0)
+c = torch.rand(3)
+print('a equals b:', torch.equal(a, b), '| a equals c:', torch.equal(a, c))
+g = torch.Generator().manual_seed(1)        # a dice of its own, independent of all the others
+order = torch.randperm(6, generator=g)
+print('every number exactly once:', sorted(order.tolist()))
+print('normal:', torch.randn(10_000).std().round(decimals=1).item(), '| whole numbers from 0 to 9:', torch.randint(0, 10, (1000,)).max().item())""", "`a`, `b`, `c` are each three random numbers. Which of them are equal?")
 C_SHARE = nb.code("u-nb-share", "One memory, two names", """x = np.array([1.0, 2.0, 3.0])
 shared = torch.from_numpy(x)                # looks at the SAME memory
 copy = torch.tensor(x)                      # makes a copy
@@ -53,6 +72,36 @@ print('reshaped, 3 x 2:')
 print(t.reshape(3, 2))
 picture = torch.zeros(28, 32, 3)            # height, width, colour, as in most picture files
 print(picture.permute(2, 0, 1).shape)       # colour first, as PyTorch wants it""", "Both turn 2 × 3 into 3 × 2. Do they give the same table?")
+C_INDEX = nb.code("u-nb-index", "Pick out what you need", """S = torch.tensor([[2.0, 9.0, 4.0],
+                  [7.0, 1.0, 3.0],
+                  [5.0, 6.0, 8.0]])         # 3 examples, 3 classes
+y = torch.tensor([1, 0, 2])                 # the right class of each example
+print('first row     ', S[0])
+print('last column   ', S[:, -1])
+print('a mask        ', S[S > 5])           # always gives one long row
+print('two lists     ', S[torch.arange(3), y])
+print('gather        ', S.gather(1, y.unsqueeze(1)).squeeze(1))
+print('best, and where', S.max(dim=1).values, S.argmax(dim=1))
+print('the two best  ', S.topk(2, dim=1).indices.tolist())
+print('replace       ', torch.where(S > 5, S, 0.0)[0])""", "`S[torch.arange(3), y]`: which three numbers come out?")
+C_JOIN = nb.code("u-nb-join", "Join, stack, cut", """a, b = torch.zeros(2, 3), torch.ones(2, 3)
+print('cat along 0  ', tuple(torch.cat([a, b], dim=0).shape))
+print('cat along 1  ', tuple(torch.cat([a, b], dim=1).shape))
+print('stack        ', tuple(torch.stack([a, b]).shape))
+print('stack along 2', tuple(torch.stack([a, b], dim=2).shape))
+parts = torch.arange(10).split(4)
+print('split        ', [p.tolist() for p in parts])
+print('repeat_interleave', torch.tensor([1, 2]).repeat_interleave(2).tolist(), '| repeat', torch.tensor([1, 2]).repeat(2).tolist())""", "Two tensors with the shape (2, 3). What's the shape after `cat`, and after `stack`?")
+C_DIM = nb.code("u-nb-dim", "Which direction is dim=0?", """X = torch.tensor([[1.0, 2.0, 3.0],
+                  [4.0, 5.0, 6.0]])
+print('sum           ', X.sum())
+print('sum, dim=0    ', X.sum(dim=0))
+print('sum, dim=1    ', X.sum(dim=1))
+print('keepdim       ', tuple(X.sum(dim=1, keepdim=True).shape))
+print('shares per row', (X / X.sum(dim=1, keepdim=True)).sum(dim=1))
+batch = torch.randn(8, 5, 16)               # 8 sentences, 5 words, 16 numbers per word
+print('all pairs of words', tuple(torch.einsum('bid,bjd->bij', batch, batch).shape))
+print('the same with @   ', tuple((batch @ batch.transpose(1, 2)).shape))""", "`X` has 2 rows and 3 columns. How many numbers does `X.sum(dim=0)` have: 2 or 3?")
 C_BUG = nb.code("u-nb-bug", "Two shapes that nearly match", """target = torch.tensor([1.0, 2.0, 3.0])                # shape (3,)
 output = torch.tensor([[1.0], [2.0], [3.0]])          # shape (3, 1), as a network gives it
 print('the difference has the shape', (output - target).shape)
@@ -66,6 +115,23 @@ print('loss:', loss)
 loss.backward()
 print('slope for w:', w.grad, '| slope for b:', b.grad)
 print('x has none:', x.grad)""", "Calculate it by hand first: $L = (wx + b - 10)^2$ with $w = 3, x = 2, b = 1$. What are the slopes for $w$ and $b$?")
+C_STEP = nb.code("u-nb-step", "One step of a small network, to check your calculation", """X = torch.tensor([[1.0, 2.0]])
+y = torch.tensor([[1.0]])
+W1 = torch.tensor([[0.5, -1.0], [1.0, 0.0]], requires_grad=True)
+W2 = torch.tensor([[1.0], [2.0]], requires_grad=True)
+Z = X @ W1
+Z.retain_grad()                             # Z isn't a leaf: without this line, Z.grad would be None
+H = Z.clamp(min=0)
+out = H @ W2
+loss = ((out - y) ** 2).mean()
+loss.backward()
+print('Z', Z.tolist(), 'H', H.tolist(), 'out', out.item(), 'loss', loss.item())
+print('slopes W2', W2.grad.tolist())
+print('blame  Z ', Z.grad.tolist())
+print('slopes W1', W1.grad.tolist())
+with torch.no_grad():
+    new = ((X @ (W1 - 0.1 * W1.grad)).clamp(min=0) @ (W2 - 0.1 * W2.grad) - y) ** 2
+print('loss after one step with the rate 0.1:', round(new.item(), 4))""", "You've calculated this by hand above. Does it agree?")
 C_ACC = nb.code("u-nb-acc", "The slopes add up", """w = torch.tensor(3.0, requires_grad=True)
 for step in range(3):
     loss = w ** 2
@@ -143,9 +209,9 @@ second, = torch.autograd.grad(first, y)                     # ... so it has a sl
 print('y^3 at 2: slope', first.item(), '| slope of the slope', second.item())""", "What are the slopes of $x^2$ at $1$ and at $-3$?")
 
 # ---------------------------------------------------------------------------
-# Problems in the notebook. Their inputs are fixed numbers, so that the check numbers are the same everywhere
+# Problems in the notebook. Their inputs are fixed numbers, so that the outputs are the same everywhere
 # ---------------------------------------------------------------------------
-nb.text("## Part 2: Practice\n\nWrite your solution where it says `TODO`, run the cell, and then run the check cell under it. Type the check number on the page, in the *Practice* stage.")
+nb.text("## Part 2: Practice\n\nWrite your solution where it says `TODO`, run the cell, and then run the check cell under it. When the tests pass, it prints an output. Paste it on the page, in the *Practice* stage.")
 P1 = nb.problem("Practice 1: The mean of the real words", """
 Sentences have different lengths. So that they fit into one tensor, the short ones are filled up with empty places. `X` has the shape (sentences, places, numbers per word), and `mask` has the shape (sentences, places): 1 for a real word, 0 for an empty place.
 
@@ -161,9 +227,13 @@ Write `masked_mean(X, mask)`: for each sentence, the mean of its *real* words. S
     assert torch.allclose(out, torch.tensor([[1.5, 2.5, 3.5], [16.5, 17.5, 18.5]])), "the empty places must not count, neither in the sum nor in the number"
     empty = masked_mean(X, torch.zeros(2, 4))
     assert torch.equal(empty, torch.zeros(2, 3)), "a sentence without words should give zeros"
-    big = (torch.arange(120.0).reshape(4, 5, 6) * 7) % 11
-    m = (torch.arange(20).reshape(4, 5) % 3 != 0)
-    return int((masked_mean(big, m).sum() * 100).round())""")
+    # And now for real: what do four customers think of the chai? Each word has two numbers: (happy, angry)
+    words = {"lovely": [3.0, 0], "warm": [1, 0], "too": [0, 0.5], "late": [0, 2], "cold": [0, 3], "but": [0, 0], "great": [4, 0], "never": [0, 2.5], "_": [1.5, 9]}
+    texts = ["lovely warm _ _", "great but late _", "too cold too late", "never _ _ _"]
+    X = torch.tensor([[words[w] for w in t.split()] for t in texts])
+    mask = torch.tensor([[w != "_" for w in t.split()] for t in texts])
+    mood = masked_mean(X, mask)
+    return "\\n".join(f"customer {i + 1}: {['happy', 'angry'][int(m.argmax())]} ({m.max().item():.2f})" for i, m in enumerate(mood))""")
 P2 = nb.problem("Practice 2: Roll down any hill", """
 Write `minimise(f, start, rate, steps)`: gradient descent for *any* function. `f` takes a tensor and returns a tensor with one number. `start` is a tensor. Return the place after `steps` steps.
 
@@ -183,10 +253,15 @@ Two conditions: `start` mustn't be changed, and the result mustn't be connected 
     assert torch.equal(start, torch.tensor([4.0, 1.0], dtype=torch.float64)), "start was changed: work with a copy"
     assert torch.allclose(minimise(bowl, start, 0.1, 100), torch.tensor([1.0, 0.0], dtype=torch.float64), atol=1e-6), "after 100 steps, it should be at the lowest point. Do you clear the slopes?"
     assert not out.requires_grad, "the result is still connected to a graph: use detach()"
-    wavy = lambda p: torch.sin(p).sum() + 0.1 * (p ** 2).sum()
-    return int((minimise(wavy, start, 0.2, 7).sum() * 1000).round())""")
+    # And now for real: a ball in a hilly landscape. Where does it come to rest?
+    hills = lambda p: torch.sin(3 * p[0]) + 0.3 * p[0] ** 2 + (p[1] - 1) ** 2 * (1 + 0.2 * torch.cos(p[0]))
+    lines = []
+    for x in (-3.0, 0.4, 2.0):
+        end = minimise(hills, torch.tensor([x, 3.0], dtype=torch.float64), 0.05, 400)
+        lines.append(f"from {x:.1f} it rolls to ({end[0]:.2f}, {end[1]:.2f}), height {hills(end):.2f}")
+    return "\\n".join(lines)""")
 
-nb.text("## Part 3: Apply\n\nThree milestones, and at the end, a network with two layers sorts points into a ring and its middle. Type the three check numbers on the page, in the *Apply* stage.")
+nb.text("## Part 3: Apply\n\nThree milestones, and at the end, a network with two layers sorts points into a ring and its middle. Each milestone prints an output of its own: a message, a report and a picture. Paste them on the page, in the *Apply* stage.")
 A1 = nb.problem("Milestone 1: Think in shapes", """
 Without loops:
 
@@ -229,8 +304,14 @@ def accuracy(scores, y):
     a = accuracy(torch.tensor([[1.0, 2], [3, 0], [0, 1], [5, 4]]), torch.tensor([1, 0, 0, 0]))
     assert a is not None, "accuracy returns nothing yet"
     assert isinstance(a, float) and a == 0.75, "a plain number: .item()"
-    P = ((torch.arange(40, dtype=torch.float64) * 17) % 23).reshape(10, 4)
-    return int((distances(standardise(P), standardise(P)).sum() * 10).round())""")
+    # And now for real: somebody has scribbled a message. Each letter is a place on a board, a bit smudged.
+    # The second number is in millimetres and the first one in metres, so without standardise() you read nonsense
+    board = torch.tensor([[i % 6, 1000.0 * (i // 6)] for i in range(27)], dtype=torch.float64)
+    secret = torch.tensor([8, 1, 0, 5, 23, 5, 18, 23, 14, 16, 0, 12, 15, 23, 0, 22, 23, 22, 1, 16, 23, 18, 22, 0, 17, 17]) * 7 % 27
+    places = board[secret] + torch.stack([0.3 * torch.sin(torch.arange(26.0) * 2), 300 * torch.cos(torch.arange(26.0) * 3)], dim=1)
+    both = standardise(torch.cat([places, board]))
+    nearest = distances(both[:26], both[26:]).argmin(dim=1)
+    return "".join("abcdefghijklmnopqrstuvwxyz "[i] for i in nearest.tolist())""")
 A2 = nb.problem("Milestone 2: A network and its slopes", """
 A network is a list of pairs `(W, b)`, as in C1.7, but with the shape **(inputs, outputs)** for `W`, so that a layer is simply `X @ W + b`.
 
@@ -286,7 +367,14 @@ def slopes(net, X, y):
     slow = (loss([net[0], (more, net[1][1])], X, y) - loss([net[0], (less, net[1][1])], X, y)) / (2 * h)
     assert abs(slow - G[1][0][0, 0]) < 1e-6, "the slopes don't agree with tiny steps"
     assert not net[0][0].requires_grad, "net itself must stay as it was: work with a copy"
-    return int((sum((g.abs().sum() for pair in G for g in pair)) * 10000).round())""")
+    # And now for real: a report about a larger network
+    k = torch.arange(200, dtype=torch.float64)
+    net = [(torch.sin(k[:12] * 1.3).reshape(3, 4), torch.zeros(4, dtype=torch.float64)), (torch.cos(k[:12] * 0.7).reshape(4, 3), torch.zeros(3, dtype=torch.float64))]
+    X, y = torch.sin(k[:60] * 2.1).reshape(20, 3), (k[:20] % 3).long()
+    G = slopes(net, X, y)
+    row, column = divmod(int(G[0][0].abs().argmax()), 4)
+    way = "down" if G[0][0][row, column] > 0 else "up"
+    return f"loss {loss(net, X, y):.3f}\\nlayer 1: the weight in row {row + 1}, column {column + 1} should go {way}\\nlayer 2: slopes of the biases " + ", ".join(f"{v:.3f}" for v in G[1][1])""")
 A3 = nb.problem("Milestone 3: Train it", """
 - `make_net(sizes, seed)`: He initialization (C2.1) with `torch.manual_seed(seed)` and `torch.randn`, biases 0, dtype `torch.float64`. Remember: `W` has the shape (inputs, outputs).
 - `train(net, X, y, steps, rate)`: gradient descent with *all* the examples in each step. Returns the new network and a list with the loss *before* each step (plain numbers!). The old network stays as it is.
@@ -326,15 +414,18 @@ def check():
     new, losses = result
     assert len(losses) == 5 and all(isinstance(v, float) for v in losses), "a list of plain numbers: .item()"
     assert abs(losses[0] - loss(fixed, X, y).item()) < 1e-9, "the first loss is the one BEFORE the first step"
-    number = int(round(loss(new, X, y).item() * 100000))
     net, losses = train(make_net([2, 16, 2], 0), X, y, 1500, 0.5)
     share = accuracy(forward(net, X), y)
-    print(f"the ring: loss {losses[0]:.2f} -> {losses[-1]:.3f}, right: {share:.1%}")
     assert share > 0.97, "the network doesn't learn the ring"
-    return number""")
-nb.text("## Finished?\n\nType the three numbers on the page. If you like, go on playing: what happens with `make_net([2, 3, 2], 0)`? With the rate `5`? And with 5 layers?")
+    # And now for real: what has the network understood? A map of its opinion, with the same start for everybody
+    net, losses = train(fixed, X, y, 1000, 0.5)
+    across, down = torch.linspace(-1.8, 1.8, 19, dtype=torch.float64), torch.linspace(1.6, -1.6, 9, dtype=torch.float64)
+    places = torch.stack([across.repeat(9), down.repeat_interleave(19)], dim=1)
+    inside = (forward(net, places).argmax(dim=1) == 0).reshape(9, 19)
+    picture = "\\n".join("".join("#" if v else "." for v in line) for line in inside.tolist())
+    return f'{accuracy(forward(net, X), y):.0%} right\\n{picture}'""")
+nb.text("## Finished?\n\nPaste the three outputs on the page. If you like, go on playing: what happens with `make_net([2, 3, 2], 0)`? With the rate `5`? And with 5 layers?")
 nb.save()
-print("numbers", P1, P2, A1, A2, A3)
 
 import numpy as np  # noqa: E402
 
@@ -389,7 +480,7 @@ PyTorch is too large for the browser. So from here on, the code runs in a **note
 
 - Every program on this page has the button **Open in Colab**. All of them are in *one* notebook, in the same order.
 - Under each program, there's a question. **Decide first.** Then open the output, or run it yourself.
-- In *Practice* and *Apply*, you write code in the notebook. Tests are waiting there. If everything's right, they print a **check number**, and you type it here.
+- In *Practice* and *Apply*, you write code in the notebook. Tests are waiting there and tell you what's still wrong. If everything's right, your code is used for something real, and prints an **output**: a sentence, a report, a picture. You copy it and paste it here.
 
 Everything else (cards, questions, quiz) stays on this page."""),
     callout("u-tensor", "definition", "Part 1: Tensors", r"""
@@ -408,6 +499,16 @@ And one difference in the names: NumPy says `axis=0`, PyTorch says `dim=0`. (`ax
         ("Class numbers", r"They have to be `int64` (`.long()`), because they're used as positions in a list."),
         ("How much memory?", r"One million weights: 4 MB with `float32`, 8 MB with `float64`, 2 MB with the halved `bfloat16` (C3.6).")],
         "If something strange happens, print three things first: x.shape, x.dtype, x.device. This solves half of all the problems."),
+    C_FLOAT,
+    callout("u-random", "note", "Random numbers, but the same ones every time", r"""
+`torch.manual_seed(0)` starts the dice from a fixed place. After that, the same numbers come in the same order. You need this in order to *compare*: if two runs differ in their start and in the learning rate, you don't know what made the difference.
+
+Three things to know:
+
+- The dice of PyTorch, NumPy and Python are **three different ones**. If you use all three, set all three.
+- The processor and the graphics card give *different* numbers for the same seed.
+- One lucky seed proves nothing. For a comparison, take at least three (B1.7)."""),
+    C_SEED,
     C_SHARE,
     callout("u-view", "definition", "Part 2: A view isn't a copy", r"""
 In the memory, a tensor is always *one long row* of numbers. The shape only says how you look at it. `view`, `transpose`, `permute` and cutting out with `x[0]` move *nothing*. They only change the way of looking (the *strides*, A7.1). That's called a **[[view]]**. It's extremely fast, but if you change a view, you change the original, too.
@@ -416,7 +517,30 @@ If you want a copy of your own: `.clone()`.
 
 **Sometimes `view` refuses.** After a transpose, the neighbours are no longer next to each other in the memory. Then `view` reports an error. `reshape` doesn't: if necessary, it makes a copy without telling you. A good habit is to use `reshape`, unless you *want* to know whether something's copied."""),
     C_VIEW,
+    worked("u-we-stride", "Strides: why transposing costs nothing", [
+        ("In the memory", r"The tensor $\begin{pmatrix} 0 & 1 & 2 \\ 3 & 4 & 5 \end{pmatrix}$ is stored as one row: `0 1 2 3 4 5`."),
+        ("The strides", r"One place to the right: 1 further in the row. One place down: 3 further. So the strides are $(3, 1)$."),
+        ("Where is entry [1, 2]?", r"$1 \cdot 3 + 2 \cdot 1 = 5$ ✓."),
+        ("Transpose", r"Only the strides are swapped: $(1, 3)$. Not a single number moves. That's why it's equally fast for six numbers and for six billion."),
+        ("And why does view fail now?", r"The first row of the transposed tensor is $0, 3$. In the memory, $1$ and $2$ stand between them. `view` can't describe \"one long row\" with these strides any more. `reshape` then copies the numbers into a new order.")],
+        "A tensor is a row of numbers, plus a rule for reading it. Most commands on shapes only change the rule."),
     pitfall("u-pitfall-reshape", "I have (3, 28, 28), and I need (28, 28, 3). So: reshape(28, 28, 3).", "That runs without an error message, and turns every picture into noise. `reshape` reads the row of numbers in the old order and cuts it into pieces anew. If the *meaning* of the places changes, you need `permute(1, 2, 0)`. A rule of thumb: `reshape` is for joining or splitting neighbouring dimensions, and `permute` for changing their order."),
+    callout("u-index", "definition", "Picking out: four ways", r"""
+- **With numbers and colons**, as in NumPy: `X[0]`, `X[:, 1]`, `X[2:5]`. Gives a view.
+- **With a mask:** `X[X > 5]`. Gives a copy, always as one long row, because nobody knows beforehand how many there'll be.
+- **With lists of positions:** `S[rows, columns]` takes *pairs*: (first row, first column), (second row, second column), and so on. You need exactly this for the loss: *from each row, the score of the right class.*
+- **`gather`:** does the same with a tensor of positions along one direction. You'll see it in every language model: *from each place in the text, the probability of the word that really came next.*"""),
+    C_INDEX,
+    C_JOIN,
+    worked("u-we-dim", "The direction that disappears", [
+        ("The question everybody asks", r"Does `sum(dim=0)` add up the rows or the columns?"),
+        ("A rule that always works", r"*The place that you name disappears.* From $(2, 3)$, `dim=0` removes the 2. What's left is $(3)$: one sum per column."),
+        ("dim=1", r"Removes the 3. What's left is $(2)$: one sum per row."),
+        ("With three places", r"$(8, 5, 16)$ and `mean(dim=1)`: $(8, 16)$. One mean over the words, for each sentence."),
+        ("dim=-1", r"Counts from the back: the last place. That's what you usually want for softmax, and it's still right if a place is added in front."),
+        ("And einsum?", r"Every letter is a place. `'bid,bjd->bij'`: `d` is missing on the right, so it disappears, it's added up. `b`, `i`, `j` stay (A7.1).")],
+        "Say the shape aloud before and after: 'eight sentences, five words, sixteen numbers'. Then you notice a wrong dim at once."),
+    C_DIM,
     worked("u-we-broadcast", "Broadcasting: line them up on the right", [
         ("The rule", r"Write both shapes one below the other, *aligned on the right*. In each place, the numbers have to be equal, or one of them has to be 1. A missing place counts as 1."),
         ("(32, 10) and (10)", r"$10 = 10$, and $32$ meets nothing. Result $(32, 10)$. The 10 numbers are added to each row: exactly what a bias does."),
@@ -441,6 +565,13 @@ If a tensor has `requires_grad=True`, PyTorch writes down every calculation that
 - After that, the graph is thrown away. The next forward pass builds a new one.
 
 The graph is made *while* calculating. So `if`, `for`, and everything else in Python is allowed. A network may do something different for every input."""),
+    viz("u-viz-graph", "What PyTorch writes down for (w · x + b − 10)²", "graph", {"layout": "manual", "viewBox": {"x": 0, "y": 0, "width": 640, "height": 250}, "nodes": [
+        {"id": i, "x": x, "y": y, "label": l, "type": "circle", "size": 60, "color": c} for i, x, y, l, c in (("x", 50, 50, "x = 2", GREY), ("w", 50, 180, "w = 3", ORANGE), ("m", 180, 115, "wx: 6", PURPLE), ("b", 180, 215, "b = 1", ORANGE), ("s", 310, 115, "+b: 7", PURPLE), ("t", 440, 115, "−10: −3", PURPLE), ("l", 570, 115, "( )²: 9", BLUE))],
+        "edges": [{"from": a, "to": b, "label": l, "directed": True} for a, b, l in (("x", "m", ""), ("w", "m", "−12"), ("m", "s", "−6"), ("b", "s", "−6"), ("s", "t", "−6"), ("t", "l", "−6"))]}),
+    callout("u-graph", "note", "How to read the picture", r"""
+In the circles: the values on the way there. On the arrows: the blame on the way back, from right to left. The orange ones are **leaves** with `requires_grad=True`. Only there does PyTorch put the result into `.grad`. The purple ones are intermediate results. Their blame is calculated, passed on, and forgotten.
+
+`x` also gets an arrow, but no blame: nobody wants to change the data."""),
     C_BACK,
     worked("u-we-back", "Check it by hand", [
         ("Forwards", r"$3 \cdot 2 + 1 - 10 = -3$, and $(-3)^2 = 9$."),
@@ -449,6 +580,16 @@ The graph is made *while* calculating. So `if`, `for`, and everything else in Py
         ("Why does x have none?", r"Nobody asked for it: `x` has no `requires_grad`. For the data, you don't usually need a slope, and it'd cost memory."),
         ("What else does the output show?", r"`grad_fn=<PowBackward0>`: the loss remembers that a power was the last thing. That's the end of the thread that `backward()` will follow.")],
         "It's the same calculation as in C1.6. Only faster, and without slips."),
+    worked("u-we-step", "A whole network, one step, with a pencil", [
+        ("The network", r"One example $X = (1, 2)$, target $1$. $W_1 = \begin{pmatrix} 0.5 & -1 \\ 1 & 0 \end{pmatrix}$, then ReLU, then $W_2 = \begin{pmatrix} 1 \\ 2 \end{pmatrix}$. (Inputs are in rows here, so $X W$.)"),
+        ("Forwards", r"$Z = X W_1 = (1 \cdot 0.5 + 2 \cdot 1, \; 1 \cdot (-1) + 2 \cdot 0) = (2.5, \; -1)$. ReLU: $H = (2.5, \; 0)$. Output: $2.5 \cdot 1 + 0 \cdot 2 = 2.5$. Loss: $1.5^2 = 2.25$."),
+        ("Blame at the output", r"$2 \cdot 1.5 = 3$."),
+        ("Slopes for the second layer", r"$H^\top \cdot 3 = (7.5, \; 0)$. The second neuron was silent, so its output weight learns nothing."),
+        ("Blame for the hidden layer", r"$3 \cdot W_2^\top = (3, \; 6)$. Through the ReLU: $(3, \; 0)$."),
+        ("Slopes for the first layer", r"$X^\top \cdot (3, 0) = \begin{pmatrix} 3 & 0 \\ 6 & 0 \end{pmatrix}$."),
+        ("The step, rate 0.1", r"First column of $W_1$: $(0.2, \; 0.4)$. $W_2$: $(0.25, \; 2)$. New: $Z_1 = 0.2 + 0.8 = 1$, output $0.25$, loss $0.75^2 = 0.5625$. Down from $2.25$ ✓.")],
+        "The next cell does the same. If one of your numbers is different, you'll know exactly in which line."),
+    C_STEP,
     predict("u-prediction", "In the next program, `w` stays at 3 all the time, and the slope of w² is 6. The program calls `backward()` three times without clearing anything. What's in `w.grad` afterwards?", ["6", "18", "0", "An error message"], 1, "PyTorch *adds* new slopes to the old ones: 6, 12, 18. If you forget to clear them, you walk with the sum of all the slopes so far."),
     C_ACC,
     callout("u-acc", "key-idea", "Why does it add them up at all?", r"""
@@ -482,6 +623,23 @@ You know the beats from C1.8. What's gone is the 20 lines for the way back. In C
         ["3", "a leaf Variable that requires grad is being used in an in-place operation", "You're changing a weight while it's being recorded", "`with torch.no_grad():`"],
         ["4", "does not require grad and does not have a grad_fn", "Nothing in this calculation has `requires_grad`", "Set it for the weights. Or did a `.detach()` or `.item()` slip in?"],
         ["5", "backward through the graph a second time", "The graph has already been thrown away", "Calculate the loss anew. Often something from the last step was kept"]]),
+    callout("u-gpu", "definition", "Working with a graphics card", r"""
+In Colab, you switch it on under *Runtime → Change runtime type → GPU*. After that, three rules are enough:
+
+1. **Everything that meets has to be in the same place.** Weights and data: `X = X.to(device)`. Otherwise you get *Expected all tensors to be on the same device*.
+2. **`.to()` gives back a new tensor.** `X.to(device)` alone does nothing. You need `X = X.to(device)`. (For a whole network, `net.to(device)` is enough. An old source of confusion, C3.2.)
+3. **Move seldom.** Create the data there if possible, and only fetch results when you want to see them.
+
+**Measuring time is tricky.** The card works in the background: your program sends a command, and goes on at once. If you stop the clock then, you've only measured the *sending*. So call `torch.cuda.synchronize()` before you start the clock, and before you stop it.
+
+**Memory full?** *CUDA out of memory* nearly always means: make the batch smaller. Or you've forgotten `no_grad` somewhere."""),
+    worked("u-we-debug", "A program that doesn't learn: in which order do you look?", [
+        ("1. Shapes", r"Print `output.shape` and `y.shape` before the loss. $(n, 1)$ against $(n)$? Then you've already found it."),
+        ("2. Is the thread intact?", r"After `backward()`: does each weight have a `.grad`? `None` means that the thread was cut (by `.item()`, `.detach()`, `torch.tensor(...)` around a result, or NumPy in the middle)."),
+        ("3. Are the slopes reasonable?", r"Print `w.grad.abs().mean()`. Exactly 0: dead neurons. `nan`: a root or logarithm of 0. Growing from step to step: not cleared."),
+        ("4. Do the weights change?", r"Remember one value before the step, and compare. Did you perhaps change a *copy*? `w = w - 0.1 * w.grad` makes a new tensor that's no longer a leaf."),
+        ("5. Ten examples", r"Can it learn ten examples by heart (C1.8)? If it can, the program is right, and only then is it worth thinking about the learning rate.")],
+        "From the cheapest check to the most expensive one. The first four take two minutes."),
     counter("u-counter", "The graphics card isn't always faster",
             "If I move everything to the graphics card, my program will be faster.",
             "Only if there's a lot to calculate at once. Each command has to be sent there, and this takes a few microseconds, no matter how small it is. For two vectors with 100 numbers, the ordinary processor has long finished by then. And moving data back and forth is slow: a program that calls .item() or .cpu() in every step spends its time waiting. The card pays off for large matrices and large batches."),
@@ -496,7 +654,7 @@ Each result knows its `grad_fn`, and each `grad_fn` knows its predecessors (`nex
 
 **Kinks.** PyTorch takes 0 for the slope of ReLU at exactly 0. A more dangerous place is the root: the slope of $\sqrt x$ at $0$ is infinite, and `0 * inf` gives `nan`. That's why you often see `(d2 + 1e-12).sqrt()`."""),
     summary(["A tensor is an array with a dtype, a device, and (if you want) slopes. Print the shape, dtype and device first when something's wrong.", "Views share their memory. `reshape` joins and splits, `permute` changes the order.",
-             "(n, 1) minus (n) gives (n, n), without an error message. Compare the shapes before each loss.", "`backward()` adds the slopes to the old ones. So clear them in each step.", "Forwards, backwards, step in `no_grad`, clear. For adding up: `loss.item()`."],
+             "(n, 1) minus (n) gives (n, n), without an error message. Compare the shapes before each loss.", "`backward()` adds the slopes to the old ones. So clear them in each step.", "The `dim` that you name disappears. `cat` joins along an existing place, `stack` makes a new one.", "Forwards, backwards, step in `no_grad`, clear. For adding up: `loss.item()`."],
             [r"(n, 1) - (n) \to (n, n)", r"\texttt{w.grad} \mathrel{+}= \frac{\partial L}{\partial w}"]),
 ]
 
@@ -575,8 +733,8 @@ If you've found the steps and rounding, you've understood autograd. If you began
 ]))
 
 PRACTICE = (maths([
-    (r"**In the notebook: Practice 1** (the mean of the real words). Which check number does it print?", P1, 0.001, "Open the notebook with one of the buttons in the Understand stage. The problem is under *Part 2: Practice*."),
-    (r"**In the notebook: Practice 2** (roll down any hill). Which check number does it print?", P2, 0.001, "If one step is right but 100 steps are wrong, the slopes are probably adding up."),
+    (r"`X` has the shape $(4, 6, 10)$. How many numbers does `X.mean(dim=1)` contain?", "40", 0.001, r"The 6 disappears: $(4, 10)$."),
+    (r"`a` and `b` have the shape $(5, 7)$. What's the product of the numbers in the shape of `torch.stack([a, b, a])`?", "105", 0.001, r"$(3, 5, 7)$"),
     (r"`X` has the shape $(64, 3, 32, 32)$. How many columns does `X.reshape(64, -1)` have?", "3072", 0.001, r"$3 \cdot 32 \cdot 32$"),
     (r"How many bytes does a `float32` tensor with the shape $(100, 250)$ need?", "100000", 0.001, r"$25{,}000 \cdot 4$"),
     (r"$(5, 1, 4)$ plus $(3, 1)$: how many numbers does the result contain?", "60", 0.001, r"Aligned on the right: $(5, 3, 4)$."),
@@ -600,6 +758,10 @@ PRACTICE = (maths([
      "import math\n\ndef resolve(shape, wanted):\n    total = math.prod(shape)\n    known = math.prod(n for n in wanted if n != -1)\n    if -1 not in wanted:\n        return tuple(wanted) if known == total else None\n    if known == 0 or total % known:\n        return None\n    return tuple(total // known if n == -1 else n for n in wanted)\n\nprint(resolve((64, 3, 32, 32), (64, -1)))",
      "assert resolve((64, 3, 32, 32), (64, -1)) != (), 'nothing is calculated yet'\nassert resolve((64, 3, 32, 32), (64, -1)) == (64, 3072)\nassert resolve((2, 6), (3, 4)) == (3, 4)\nassert resolve((2, 6), (5, 2)) is None\nassert resolve((2, 6), (5, -1)) is None, '12 is not divisible by 5'\nassert resolve((2, 6), (-1,)) == (12,)",
      ["The number of entries has to stay the same.", "The -1 is the total divided by the product of the others, if it divides evenly."]),
+    output_question("**In the notebook: Practice 1, *The mean of the real words*.** Write `masked_mean` there (the button *Open in Colab* is in the Understand stage, the problem is under *Part 2*). When the tests pass, your function reads what four customers think of the chai. Paste this output here.", P1, "Practice 1",
+                    ["The mask needs one more place: `mask.unsqueeze(-1)`.", "Divide by the number of real words, and not by the number of places. `clamp(min=1)` protects you from dividing by 0."]),
+    output_question("**In the notebook: Practice 2, *Roll down any hill*.** Write `minimise` there. When the tests pass, three balls roll through a hilly landscape. Paste where they come to rest.", P2, "Practice 2",
+                    ["Work with a copy: `start.clone().detach().requires_grad_(True)`.", "`torch.autograd.grad(f(x), x)` doesn't add anything up."]),
 ]), concepts([
     ("Why does the graph belong to one forward pass, and not to the network?", ["To save electricity", "It's recorded while calculating, so each pass can look different (with if and for)", "Because networks have no graph", "Because it's stored on the graphics card"], 1, "The graph is built anew each time, and thrown away after `backward()`. That's why ordinary Python code is allowed in a network."),
     ("Which of these should NOT be inside `torch.no_grad()`?", ["The calculation of the training loss", "The step", "The accuracy on the validation data", "A prediction for a customer"], 0, "The training loss needs its graph. Without it, `backward()` has nothing to walk through (message no. 4)."),
@@ -620,8 +782,10 @@ QUIZ = quiz([
      ["A dynamic graph is recorded during the forward pass; backward applies the chain rule in reverse topological order", "The gradients are accumulated in .grad of the leaf tensors, so they have to be cleared every step", "The graph is freed afterwards; a second backward needs a new forward pass (or retain_graph)", "Update and evaluation run under no_grad; use item() or detach() for logging, otherwise memory leaks", "Silent broadcasting, e.g. (n, 1) against (n,), gives a wrong loss without an error"], "Give an example of a mistake that you've made yourself. That's more convincing than a perfect list.", {}),
 ])
 
-APPLY, SOLUTION = number_apply(r"""
-**Your C1.7 network, this time with the electric mill.** You write everything in the notebook. The tests are waiting there, too. When a milestone is right, its check cell prints a **check number**. Type the three numbers into the editor here, and run the tests.
+APPLY, SOLUTION = output_apply(r"""
+**Your C1.7 network, this time with the electric mill.** You write everything in the notebook. The tests are waiting there, too, and tell you what's still wrong.
+
+When a milestone is right, your code is used for something real, and prints an **output**: a hidden message, a report, and a picture of what your network has understood. The input is the same for everybody, so a right solution gives exactly this output. Copy the three outputs, paste them into the editor here, and run the tests. (Spaces and line breaks don't matter.)
 
 [Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/c3-1-tensors-and-autograd.ipynb) (the milestones are under *Part 3: Apply*).
 
@@ -630,8 +794,8 @@ APPLY, SOLUTION = number_apply(r"""
 3. `make_net`, `train`: He initialization, and a network that separates a ring from its middle.
 
 Then compare with your solution from C1.7: which lines have disappeared? And try a few things out: 3 hidden neurons instead of 16, a rate of 5, five layers.""", [A1, A2, A3], [
-    ("Think in shapes", "Standardise, all distances at once, and the accuracy."), ("A network and its slopes", "Forwards, a stable loss, and the slopes from autograd."), ("Train it", "He initialization, the four beats, and a ring of points.")], nb.file)
-open(os.path.join(HERE, "solutions", SLUG + ".apply.py"), "w", encoding="utf-8").write("# The check numbers that the notebook prints. The solutions of the milestones are in ../c3_1_tensors.py\n" + SOLUTION)
+    ("Think in shapes", "Standardise, all distances at once, and the accuracy. Output: a message that somebody has scribbled."), ("A network and its slopes", "Forwards, a stable loss, and the slopes from autograd. Output: a short report."), ("Train it", "He initialization, the four beats, and a ring of points. Output: a map of the network's opinion.")])
+open(os.path.join(HERE, "solutions", SLUG + ".apply.py"), "w", encoding="utf-8").write("# The outputs that the notebook prints. The solutions of the milestones are in ../c3_1_tensors.py\n" + SOLUTION)
 
 write_chapter(MODULE, "pt-tensors", SLUG, "Tensors and Autograd", [
     ("tensor", "A block of numbers with a shape, a kind of number (dtype) and a place (device)."),
