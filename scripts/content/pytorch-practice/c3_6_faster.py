@@ -173,10 +173,10 @@ def spy(graph, examples):                   # our own 'translator': it only coun
     count[0] += 1
     return graph.forward
 
-def times(f, *inputs):
+def times(f, *inputs, dynamic=None):        # None is what PyTorch does by itself
     torch.compiler.reset()
     count[0] = 0
-    g = torch.compile(f, backend=spy, dynamic=False)
+    g = torch.compile(f, backend=spy, dynamic=dynamic)
     for x in inputs: g(x)
     return count[0]
 
@@ -188,7 +188,9 @@ def nosy(x):
     return y.sin()
 
 print('10 times the same shape  :', times(simple, *[torch.ones(8)] * 10), 'translation(s)')
-print('4 different shapes       :', times(simple, *[torch.ones(n) for n in (8, 9, 10, 11)]))
+shapes = [torch.ones(n) for n in range(8, 14)]
+print('6 different shapes       :', times(simple, *shapes))
+print('6 shapes, dynamic=False  :', times(simple, *shapes, dynamic=False))
 print('with a look at a value   :', times(nosy, *[torch.ones(8)] * 10), 'pieces instead of one')""", "`torch.compile` translates your function into faster code. When does it have to do this again?")
 C_BATCH = nb.code("u-nb-batch", "Larger batches, fewer steps", """def learn(batch, rate):
     torch.manual_seed(0)
@@ -679,7 +681,7 @@ A training that takes one hour instead of ten isn't only cheaper. You can try ou
 5. **Translating:** `torch.compile`.
 6. **Larger batches:** faster isn't always better.
 
-You need C3.4 (the loop), C3.5 (memory, graphics card) and A7 (rounding). A good place for a break is after part 3. Most of it also works without a graphics card."""),
+You need C3.4 (the loop), C3.5 (memory, graphics card) and A7.2 (rounding). A good place for a break is after part 3. Most of it also works without a graphics card."""),
     callout("u-measure", "key-idea", "Part 1: Measure first", r"""
 Before you change anything, write down how long each part takes: preparing the data, moving them, forward, backward, the optimizer, the rest.
 
@@ -701,7 +703,7 @@ And a quick test that always works: **train on one and the same batch that's alr
         "Always work on the largest part, and stop when it's no longer the largest."),
     quick("u-qc-amdahl", "The optimizer step takes up 20% of the time. By which factor does the training become faster at most if this step takes no time at all?", "1.25", r"$\frac{1}{1 - 0.2}$. Not worth a week of work."),
     callout("u-simple", "definition", "Part 2: Simple things first", r"""
-**No Python loops over numbers, pixels or examples.** Each line of Python costs about as much time as thousands of multiplications in a matrix. So say with *one* command what should happen to *all* of them ([[vectorization]], A1).
+**No Python loops over numbers, pixels or examples.** Each line of Python costs about as much time as thousands of multiplications in a matrix. So say with *one* command what should happen to *all* of them ([[vectorization]], A7.1).
 
 **Ask rarely.** `loss.item()`, `print(loss)`, `if loss > 3:` all force the graphics card to finish everything first, and the processor to wait. Add up the losses as a *tensor* (`total += loss.detach()`), and only ask once per epoch.
 
@@ -714,7 +716,7 @@ And a quick test that always works: **train on one and the same batch that's alr
     worked("u-we-vector", "From the loop to a single line", [
         ("The task", r"Multiply each of 64 photos by a brightness of its own. `P` has the shape $(64, 28, 28)$, and `f` has $(64,)$."),
         ("First thought", r"`for i in range(64): out[i] = P[i] * f[i]`. 64 orders."),
-        ("Simply `P * f`?", r"Error: $28$ and $64$ don't fit. The shapes are compared from the right (A1)."),
+        ("Simply `P * f`?", r"Error: $28$ and $64$ don't fit. The shapes are compared from the right (A7.1)."),
         ("Give `f` two more dimensions", r"`f[:, None, None]` has the shape $(64, 1, 1)$. The ones are stretched to $28 \cdot 28$."),
         ("One line", r"`P * f[:, None, None]`. One order."),
         ("And something with *if*?", r"*Make a square black* becomes a table of yes and no: row between $r$ and $r + 5$ **and** column between $c$ and $c + 5$. Two small lists per photo, connected with `&`. You'll do this in Practice.")],
@@ -736,7 +738,7 @@ Ordinary numbers have 32 bits. With 16 bits, each number needs half the memory, 
 | **float16** | $6 \cdot 10^{-8}$ to $65{,}504$ | about 3 digits |
 | **[[bfloat16]]** | as float32 | about 2 digits |
 
-float16 is more exact, but its range is small: slopes become 0, and large values `inf`. bfloat16 is coarse, but has the full range. **If your card knows bfloat16, take it.** Then you don't need any further protection. The free T4 in Colab is an older card, and only calculates quickly with float16."""),
+float16 is more exact, but its range is small: slopes become 0, and large values `inf`. bfloat16 is coarse, but has the full range. **If your card knows bfloat16, take it.** Then you normally don't need the protector from the next section. (A learning rate that's too large still gives you `nan`, in every format.) The free T4 in Colab is an older card, and only calculates quickly with float16."""),
     C_FORMATS,
     C_LOST,
     worked("u-we-lost", "Why does the weight stay at 1.0?", [
@@ -776,9 +778,9 @@ Which factor? As large as possible, but not so large that something becomes `inf
         ("In the first few steps", r"it's quite normal that some of them are skipped. The factor is only just finding its size.")],
         "With bfloat16, you can leave out all of this. That's its great advantage."),
     callout("u-less", "key-idea", "Part 4: Less memory", r"""
-**[[gradient accumulation]]:** you want a batch of 256, but only 64 fit. Calculate four times with 64, let the slopes add up, and only then take one step. Divide each loss by 4. The result is the same (without batch norm), but it's *not faster*.
+**[[gradient accumulation]]:** you want a batch of 256, but only 64 fit. Calculate four times with 64, let the slopes add up, and only then take one step. Divide each loss by 4. The slope is the same if the portions are equally large and nothing depends on the batch or on chance (batch norm, dropout). Clip and step only once, at the end. And it's *not faster*.
 
-**[[gradient checkpointing]]:** throw the intermediate results away, and calculate them once more on the way back. About a third more time, and far less memory. Useful when the memory is the limit: with it, a batch that's twice as large may fit.
+**[[gradient checkpointing]]:** throw the intermediate results away, and calculate them once more on the way back. More calculating, and far less memory. How much more depends on which blocks you choose: from a few per cent to nearly twice the forward pass. Useful when the memory is the limit: with it, a batch that's twice as large may fit.
 
 Both of them solve a *memory* problem. If the memory isn't full, they only make you slower."""),
     C_ACCUM,
@@ -798,14 +800,15 @@ Both of them solve a *memory* problem. If the memory isn't full, they only make 
 Python works off your network line by line, and gives the card one order after the other. **`torch.compile(net)`** looks at the whole plan beforehand, puts several steps together into one, and translates this into faster code.
 
 - **The first step is slow:** seconds to minutes. It's only worth it for long trainings.
-- **A new shape may mean a new translation.** So use fixed sizes: `drop_last=True` in training, and padding to a few fixed lengths.
+- **A new shape may mean a new translation.** The second time, PyTorch notices that the size changes, and makes a more flexible version by itself (`dynamic=None`). That usually solves the problem, but the flexible version can be a little slower. Fixed sizes are still the simplest: `drop_last=True` in training, and padding to a few fixed lengths.
 - **A look at a value interrupts the plan** (*graph break*): `.item()`, `print`, or `if x.sum() > 0`. Then there are several small pieces instead of one large one.
 
 How much does it bring? That depends. With large networks on new cards, often 1.3 to 2 times. With our small one on a processor: nothing. So measure it."""),
     C_COMPILE,
     worked("u-we-compile", "Read the output", [
         ("The same shape 10 times", "One translation. Nine times, the finished one is used again."),
-        ("Four different shapes", "Four translations. If your texts have 300 different lengths, that's a disaster: PyTorch gives up after a few attempts, and goes on without a translation."),
+        ("Six different shapes", "Only two translations! The first one is for exactly this size. With the second size, PyTorch notices that it changes, and makes a flexible version. This one fits all the others."),
+        ("With `dynamic=False`", "Six translations, one for each size. With 300 different lengths, that would be a disaster: after a few attempts, PyTorch gives up, and goes on without a translation."),
         ("With a look at a value", "`if y.sum().item() > 0`: the plan can't know beforehand which way it goes. So it's cut into two pieces, and Python decides in between."),
         ("How do you get rid of it?", "`torch.where(y.sum() > 0, y + 1, y)`: calculate both, and choose. Without a question to Python, it's one piece again."),
         ("Finding such places", "`torch.compile(net, fullgraph=True)` reports an error at each interruption, with the line.")],
@@ -821,7 +824,7 @@ How much does it bring? That depends. With large networks on new cards, often 1.
     callout("u-large", "key-idea", "Part 6: Larger batches, fewer steps", r"""
 A batch that's 16 times as large means 16 times fewer steps per epoch. If each step stays the same size, the network gets less far.
 
-**Rule of thumb for SGD:** if you make the batch $k$ times as large, make the learning rate $k$ times as large as well, and add a longer warm-up. For Adam, rather $\sqrt k$ times.
+**Rule of thumb for SGD:** if you make the batch $k$ times as large, make the learning rate $k$ times as large as well, and add a longer warm-up. For Adam, rather $\sqrt k$ times. Both are only a place to *start* looking, and no law: try a few values around it.
 
 This works up to a certain point. Beyond it, the slope is already so exact that more examples don't make it any better. Then you only calculate more, and don't learn faster.
 

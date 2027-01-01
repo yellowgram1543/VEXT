@@ -48,7 +48,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "A training that takes one hour instead of ten isn't only cheaper. You can try out ten ideas instead of one. That's why speed in this field is nearly as important as a good idea. But most people speed up the wrong thing. Six parts:\n\n1. **Measuring:** where does the time go, and what's the most that you can gain?\n2. **Simple things first:** no loops, few questions, large portions.\n3. **Smaller numbers:** 16 instead of 32 bits, and what gets lost.\n4. **Less memory:** small portions, and calculating twice.\n5. **Translating:** `torch.compile`.\n6. **Larger batches:** faster isn't always better.\n\nYou need C3.4 (the loop), C3.5 (memory, graphics card) and A7 (rounding). A good place for a break is after part 3. Most of it also works without a graphics card."
+            "body": "A training that takes one hour instead of ten isn't only cheaper. You can try out ten ideas instead of one. That's why speed in this field is nearly as important as a good idea. But most people speed up the wrong thing. Six parts:\n\n1. **Measuring:** where does the time go, and what's the most that you can gain?\n2. **Simple things first:** no loops, few questions, large portions.\n3. **Smaller numbers:** 16 instead of 32 bits, and what gets lost.\n4. **Less memory:** small portions, and calculating twice.\n5. **Translating:** `torch.compile`.\n6. **Larger batches:** faster isn't always better.\n\nYou need C3.4 (the loop), C3.5 (memory, graphics card) and A7.2 (rounding). A good place for a break is after part 3. Most of it also works without a graphics card."
           }
         },
         {
@@ -123,7 +123,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Simple things first",
-            "body": "**No Python loops over numbers, pixels or examples.** Each line of Python costs about as much time as thousands of multiplications in a matrix. So say with *one* command what should happen to *all* of them ([[vectorization]], A1).\n\n**Ask rarely.** `loss.item()`, `print(loss)`, `if loss > 3:` all force the graphics card to finish everything first, and the processor to wait. Add up the losses as a *tensor* (`total += loss.detach()`), and only ask once per epoch.\n\n**Large portions.** Each order to the card costs the same, whether it's about 10 numbers or 10 million.\n\n**Everything onto the card** if the data fit: then nothing has to be moved at all.\n\n**No slopes where none are needed:** `torch.inference_mode()` when using the network."
+            "body": "**No Python loops over numbers, pixels or examples.** Each line of Python costs about as much time as thousands of multiplications in a matrix. So say with *one* command what should happen to *all* of them ([[vectorization]], A7.1).\n\n**Ask rarely.** `loss.item()`, `print(loss)`, `if loss > 3:` all force the graphics card to finish everything first, and the processor to wait. Add up the losses as a *tensor* (`total += loss.detach()`), and only ask once per epoch.\n\n**Large portions.** Each order to the card costs the same, whether it's about 10 numbers or 10 million.\n\n**Everything onto the card** if the data fit: then nothing has to be moved at all.\n\n**No slopes where none are needed:** `torch.inference_mode()` when using the network."
           }
         },
         {
@@ -153,7 +153,7 @@
             },
             {
               "label": "Simply `P * f`?",
-              "content": "Error: $28$ and $64$ don't fit. The shapes are compared from the right (A1)."
+              "content": "Error: $28$ and $64$ don't fit. The shapes are compared from the right (A7.1)."
             },
             {
               "label": "Give `f` two more dimensions",
@@ -247,7 +247,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Smaller numbers",
-            "body": "Ordinary numbers have 32 bits. With 16 bits, each number needs half the memory, moves twice as fast, and modern cards calculate with them several times as fast. What gets lost? The bits are divided differently:\n\n| | range | exactness |\n|---|---|---|\n| **float32** | $10^{-38}$ to $10^{38}$ | about 7 digits |\n| **float16** | $6 \\cdot 10^{-8}$ to $65{,}504$ | about 3 digits |\n| **[[bfloat16]]** | as float32 | about 2 digits |\n\nfloat16 is more exact, but its range is small: slopes become 0, and large values `inf`. bfloat16 is coarse, but has the full range. **If your card knows bfloat16, take it.** Then you don't need any further protection. The free T4 in Colab is an older card, and only calculates quickly with float16."
+            "body": "Ordinary numbers have 32 bits. With 16 bits, each number needs half the memory, moves twice as fast, and modern cards calculate with them several times as fast. What gets lost? The bits are divided differently:\n\n| | range | exactness |\n|---|---|---|\n| **float32** | $10^{-38}$ to $10^{38}$ | about 7 digits |\n| **float16** | $6 \\cdot 10^{-8}$ to $65{,}504$ | about 3 digits |\n| **[[bfloat16]]** | as float32 | about 2 digits |\n\nfloat16 is more exact, but its range is small: slopes become 0, and large values `inf`. bfloat16 is coarse, but has the full range. **If your card knows bfloat16, take it.** Then you normally don't need the protector from the next section. (A learning rate that's too large still gives you `nan`, in every format.) The free T4 in Colab is an older card, and only calculates quickly with float16."
           }
         },
         {
@@ -386,7 +386,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 4: Less memory",
-            "body": "**[[gradient accumulation]]:** you want a batch of 256, but only 64 fit. Calculate four times with 64, let the slopes add up, and only then take one step. Divide each loss by 4. The result is the same (without batch norm), but it's *not faster*.\n\n**[[gradient checkpointing]]:** throw the intermediate results away, and calculate them once more on the way back. About a third more time, and far less memory. Useful when the memory is the limit: with it, a batch that's twice as large may fit.\n\nBoth of them solve a *memory* problem. If the memory isn't full, they only make you slower."
+            "body": "**[[gradient accumulation]]:** you want a batch of 256, but only 64 fit. Calculate four times with 64, let the slopes add up, and only then take one step. Divide each loss by 4. The slope is the same if the portions are equally large and nothing depends on the batch or on chance (batch norm, dropout). Clip and step only once, at the end. And it's *not faster*.\n\n**[[gradient checkpointing]]:** throw the intermediate results away, and calculate them once more on the way back. More calculating, and far less memory. How much more depends on which blocks you choose: from a few per cent to nearly twice the forward pass. Useful when the memory is the limit: with it, a batch that's twice as large may fit.\n\nBoth of them solve a *memory* problem. If the memory isn't full, they only make you slower."
           }
         },
         {
@@ -493,7 +493,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: Translating",
-            "body": "Python works off your network line by line, and gives the card one order after the other. **`torch.compile(net)`** looks at the whole plan beforehand, puts several steps together into one, and translates this into faster code.\n\n- **The first step is slow:** seconds to minutes. It's only worth it for long trainings.\n- **A new shape may mean a new translation.** So use fixed sizes: `drop_last=True` in training, and padding to a few fixed lengths.\n- **A look at a value interrupts the plan** (*graph break*): `.item()`, `print`, or `if x.sum() > 0`. Then there are several small pieces instead of one large one.\n\nHow much does it bring? That depends. With large networks on new cards, often 1.3 to 2 times. With our small one on a processor: nothing. So measure it."
+            "body": "Python works off your network line by line, and gives the card one order after the other. **`torch.compile(net)`** looks at the whole plan beforehand, puts several steps together into one, and translates this into faster code.\n\n- **The first step is slow:** seconds to minutes. It's only worth it for long trainings.\n- **A new shape may mean a new translation.** The second time, PyTorch notices that the size changes, and makes a more flexible version by itself (`dynamic=None`). That usually solves the problem, but the flexible version can be a little slower. Fixed sizes are still the simplest: `drop_last=True` in training, and padding to a few fixed lengths.\n- **A look at a value interrupts the plan** (*graph break*): `.item()`, `print`, or `if x.sum() > 0`. Then there are several small pieces instead of one large one.\n\nHow much does it bring? That depends. With large networks on new cards, often 1.3 to 2 times. With our small one on a processor: nothing. So measure it."
           }
         },
         {
@@ -501,8 +501,8 @@
           "type": "notebook-code",
           "title": "When does it have to translate again?",
           "data": {
-            "code": "count = [0]\ndef spy(graph, examples):                   # our own 'translator': it only counts how often it's called\n    count[0] += 1\n    return graph.forward\n\ndef times(f, *inputs):\n    torch.compiler.reset()\n    count[0] = 0\n    g = torch.compile(f, backend=spy, dynamic=False)\n    for x in inputs: g(x)\n    return count[0]\n\ndef simple(x): return (x * 2).sin().sum()\ndef nosy(x):\n    y = x * 2\n    if y.sum().item() > 0:                  # Python wants to know a value: the plan has to be interrupted here\n        y = y + 1\n    return y.sin()\n\nprint('10 times the same shape  :', times(simple, *[torch.ones(8)] * 10), 'translation(s)')\nprint('4 different shapes       :', times(simple, *[torch.ones(n) for n in (8, 9, 10, 11)]))\nprint('with a look at a value   :', times(nosy, *[torch.ones(8)] * 10), 'pieces instead of one')",
-            "output": "10 times the same shape  : 1 translation(s)\n4 different shapes       : 4\nwith a look at a value   : 2 pieces instead of one",
+            "code": "count = [0]\ndef spy(graph, examples):                   # our own 'translator': it only counts how often it's called\n    count[0] += 1\n    return graph.forward\n\ndef times(f, *inputs, dynamic=None):        # None is what PyTorch does by itself\n    torch.compiler.reset()\n    count[0] = 0\n    g = torch.compile(f, backend=spy, dynamic=dynamic)\n    for x in inputs: g(x)\n    return count[0]\n\ndef simple(x): return (x * 2).sin().sum()\ndef nosy(x):\n    y = x * 2\n    if y.sum().item() > 0:                  # Python wants to know a value: the plan has to be interrupted here\n        y = y + 1\n    return y.sin()\n\nprint('10 times the same shape  :', times(simple, *[torch.ones(8)] * 10), 'translation(s)')\nshapes = [torch.ones(n) for n in range(8, 14)]\nprint('6 different shapes       :', times(simple, *shapes))\nprint('6 shapes, dynamic=False  :', times(simple, *shapes, dynamic=False))\nprint('with a look at a value   :', times(nosy, *[torch.ones(8)] * 10), 'pieces instead of one')",
+            "output": "10 times the same shape  : 1 translation(s)\n6 different shapes       : 2\n6 shapes, dynamic=False  : 6\nwith a look at a value   : 2 pieces instead of one",
             "notebook": "notebooks/c3-6-faster-training.ipynb",
             "cell": "9",
             "ask": "`torch.compile` translates your function into faster code. When does it have to do this again?"
@@ -518,8 +518,12 @@
               "content": "One translation. Nine times, the finished one is used again."
             },
             {
-              "label": "Four different shapes",
-              "content": "Four translations. If your texts have 300 different lengths, that's a disaster: PyTorch gives up after a few attempts, and goes on without a translation."
+              "label": "Six different shapes",
+              "content": "Only two translations! The first one is for exactly this size. With the second size, PyTorch notices that it changes, and makes a flexible version. This one fits all the others."
+            },
+            {
+              "label": "With `dynamic=False`",
+              "content": "Six translations, one for each size. With 300 different lengths, that would be a disaster: after a few attempts, PyTorch gives up, and goes on without a translation."
             },
             {
               "label": "With a look at a value",
@@ -603,7 +607,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 6: Larger batches, fewer steps",
-            "body": "A batch that's 16 times as large means 16 times fewer steps per epoch. If each step stays the same size, the network gets less far.\n\n**Rule of thumb for SGD:** if you make the batch $k$ times as large, make the learning rate $k$ times as large as well, and add a longer warm-up. For Adam, rather $\\sqrt k$ times.\n\nThis works up to a certain point. Beyond it, the slope is already so exact that more examples don't make it any better. Then you only calculate more, and don't learn faster.\n\n**So what counts isn't photos per second,** but: *how long until the network is good enough?*"
+            "body": "A batch that's 16 times as large means 16 times fewer steps per epoch. If each step stays the same size, the network gets less far.\n\n**Rule of thumb for SGD:** if you make the batch $k$ times as large, make the learning rate $k$ times as large as well, and add a longer warm-up. For Adam, rather $\\sqrt k$ times. Both are only a place to *start* looking, and no law: try a few values around it.\n\nThis works up to a certain point. Beyond it, the slope is already so exact that more examples don't make it any better. Then you only calculate more, and don't learn faster.\n\n**So what counts isn't photos per second,** but: *how long until the network is good enough?*"
           }
         },
         {
