@@ -781,7 +781,7 @@ A **[[module]]** is a part of a network: a layer, a block of layers, or the whol
 
 Two things that everybody gets wrong once:
 
-- `super().__init__()` has to be the *first* line. It builds the empty cupboard. Without it: *cannot assign module before Module.\_\_init\_\_() call*.
+- `super().__init__()` has to come *before* you put in any layers or weights. It builds the empty cupboard. Make it the first line, and you can't go wrong. Without it: *cannot assign module before Module.\_\_init\_\_() call*.
 - You call `net(x)`, and not `net.forward(x)`. The call also takes care of a few extras (hooks, part 6), and then calls `forward` for you."""),
     C_FIRST,
     worked("u-we-count", "Count the weights", [
@@ -814,7 +814,7 @@ Python calls a hidden function for each `self.name = value`. `nn.Module` has rep
     C_MOVE,
     callout("u-param", "definition", "Part 2: Three kinds of numbers", r"""**Parameter** (`nn.Parameter`): is learned. The optimizer gets it, it's saved, it moves along with `.to(device)`.
 
-**[[buffer]]** (`self.register_buffer(name, tensor)`): belongs to the network, but *isn't* learned. For example, the mean and spread of the training data, or the sliding averages in batch normalization (C2.6). It's saved, and moves along.
+**[[buffer]]** (`self.register_buffer(name, tensor)`): belongs to the network, but *isn't* learned. For example, the mean and spread of the training data, or the sliding averages in batch normalization (C2.6). It's saved, and moves along. If you can calculate it again at any time (for example, a table of positions), add `persistent=False`: then it still moves along, but isn't saved.
 
 **An ordinary tensor** (`self.x = torch.tensor(...)`): is *nothing* of the kind. It isn't learned, isn't saved, and stays behind when everything else moves to the graphics card.
 
@@ -910,7 +910,7 @@ Different rates for different parts? Give it several groups: `[{'params': front,
         (r"Second step. Slope: $2 \cdot 2.4 = \;?$", "4.8"), (r"Velocity: $0.9 \cdot 6 + 4.8 = \;?$", "10.2"), (r"$w = 2.4 - 1.02 = \;?$", "1.38")],
         "Exactly what the program prints. An optimizer is no magic: it's the two lines from A6.2, for all the weights at once."),
     worked("u-we-groups", "Two groups: weight decay, but not for everybody", [
-        ("The idea", r"Weight decay pulls each weight a little towards 0 in every step, so that none gets larger than necessary (ridge regression, B2.4)."),
+        ("The idea", r"Weight decay pulls each weight a little towards 0 in every step, so that none gets larger than necessary (ridge regression, B2.4). With SGD, `weight_decay=0.01` simply adds $0.01 \cdot w$ to the slope. AdamW shrinks the weight separately (C2.3)."),
         ("The formula", r"SGD adds $\lambda w$ to the slope. With $\lambda = 0.01$, $w = 2$, rate $1$, and no other slope: $w = 2 - 1 \cdot 0.01 \cdot 2 = 1.98$."),
         ("Why not for the biases?", r"A bias only shifts. It doesn't make the network wilder. Pulling it to 0 does more harm than good. The same goes for the scales in normalization layers."),
         ("How do you separate them?", r"By the number of dimensions: weights have two (or more), biases have one. `p.dim() >= 2`."),
@@ -933,9 +933,9 @@ Some layers behave differently in training than afterwards:
 - `eval()` changes *what's calculated*. Forget it, and your predictions are a matter of luck.
 - `no_grad()` changes *what's recorded*. Forget it, and it only costs memory and time.
 
-When examining, you need both. And afterwards, go back to `train()`. Otherwise you're training without dropout from the second epoch on, and nobody tells you."""),
+When examining, you normally want both. (You leave out `no_grad()` only if you need slopes during the examination, for example to find out which pixels mattered.) For pure prediction, there's also `torch.inference_mode()`: stricter than `no_grad()`, and a little faster. And afterwards, go back to `train()`. Otherwise you're training without dropout from the second epoch on, and nobody tells you."""),
     C_MODE,
-    pitfall("u-pitfall-eval", "My network gives a different answer each time for the same picture. So there's a bug in my data.", "Look at `net.training`. If it's `True`, dropout is still at work. With `net.eval()`, the same picture always gets the same answer. The opposite is just as common: after the examination, nobody calls `net.train()`, and the rest of the training runs in the wrong mode."),
+    pitfall("u-pitfall-eval", "My network gives a different answer each time for the same picture. So there's a bug in my data.", "Look at `net.training`. If it's `True`, dropout is still at work. With `net.eval()`, dropout is off, and the same picture gets the same answer (on a graphics card, sometimes with tiny differences in the last digits). The opposite is just as common: after the examination, nobody calls `net.train()`, and the rest of the training runs in the wrong mode."),
     callout("u-inside", "definition", "Part 6: Look inside", r"""
 **Hooks.** A **[[hook]]** is a function that's called whenever a certain module has finished calculating. You can use it to look at every layer, without changing one line of the network: spread, share of active neurons, `nan`. Exactly the check from C2.1. Remove it afterwards, otherwise it runs for ever, and if it keeps tensors, the memory fills up.
 
@@ -1072,7 +1072,7 @@ I'd start with 2, because the forward function stays simple there (no sorting by
 
 **Afterwards, perhaps:** freeze the trunk, and fine-tune only the embedding or the head for a small country.
 
-**Is it better?** Compare *per country*, never only the mean over everything: India would hide it all. For each country: error of the old network, of the new one, and of the simplest rule ("as many as a week ago"). Test on the *last* weeks, not on random days (B7.1). With 3,000 examples, chance is large, so train with several seeds and look at the spread.
+**Is it better?** Compare *per country*, never only the mean over everything: India would hide it all. For each country: error of the old network, of the new one, and of the simplest rule ("as many as a week ago"). Test on the *last* weeks, not on random days (B7.3). With 3,000 examples, chance is large, so train with several seeds and look at the spread.
 
 **What could go against it, even if the numbers are better?** One network for all means: one bug for all. If something changes in one country, everything has to be tested again. And perhaps data from one country aren't allowed to leave it. Ask this *first*, and not after three weeks.
 
