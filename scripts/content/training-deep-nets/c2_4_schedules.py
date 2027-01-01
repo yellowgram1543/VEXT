@@ -299,7 +299,7 @@ And remember (C2.3): with AdamW, the decay per step is $\alpha\lambda$. If the r
             "After the rate was divided by 10, the loss suddenly fell. So the rate was too high before, and I should have divided it from the beginning.",
             "The sudden fall only shows that the trembling has become smaller. The position in the landscape was good BEFORE, and only hidden by the noise. If you'd started with the small rate, you would hardly have travelled, and you'd have landed in the nearest hollow. The high rate has done the work, and the low one makes it visible. That's why people who reduce the rate too early often get a loss that looks good at once, and a worse result at the end."),
     deeper("u-deeper", "Restarts, one cycle, and training without a plan", r"""
-**Cosine with restarts.** Jump back up to the highest rate after each landing, often with longer and longer cycles (*SGDR*). After each landing, you have a finished network, and you can average the predictions of several (B4.5). The jump upwards often leads into a different valley.
+**Cosine with restarts.** Jump back up to the highest rate after each landing, often with longer and longer cycles (*SGDR*). After each landing, you have a finished network, and you can average the predictions of several (B4.4). The jump upwards often leads into a different valley.
 
 **One cycle.** Warmup for a third of the time, to a rate that would be too high for a constant run, and then down far below the starting value, with the momentum doing the opposite. For some networks, this saves a large part of the training time (*super-convergence*).
 
