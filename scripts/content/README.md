@@ -14,12 +14,14 @@ scripts/content/
     c3_3_data.py                     # generates chapters/03-datasets-and-dataloaders.json
     c3_4_loop.py                     # generates chapters/04-the-training-loop.json
     c3_5_gpu.py                      # generates chapters/05-gpu-saving-loading.json
+    c3_6_faster.py                   # generates chapters/06-faster-training.json
     solutions/
       01-tensors-and-autograd.apply.py
       02-nn-module.apply.py
       03-datasets-and-dataloaders.apply.py
       04-the-training-loop.apply.py
       05-gpu-saving-loading.apply.py
+      06-faster-training.apply.py
   training-deep-nets/
     lab.py                           # torch experiments behind the measured tables of C2
     c2_1_initialization.py           # generates chapters/01-weight-initialization.json
