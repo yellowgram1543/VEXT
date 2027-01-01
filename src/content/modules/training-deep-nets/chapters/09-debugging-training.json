@@ -314,7 +314,7 @@
             },
             {
               "label": "What happened?",
-              "content": "$(3, 1)$ minus $(3,)$ becomes $(3, 3)$: *each* prediction minus *each* target (broadcasting, A2)."
+              "content": "$(3, 1)$ minus $(3,)$ becomes $(3, 3)$: *each* prediction minus *each* target (broadcasting, A7.1)."
             },
             {
               "label": "What does the network learn?",
@@ -339,7 +339,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Read the curves",
-            "body": "Draw two curves into one picture: the loss on the training data, and on the validation data.\n\n- **Both stay up at the top:** it doesn't learn. Learning rate, or a mistake in the program.\n- **Both fall, and stop early, close together:** *too little* ability ([[underfitting]]). Larger network, train longer, less regularization.\n- **Training falls, validation rises again:** learning by heart (C2.5). More data, augmentation, early stopping.\n- **Both are still falling at the end:** simply not finished yet.\n- **Jagged:** batches too small, or the rate too large. Smooth the curve before you judge it.\n- **Validation *below* training:** often harmless! Dropout is only switched on in the training, and the training loss is the mean over the whole epoch, in which the network was still worse. But it may also be a *leak* (B6.2).\n- **A sudden jump upwards, then it continues:** one bad batch. Clip the slopes (C2.4).\n- **Suddenly `nan`:** see below."
+            "body": "Draw two curves into one picture: the loss on the training data, and on the validation data.\n\n- **Both stay up at the top:** it doesn't learn. Learning rate, or a mistake in the program.\n- **Both fall, and stop early, close together:** *too little* ability ([[underfitting]]). Larger network, train longer, less regularization.\n- **Training falls, validation rises again:** learning by heart (C2.5). More data, augmentation, early stopping.\n- **Both are still falling at the end:** simply not finished yet.\n- **Jagged:** batches too small, or the rate too large. Smooth the curve before you judge it.\n- **Validation *below* training:** often harmless! Dropout is only switched on in the training, and the training loss is the mean over the whole epoch, in which the network was still worse. But it may also be a *leak* (B1.2).\n- **A sudden jump upwards, then it continues:** one bad batch. Clip the slopes (C2.4).\n- **Suddenly `nan`:** see below."
           }
         },
         {
@@ -537,7 +537,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 4: Let the network look for mistakes in the data",
-            "body": "No larger data set is free from wrong labels. Even in the most famous test sets in the world, a few per cent are wrong.\n\nA simple trick: **sort the examples by their loss, and look at the worst 50.** You'll find three groups there:\n\n1. **Wrong labels.** The network is right, and the human was wrong.\n2. **Impossible ones.** An empty picture, or two objects in one picture.\n3. **Really difficult ones.** From these you learn what the network lacks.\n\nIt's important that each example is judged by a network that has *not* seen it (cross-validation, B6.2). Otherwise, it's already learned the wrong label by heart.\n\nYou'll try this out in Reinforce: 40 typing mistakes, hidden among 1,797 digits."
+            "body": "No larger data set is free from wrong labels. Even in the most famous test sets in the world, a few per cent are wrong.\n\nA simple trick: **sort the examples by their loss, and look at the worst 50.** You'll find three groups there:\n\n1. **Wrong labels.** The network is right, and the human was wrong.\n2. **Impossible ones.** An empty picture, or two objects in one picture.\n3. **Really difficult ones.** From these you learn what the network lacks.\n\nIt's important that each example is judged by a network that has *not* seen it (cross-validation, B1.7). Otherwise, it's already learned the wrong label by heart.\n\nYou'll try this out in Reinforce: 40 typing mistakes, hidden among 1,797 digits."
           }
         },
         {
@@ -616,7 +616,7 @@
             },
             {
               "label": "And be careful",
-              "content": "Anyone who tries out 20 versions and takes the best one has probably found the *luckiest* one (B6.2)."
+              "content": "Anyone who tries out 20 versions and takes the best one has probably found the *luckiest* one (B1.7)."
             }
           ],
           "meta": {
@@ -672,7 +672,7 @@
               ],
               [
                 "Good here, bad for the customer",
-                "The data there look different (B6.4)"
+                "The data there look different (B7.6)"
               ],
               [
                 "Different result each time",
@@ -1017,7 +1017,7 @@
           "id": "r-p4",
           "iconName": "help",
           "instruction": "**An open problem. There's no recipe this time.** A hospital uses a network that recognises pneumonia on X-ray pictures. In the development: 94% right. In another hospital: 61%. Nobody has changed the program. Write a plan for the first three days: what do you look at, in which order, and why in this one? When would you recommend switching the system off? And how could the development team have noticed it earlier?",
-          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**Before anything else: the patients.** 61% is hardly better than guessing. I'd recommend *on the first morning* that nobody relies on it at the second hospital until the cause is clear. That's not the end of the system, but a pause. The doctors have to be told openly, and the cases already judged have to be looked at once more.\n\n**Day 1: look, don't calculate.**\n- 50 pictures from each hospital next to each other, *in the form in which the network gets them*. Are they inverted (black and white swapped)? Cut differently? Different contrast, different size?\n- The numbers: smallest, largest, mean, standard deviation.\n- How often does pneumonia occur? With 50% here and 5% there, \"percentage right\" isn't comparable at all. I'd look at how many sick people are found and how many healthy ones are wrongly alarmed, separately.\n- Does the same picture give the same result in both installations? If not, it's due to the software.\n\n**Day 2: where exactly does it go wrong?**\n- Sort by the loss, and look at the 50 worst ones *together with a radiologist*.\n- Split up: by device, lying or standing, age, ward. If everything from one device is wrong, that's the lead.\n- What does the network look at? Cover parts of the picture, and see whether the answer changes. There's a real, well-known case: a network had learned to recognise the *hospital* from a metal marker at the edge of the picture. One of the hospitals had many more serious cases, so this was a good guess. It had never learned anything about lungs.\n\n**Day 3: test the strongest suspicion** with *one* change: adapt the contrast, or cut off the edge. Does 61% rise? Then a plan for a new training with pictures from both.\n\n**When to switch off?** Immediately, if sick people are overlooked more often than without the system. And permanently, if the network looks at the wrong things, even if the percentage is good.\n\n**How they could have noticed it earlier:**\n- Split by *patient* and by *hospital*, and not by picture. Test on a hospital that never appeared in the training.\n- Look at the worst mistakes before it was delivered.\n- Compare with a stupid model: how well can one guess the illness *only* from the hospital and the device? If that gives 85%, all alarm bells should ring.\n- Measure after the delivery as well, every week (B6.4).\n\nIf you began with the patients and then with your own eyes, and not with a new training, you think the way this profession should."
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**Before anything else: the patients.** 61% is hardly better than guessing. I'd recommend *on the first morning* that nobody relies on it at the second hospital until the cause is clear. That's not the end of the system, but a pause. The doctors have to be told openly, and the cases already judged have to be looked at once more.\n\n**Day 1: look, don't calculate.**\n- 50 pictures from each hospital next to each other, *in the form in which the network gets them*. Are they inverted (black and white swapped)? Cut differently? Different contrast, different size?\n- The numbers: smallest, largest, mean, standard deviation.\n- How often does pneumonia occur? With 50% here and 5% there, \"percentage right\" isn't comparable at all. I'd look at how many sick people are found and how many healthy ones are wrongly alarmed, separately.\n- Does the same picture give the same result in both installations? If not, it's due to the software.\n\n**Day 2: where exactly does it go wrong?**\n- Sort by the loss, and look at the 50 worst ones *together with a radiologist*.\n- Split up: by device, lying or standing, age, ward. If everything from one device is wrong, that's the lead.\n- What does the network look at? Cover parts of the picture, and see whether the answer changes. There's a real, well-known case: a network had learned to recognise the *hospital* from a metal marker at the edge of the picture. One of the hospitals had many more serious cases, so this was a good guess. It had never learned anything about lungs.\n\n**Day 3: test the strongest suspicion** with *one* change: adapt the contrast, or cut off the edge. Does 61% rise? Then a plan for a new training with pictures from both.\n\n**When to switch off?** Immediately, if sick people are overlooked more often than without the system. And permanently, if the network looks at the wrong things, even if the percentage is good.\n\n**How they could have noticed it earlier:**\n- Split by *patient* and by *hospital*, and not by picture. Test on a hospital that never appeared in the training.\n- Look at the worst mistakes before it was delivered.\n- Compare with a stupid model: how well can one guess the illness *only* from the hospital and the device? If that gives 85%, all alarm bells should ring.\n- Measure after the delivery as well, every week (B7.6).\n\nIf you began with the patients and then with your own eyes, and not with a new training, you think the way this profession should."
         }
       ]
     },

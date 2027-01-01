@@ -250,7 +250,7 @@ Cover the first column with your hand, and try to guess the illness from the num
     worked("u-we-shape", "The mistake with the shapes", [
         ("The network delivers", r"Three predictions, in the shape $(3, 1)$: $1, 2, 3$. The targets have the shape $(3,)$: $1, 2, 3$. Everything's perfect!"),
         ("The loss", r"`((p - t) ** 2).mean()` should be 0. What comes out is $1.33$."),
-        ("What happened?", r"$(3, 1)$ minus $(3,)$ becomes $(3, 3)$: *each* prediction minus *each* target (broadcasting, A2)."),
+        ("What happened?", r"$(3, 1)$ minus $(3,)$ becomes $(3, 3)$: *each* prediction minus *each* target (broadcasting, A7.1)."),
         ("What does the network learn?", r"Each prediction is to suit *all* the targets. The best answer: always the mean, 2. Then the loss is $0.67$."),
         ("What it looks like", r"The loss falls nicely and then stops. All the predictions are about the same."),
         ("The protection", r"One line in front of the loss: `assert p.shape == t.shape`.")],
@@ -263,7 +263,7 @@ Draw two curves into one picture: the loss on the training data, and on the vali
 - **Training falls, validation rises again:** learning by heart (C2.5). More data, augmentation, early stopping.
 - **Both are still falling at the end:** simply not finished yet.
 - **Jagged:** batches too small, or the rate too large. Smooth the curve before you judge it.
-- **Validation *below* training:** often harmless! Dropout is only switched on in the training, and the training loss is the mean over the whole epoch, in which the network was still worse. But it may also be a *leak* (B6.2).
+- **Validation *below* training:** often harmless! Dropout is only switched on in the training, and the training loss is the mean over the whole epoch, in which the network was still worse. But it may also be a *leak* (B1.2).
 - **A sudden jump upwards, then it continues:** one bad batch. Clip the slopes (C2.4).
 - **Suddenly `nan`:** see below."""),
     viz("u-viz-curves", "Which illness is it?", "function-plot", {
@@ -330,7 +330,7 @@ A simple trick: **sort the examples by their loss, and look at the worst 50.** Y
 2. **Impossible ones.** An empty picture, or two objects in one picture.
 3. **Really difficult ones.** From these you learn what the network lacks.
 
-It's important that each example is judged by a network that has *not* seen it (cross-validation, B6.2). Otherwise, it's already learned the wrong label by heart.
+It's important that each example is judged by a network that has *not* seen it (cross-validation, B1.7). Otherwise, it's already learned the wrong label by heart.
 
 You'll try this out in Reinforce: 40 typing mistakes, hidden among 1,797 digits."""),
     fill("u-fill", "How much work does sorting save?", [
@@ -354,7 +354,7 @@ And in every step: **change only one thing, write it down, and compare.** If you
         ("And the start?", r"Another random start alone often changes the result by 0.5%."),
         ("What to do", r"Train both versions with 3 to 5 random starts. Compare the mean, and the spread."),
         ("Look at the same images", r"Better still: on how many images do the two disagree? If the new one wins 9 and loses 6, that's nothing."),
-        ("And be careful", r"Anyone who tries out 20 versions and takes the best one has probably found the *luckiest* one (B6.2).")],
+        ("And be careful", r"Anyone who tries out 20 versions and takes the best one has probably found the *luckiest* one (B1.7).")],
         "Before you celebrate an improvement, train the OLD version once more with another random start."),
     pitfall("u-pitfall-more", "My network reaches 89%. I'll add more layers and train for longer, and then it will get better.", "Perhaps. But in our table, the 'softmax twice' network also stood at 89%. It wasn't too small. It was broken, and a broken network stays broken when you enlarge it. Before you make anything larger, make sure that what you have works. Is the first loss right? Does it get to 0 with 20 examples? Does every layer learn? That takes five minutes. Training a larger network for a night, only to find out in the morning that it also stands at 89%, takes one night. Every time."),
     counter("u-counter", "It doesn't always have to be a mistake",
@@ -362,7 +362,7 @@ And in every step: **change only one thing, write it down, and compare.** If you
             "Maybe. Or the task doesn't give more. If two doctors only agree on 85% of the X-ray pictures, no network can reach 99%. So ask beforehand: how good is a human? How good is a simple model? How good are others on the same data? If your network lies far below that, look for a mistake. If it's about there, then better data help more than a better program. Without such a comparison, you can't know whether 0.4 is bad or excellent."),
     compare("u-table-first", "First aid", ["What you see", "Look here first"], [
         ["First loss far above ln K", "Scaling of the inputs; start of the last layer"], ["The loss doesn't move at all", "Learning rate; is the optimizer given the right weights? Does something cut the slopes off (`detach`, `.item()`)?"], ["One batch doesn't get to 0", "Loss function, sign, `zero_grad`, shapes, double softmax"], ["Training good, validation like guessing", "Labels mixed up; validation data prepared differently; `model.eval()` forgotten"],
-        ["All the predictions are the same", "Shapes; very unequal classes; dead units"], ["Good here, bad for the customer", "The data there look different (B6.4)"], ["Different result each time", "Fix the random numbers; the differences are normal, so measure them"]]),
+        ["All the predictions are the same", "Shapes; very unequal classes; dead units"], ["Good here, bad for the customer", "The data there look different (B7.6)"], ["Different result each time", "Fix the random numbers; the differences are normal, so measure them"]]),
     deeper("u-deeper", "Finding the learning rate, comparing with a reference, and what large teams log", r"""
 **The same network, twice.** If you rebuild a model from a paper, the surest way is: load the finished weights into your version and into the original, give both the *same* input, and compare the output after *each* layer. The first place where the numbers differ contains the mistake. And if all the outputs are the same: compare the slopes.
 
@@ -462,7 +462,7 @@ REINFORCE = ([
 - Split by *patient* and by *hospital*, and not by picture. Test on a hospital that never appeared in the training.
 - Look at the worst mistakes before it was delivered.
 - Compare with a stupid model: how well can one guess the illness *only* from the hospital and the device? If that gives 85%, all alarm bells should ring.
-- Measure after the delivery as well, every week (B6.4).
+- Measure after the delivery as well, every week (B7.6).
 
 If you began with the patients and then with your own eyes, and not with a new training, you think the way this profession should."""),
 ]))
