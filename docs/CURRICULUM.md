@@ -409,7 +409,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B7 Applied ML | 7 | 7 draft (`01-text-features`, `02-feature-selection`, `03-time-series`, `04-forecasting`, `05-ml-system-design`, `06-monitoring-and-drift`, `07-feature-stores-and-skew`). Module content complete |
 | C1 Neural Networks | 8 | 8 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`, `07-backpropagation-with-matrices`, `08-training-a-network`), 0 todo |
 | C2 Training Deep Nets | 10 | 10 draft (`01-weight-initialization`, `02-momentum-and-rmsprop`, `03-adam-and-adamw`, `04-learning-rate-schedules`, `05-regularization`, `06-batch-normalization`, `07-layer-norm-and-rmsnorm`, `08-residual-connections`, `09-debugging-training`, `10-build-your-own-framework`). Module content complete |
-| C3 PyTorch | 8 | 7 draft (`01-tensors-and-autograd`, `02-nn-module`, `03-datasets-and-dataloaders`, `04-the-training-loop`, `05-gpu-saving-loading`, `06-faster-training`, `07-jax`), 1 todo |
+| C3 PyTorch | 8 | 8 draft (`01-tensors-and-autograd`, `02-nn-module`, `03-datasets-and-dataloaders`, `04-the-training-loop`, `05-gpu-saving-loading`, `06-faster-training`, `07-jax`, `08-final-project`). Module content complete |
 | D1 CNNs | 5 | todo |
 | D2 Sequence Models | 4 | todo |
 | D3 Transformers | 7 | todo |

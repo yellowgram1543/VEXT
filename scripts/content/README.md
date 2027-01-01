@@ -16,6 +16,7 @@ scripts/content/
     c3_5_gpu.py                      # generates chapters/05-gpu-saving-loading.json
     c3_6_faster.py                   # generates chapters/06-faster-training.json
     c3_7_jax.py                      # generates chapters/07-jax.json
+    c3_8_project.py                  # generates chapters/08-final-project.json
     solutions/
       01-tensors-and-autograd.apply.py
       02-nn-module.apply.py
@@ -24,6 +25,7 @@ scripts/content/
       05-gpu-saving-loading.apply.py
       06-faster-training.apply.py
       07-jax.apply.py
+      08-final-project.apply.py
   training-deep-nets/
     lab.py                           # torch experiments behind the measured tables of C2
     c2_1_initialization.py           # generates chapters/01-weight-initialization.json

@@ -1,0 +1,1371 @@
+{
+  "id": "pt-project",
+  "slug": "08-final-project",
+  "title": "Final Project: Whom Should the Bank Call First?",
+  "glossary": [
+    {
+      "term": "walk-forward validation",
+      "definition": "Learn from everything up to today, judge the next block, and then move on by one block."
+    },
+    {
+      "term": "drift",
+      "definition": "The world changes after the training, so that what was learned is no longer right."
+    },
+    {
+      "term": "target leak",
+      "definition": "A column that contains the answer, or that only comes into being after the decision."
+    },
+    {
+      "term": "embedding",
+      "definition": "A table with one row of learned numbers for each word."
+    },
+    {
+      "term": "calibration",
+      "definition": "Whether a stated probability is right: of 100 cases with 20%, about 20 should happen."
+    },
+    {
+      "term": "model card",
+      "definition": "A short description that belongs to a model: what for, with which data, how good, and what it can't do."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Order From the Bank",
+          "content": "A man in a grey suit drinks his chai standing up. He works at the bank across the street. He looks tired.\n\n\"We call people,\" he says. \"All day long. Of a hundred, eleven say yes. The others are annoyed.\"\n\nThe niece has been learning for a year. She puts her notebook on the counter. \"I could find out whom you should call first.\"\n\n\"Somebody has already done that for us. It was right in 94 of 100 cases. In the examination.\"\n\n\"And then?\"\n\n\"Then we used it.\" He turns his glass. \"You could just as well have rolled the dice.\"\n\nMeena dries her hands. She doesn't understand anything about computers. But she asks: \"Did it know beforehand how long the people would stay on the phone?\"\n\nThe man looks at her. Then he takes out his telephone, and scrolls for a long time.\n\n\"How do you know that?\" he says finally.\n\n\"Somebody who stays for ten minutes wants to buy something,\" says Meena. \"I don't need a machine for that. But you only know it *afterwards*.\"\n\nThe niece opens a new page, and writes at the top: *What do we know BEFORE we call?*"
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "This is the last chapter of Part C, and it's different from the others: **one single project, from the raw table to the recommendation.** With real data: 41,188 phone calls of a Portuguese bank, in order of time, from 2008 to 2010. In the middle of them lies the financial crisis.\n\nThere isn't much new theory. What's new is that nobody tells you what the next step is. Seven stages, as in every real project:\n\n1. **The question:** what is to be decided?\n2. **Look,** and distrust.\n3. **The examination:** as in real life.\n4. **The simple solution** as a yardstick.\n5. **The model.**\n6. **The judgement:** for whom is it good, and for whom isn't it?\n7. **The report.**\n\nYou need B6 (judging models), C3.3 (honest splits), C3.4 (the loop) and C3.5 (saving). Take your time: two or three evenings are normal. A good place for a break is after stage 4."
+          }
+        },
+        {
+          "id": "u-question",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 1: What is to be decided?",
+            "body": "*\"Predict who says yes\"* isn't a question yet. Ask: **who does what differently with the answer?**\n\nThe bank has a list of 1,000 people for the week, and time for 300 calls. So the question is: *which 300?* From this, a lot follows:\n\n- We don't need a yes or no, but an **order**.\n- We don't need the accuracy. *Always no* would be right 89% of the time, and wouldn't sell anything.\n- Our measure is: **how many people say yes among the 300?** The head of the call centre understands this without any explanation.\n- And the most important sentence of the whole project: **we have to know it *before* the call.**\n\nWrite these four sentences down before you open the table. Later, when you have 20 columns in front of you, they'll tell you what's allowed."
+          }
+        },
+        {
+          "id": "u-nb-look",
+          "type": "notebook-code",
+          "title": "Look at it first",
+          "data": {
+            "code": "print(raw.iloc[20000].to_dict())\nprint(f'said yes: {raw.y.mean():.1%}')\nprint('most frequent jobs:', raw.job.value_counts().head(4).to_dict())\nprint('age: from', raw.age.min(), 'to', raw.age.max(), '| calls to the same person: up to', raw.campaign.max())\nprint('always saying no would be right in', f'{1 - raw.y.mean():.1%} of the cases')",
+            "output": "{'age': 42, 'job': 'self-employed', 'marital': 'married', 'education': 'university.degree', 'default': 'no', 'housing': 'yes', 'loan': 'no', 'contact': 'cellular', 'month': 'aug', 'day_of_week': 'fri', 'duration': 219, 'campaign': 2, 'pdays': 999, 'previous': 0, 'poutcome': 'nonexistent', 'emp.var.rate': 1.4, 'cons.price.idx': 93.444, 'cons.conf.idx': -36.1, 'euribor3m': 4.966, 'nr.employed': 5228.1, 'y': 0}\nsaid yes: 11.3%\nmost frequent jobs: {'admin.': 10422, 'blue-collar': 9254, 'technician': 6743, 'services': 3969}\nage: from 17 to 98 | calls to the same person: up to 56\nalways saying no would be right in 88.7% of the cases",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "1",
+            "ask": "One line is one phone call. Of 100 people who are called, how many say yes to a savings product?"
+          }
+        },
+        {
+          "id": "u-detective",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 2: Look, and distrust",
+            "body": "Real tables lie. Not out of malice, but because somebody was in a hurry, or because a program couldn't leave a field empty. So go through each column, and ask:\n\n1. **What does it mean,** and who entered it?\n2. **When was it known?** Before the decision, or only afterwards?\n3. **What does \"missing\" look like here?** An empty field, `unknown`, `-1`, `999`, or the 1st of January 1900?\n4. **Which values are impossible?** Age 200, a duration of 0 seconds.\n5. **Is a column too good?** One that decides the question on its own has nearly always seen the answer."
+          }
+        },
+        {
+          "id": "u-nb-detective",
+          "type": "notebook-code",
+          "title": "What's wrong with this table?",
+          "data": {
+            "code": "print('empty fields      :', int(raw.isna().sum().sum()), '(!)')\nprint('the word \"unknown\":', {c: int(n) for c, n in (raw == 'unknown').sum().items() if n})\nprint('exact duplicates  :', int(raw.duplicated().sum()))\nprint('pdays, days since the last contact:', raw.pdays.value_counts().head(3).to_dict())\nnever = raw.pdays == 999                                    # 999 = was never contacted before?\nprint('999, but contacted in an earlier campaign:', int((never & (raw.previous > 0)).sum()))\nprint('calls with a duration of 0 seconds:', int((raw.duration == 0).sum()), '| of them said yes:', int(raw.y[raw.duration == 0].sum()))",
+            "output": "empty fields      : 0 (!)\nthe word \"unknown\": {'job': 330, 'marital': 80, 'education': 1731, 'default': 8597, 'housing': 990, 'loan': 990}\nexact duplicates  : 12\npdays, days since the last contact: {999: 39673, 3: 439, 6: 412}\n999, but contacted in an earlier campaign: 4110\ncalls with a duration of 0 seconds: 4 | of them said yes: 0",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "2",
+            "ask": "Not a single field is empty. Is the table therefore complete?"
+          }
+        },
+        {
+          "id": "u-we-detective",
+          "type": "worked-example",
+          "title": "Four finds",
+          "data": [
+            {
+              "label": "No empty fields",
+              "content": "That sounds good, and means nothing. 8,597 people have `unknown` under *default* (have they ever not paid back a loan?). That's one in five!"
+            },
+            {
+              "label": "Is `unknown` worthless?",
+              "content": "No! Whoever doesn't want to answer this question tells you something, too. So keep it as a word of its own, and don't delete the line."
+            },
+            {
+              "label": "`pdays = 999`",
+              "content": "Days since the last contact. 999 means: *never*. A model that calculates with it believes that it was nearly three years ago. So: a column of its own, *already contacted: yes or no*, and 0 for the days."
+            },
+            {
+              "label": "999, but contacted in an earlier campaign?",
+              "content": "4,110 people! A contradiction in the data. Probably, the last contact was so long ago that it wasn't written down. We can't find out any more. But we write it in the report."
+            },
+            {
+              "label": "12 duplicates",
+              "content": "Hardly any. But if one of them is in the training and its twin in the test, that's a small leak. So out with them, *before* splitting."
+            },
+            {
+              "label": "How long does this take?",
+              "content": "In real projects, more than half of the time. Nobody will praise you for it. But nearly all the serious mistakes happen here."
+            }
+          ],
+          "meta": {
+            "insight": "Write down each find, and what you've decided. In a year, somebody will ask why 12 lines are missing."
+          }
+        },
+        {
+          "id": "u-nb-leak",
+          "type": "notebook-code",
+          "title": "A column that's too good",
+          "data": {
+            "code": "for c in ('duration', 'age', 'campaign', 'previous'):\n    a = roc_auc_score(raw.y, raw[c])\n    print(f'{c:<9} alone: {max(a, 1 - a):.2f}')              # 0.5 = worthless, 1.0 = perfect (B6.1)\nlong, short = raw.duration > 600, raw.duration < 60\nprint(f'calls longer than 10 minutes: {raw.y[long].mean():.0%} yes | shorter than 1 minute: {raw.y[short].mean():.2%} yes')",
+            "output": "duration  alone: 0.82\nage       alone: 0.51\ncampaign  alone: 0.56\nprevious  alone: 0.61\ncalls longer than 10 minutes: 49% yes | shorter than 1 minute: 0.02% yes",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "3",
+            "ask": "One single column sorts the calls nearly perfectly. Which one, and why must you not use it?"
+          }
+        },
+        {
+          "id": "u-we-leak",
+          "type": "worked-example",
+          "title": "The column that knows the answer",
+          "data": [
+            {
+              "label": "`duration`",
+              "content": "How long the call lasted. On its own, it reaches an AUC of 0.82. No other column comes anywhere near."
+            },
+            {
+              "label": "Why is it so good?",
+              "content": "Somebody who's interested asks questions, and listens to the offer. Somebody who isn't hangs up. Of the calls under one minute, practically nobody said yes."
+            },
+            {
+              "label": "Why must we not use it?",
+              "content": "Because it only exists *after* the call. On Monday morning, when the list is being put in order, this column is empty."
+            },
+            {
+              "label": "How do you notice such a thing?",
+              "content": "Not from the numbers! The model only gets better. You notice it from the question: *when was this known?*"
+            },
+            {
+              "label": "And still",
+              "content": "On the internet, you'll find hundreds of solutions to this data set with 0.94. Nearly all of them use the duration. In the description of the data, by the way, there's a warning about it."
+            }
+          ],
+          "meta": {
+            "insight": "This is called a *leak from the future*. Ask about each column: could I have filled it in this morning?"
+          }
+        },
+        {
+          "id": "u-exam",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 3: An examination like real life",
+            "body": "In real life, the model learns from the *past*, and is used in the *future*. So the examination has to do the same.\n\nIf you mix the calls at random, the model learns from calls in October how it has to judge calls in September. In this table, that's a big help, because the times were very different."
+          }
+        },
+        {
+          "id": "u-nb-time",
+          "type": "notebook-code",
+          "title": "The world doesn't stand still",
+          "data": {
+            "code": "for a in range(0, 41000, 5000):\n    part = raw.iloc[a:a + 5000]\n    print(f'calls {a:>6,} to {a + len(part):>6,}: {part.y.mean():>4.0%} yes | interest rate {part.euribor3m.mean():.1f}% | successful before: {(part.poutcome == \"success\").mean():.0%}')",
+            "output": "calls      0 to  5,000:   3% yes | interest rate 4.9% | successful before: 0%\ncalls  5,000 to 10,000:   4% yes | interest rate 4.9% | successful before: 0%\ncalls 10,000 to 15,000:   5% yes | interest rate 5.0% | successful before: 0%\ncalls 15,000 to 20,000:   6% yes | interest rate 5.0% | successful before: 0%\ncalls 20,000 to 25,000:   6% yes | interest rate 4.8% | successful before: 0%\ncalls 25,000 to 30,000:  10% yes | interest rate 2.9% | successful before: 1%\ncalls 30,000 to 35,000:  11% yes | interest rate 1.3% | successful before: 3%\ncalls 35,000 to 40,000:  36% yes | interest rate 1.0% | successful before: 16%\ncalls 40,000 to 41,188:  51% yes | interest rate 0.9% | successful before: 31%",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "4",
+            "ask": "The calls are in order of time. Is the share of yes the same at the beginning and at the end?"
+          }
+        },
+        {
+          "id": "u-nb-split",
+          "type": "notebook-code",
+          "title": "Three examinations, three grades",
+          "data": {
+            "code": "X = simple_features(table)\ny = table.y.to_numpy()\nwith_duration = np.concatenate([X, np.log1p(table.duration.to_numpy(np.float32))[:, None]], 1)\n\ndef grade(X, train, test):\n    model = LogisticRegression(max_iter=500, C=0.1).fit(X[train], y[train])\n    return roc_auc_score(y[test], model.predict_proba(X[test])[:, 1])\nn = len(y)\nmixed = np.random.default_rng(0).permutation(n)\nprint(f'mixed at random, with the duration : {grade(with_duration, mixed[:START], mixed[START:]):.2f}')\nprint(f'mixed at random, without it        : {grade(X, mixed[:START], mixed[START:]):.2f}')\ninside = np.mean([roc_auc_score(y[a:a + BLOCK], LogisticRegression(max_iter=500, C=0.1).fit(X[:START], y[:START]).predict_proba(X[a:a + BLOCK])[:, 1]) for a in range(START, n, BLOCK)])\nprint(f'trained on the past, tested on the future, within each 1,000 calls: {inside:.2f}')",
+            "output": "mixed at random, with the duration : 0.90\nmixed at random, without it        : 0.73\ntrained on the past, tested on the future, within each 1,000 calls: 0.63",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "5",
+            "ask": "The same model, three ways of examining it. Which of the three grades would you show to the bank?"
+          }
+        },
+        {
+          "id": "u-we-time",
+          "type": "worked-example",
+          "title": "What happened there?",
+          "data": [
+            {
+              "label": "At the beginning, 3% say yes, and at the end 51%",
+              "content": "In autumn 2008 came the financial crisis. The interest rate fell from 5% to under 1%. And the bank changed *whom* it called: at the end, mostly people who had already bought once."
+            },
+            {
+              "label": "Mixed at random, with the duration: 0.90",
+              "content": "The grade with which the man in the grey suit was sold his model."
+            },
+            {
+              "label": "Without the duration: 0.73",
+              "content": "Already more honest. But the model still knows the future."
+            },
+            {
+              "label": "Past → future: 0.63",
+              "content": "That's what it can really do. 0.5 would be chance."
+            },
+            {
+              "label": "Is 0.63 bad?",
+              "content": "It's far less than hoped for, and far more than nothing. Whether it's *enough* depends on what it brings in money. We'll come to that."
+            },
+            {
+              "label": "The name for it",
+              "content": "If the world changes after the training, this is called **[[drift]]** (B6.4)."
+            }
+          ],
+          "meta": {
+            "insight": "Of the three grades, only the last one is a promise that you can keep."
+          }
+        },
+        {
+          "id": "u-walk",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Walking forward",
+            "body": "A single split into *before* and *after* isn't quite like real life, either. Nobody trains a model once, and then uses it unchanged for a year and a half.\n\n**[[walk-forward validation]]:** learn from calls 1 to 28,000, and judge the next 1,000. Then learn from calls 1 to 29,000, and judge the next 1,000. And so on, 14 times. Each call is judged exactly once, always by a model that knows only its past.\n\nIn the same way, we choose in each block the best 300 of 1,000, and count the yes."
+          }
+        },
+        {
+          "id": "u-we-auc",
+          "type": "worked-example",
+          "title": "What does a grade of 0.63 mean?",
+          "data": [
+            {
+              "label": "The question behind the AUC",
+              "content": "Draw one person who says yes, and one who says no. How often does the model give the *yes* the higher score?"
+            },
+            {
+              "label": "An example",
+              "content": "Scores of the yes: $0.9$ and $0.3$. Scores of the no: $0.8$ and $0.1$."
+            },
+            {
+              "label": "All four pairs",
+              "content": "$0.9 > 0.8$ ✓, $0.9 > 0.1$ ✓, $0.3 > 0.8$ ✗, $0.3 > 0.1$ ✓."
+            },
+            {
+              "label": "The AUC",
+              "content": "$\\frac34 = 0.75$."
+            },
+            {
+              "label": "So 0.63",
+              "content": "means: in 63 of 100 pairs, the order is right. With dice, it would be 50."
+            },
+            {
+              "label": "And what about the 300 calls?",
+              "content": "The AUC judges the *whole* list, and we only need its top. That's why we also count the yes among the best 300."
+            }
+          ],
+          "meta": {
+            "insight": "The AUC compares models with each other. The number of yes tells you what it's worth."
+          }
+        },
+        {
+          "id": "u-we-walk",
+          "type": "worked-example",
+          "title": "One walk, step by step",
+          "data": [
+            {
+              "label": "Block 1",
+              "content": "Learn from calls 1 to 28,000. Judge calls 28,001 to 29,000. Call the best 300, and count the yes."
+            },
+            {
+              "label": "Block 2",
+              "content": "Now the results of block 1 are known. Learn from calls 1 to 29,000. Judge the next 1,000."
+            },
+            {
+              "label": "And so on",
+              "content": "14 blocks. The last one only has 176 calls, so 52 are made there."
+            },
+            {
+              "label": "How many calls are made altogether?",
+              "content": "$13 \\cdot 300 + 52 = 3{,}952$."
+            },
+            {
+              "label": "What's calculated anew in each block?",
+              "content": "*Everything* that comes from data: the list of words, mean and standard deviation, the weights. If only one of these knew the future, the examination would be worthless."
+            },
+            {
+              "label": "A small mistake remains",
+              "content": "In real life, you only know on the next day whether somebody said yes. And some only call back a week later. So one would leave a gap of a few days."
+            }
+          ],
+          "meta": {
+            "insight": "Play through the calendar in your head: it's Monday, 8 o'clock. What's on my computer?"
+          }
+        },
+        {
+          "id": "u-simple",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 4: First, a simple solution",
+            "body": "Before you train anything, ask somebody who knows the work: *\"Whom would you call first?\"* The answer is usually one sentence: *\"Whoever bought something from us last time. And rather people with a mobile phone.\"*\n\nThat's a rule with two columns. No training, nobody has to explain it, and it still works tomorrow. **Every model has to beat this rule.** If it can't, the rule is the solution, and you've saved the bank a lot of money."
+          }
+        },
+        {
+          "id": "u-nb-rule",
+          "type": "notebook-code",
+          "title": "First of all, a rule without any learning",
+          "data": {
+            "code": "future = table.iloc[START:].reset_index(drop=True)\ny = future.y.to_numpy()\nrule = 2.0 * (future.poutcome == 'success') + 1.0 * (future.contact == 'cellular')      # said yes last time? Has a mobile phone?\nbest = sum(min(300, int(y[a:a + BLOCK].sum())) for a in range(0, len(y), BLOCK))\nprint(f'{len(future):,} calls in the future, {y.sum():,} of them would say yes. The bank can only make 30% of the calls')\nprint('called at random    :', by_rule(np.zeros(len(y)), y), 'yes')\nprint('called by the rule  :', by_rule(rule, y), 'yes')\nprint('if you knew it all  :', best, 'yes')",
+            "output": "13,176 calls in the future, 3,168 of them would say yes. The bank can only make 30% of the calls\ncalled at random    : 947 yes\ncalled by the rule  : 1254 yes\nif you knew it all  : 2509 yes",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "6",
+            "ask": "*Call first whoever said yes last time.* How much better is this one sentence than chance?"
+          }
+        },
+        {
+          "id": "u-qc-chance",
+          "type": "quick-check",
+          "data": {
+            "question": "In one block of 1,000 people, 240 would say yes. The bank calls 300 of them at random. How many yes do you expect?",
+            "format": "numeric",
+            "answer": "72",
+            "tolerance": 0.001,
+            "explanation": "$300 \\cdot \\frac{240}{1000}$. So each model starts from here, and not from 0."
+          }
+        },
+        {
+          "id": "u-model",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Stage 5: The model",
+            "body": "Two kinds of columns have to go into the network:\n\n**Numbers** (age, number of calls): logarithm where a few values are huge (`campaign` goes up to 56), and then mean 0 and standard deviation 1, *calculated only from the past*.\n\n**Words** (job, education): each word gets a number, and each number gets a row in a table, an **[[embedding]]** (C3.2). The network learns what the jobs have in common. Number **0** stays free for words that it has never seen. In the future, there will always be some!\n\nThen a small network: one hidden layer, dropout, one score at the end. With 40,000 lines and nine text columns, a large one would only learn by heart."
+          }
+        },
+        {
+          "id": "u-nb-embed",
+          "type": "notebook-code",
+          "title": "Words become numbers that can be learned",
+          "data": {
+            "code": "torch.manual_seed(0)\npast = table.iloc[:START]\nwords = sorted(past.job.unique())\nnumber = {w: i + 1 for i, w in enumerate(words)}            # 0 stays free for words that are not known\ncodes = torch.tensor([number.get(w, 0) for w in ['student', 'retired', 'astronaut']])\nprint('codes:', codes.tolist())\njob = nn.Embedding(len(words) + 1, 4)                       # a table: one row with 4 numbers per job\nprint('each job becomes', tuple(job(codes).shape[1:]), 'numbers, and they are learned')\nprint('as one column per word:', len(words) + 1, 'columns for the job alone')\nprint('all the text columns together:', sum(past[c].nunique() for c in TEXT), 'words')",
+            "output": "codes: [9, 6, 0]\neach job becomes (4,) numbers, and they are learned\nas one column per word: 13 columns for the job alone\nall the text columns together: 43 words",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "7",
+            "ask": "Student, retired, astronaut. How does a network calculate with jobs, and what happens with one that it has never seen?"
+          }
+        },
+        {
+          "id": "u-nb-net",
+          "type": "notebook-code",
+          "title": "A network, trained once and then used for a year and a half",
+          "data": {
+            "code": "X = torch.tensor(simple_features(table))\ny = torch.tensor(table.y.to_numpy(), dtype=torch.float32)\nfuture = table.y.to_numpy()[START:]\n\ndef train_net(now, seed=0, epochs=6):\n    torch.manual_seed(seed)\n    cut = int(0.9 * now)                                    # the last tenth of the past: for stopping at the right time\n    net = nn.Sequential(nn.Linear(X.shape[1], 64), nn.ReLU(), nn.Dropout(0.3), nn.Linear(64, 1))\n    optimizer = torch.optim.AdamW(net.parameters(), lr=0.002, weight_decay=0.01)\n    best, kept = math.inf, None\n    for _ in range(epochs):\n        net.train()\n        for j in torch.randperm(cut).split(256):\n            loss = F.binary_cross_entropy_with_logits(net(X[j])[:, 0], y[j])\n            optimizer.zero_grad(); loss.backward(); optimizer.step()\n        net.eval()\n        with torch.no_grad(): v = F.binary_cross_entropy_with_logits(net(X[cut:now])[:, 0], y[cut:now]).item()\n        if v < best: best, kept = v, copy.deepcopy(net.state_dict())\n    net.load_state_dict(kept)\n    return net.eval()\n\nask = lambda net, x: net(x)[:, 0].detach().numpy()\nonce = np.mean([yes_count(ask(train_net(START, s), X[START:]), future) for s in range(3)])\nparts = [ask(train_net(a), X[a:a + BLOCK]) for a in range(START, len(y), BLOCK)]       # before each new block: learn again from EVERYTHING up to now\nagain = yes_count(np.concatenate(parts), future)\nchance = by_rule(np.zeros(len(future)), future)\nprint('trained once         : better than chance by', f'{once / chance - 1:.0%}')\nprint('trained again and again: better than chance by', f'{again / chance - 1:.0%}')",
+            "output": "trained once         : better than chance by 17%\ntrained again and again: better than chance by 41%",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "8",
+            "ask": "First: train once, and use the network for a year and a half. Then: train again after every 1,000 calls. What does it bring?"
+          }
+        },
+        {
+          "id": "u-table-found",
+          "type": "comparison",
+          "title": "The result: 3,952 calls in 14 blocks, always the best 30% of each block",
+          "data": {
+            "headers": [
+              "Who chooses?",
+              "People who said yes",
+              "Lowest and highest",
+              "Share of the calls"
+            ],
+            "items": [
+              [
+                "By chance",
+                "947",
+                "–",
+                "24%"
+              ],
+              [
+                "Simple rule, without any learning",
+                "1,254",
+                "–",
+                "32%"
+              ],
+              [
+                "Simple network, trained once (8 random starts)",
+                "1,138",
+                "1,066 to 1,217",
+                "29%"
+              ],
+              [
+                "Network with embeddings, trained once (8 random starts)",
+                "1,289",
+                "1,181 to 1,345",
+                "33%"
+              ],
+              [
+                "Logistic regression, trained once",
+                "1,302",
+                "–",
+                "33%"
+              ],
+              [
+                "Simple network, trained again before each block (3 starts)",
+                "1,332",
+                "1,322 to 1,337",
+                "34%"
+              ],
+              [
+                "Network with embeddings, trained again (3 starts)",
+                "1,343",
+                "1,315 to 1,360",
+                "34%"
+              ],
+              [
+                "Logistic regression, trained again",
+                "1,369",
+                "–",
+                "35%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-found",
+          "type": "worked-example",
+          "title": "Read this table twice",
+          "data": [
+            {
+              "label": "Trained once: a gamble",
+              "content": "Between 1,066 and 1,345, depending on the design of the network and on the random start! The simple network stays below the rule every time, and the one with embeddings is sometimes above it, and sometimes below."
+            },
+            {
+              "label": "Why so uncertain?",
+              "content": "Among the 28,000 calls of the past, there are only 40 people who had already been contacted before. In the future, they make up 11%, and they're the most important ones. So what the network thinks of them is decided by 40 examples, and by chance."
+            },
+            {
+              "label": "And the rule?",
+              "content": "It comes from a human who knew it. It doesn't need any examples."
+            },
+            {
+              "label": "Trained again before each block",
+              "content": "Better, and above all *reliable*: now, all the networks lie between 1,315 and 1,360. The world goes on, and the model goes along."
+            },
+            {
+              "label": "The network or logistic regression?",
+              "content": "1,369 for the linear model, so it's even slightly in front. It needs seconds, and can be explained in one sentence. After a whole course about deep learning, that's the honest result."
+            },
+            {
+              "label": "Does that surprise you?",
+              "content": "With tables of ordinary columns, simple models and trees (B4) are often just as good as networks. Networks win with pictures, sound and language. You know that now, and you can prove it."
+            }
+          ],
+          "meta": {
+            "insight": "The best solution isn't the one with the most layers, but the simplest one that's good enough. And one single run tells you nothing."
+          }
+        },
+        {
+          "id": "u-judge",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 6: Judge it from all sides",
+            "body": "One number for everything isn't enough. Ask at least three more questions:\n\n1. **Do the probabilities mean anything?** Or only the order?\n2. **For whom does it work worse?** Look at groups: age, job, region.\n3. **What does a mistake cost,** and whom does it hit?"
+          }
+        },
+        {
+          "id": "u-nb-calibration",
+          "type": "notebook-code",
+          "title": "Does 20% mean 20%?",
+          "data": {
+            "code": "X, y = simple_features(table), table.y.to_numpy()\ndef learn(train): return LogisticRegression(max_iter=500, C=0.1).fit(X[train], y[train])\nold = learn(np.arange(START))\nfor name, a in (('shortly after the training', 28000), ('at the end', 40000)):\n    block = np.arange(a, min(a + 1000, len(y)))\n    fresh = learn(np.arange(a - 4000, a))                   # only the last 4,000 calls\n    print(f'{name:<27}: old model says {old.predict_proba(X[block])[:, 1].mean():.0%} | fresh model {fresh.predict_proba(X[block])[:, 1].mean():.0%} | really {y[block].mean():.0%}')",
+            "output": "shortly after the training : old model says 6% | fresh model 9% | really 15%\nat the end                 : old model says 8% | fresh model 45% | really 51%",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "9",
+            "ask": "On average, the model says: 7 of 100 will say yes. Is that still true a year and a half later?"
+          }
+        },
+        {
+          "id": "u-we-calibration",
+          "type": "worked-example",
+          "title": "The order is right, and the numbers aren't",
+          "data": [
+            {
+              "label": "The old model at the end",
+              "content": "It says 8%, and really it's 51%. It has never seen a time in which every second person says yes."
+            },
+            {
+              "label": "And the fresh one",
+              "content": "45%. Much better, but still behind: it learns from the past 4,000 calls, and in the meantime, the world has gone on."
+            },
+            {
+              "label": "Is that bad for us?",
+              "content": "For choosing *the best 300*: no. There, only the order counts."
+            },
+            {
+              "label": "When would it be bad?",
+              "content": "If the bank said: *call everybody with more than 30%*. With the old model, practically nobody would be called in the end, although half of them would buy."
+            },
+            {
+              "label": "So in the report",
+              "content": "*The model puts people in an order. Its percentages must not be used.*"
+            }
+          ],
+          "meta": {
+            "insight": "Always say what a number may be used for. Otherwise somebody will use it for everything."
+          }
+        },
+        {
+          "id": "u-nb-groups",
+          "type": "notebook-code",
+          "title": "Whom does the model pass over?",
+          "data": {
+            "code": "X, y = simple_features(table), table.y.to_numpy()\nscore = np.zeros(len(y))\nfor a in range(START, len(y), 2000):\n    score[a:a + 2000] = LogisticRegression(max_iter=300, C=0.1).fit(X[:a], y[:a]).predict_proba(X[a:a + 2000])[:, 1]\nfuture = table.iloc[START:].assign(score=score[START:])\nfuture['called'] = future.groupby(np.arange(len(future)) // BLOCK).score.rank(ascending=False, method='first') <= 300\nfuture['group'] = pd.cut(future.age, [0, 30, 45, 60, 120], labels=['up to 30', '31 to 45', '46 to 60', 'over 60'])\nfor g, part in future.groupby('group', observed=True):\n    print(f'{g:<9} {len(part):>5} people | called: {part.called.mean():>4.0%} | would say yes: {part.y.mean():>4.0%} | found: {part.called[part.y == 1].mean():>4.0%} of those')",
+            "output": "up to 30   3092 people | called:  43% | would say yes:  28% | found:  54% of those\n31 to 45   6596 people | called:  27% | would say yes:  19% | found:  40% of those\n46 to 60   2620 people | called:  23% | would say yes:  26% | found:  38% of those\nover 60     868 people | called:  42% | would say yes:  46% | found:  51% of those",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "10",
+            "ask": "The bank may only call 30% of the people. Is every age group called equally often, and is that right?"
+          }
+        },
+        {
+          "id": "u-we-groups",
+          "type": "worked-example",
+          "title": "Is that fair?",
+          "data": [
+            {
+              "label": "What the table says",
+              "content": "People up to 30 and over 60 are called more often. Those from 46 to 60 the least, although 26% of them would say yes."
+            },
+            {
+              "label": "Found",
+              "content": "Of the older ones who would say yes, half are found. Of those between 46 and 60, only 38%."
+            },
+            {
+              "label": "Is it a problem here?",
+              "content": "It's an *offer*. Whoever isn't called loses little, and may even be glad. So: watch it, and write it down."
+            },
+            {
+              "label": "And if it were about a loan?",
+              "content": "Then it would be a completely different matter. Whoever is passed over doesn't get an apartment. In many countries, age, sex or origin mustn't play any part there, by law."
+            },
+            {
+              "label": "Could you simply leave the age out?",
+              "content": "That alone often doesn't help: *student* and *retired* give it away as well. Judge the *result* for each group, and not only the list of the columns."
+            },
+            {
+              "label": "Who decides?",
+              "content": "Not you alone, and certainly not the model. You make it visible, and people who are responsible decide."
+            }
+          ],
+          "meta": {
+            "insight": "The same model can be harmless in one place, and wrong in another. What counts is what's done with it."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Translate it into money",
+          "data": {
+            "explanation": "From a loss to a profit. This sentence belongs at the top of your report, and not the AUC.",
+            "steps": [
+              {
+                "blank": true,
+                "prompt": "A call costs 6 euros, and a yes brings in 20. From what probability on is a call worth it, in per cent?",
+                "format": "numeric",
+                "answer": "30"
+              },
+              {
+                "blank": true,
+                "prompt": "By chance, 24 of 100 calls are successful. What do 100 calls bring in, minus the costs, in euros?",
+                "format": "numeric",
+                "answer": "-120"
+              },
+              {
+                "blank": true,
+                "prompt": "With the model, it's 34 of 100. And now?",
+                "format": "numeric",
+                "answer": "80"
+              },
+              {
+                "blank": true,
+                "prompt": "How many euros does the model bring per 100 calls, compared with chance?",
+                "format": "numeric",
+                "answer": "200"
+              },
+              {
+                "blank": true,
+                "prompt": "The bank makes 300 calls a week. How many euros is that per week?",
+                "format": "numeric",
+                "answer": "600"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-report",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Stage 7: The report",
+            "body": "One page. Whoever reads it has five minutes, and then has to decide.\n\n1. **The recommendation,** in one sentence, with a number in euros or people.\n2. **How it was examined,** and why you can believe it.\n3. **A table** with chance, simple rule, and model.\n4. **What it can't do,** and for what it mustn't be used.\n5. **What has to happen next:** who trains it again, how often, and how do you notice that it's no longer any good?\n\nAnd an appendix for the technical people: data, version, settings, finds.\n\n**Write the recommendation that you'd give if it were your own money.** Here, that might be: *\"Take the logistic regression, and train it again every week. And if that's too much trouble for you, take the rule. It brings nine tenths of it, and costs nothing.\"*"
+          }
+        },
+        {
+          "id": "u-pitfall-tune",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "My network only finds 1,310. I'll try another 200 settings, and take the best one.",
+            "correction": "With 200 attempts on the same 13,176 calls, one of them will look good by chance. Then you've adapted to the examination, and not to the world. If you want to try out many things, set aside calls 20,000 to 28,000 for it, walk forward through *them*, and choose there. The last 13,176 you look at once, at the very end. And look at the spread: our own network gave between 1,315 and 1,360 with different random starts. So a difference of 20 yes means nothing."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Was deep learning the wrong tool?",
+          "meta": {
+            "misconception": "If logistic regression is just as good, I wouldn't have needed this whole part of the course.",
+            "correction": "For *this* table: that's right. And you could only find that out because you can do both. Somebody who only knows networks would have sold the bank a network, and somebody who doesn't know them would always wonder whether they'd be better. But change the question a little: the bank has recordings of the calls, and wants to know what people complain about. Or it has 10 million calls with free text notes. There, the linear model has no chance, and everything from Part C comes into its own. Your job isn't to apply networks. It's to find the right solution for a question, and to be able to show that it is."
+          }
+        },
+        {
+          "id": "u-table-check",
+          "type": "comparison",
+          "title": "The checklist for every project",
+          "data": {
+            "headers": [
+              "Stage",
+              "The question that you have to be able to answer"
+            ],
+            "items": [
+              [
+                "Question",
+                "Who does what differently because of it, and what do they know at this moment?"
+              ],
+              [
+                "Data",
+                "What does \"missing\" look like? Which columns only came into being afterwards?"
+              ],
+              [
+                "Examination",
+                "Is the test as strange to the model as real life will be?"
+              ],
+              [
+                "Simple solution",
+                "What would an experienced person do without a computer?"
+              ],
+              [
+                "Model",
+                "Is it better than the simple solution by more than chance?"
+              ],
+              [
+                "Judgement",
+                "For whom is it worse, and what may the numbers be used for?"
+              ],
+              [
+                "Report",
+                "Could somebody decide with it after five minutes?"
+              ],
+              [
+                "Afterwards",
+                "How do we notice that it's no longer any good, and who does something about it?"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Cause and effect, exploring, and what the table can't know",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Who would have bought anyway?** Our model finds people who say yes. But perhaps some of them would have come to the bank on their own. What really counts is: for whom does the *call* change something? To find this out, you need an experiment: of the chosen people, a randomly drawn part is *not* called (A5, and Part E). This is called *uplift modelling*.\n\n**The model influences its own data.** If only the people whom the model likes are called from now on, you'll never learn anything about the others again. If there was a group that it wrongly passed over, this mistake can never be noticed. That's why one always leaves a small part to chance: for example, 30 of the 300 calls. This costs a little, and is the price of continuing to learn (*exploration*).\n\n**How much past?** From everything, or only from the last 8,000 calls? Everything gives more examples, and the last ones are closer to today. With our data, both were about the same. One can also give older examples a smaller weight.\n\n**An alarm.** In practice, you'd watch two things: has the *distribution of the inputs* changed (for example, far more people who were already contacted)? You notice this at once. And has the *result* become worse? You only notice this when the answers are there. For both, a limit, and a person who gets a message.\n\n**The data and the people.** Behind each line is a person whom somebody has phoned. They agreed to a sale, and not necessarily to your project. This data set was released for research, without names. With your own data, the first question is a different one: *may I do this at all?*"
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A project begins with a decision, and not with a table. What's known at the time of the decision?",
+              "Look for hidden missing values, duplicates, contradictions, and columns that are too good.",
+              "Examine as in real life: learn from the past, and test on the future, block by block.",
+              "First a simple rule. Then a simple model. Then a network.",
+              "When the world changes, learning again regularly is worth more than a larger model.",
+              "Look at groups, at the probabilities, and at the costs of mistakes.",
+              "The result is a page with which somebody can decide. That also includes what the model can't do."
+            ],
+            "formulas": [
+              "\\text{worth it if } p > \\frac{\\text{cost}}{\\text{gain}}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "What is the model worth to the bank?",
+          "data": {
+            "code": "calls = 3952\nby_chance = 947\nby_model = 1369\nextra = by_model - by_chance\nearned = extra * 20\nper_call = by_model / calls\nwithout = calls * 6\nprofit_model = by_model * 20 - without\nprofit_chance = by_chance * 20 - without",
+            "trace": [
+              {
+                "line": 1,
+                "note": "In 14 blocks, always 30%.",
+                "vars": {
+                  "calls": 3952
+                }
+              },
+              {
+                "line": 2,
+                "note": "Yes by chance.",
+                "vars": {
+                  "calls": 3952,
+                  "by_chance": 947
+                }
+              },
+              {
+                "line": 3,
+                "note": "Yes with the model.",
+                "vars": {
+                  "calls": 3952,
+                  "by_chance": 947,
+                  "by_model": 1369
+                }
+              },
+              {
+                "line": 4,
+                "note": "So many more satisfied customers.",
+                "vars": {
+                  "calls": 3952,
+                  "by_chance": 947,
+                  "by_model": 1369,
+                  "extra": 422
+                }
+              },
+              {
+                "line": 5,
+                "note": "Each one brings in 20 euros.",
+                "vars": {
+                  "calls": 3952,
+                  "by_chance": 947,
+                  "by_model": 1369,
+                  "extra": 422,
+                  "earned": 8440
+                }
+              },
+              {
+                "line": 6,
+                "note": "A good third of the calls are successful.",
+                "vars": {
+                  "calls": 3952,
+                  "by_chance": 947,
+                  "by_model": 1369,
+                  "extra": 422,
+                  "earned": 8440,
+                  "per_call": 0.3464068825910931
+                }
+              },
+              {
+                "line": 7,
+                "note": "All the calls cost the same, whoever chooses.",
+                "vars": {
+                  "calls": 3952,
+                  "by_chance": 947,
+                  "by_model": 1369,
+                  "extra": 422,
+                  "earned": 8440,
+                  "per_call": 0.3464068825910931,
+                  "without": 23712
+                }
+              },
+              {
+                "line": 8,
+                "note": "With the model: a profit.",
+                "vars": {
+                  "calls": 3952,
+                  "by_chance": 947,
+                  "by_model": 1369,
+                  "extra": 422,
+                  "earned": 8440,
+                  "per_call": 0.3464068825910931,
+                  "without": 23712,
+                  "profit_model": 3668
+                }
+              },
+              {
+                "line": 9,
+                "note": "By chance: a loss.",
+                "vars": {
+                  "calls": 3952,
+                  "by_chance": 947,
+                  "by_model": 1369,
+                  "extra": 422,
+                  "earned": 8440,
+                  "per_call": 0.3464068825910931,
+                  "without": 23712,
+                  "profit_model": 3668,
+                  "profit_chance": -4772
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 3,
+                "variable": "extra",
+                "answer": "422"
+              },
+              {
+                "atStep": 5,
+                "variable": "per_call",
+                "answer": "0.3464068825910931"
+              },
+              {
+                "atStep": 7,
+                "variable": "profit_model",
+                "answer": "3668"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-drift",
+          "type": "runnable-code",
+          "title": "When people's taste changes (runs here)",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\n# 10,000 customers in order of time. What people like changes slowly\nn = 10_000\ntime = np.arange(n) / n\nx = rng.normal(size=(n, 2))\ntaste = np.stack([1 - 2 * time, 2 * time - 0.5], 1)           # column 0 becomes unimportant, and column 1 important\ny = (rng.random(n) < 1 / (1 + np.exp(-2 * (x * taste).sum(1)))).astype(float)\n\ndef learn(X, y, steps=200):\n    w = np.zeros(X.shape[1])\n    for _ in range(steps): w -= 0.5 * X.T @ (1 / (1 + np.exp(-X @ w)) - y) / len(y)\n    return w\nright = lambda w, i: ((x[i] @ w > 0) == y[i]).mean()\n\nmixed = rng.permutation(n)\nprint(f'mixed at random           : {right(learn(x[mixed[:7000]], y[mixed[:7000]]), mixed[7000:]):.0%} right')\nold = learn(x[:7000], y[:7000])\nprint(f'past -> future, once      : {right(old, np.arange(7000, n)):.0%} right')\nblocks = [np.arange(a, a + 500) for a in range(7000, n, 500)]\nprint(f'again, from everything    : {np.mean([right(learn(x[:b[0]], y[:b[0]]), b) for b in blocks]):.0%} right')\nprint(f'again, from the last 1,500: {np.mean([right(learn(x[b[0] - 1500:b[0]], y[b[0] - 1500:b[0]]), b) for b in blocks]):.0%} right')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "mixed at random           : 63% right\npast -> future, once      : 53% right\nagain, from everything    : 63% right\nagain, from the last 1,500: 82% right"
+          }
+        },
+        {
+          "id": "r-nb-work",
+          "type": "notebook-code",
+          "title": "The way you'd do it at work: a report that somebody can decide with",
+          "data": {
+            "code": "card = {\n    'name': 'who-to-call 1.0',\n    'question': 'Which 30% of the people on the list should be called first?',\n    'data': {'source': 'Bank Marketing, Moro, Cortez, Rita 2014, CC BY 4.0', 'calls': len(table), 'period': 'May 2008 to November 2010', 'duplicates removed': len(raw) - len(table)},\n    'not used': {'duration': 'only known after the call', 'month and interest rates': 'the same for everybody on one day, so they do not help to choose'},\n    'examination': 'trained on the past, tested on the next 1,000 calls, 14 times',\n    'known weaknesses': ['the share of yes rose from 3% to 50% during the period: probabilities are wrong, only the order is used', 'one bank, one country, one product'],\n    'do not use for': ['credit decisions', 'refusing somebody a product'],\n    'learn again': 'after every 1,000 calls, or if the result is no better than the simple rule for two blocks in a row',\n}\npath = Path(tempfile.gettempdir()) / 'who-to-call.json'\npath.write_text(json.dumps(card, indent=2))\nfor k, v in json.loads(path.read_text()).items():\n    print(f'{k}:', v if isinstance(v, str) else '; '.join(f'{a}: {b}' for a, b in v.items()) if isinstance(v, dict) else '; '.join(v))",
+            "output": "name: who-to-call 1.0\nquestion: Which 30% of the people on the list should be called first?\ndata: source: Bank Marketing, Moro, Cortez, Rita 2014, CC BY 4.0; calls: 41176; period: May 2008 to November 2010; duplicates removed: 12\nnot used: duration: only known after the call; month and interest rates: the same for everybody on one day, so they do not help to choose\nexamination: trained on the past, tested on the next 1,000 calls, 14 times\nknown weaknesses: the share of yes rose from 3% to 50% during the period: probabilities are wrong, only the order is used; one bank, one country, one product\ndo not use for: credit decisions; refusing somebody a product\nlearn again: after every 1,000 calls, or if the result is no better than the simple rule for two blocks in a row",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "11",
+            "ask": "A model without a description is worthless in a year. What has to be in it so that a stranger can decide whether he may use it?"
+          }
+        },
+        {
+          "id": "r-nb-money",
+          "type": "notebook-code",
+          "title": "How many calls are worth it?",
+          "data": {
+            "code": "X, y = simple_features(table), table.y.to_numpy()\na = 36000\np = LogisticRegression(max_iter=500, C=0.1).fit(X[a - 4000:a], y[a - 4000:a]).predict_proba(X[a:a + 1000])[:, 1]\norder, really = np.argsort(-p), y[a:a + 1000]\ncost, gain = 6, 20                                          # euros: one call, and one yes\nprofit = np.cumsum(gain * really[order] - cost)\nprint(f'a call is worth it from a probability of {cost / gain:.0%} on')\nfor k in (100, 300, 1000):\n    print(f'the best {k:>4} calls: {really[order[:k]].mean():.0%} yes, profit {\"positive\" if profit[k - 1] > 0 else \"negative\"}, {profit[k - 1] / k:+.1f} euros per call')\nprint('the first 300 earn more per call than all 1,000 together:', profit[299] / 300 > profit[-1] / 1000)",
+            "output": "a call is worth it from a probability of 30% on\nthe best  100 calls: 53% yes, profit positive, +4.6 euros per call\nthe best  300 calls: 41% yes, profit positive, +2.2 euros per call\nthe best 1000 calls: 34% yes, profit positive, +0.7 euros per call\nthe first 300 earn more per call than all 1,000 together: True",
+            "notebook": "notebooks/c3-8-final-project.ipynb",
+            "cell": "12",
+            "ask": "A call costs 6 euros, and a yes brings in 20. From which probability on should the bank call?"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "We remove the 12 duplicates before we split.",
+              "We train on calls 1 to 28,000, and test on the later ones.",
+              "Mean and standard deviation come from the whole table, so that they're as exact as possible.",
+              "We compare the network with a simple rule and with logistic regression."
+            ],
+            "errorLine": 2,
+            "explanation": "The whole table also contains the future. The means have changed considerably over time (for example, the share of people who were already contacted rose from 0.1% to 11%). On the day of the training, nobody could have known these numbers. So: everything that's *calculated* from data belongs to learning, and may only see the past."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What's hidden behind it?",
+          "data": {
+            "left": [
+              "pdays = 999",
+              "duration",
+              "3% yes at the beginning, 51% at the end",
+              "a job that never appeared in the past",
+              "200 settings on the same test"
+            ],
+            "right": [
+              "missing, disguised as a number",
+              "only known after the decision",
+              "drift",
+              "code 0 in the embedding",
+              "a result that's good by luck"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Each of these five has already cost a real company a lot of money."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "The first question in every project?",
+                "back": "Who decides what with it, and what do they know at that moment?"
+              },
+              {
+                "front": "How do you recognise a leak from the future?",
+                "back": "Ask when the column was filled in. It usually looks too good."
+              },
+              {
+                "front": "What is walk-forward validation?",
+                "back": "Learn from everything up to today, judge the next block, and move on."
+              },
+              {
+                "front": "What has to be beaten first?",
+                "back": "A simple rule by somebody who knows the work."
+              },
+              {
+                "front": "Code 0 in an embedding?",
+                "back": "For words that didn't occur in the training."
+              },
+              {
+                "front": "What's often worth more than a larger model?",
+                "back": "Learning again with fresh data."
+              },
+              {
+                "front": "From which probability on is an action worth it?",
+                "back": "Cost divided by gain."
+              },
+              {
+                "front": "What does a report begin with?",
+                "back": "The recommendation, in one sentence."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to the head of the call centre why the first model had a grade of 0.90 and was still useless.",
+            "minChars": 100,
+            "modelAnswer": "The first model was allowed to see how long each call had lasted. Whoever talks for a long time is usually interested, so this nearly gives the answer away. But when you put your list in order in the morning, you don't know this yet. Besides, it was tested on calls from the same weeks that it had learned from, and in the meantime, your customers have changed. We've now tested as you'll use it: learn from the past, judge the next week, and with only what you know before the call.",
+            "rubric": [
+              "The duration is only known after the call",
+              "So the model was nearly given the answer",
+              "It was tested on a mixture of past and future",
+              "The new examination is like real use: past → next week"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "A shop wants to send vouchers by post. One letter costs 1.50 euros, and a customer who comes because of it brings in 12 euros. There are 10,000 addresses, and money for 2,000 letters. By chance, 8% come. (a) From which probability on is a letter worth it? (b) What do 2,000 letters bring by chance? (c) Your model finds 2,000 people of whom 19% come. What does that bring? (d) Your rule (*whoever was here in the last month*) gets 17%. The model costs 300 euros a month to run, and there's one mailing per month. What do you recommend?",
+          "solution": "**(a)** $\\frac{1.5}{12} = 12.5\\%$.\n\n**(b)** $2000 \\cdot 0.08 \\cdot 12 - 3000 = 1920 - 3000 = -1080$ euros. A loss.\n\n**(c)** $2000 \\cdot 0.19 \\cdot 12 - 3000 = 4560 - 3000 = +1560$ euros.\n\n**(d)** The rule: $2000 \\cdot 0.17 \\cdot 12 - 3000 = +1080$ euros. The model brings $480$ euros more, minus $300$ euros of costs: $180$ euros per month.\n\nSo *slightly* better, if the 19% are right. But is the difference certain? The spread with 2,000 letters is $\\sqrt{\\frac{0.18 \\cdot 0.82}{2000}} = 0.9$ points. So 2 points are only just above chance.\n\nI'd recommend the rule, and say so openly: *\"The model is probably worth 180 euros a month. That doesn't pay for the trouble. If you send 20,000 letters one day, ask me again.\"*"
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "For your portfolio, you want to put this project on GitHub. An employer will look at it for two minutes. What does he see first? Design the front page (README): which headings, which one picture or table, and which sentence comes at the very top? And what do you leave out, although it was a lot of work?",
+          "solution": "**The first sentence** (not \"This is a project with PyTorch\"):\n\n*\"Which 30% of its customers should a bank call first? An honest test with 41,000 real calls shows: a model that's trained again regularly finds 45% more buyers than chance, and a simple linear model is as good as a neural network.\"*\n\nIn it are: the question, the data, the result, and a surprise. Anyone who stops reading here already knows that I can think.\n\n**The one table:** chance, simple rule, trained once, trained again. Six lines. Nobody else has a table in which the simple rule beats their own network. *That's* what's remembered.\n\n**The headings:**\n1. The question (3 sentences)\n2. The result (the table)\n3. Why the usual 0.94 is wrong (the duration, the time). This is the part that shows experience.\n4. How it was examined (one small drawing: past → block → past → block)\n5. What it can't do\n6. How to run it (`pip install ...`, one command, 3 minutes)\n\n**What I leave out:** the 20 attempts that brought nothing (at most one sentence about them), pictures of every column, the explanation of what an embedding is, and the program in the README itself. The employer can find that in the notebook.\n\n**And I check:** does it run on a computer that isn't mine? I ask a friend to try it. If the first command gives an error message, everything else was in vain.\n\n**What I'd prepare for the conversation:** *\"What would you do differently today?\"* A good answer: *\"I'd ask for an experiment in which 30 of the 300 calls are made at random. Otherwise, we'll never know whom we pass over.\"*"
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "Three months after the start, the head of the call centre calls: *\"The thing is no longer any good. Yesterday, it chose 300 people, and only 41 said yes. At the beginning, it was 100.\"* What do you ask, and what do you check, in which order? Which explanations are there in which the model *isn't* to blame?",
+          "solution": "**First, don't defend anything, and don't promise anything.** *\"Thank you for telling me. Give me two hours.\"*\n\n**My first question to him:** *\"How many would say yes among 300 who were chosen at random?\"* If that's 15 now instead of 70, then 41 is excellent! The model finds nearly three times as many as chance. Then *the world* has become worse, and not the model. (That's why some of the calls should always be made at random. If they don't do that, we can't answer the most important question.)\n\n**Explanations in which the model isn't to blame:**\n- The product: does the bank offer 0.5% less interest since Monday?\n- The season, a holiday, a competitor with a better offer, a report in the newspaper.\n- New people in the call centre who have only just been trained.\n- The list: the best ones have already been called in the past months. Only the difficult ones are left.\n- One bad day: with 41 instead of 50, it could be chance. One day says little. I look at the last 20.\n\n**What I check, in this order:**\n1. *Is it running at all?* When was it last trained? Perhaps the weekly training has been failing for five weeks, and nobody got a message.\n2. *The inputs:* compare this week's table with that of three months ago. Is a column suddenly empty? Is `cellular` now called `mobile`? Then all of them have code 0, and the model is blind. That's the most frequent cause of all.\n3. *The new words:* how many codes are 0?\n4. *The simple rule* on the same days: is it also worse?\n5. *Each group:* is it bad everywhere, or only in one region?\n\n**What I'd do then:** if it's a mistake in the data, repair it, and for today, switch to the simple rule. It's already there, and works. If it's the world: train again with the last weeks.\n\n**And afterwards,** so that he doesn't have to call me next time: every evening, an automatic line with three numbers: yes with the model, yes by chance, share of unknown words. And if the first is no longer better than the second for five days: a message to *me*."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** Now choose a project of your own: a question from your surroundings that somebody would really decide differently because of your answer. Write the plan, one page, before you look for any data: who decides what? What's known at that moment? What would an experienced person do without a computer? How would you examine it honestly? What could go wrong for other people? And when would you stop, and say: *it isn't worth it*?",
+          "solution": "There isn't only one right answer, and this time, it's *your* project. Here's an example of how a good plan can look:\n\n**The question.** *The canteen of our college throws away food every day. The cook decides at 7 in the morning how many portions of rice he prepares for lunch. Could I tell him a better number?*\n\n**Who decides what?** The cook, one number, every morning at 7.\n\n**What's known at that moment?** Weekday, menu, holidays, timetable of the lectures, examinations, weather *forecast* (not the real weather!), and the last days. *Not* known: how many people have signed in by 11.\n\n**What does an experienced person do?** I asked him. *\"Like last week on the same day. And if it's raining, fifty more, because nobody goes out.\"* That's my simple rule. Two sentences, 20 years of experience.\n\n**The data.** I don't have any yet. So for four weeks, I'll write down every day: how many portions were prepared, how many were left over, when were they finished. Careful: if everything was eaten, I don't know how many *more* would have been wanted. I have to mark these days.\n\n**The honest examination.** Walk forward, day by day. My measure isn't the average error, because the mistakes cost differently: one portion too many costs 20 rupees, and one too few means a hungry student. I'd ask the cook how he'd weigh the two. I guess: one too few is as bad as four too many.\n\n**What could go wrong for others?** If my number is too low, and he trusts it, people stand in front of empty pots. So at the beginning, I only *show* my number next to his, for four weeks, and he decides. Nobody's data are collected, only portions.\n\n**When do I stop?** If after six weeks I don't beat his rule by at least 10% in the weighted costs. Then I'll tell him: *\"Your rule is better than my model. May I write it up on the wall, so that your successor knows it, too?\"* That would also be a good result.\n\n**The first step,** tomorrow: a notebook next to the pots. Not a single line of code.\n\n---\n\nCheck your own plan with these questions:\n- Is there *a person* who decides something differently? Do you know their name?\n- Have you written down what's known *at that moment*?\n- Is there a simple rule, from somebody who knows the work?\n- Could somebody be harmed, and what are you doing about it?\n- Do you know beforehand when you'd stop?\n\nIf you can answer all five, you've planned better than most projects in companies. And if the first step has nothing to do with a computer, that's usually a good sign. **Now go and ask somebody.**"
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "One call costs 4 euros, and a yes brings in 50. From which probability on is a call worth it, in per cent?",
+              "answer": "8",
+              "tolerance": 0.001,
+              "hint": "$\\frac{4}{50}$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "In a block of 500 people, 90 would say yes. 100 of them are called at random. How many yes do you expect?",
+              "answer": "18",
+              "tolerance": 0.001,
+              "hint": "$100 \\cdot \\frac{90}{500}$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "The model finds 45 among these 100. By which factor is it better than chance?",
+              "answer": "2.5",
+              "tolerance": 0.001,
+              "hint": "$\\frac{45}{18}$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "Scores: yes has $0.9, 0.4$, and no has $0.6, 0.2, 0.1$. How large is the AUC? (2 decimals)",
+              "answer": "0.83",
+              "tolerance": 0.005,
+              "hint": "5 of the 6 pairs are in the right order."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "Walk-forward: 10,000 examples, start at 6,000, blocks of 500. How many times is the model trained?",
+              "answer": "8",
+              "tolerance": 0.001,
+              "hint": "$\\frac{4000}{500}$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "A text column has 30 different words in the past. How many rows does its embedding need?",
+              "answer": "31",
+              "tolerance": 0.001,
+              "hint": "One more, for words that are still unknown."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "And with $\\min(8, \\frac{\\text{rows} + 1}{2})$ numbers per word: how many weights does this table have?",
+              "answer": "248",
+              "tolerance": 0.001,
+              "hint": "$31 \\cdot 8$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "The simple rule finds 310 yes, the model 340, with 1,000 calls each. A yes brings in 30 euros. The model costs 500 euros. What's left over, in euros?",
+              "answer": "400",
+              "tolerance": 0.001,
+              "hint": "$30 \\cdot 30 - 500$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Of 1,000 people, 97% say no. What accuracy does a model reach that always says no, in per cent?",
+              "answer": "97",
+              "tolerance": 0.001,
+              "hint": "And it's completely useless."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "This one runs here in the browser. Write `walk_forward(n, start, block)`: return a list of pairs `(past, now)`, each one a `range`. `past` is always everything before the block. The last block may be smaller.",
+              "initialCode": "def walk_forward(n, start, block):\n    # TODO\n    pass\n\nprint(walk_forward(10, 4, 3))",
+              "solution": "def walk_forward(n, start, block):\n    return [(range(0, a), range(a, min(a + block, n))) for a in range(start, n, block)]\n\nprint(walk_forward(10, 4, 3))",
+              "expected": "[(range(0, 4), range(4, 7)), (range(0, 7), range(7, 10))]",
+              "tests": "assert walk_forward(10, 4, 3) is not None, 'nothing is returned yet'\nassert walk_forward(10, 4, 3) == [(range(0, 4), range(4, 7)), (range(0, 7), range(7, 10))]\nassert walk_forward(10, 4, 4)[-1] == (range(0, 8), range(8, 10)), 'the last block may be smaller'\nassert all(max(p) < min(t) for p, t in walk_forward(100, 10, 7)), 'the past must never contain anything from the block'\nassert walk_forward(5, 5, 2) == []",
+              "hints": [
+                "`range(start, n, block)` gives the beginnings of the blocks."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `auc(score, y)` with ordinary lists: the share of all the pairs *(yes, no)* in which the yes has the higher score. Equal scores count half.",
+              "initialCode": "def auc(score, y):\n    # TODO\n    pass\n\nprint(auc([0.9, 0.8, 0.3, 0.1], [1, 0, 1, 0]))",
+              "solution": "def auc(score, y):\n    yes = [s for s, t in zip(score, y) if t == 1]\n    no = [s for s, t in zip(score, y) if t == 0]\n    good = sum((a > b) + 0.5 * (a == b) for a in yes for b in no)\n    return good / (len(yes) * len(no))\n\nprint(auc([0.9, 0.8, 0.3, 0.1], [1, 0, 1, 0]))",
+              "expected": "0.75",
+              "tests": "assert auc([1, 0], [1, 0]) is not None, 'nothing is returned yet'\nassert auc([0.9, 0.8, 0.3, 0.1], [1, 0, 1, 0]) == 0.75\nassert auc([1, 1, 1], [1, 0, 0]) == 0.5, 'equal scores count half'\nassert auc([1, 2, 3], [1, 0, 0]) == 0.0, 'exactly the wrong way round'\nassert auc([5, 2, 9, 7], [0, 0, 1, 1]) == 1.0",
+              "hints": [
+                "Two lists: the scores of the yes, and those of the no.",
+                "`True` counts as 1, and `False` as 0."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `compare(results, y, k)`: `results` is a dictionary *name → list of scores*. For each one, count how many yes are among the `k` highest scores (for equal scores, the earlier one first). Return a list of pairs `(name, count)`, the best first. If two have the same count, sort them by name.",
+              "initialCode": "def compare(results, y, k):\n    # TODO\n    pass\n\nprint(compare({'rule': [1, 0, 1, 0], 'model': [0.2, 0.9, 0.8, 0.1]}, [0, 1, 1, 0], 2))",
+              "solution": "def compare(results, y, k):\n    out = []\n    for name, score in results.items():\n        best = sorted(range(len(y)), key=lambda i: -score[i])[:k]\n        out.append((name, sum(y[i] for i in best)))\n    return sorted(out, key=lambda p: (-p[1], p[0]))\n\nprint(compare({'rule': [1, 0, 1, 0], 'model': [0.2, 0.9, 0.8, 0.1]}, [0, 1, 1, 0], 2))",
+              "expected": "[('model', 2), ('rule', 1)]",
+              "tests": "assert compare({'a': [1]}, [1], 1) is not None, 'nothing is returned yet'\nassert compare({'rule': [1, 0, 1, 0], 'model': [0.2, 0.9, 0.8, 0.1]}, [0, 1, 1, 0], 2) == [('model', 2), ('rule', 1)]\nassert compare({'b': [0, 0], 'a': [0, 0]}, [1, 0], 1) == [('a', 1), ('b', 1)], 'equal scores: the earlier one first. Equal counts: by name'\nassert compare({}, [1], 1) == []",
+              "hints": [
+                "`sorted` keeps the order for equal values.",
+                "Sort by two things: `key=lambda p: (-p[1], p[0])`."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 1, *The data detective*.** Write `inspect` there, a tool that you can use for any table (the button *Open in Colab* is in the Understand stage, the problem is under *Part 2*). When the tests pass, it examines the bank's table. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\nduplicates: 12\nunknown: default 8597, education 1731, housing 990, loan 990, job 330, marital 80\ncodes: {'pdays': 999}\ntoo good to be true: duration\n\"\"\"\nprint(output)",
+              "expected": "\nduplicates: 12\nunknown: default 8597, education 1731, housing 990, loan 990, job 330, marital 80\ncodes: {'pdays': 999}\ntoo good to be true: duration",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '8f29131c206bb464', 'This is not the output of Practice 1. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "`t[c].astype(str).str.strip().str.lower().isin([...])`",
+                "For the codes: compare the largest value with the largest of *all the others*."
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 2, *The grade that was too good*.** Repair the preparation. When the tests pass, you see both grades next to each other. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\nbefore: 0.86\nhonest: 0.61\nshare of yes: 6% in the training, 25% in the test\n\"\"\"\nprint(output)",
+              "expected": "\nbefore: 0.86\nhonest: 0.61\nshare of yes: 6% in the training, 25% in the test",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '9704831b345fc945', 'This is not the output of Practice 2. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.8499, 0.8701), (0.5999, 0.6201), (4.99, 7.01), (23.99, 26.01)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+              "hints": [
+                "Ask about each line: would this have been possible on the morning before the call?",
+                "Mixing, duration, duplicates, 999, mean and standard deviation: go through all of them."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why is the AUC not enough for the head of the call centre?",
+              "options": [
+                "He can't calculate it",
+                "It doesn't tell him how many people will say yes among his 300 calls",
+                "It's always too high",
+                "It doesn't work with networks"
+              ],
+              "correctAnswer": 1,
+              "explanation": "The AUC judges the whole order. He only calls the top, and wants to know what that brings him."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Trained only once, the simple network found fewer buyers than a rule with two columns. What was the main reason?",
+              "options": [
+                "Too few layers",
+                "A learning rate that was too small",
+                "The times changed, and something important hardly occurred in the past",
+                "PyTorch calculates less exactly"
+              ],
+              "correctAnswer": 2,
+              "explanation": "People who had already bought once made up 0.1% of the past, and 11% of the future."
+            },
+            {
+              "id": "pcon-3",
+              "question": "Why should the bank make 30 of its 300 calls at random?",
+              "options": [
+                "So that one can see how good chance is now, and learn about people whom the model passes over",
+                "Because it's fairer to the employees",
+                "Because the model is broken",
+                "To save costs"
+              ],
+              "correctAnswer": 0,
+              "explanation": "Without this comparison, nobody knows after a year whether the model is still any good."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Practical",
+          "question": "It's Monday morning, and the list for the week is being put in order. Which columns may the model use? Select all.",
+          "correctAnswer": [
+            0,
+            3
+          ],
+          "explanation": "The duration and the result of this week's call only come into being afterwards.",
+          "options": [
+            "The person's job",
+            "The duration of this week's call",
+            "How many minutes the person talked this week",
+            "Whether the person bought something in last year's campaign"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "An action costs 3 euros, and a success brings in 15. From which probability on is it worth it, in per cent?",
+          "correctAnswer": "20",
+          "explanation": "$\\frac{3}{15}$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If a table has no empty fields, no data are missing.",
+          "correctAnswer": 1,
+          "explanation": "False: `unknown`, `999` or `-1` are missing values in disguise.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "By chance, the bank would get 60 yes, with the rule 84, and with the model 90. By how many per cent is the model better than chance?",
+          "correctAnswer": "50",
+          "explanation": "$\\frac{90}{60} - 1$. And better than the rule by only 7%.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "Your model reaches an AUC of 0.97 on the first attempt, on a question that experts consider difficult. What do you do first?",
+          "correctAnswer": 2,
+          "explanation": "Such results are nearly always due to a leak. Look at which column decides everything, and when it was known.",
+          "options": [
+            "Write the report",
+            "Build a larger network",
+            "Look for a column that has seen the answer",
+            "Collect more data"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "20,000 examples in order of time. Start at 15,000, blocks of 1,000. How many times do you train in walk-forward validation?",
+          "correctAnswer": "5",
+          "explanation": "$\\frac{5000}{1000}$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "The preparation is used for training and for new data. Where's the mistake?",
+          "correctAnswer": 1,
+          "explanation": "For a new block, mean and standard deviation are calculated anew. So the same age gets a different number each time. Remember the values from the training.",
+          "code": "def prepare(t):\n    X = t[NUMBERS].to_numpy(float)\n    return (X - X.mean(0)) / X.std(0)\n\nmodel.fit(prepare(past), y_past)\nscore = model.predict(prepare(new_block))",
+          "options": [
+            "The logarithm is missing",
+            "The new data are scaled with their own numbers, and not with those from the training",
+            "fit and predict are the wrong way round",
+            "to_numpy loses the names"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "The model says 8% on average, and really 51% say yes. But the 300 highest scores contain far more yes than 300 random people. What do you conclude?",
+          "correctAnswer": 0,
+          "explanation": "The order is still useful, and the percentages aren't.",
+          "options": [
+            "Use the order, and not the percentages, and train again",
+            "The model is useless",
+            "The model is perfect",
+            "The data are wrong"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring the stages of a project into the right order.",
+          "correctAnswer": [
+            3,
+            1,
+            0,
+            2
+          ],
+          "explanation": "First the decision, then the data, then the yardstick, and only then the model.",
+          "items": [
+            "Measure a simple rule",
+            "Look at the data, and find out when each column was known",
+            "Train a model, and compare it",
+            "Find out who decides what with it"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Practical",
+          "question": "An interviewer asks: *\"Tell me about a machine learning project that you've done.\"* Prepare your answer about this project, then tick the points you covered.",
+          "correctAnswer": [
+            "The question and the decision, in one sentence, before any technology",
+            "What I found in the data: the leak (duration), hidden missing values, drift",
+            "How I examined it honestly (walk-forward), and why random splits were misleading",
+            "Comparison with chance, a simple rule and a linear model, and an honest result",
+            "Limits, groups, and how one would run and monitor it"
+          ],
+          "explanation": "Two minutes, and no longer. Tell them about the moment when the simple rule beat your network. Nobody forgets that, and it shows that you can be trusted."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Your project.** You write everything in the notebook, with the real data of a bank. The tests are waiting there, too, and tell you what's still wrong.\n\nWhen a milestone is right, your code is used for something real, and prints an **output**: a look at how the past and the future differ, the judgement of a simple rule, and the result of *your own solution*, examined as in real life. Copy the three outputs, paste them into the editor here, and run the tests. (Spaces and line breaks don't matter, and the last percentages may be a little different for you.)\n\n[Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/c3-8-final-project.ipynb) (the milestones are under *Part 3: Apply*).\n\n1. `Preparation`: learns only from the past, and isn't surprised by unknown words.\n2. `CallNet`, `auc`, `best_share`: a network for words and numbers, and two honest judges.\n3. `walk` and `my_scores`: **your own solution** has to find at least 1,300 buyers. The simple rule finds about 1,250.\n\nAnd then the most important part, which no test can check: write your **one-page report** for the head of the call centre, and put the project on GitHub. In the reflection, write down your recommendation in one sentence.",
+      "initialCode": "# Solve the milestones in the notebook. When the tests pass, each one prints an output.\n# Paste the three outputs between the quotes, and run the tests.\noutput_1 = \"\"\"\n\"\"\"\n\noutput_2 = \"\"\"\n\"\"\"\n\noutput_3 = \"\"\"\n\"\"\"\n",
+      "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '4d5289782b62b806', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(-0.001, 0.201), (11.099, 11.301)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'\nimport hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '86d590093379a4f6', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.6099, 0.6301), (8.99, 11.01), (65.99, 68.01), (22.99, 25.01)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'\nimport hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '6e8ca59182310307', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(32, 45), (22.99, 25.01)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "The preparation",
+          "description": "Words, numbers, and 999. Output: past and future compared.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '4d5289782b62b806', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(-0.001, 0.201), (11.099, 11.301)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        },
+        {
+          "id": "m2",
+          "title": "The network and the judgement",
+          "description": "Embeddings, your own AUC, the best share. Output: how good is a rule?",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '86d590093379a4f6', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.6099, 0.6301), (8.99, 11.01), (65.99, 68.01), (22.99, 25.01)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        },
+        {
+          "id": "m3",
+          "title": "Your solution",
+          "description": "Walk forward through 13,176 calls. Output: the result.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '6e8ca59182310307', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(32, 45), (22.99, 25.01)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        }
+      ]
+    }
+  }
+}
