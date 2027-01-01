@@ -1,0 +1,1208 @@
+{
+  "id": "td-batch-norm",
+  "slug": "06-batch-normalization",
+  "title": "Batch Normalization",
+  "glossary": [
+    {
+      "term": "normalization layer",
+      "definition": "A layer that brings the signal back to a fixed mean and spread."
+    },
+    {
+      "term": "batch normalization",
+      "definition": "For each neuron, subtract the mean of the batch and divide by its spread. Then a learned scale and shift.",
+      "latex": "\\gamma\\frac{z - \\mu}{\\sqrt{\\sigma^2 + \\varepsilon}} + \\beta"
+    },
+    {
+      "term": "running mean",
+      "definition": "A sliding mean of the batch means, stored during the training and used in the examination."
+    },
+    {
+      "term": "scale and shift",
+      "definition": "The two learned numbers per neuron with which the network sets volume (γ) and pitch (β) itself."
+    },
+    {
+      "term": "fusing",
+      "definition": "Calculating a fixed batch normalization into the weights of the layer before it."
+    },
+    {
+      "term": "internal covariate shift",
+      "definition": "The idea that layers keep having to adapt to changing inputs. As an explanation for batch norm, it's disputed."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Orchestra",
+          "content": "For the festival, six musicians are playing on the square. At the rehearsal, it sounds terrible.\n\nThe drummer is having a good day and plays louder than usual. So the flute player blows harder, otherwise nobody can hear her. Now the singer can't hear herself any more, and sings louder as well. The drummer notices that he's being drowned out.\n\nAfter ten minutes, they're all playing as loudly as they can, and it's no longer music.\n\n\"Stop!\" The niece has climbed onto a crate. \"You're each listening to the one before you. And he keeps changing!\"\n\nThe sound technician laughs. He puts a small box between each pair of musicians. \"This listens for a moment, how loud it's been *lately*, and turns it up or down, so that the same volume always comes out at the back. Then nobody has to shout.\"\n\n\"And if the flute is supposed to be quiet?\" asks the flute player.\n\n\"There are two knobs on it. Volume and pitch. *You* set those yourself. But from then on, it stays that way, whatever the drummer does.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "In C2.1, you chose the starting weights in such a way that the signal keeps its size. But from the first step on, the weights change, and the right size is soon gone. **Batch normalization** (Sergey Ioffe and Christian Szegedy, 2015) simply *forces* it: after each layer, the signal is brought back to the right size. Five parts:\n\n1. **The box:** measure, subtract, divide, and two knobs.\n2. **On the way back:** the slopes, by hand.\n3. **Training and examination** are two different things. Most of the mistakes happen here.\n4. **What it brings,** measured. And why it works, about which people are still arguing.\n5. **Its weaknesses,** and how to handle it at work.\n\nYou need C2.1, C1.7 (matrices) and A4.5 (Jacobians, only for part 2). A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-bn",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: The box",
+            "body": "A layer calculates $z$ for each example of the batch. **[[batch normalization]]** looks at *one neuron* across *all the examples of the batch*:\n\n$$\\mu = \\text{mean of the batch}, \\qquad \\sigma^2 = \\text{variance of the batch}$$\n\n$$\\hat z = \\frac{z - \\mu}{\\sqrt{\\sigma^2 + \\varepsilon}} \\qquad\\qquad \\text{out} = \\gamma\\,\\hat z + \\beta$$\n\nAfter the first line, each neuron has the mean 0 and the spread 1. Then come the two knobs: $\\gamma$ (volume) and $\\beta$ (pitch). They're *learned*, like weights, with one pair per neuron.\n\nIt usually stands between the matrix and the activation: `Linear → BatchNorm → ReLU`. $\\varepsilon = 10^{-5}$ protects against dividing by 0."
+          }
+        },
+        {
+          "id": "u-we-bn",
+          "type": "worked-example",
+          "title": "Four examples, one neuron",
+          "data": [
+            {
+              "label": "The batch",
+              "content": "$z = 1, \\; 3, \\; 5, \\; 7$."
+            },
+            {
+              "label": "Mean",
+              "content": "$\\mu = 4$."
+            },
+            {
+              "label": "Variance",
+              "content": "$\\frac{9 + 1 + 1 + 9}{4} = 5$. The root: $2.24$."
+            },
+            {
+              "label": "Normalise",
+              "content": "$\\frac{1 - 4}{2.24} = -1.34$, $\\; -0.45$, $\\; 0.45$, $\\; 1.34$. Mean 0, spread 1 ✓."
+            },
+            {
+              "label": "The knobs",
+              "content": "Say, $\\gamma = 2$ and $\\beta = 10$: $7.32, \\; 9.11, \\; 10.89, \\; 12.68$."
+            },
+            {
+              "label": "What's been achieved?",
+              "content": "Whatever the layer before it does, whether it delivers values around 4 or around 4,000: here, the mean is always 10, and the spread always 2. Only $\\gamma$ and $\\beta$ can change that, and they change slowly."
+            }
+          ],
+          "meta": {
+            "insight": "One column per neuron, one row per example. Normalise down the COLUMN: axis=0."
+          }
+        },
+        {
+          "id": "u-knobs",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Why first take everything away, and then give it back?",
+            "body": "It sounds like nonsense: first force the mean to 0, and then allow any mean again by means of $\\beta$. Why not leave it out altogether?\n\n**What can be expressed is the same.** With $\\gamma = \\sqrt{\\sigma^2}$ and $\\beta = \\mu$, everything would be as before. So the network loses nothing.\n\n**But learning becomes easier.** Without the box, the volume of a neuron depends on *all* the weights of *all* the layers before it. To change it, hundreds of numbers have to work together. With the box, there's *one* knob for it.\n\n**And two things become superfluous:**\n- The **bias** of the layer before it: it's subtracted straight away with the mean. So write `Linear(..., bias=False)`.\n- The **size of the weights:** if you double $W$, then $z$, $\\mu$ and $\\sigma$ double, and $\\hat z$ stays the same. We'll come back to this in part 4."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: a batch of two",
+          "data": {
+            "explanation": "With a batch of two, −1 and 1 ALWAYS come out, whatever the numbers were. All the information about 'how large' is lost! Remember this for part 5.",
+            "steps": [
+              {
+                "content": "$z = 10$ and $z = 14$, $\\varepsilon = 0$."
+              },
+              {
+                "blank": true,
+                "prompt": "Mean: $\\;?$",
+                "format": "numeric",
+                "answer": "12"
+              },
+              {
+                "blank": true,
+                "prompt": "Variance: $\\frac{4 + 4}{2} = \\;?$",
+                "format": "numeric",
+                "answer": "4"
+              },
+              {
+                "blank": true,
+                "prompt": "$\\hat z$ of the second one: $\\frac{14 - 12}{2} = \\;?$",
+                "format": "numeric",
+                "answer": "1"
+              },
+              {
+                "blank": true,
+                "prompt": "With $\\gamma = 3$ and $\\beta = 5$, the second one delivers $\\;?$",
+                "format": "numeric",
+                "answer": "8"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-back",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: On the way back",
+            "body": "Here's something new: the output for example 1 also depends on examples 2, 3 and 4, because they're in the mean. So the blame has to be distributed over the whole batch.\n\nLet $d$ be the blame that arrives at the output (one number per example, for a fixed neuron). For the knobs, it's simple:\n\n$$\\frac{\\partial L}{\\partial \\gamma} = \\sum_i d_i\\,\\hat z_i, \\qquad \\frac{\\partial L}{\\partial\\beta} = \\sum_i d_i$$\n\nAnd for the input, with $D = \\gamma d$:\n\n$$\\boxed{\\frac{\\partial L}{\\partial z_i} = \\frac{1}{\\sqrt{\\sigma^2 + \\varepsilon}}\\left(D_i - \\overline{D} - \\hat z_i\\,\\overline{D\\hat z}\\right)}$$\n\nThe bar means: average over the batch. Three terms: the direct blame, minus the part that runs through the *mean*, minus the part that runs through the *variance*."
+          }
+        },
+        {
+          "id": "u-we-back",
+          "type": "worked-example",
+          "title": "Where do the three terms come from?",
+          "data": [
+            {
+              "label": "Write it down",
+              "content": "$\\hat z_j = \\frac{z_j - \\mu}{s}$ with $s = \\sqrt{\\sigma^2}$. We're looking for the effect of $z_i$ on *all* the $\\hat z_j$."
+            },
+            {
+              "label": "The direct path",
+              "content": "$z_i$ only acts directly on $\\hat z_i$: $\\frac1s$. This gives $\\frac{D_i}{s}$."
+            },
+            {
+              "label": "Through the mean",
+              "content": "$\\frac{\\partial\\mu}{\\partial z_i} = \\frac1B$, and $\\mu$ acts on every $\\hat z_j$ with $-\\frac1s$. Sum: $-\\frac1s \\cdot \\frac1B\\sum_j D_j = -\\frac{\\overline D}{s}$."
+            },
+            {
+              "label": "Through the variance",
+              "content": "$\\frac{\\partial s}{\\partial z_i} = \\frac{z_i - \\mu}{B s} = \\frac{\\hat z_i}{B}$, and $s$ acts on every $\\hat z_j$ with $-\\frac{\\hat z_j}{s}$. Sum: $-\\frac{\\hat z_i}{s} \\cdot \\frac1B \\sum_j D_j\\hat z_j$."
+            },
+            {
+              "label": "Add up",
+              "content": "All three together: the formula in the box ✓."
+            },
+            {
+              "label": "Check with numbers",
+              "content": "$z = 1, 3, 5, 7$, and only the first example gets blame: $D = (1, 0, 0, 0)$. This gives $(0.134, \\; -0.179, \\; -0.045, \\; 0.089)$."
+            },
+            {
+              "label": "The sum is 0",
+              "content": "It has to be: if all four $z$ grow by the same amount, nothing changes at the output."
+            }
+          ],
+          "meta": {
+            "insight": "The blame has the mean 0, and it's at right angles to ẑ. So the way back says: 'moving everything or stretching everything brings you nothing'."
+          }
+        },
+        {
+          "id": "u-modes",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Training and examination",
+            "body": "In the examination, there's often only *one* example. There's no batch whose mean you could take. And even if there were one: the answer for a patient mustn't depend on who else happens to be in the waiting room.\n\nThat's why the box keeps a **[[running mean]]** during the training, for each neuron:\n\n$$\\mu_{stored} \\leftarrow 0.9\\,\\mu_{stored} + 0.1\\,\\mu_{batch}, \\qquad \\text{and the same for the variance.}$$\n\n- **In training mode:** the numbers of the batch are used, and the stored ones are updated.\n- **In examination mode:** the stored ones are used, and nothing changes.\n\nThe stored numbers aren't weights. They aren't learned with slopes. In PyTorch, they're **buffers** (C3.2)."
+          }
+        },
+        {
+          "id": "u-we-stored",
+          "type": "worked-example",
+          "title": "How quickly does the stored value follow?",
+          "data": [
+            {
+              "label": "The start",
+              "content": "Stored: 0. Every batch has the mean 4."
+            },
+            {
+              "label": "After one step",
+              "content": "$0.9 \\cdot 0 + 0.1 \\cdot 4 = 0.4$."
+            },
+            {
+              "label": "After 22 steps",
+              "content": "$0.9^{22} = 0.1$: so $90\\%$ of 4, that's $3.6$."
+            },
+            {
+              "label": "After 50 steps",
+              "content": "$99.5\\%$. Good enough."
+            },
+            {
+              "label": "The consequence",
+              "content": "If you examine after only 5 steps, the stored numbers are still completely wrong, and the network looks terrible, although it's fine."
+            },
+            {
+              "label": "Careful with the name",
+              "content": "PyTorch calls the 0.1 `momentum`: the share of the *new* value. In momentum for SGD, 0.9 is the share of the *old* one. Exactly the other way round!"
+            }
+          ],
+          "meta": {
+            "insight": "With very short trainings or very small data sets, set the 0.1 higher, or calculate the numbers again at the end with the whole training data."
+          }
+        },
+        {
+          "id": "u-table-modes",
+          "type": "comparison",
+          "title": "Two mistakes, two symptoms",
+          "data": {
+            "headers": [
+              "What was forgotten",
+              "What you see"
+            ],
+            "items": [
+              [
+                "`eval()` before the examination",
+                "The answer for a picture depends on the other pictures in the batch. With a single picture: all outputs are equal, or there's an error message"
+              ],
+              [
+                "`train()` after the examination",
+                "The training uses the old stored numbers. The loss suddenly jumps or explodes"
+              ],
+              [
+                "Examining with sorted data, in training mode",
+                "All the cats in one batch: the mean is a 'cat mean', and exactly what distinguishes a cat is subtracted"
+              ],
+              [
+                "Fine-tuning: the frozen part is still in training mode",
+                "The stored numbers slowly drift away towards the new data, although no weight changes"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-qc-stored",
+          "type": "quick-check",
+          "data": {
+            "question": "The stored mean is 2, and the mean of the new batch is 12. Which value is stored after this step (share of the new one: 0.1)?",
+            "format": "numeric",
+            "answer": "3",
+            "tolerance": 0.001,
+            "explanation": "$0.9 \\cdot 2 + 0.1 \\cdot 12 = 3$."
+          }
+        },
+        {
+          "id": "u-table-rates",
+          "type": "comparison",
+          "title": "Part 4: Right on new digits after 5 epochs, for four learning rates (momentum, mean of 3 runs)",
+          "data": {
+            "headers": [
+              "Network",
+              "0.01",
+              "0.03",
+              "0.1",
+              "0.3"
+            ],
+            "items": [
+              [
+                "2 layers",
+                "96%",
+                "96%",
+                "94%",
+                "11%"
+              ],
+              [
+                "2 layers, with batch norm",
+                "96%",
+                "98%",
+                "97%",
+                "96%"
+              ],
+              [
+                "10 layers",
+                "92%",
+                "73%",
+                "16%",
+                "10%"
+              ],
+              [
+                "10 layers, with batch norm",
+                "94%",
+                "94%",
+                "94%",
+                "85%"
+              ],
+              [
+                "10 layers, bad start",
+                "9%",
+                "9%",
+                "10%",
+                "10%"
+              ],
+              [
+                "10 layers, bad start, with batch norm",
+                "96%",
+                "95%",
+                "94%",
+                "89%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-rates",
+          "type": "worked-example",
+          "title": "What does it bring?",
+          "data": [
+            {
+              "label": "Compare rows 1 and 2",
+              "content": "With the best rate, hardly any difference. But without batch norm, the network breaks at 0.3, and with it, it goes on working."
+            },
+            {
+              "label": "Rows 3 and 4",
+              "content": "With ten layers, without the box only the smallest rate works, and even that isn't great. With it: every rate up to 0.1."
+            },
+            {
+              "label": "Rows 5 and 6",
+              "content": "The bad start from C2.1. Without the box: pure guessing, at any rate. With it: as if nothing had been wrong."
+            },
+            {
+              "label": "So the gain is",
+              "content": "Not a better best value, but a much *wider range* in which it works. For somebody who doesn't know the right rate, that's worth a great deal."
+            },
+            {
+              "label": "And with 20 layers?",
+              "content": "There, batch norm alone isn't enough any more either. For this, you need the shortcuts from C2.8."
+            }
+          ],
+          "meta": {
+            "insight": "Batch normalization makes training good-natured. That's why it spread so quickly."
+          }
+        },
+        {
+          "id": "u-why",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Why does it work?",
+            "body": "**The original explanation (2015):** each layer has to adapt all the time to the layers before it, because their outputs keep shifting (*internal covariate shift*). The box calms this down. That's the orchestra of our story.\n\n**The objection (2018):** researchers added random shifts *after* the box, so that there was more unrest than without it. The network still learned quickly! So this can't be the main reason.\n\n**What's assumed today:**\n- The **landscape becomes smoother:** the slope changes less abruptly, so longer steps are possible. That fits the table.\n- The **size of the weights no longer matters.** If a step is too long, the weights become larger. But for larger weights, the same step is *relatively* smaller. So the effective rate regulates itself.\n- The **noise of the batches** works like a light regularization.\n\nIt happens quite often in deep learning that a method works for years before anybody knows why. Say so honestly if you're asked."
+          }
+        },
+        {
+          "id": "u-we-scale",
+          "type": "worked-example",
+          "title": "How the learning rate regulates itself",
+          "data": [
+            {
+              "label": "The output doesn't depend on the size of W",
+              "content": "$\\text{BN}(2W) = \\text{BN}(W)$."
+            },
+            {
+              "label": "So what about the slope?",
+              "content": "If $W$ is twice as large, the same change has only half the effect. The slope is *half* as large."
+            },
+            {
+              "label": "A step",
+              "content": "The change, compared with the size of $W$: slope half, size double. So only a *quarter*."
+            },
+            {
+              "label": "If a step was too long",
+              "content": "The slope is at right angles to $W$ (because stretching brings nothing). A step at right angles makes $W$ *longer* (Pythagoras). The next step is then relatively shorter."
+            },
+            {
+              "label": "And weight decay?",
+              "content": "Pulls $W$ back. It doesn't change the output at all! But it makes the steps relatively *longer* again. In networks with batch norm, weight decay is really a control for the learning rate."
+            }
+          ],
+          "meta": {
+            "insight": "That's why such networks survive rates that are ten times too high."
+          }
+        },
+        {
+          "id": "u-table-small",
+          "type": "comparison",
+          "title": "Part 5: What happens with small batches? Right on new digits after 3 epochs (rate adapted to the batch size)",
+          "data": {
+            "headers": [
+              "Batch",
+              "Without",
+              "With batch norm"
+            ],
+            "items": [
+              [
+                "2",
+                "96%",
+                "58%"
+              ],
+              [
+                "4",
+                "96%",
+                "94%"
+              ],
+              [
+                "8",
+                "95%",
+                "97%"
+              ],
+              [
+                "32",
+                "95%",
+                "97%"
+              ],
+              [
+                "128",
+                "93%",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-weak",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Its weaknesses",
+            "body": "**Small batches.** The mean of 2 or 4 examples is mostly chance. With a batch of two, practically nothing of the size is left. That hits exactly those tasks in which the memory is only enough for small batches: large pictures, videos, medicine.\n\n**The examples influence each other.** That's strange, and sometimes really harmful. In tasks in which the network has to compare the examples of a batch, it can *cheat* by means of the mean.\n\n**Training and examination differ.** If the examination data come from another source (another camera), the stored numbers don't fit any more.\n\n**Sequences.** With texts of different lengths, there's no sensible mean over the batch at place 57.\n\nFor all these cases, there's *layer normalization* (C2.7), which normalises over the neurons of *one single* example. All the large language models use it or its relative RMSNorm. Batch normalization has remained the standard for image networks."
+          }
+        },
+        {
+          "id": "u-we-image",
+          "type": "worked-example",
+          "title": "Image layers: who's averaged with whom?",
+          "data": [
+            {
+              "label": "The shape",
+              "content": "(batch, channels, height, width), for example $(32, 64, 28, 28)$."
+            },
+            {
+              "label": "One pair of knobs per channel",
+              "content": "Not per pixel! An image layer looks for the same pattern everywhere. So every place belongs to the same statistics."
+            },
+            {
+              "label": "The mean is taken over",
+              "content": "Batch, height and width: $32 \\cdot 28 \\cdot 28 = 25{,}088$ numbers per channel."
+            },
+            {
+              "label": "A pleasant consequence",
+              "content": "Even with a batch of 4, that's still 3,136 numbers. They aren't independent, but it's much better than 4. So image layers tolerate small batches better."
+            },
+            {
+              "label": "In PyTorch",
+              "content": "`nn.BatchNorm2d(64)`: 64 pairs of knobs, so 128 numbers to learn, and another 128 that are stored."
+            }
+          ],
+          "meta": {
+            "insight": "Always ask: for which numbers is the same statistics meant to hold? Average over these."
+          }
+        },
+        {
+          "id": "u-we-fuse",
+          "type": "worked-example",
+          "title": "For use: make it disappear",
+          "data": [
+            {
+              "label": "In the examination, everything is fixed",
+              "content": "$\\mu, \\sigma^2, \\gamma, \\beta$ are ordinary numbers. Then the box is just a stretch and a shift."
+            },
+            {
+              "label": "Put it into the layer before it",
+              "content": "$\\gamma\\frac{(\\mathbf x W + b) - \\mu}{s} + \\beta = \\mathbf x\\left(W\\frac\\gamma s\\right) + \\left(\\frac{(b - \\mu)\\gamma}{s} + \\beta\\right)$."
+            },
+            {
+              "label": "So",
+              "content": "New weights $W\\frac{\\gamma}{s}$, and a new bias. One layer instead of two, with *exactly* the same result."
+            },
+            {
+              "label": "With numbers",
+              "content": "$w = 3$, $b = 0$, $\\mu = 4$, $s = 2$, $\\gamma = 6$, $\\beta = 1$: new weight $9$, new bias $-12 + 1 = -11$. Check with $x = 2$: before $6 \\cdot \\frac{6 - 4}{2} + 1 = 7$, after $18 - 11 = 7$ ✓."
+            },
+            {
+              "label": "What's it good for?",
+              "content": "On a phone, the network saves a layer at each place. This is called *fusing*, and every tool for mobile networks does it."
+            }
+          ],
+          "meta": {
+            "insight": "You'll program this in the Apply stage. Your network then has no batch norm any more, and nobody notices."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Larger batches don't always help",
+          "meta": {
+            "misconception": "Batch norm gets better with larger batches, because the mean is more accurate. So I'll take the largest batch that fits into the memory.",
+            "correction": "Up to about 32 to 64, that's true. After that, the mean is accurate enough, and something else is lost: the small random differences between the batches, which work like a light regularization. In some trainings with huge batches, people therefore calculate the statistics on purpose over groups of only 64 examples ('ghost batch norm'). It isn't the accuracy that makes the method good."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Dropout, several machines, and networks without any normalization",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Dropout before batch norm is a trap.** In training, dropout increases the variance of the values (C2.5), and the box stores this increased variance. In the examination, dropout is switched off, the variance is smaller, but it's still divided by the stored, larger one. Everything becomes a little too quiet. So: dropout only *after* the last batch norm, or not at all.\n\n**Several machines.** Each one only sees its own part of the batch. With 8 machines with 4 examples each, every one normalises over 4. *SyncBatchNorm* exchanges mean and variance between the machines. It costs time, and it's necessary for small parts.\n\n**The start of $\\gamma$.** If $\\gamma = 0$ in the last box of each residual block (C2.8), the block does nothing at the beginning. That makes very deep networks easier to train.\n\n**Without normalization.** It can be done: with a carefully calculated start and weights that are kept at a fixed size (*weight standardization*), networks reach the same results without any box (*NFNets*). That shows that normalization is a convenient solution for a problem, and not a law of nature.\n\n**Batch renormalization** uses the stored values already in training, with a limited correction. This softens the difference between training and examination. It's rarely used."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "For each neuron, subtract the mean of the batch and divide by its spread. Then γ and β, which are learned.",
+              "In the examination, stored means are used. Forget `eval()`, and the answer depends on the other examples.",
+              "The bias of the layer before it becomes superfluous, and the size of the weights no longer matters.",
+              "It allows higher rates and forgives bad starts. The best value hardly changes.",
+              "With batches below about 8, it gets bad. Then use layer normalization.",
+              "For use, it can be calculated into the layer before it."
+            ],
+            "formulas": [
+              "\\hat z = \\frac{z - \\mu}{\\sqrt{\\sigma^2 + \\varepsilon}}",
+              "\\text{out} = \\gamma\\hat z + \\beta",
+              "\\frac{\\partial L}{\\partial z} = \\frac{1}{s}\\left(D - \\overline D - \\hat z\\,\\overline{D\\hat z}\\right)"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "One neuron, four examples",
+          "data": {
+            "code": "z = [2.0, 4.0, 6.0, 8.0]\nmean = sum(z) / 4\nvariance = sum((v - mean) ** 2 for v in z) / 4\nfirst = round((z[0] - mean) / variance ** 0.5, 3)\ngamma, beta = 2.0, 1.0\npassed_on = round(gamma * first + beta, 3)\nstored_mean = 0.0\nstored_mean = 0.9 * stored_mean + 0.1 * mean",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The outputs of a neuron for four examples.",
+                "vars": {
+                  "z": [
+                    2.0,
+                    4.0,
+                    6.0,
+                    8.0
+                  ]
+                }
+              },
+              {
+                "line": 2,
+                "note": "20 / 4",
+                "vars": {
+                  "z": [
+                    2.0,
+                    4.0,
+                    6.0,
+                    8.0
+                  ],
+                  "mean": 5.0
+                }
+              },
+              {
+                "line": 3,
+                "note": "(9 + 1 + 1 + 9) / 4",
+                "vars": {
+                  "z": [
+                    2.0,
+                    4.0,
+                    6.0,
+                    8.0
+                  ],
+                  "mean": 5.0,
+                  "variance": 5.0
+                }
+              },
+              {
+                "line": 4,
+                "note": "−3 divided by the root of 5.",
+                "vars": {
+                  "z": [
+                    2.0,
+                    4.0,
+                    6.0,
+                    8.0
+                  ],
+                  "mean": 5.0,
+                  "variance": 5.0,
+                  "first": -1.342
+                }
+              },
+              {
+                "line": 5,
+                "note": "The knobs.",
+                "vars": {
+                  "z": [
+                    2.0,
+                    4.0,
+                    6.0,
+                    8.0
+                  ],
+                  "mean": 5.0,
+                  "variance": 5.0,
+                  "first": -1.342,
+                  "gamma": 2.0,
+                  "beta": 1.0
+                }
+              },
+              {
+                "line": 6,
+                "note": "2 · (−1.342) + 1",
+                "vars": {
+                  "z": [
+                    2.0,
+                    4.0,
+                    6.0,
+                    8.0
+                  ],
+                  "mean": 5.0,
+                  "variance": 5.0,
+                  "first": -1.342,
+                  "gamma": 2.0,
+                  "beta": 1.0,
+                  "passed_on": -1.684
+                }
+              },
+              {
+                "line": 7,
+                "note": "What's stored for the examination.",
+                "vars": {
+                  "z": [
+                    2.0,
+                    4.0,
+                    6.0,
+                    8.0
+                  ],
+                  "mean": 5.0,
+                  "variance": 5.0,
+                  "first": -1.342,
+                  "gamma": 2.0,
+                  "beta": 1.0,
+                  "passed_on": -1.684,
+                  "stored_mean": 0.0
+                }
+              },
+              {
+                "line": 8,
+                "note": "A tenth of the new mean.",
+                "vars": {
+                  "z": [
+                    2.0,
+                    4.0,
+                    6.0,
+                    8.0
+                  ],
+                  "mean": 5.0,
+                  "variance": 5.0,
+                  "first": -1.342,
+                  "gamma": 2.0,
+                  "beta": 1.0,
+                  "passed_on": -1.684,
+                  "stored_mean": 0.5
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 1,
+                "variable": "mean",
+                "answer": "5.0"
+              },
+              {
+                "atStep": 2,
+                "variable": "variance",
+                "answer": "5.0"
+              },
+              {
+                "atStep": 7,
+                "variable": "stored_mean",
+                "answer": "0.5"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-layer",
+          "type": "runnable-code",
+          "title": "The box: what it changes, and what it makes superfluous",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nZ = rng.normal(loc=[5, -300, 0.01], scale=[2, 50, 0.001], size=(64, 3))     # three neurons, completely different\n\nmu, var = Z.mean(axis=0), Z.var(axis=0)\nZ_hat = (Z - mu) / np.sqrt(var + 1e-12)\nprint('before: mean', mu.round(3), ' spread', np.sqrt(var).round(4))\nprint('after : mean', np.abs(Z_hat.mean(axis=0)).round(3), ' spread', Z_hat.std(axis=0).round(4))\n\ngamma, beta = np.array([3.0, 1.0, 1.0]), np.array([0.0, 2.0, 0.0])            # the network may change this again\nout = gamma * Z_hat + beta\nprint('with gamma and beta: mean', np.abs(out.mean(axis=0)).round(3), ' spread', out.std(axis=0).round(3))\n\nprint('multiply the weights by 1000: same output?', np.allclose((1000 * Z - 1000 * mu) / np.sqrt(1000 ** 2 * var + 1e-12), Z_hat))\nprint('add a bias of 77:             same output?', np.allclose((Z + 77 - (mu + 77)) / np.sqrt(var + 1e-12), Z_hat))\n\none = Z[:1]\nprint('a single example in training mode:', ((one - one.mean(axis=0)) / np.sqrt(one.var(axis=0) + 1e-12)).round(3))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "before: mean [ 4.64400e+00 -2.98035e+02  1.00000e-02]  spread [2.12560e+00 4.30779e+01 9.00000e-04]\nafter : mean [0. 0. 0.]  spread [1. 1. 1.]\nwith gamma and beta: mean [0. 2. 0.]  spread [3. 1. 1.]\nmultiply the weights by 1000: same output? True\nadd a bias of 77:             same output? True\na single example in training mode: [[0. 0. 0.]]"
+          }
+        },
+        {
+          "id": "r-code-modes",
+          "type": "runnable-code",
+          "title": "In good and in bad company",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nmean, var, m = 0.0, 1.0, 0.1                                  # what's stored, and how fast it follows\nprint('step   stored mean   stored variance     (the truth: 10 and 4)')\nfor step in range(1, 101):\n    z = rng.normal(10, 2, size=32)\n    mean, var = (1 - m) * mean + m * z.mean(), (1 - m) * var + m * z.var()\n    if step in (1, 5, 20, 50, 100): print(f'{step:>4} {mean:>12.2f} {var:>14.2f}')\n\nprint('the same example (z = 12) in different company, in training mode:')\nfor name, others in (('usual', rng.normal(10, 2, 31)), ('all large', rng.normal(20, 2, 31)), ('all equal to it', np.full(31, 12.0))):\n    batch = np.append(others, 12.0)\n    print(f'  {name:<16} -> {(12 - batch.mean()) / np.sqrt(batch.var() + 1e-5):+.2f}')\nprint(f'in examination mode, always -> {(12 - mean) / np.sqrt(var + 1e-5):+.2f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "step   stored mean   stored variance     (the truth: 10 and 4)\n   1         0.97           1.16\n   5         4.10           2.07\n  20         8.75           3.50\n  50        10.04           3.76\n 100         9.99           4.15\nthe same example (z = 12) in different company, in training mode:\n  usual            -> +0.88\n  all large        -> -3.14\n  all equal to it  -> +0.00\nin examination mode, always -> +0.98"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "Six layers with a bad start, with and without the box",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\n\ndef train(norm, rate, layers=6, n=64, steps=200):\n    rng = np.random.default_rng(0)\n    sizes = [64] + [n] * layers + [10]\n    W = [rng.normal(size=(a, b)) / (3 * a) ** 0.5 for a, b in zip(sizes, sizes[1:])]       # a bad start on purpose (C2.1)\n    G, B = [np.ones(n) for _ in range(layers)], [np.zeros(n) for _ in range(layers)]\n    mean, var = [np.zeros(n) for _ in range(layers)], [np.ones(n) for _ in range(layers)]\n    def forward(A, training):\n        kept = []\n        for i in range(layers):\n            Z = A @ W[i]\n            if norm:\n                mu, v = (Z.mean(axis=0), Z.var(axis=0)) if training else (mean[i], var[i])\n                if training: mean[i], var[i] = 0.9 * mean[i] + 0.1 * mu, 0.9 * var[i] + 0.1 * v\n                root = np.sqrt(v + 1e-5)\n                H = (Z - mu) / root\n                out = G[i] * H + B[i]\n            else: H, root, out = None, None, Z + B[i]\n            kept.append((A, H, root, out))\n            A = np.maximum(0, out)\n        return kept, A, A @ W[-1]\n    for _ in range(steps):\n        j = rng.integers(0, 1200, 64)\n        kept, A, S = forward(X[j], True)\n        P = np.exp(S - S.max(axis=1, keepdims=True)); P /= P.sum(axis=1, keepdims=True)\n        D = (P - np.eye(10)[y[j]]) / 64\n        W[-1], D = W[-1] - rate * A.T @ D, D @ W[-1].T\n        for i in range(layers - 1, -1, -1):\n            A, H, root, out = kept[i]\n            D = D * (out > 0)\n            B[i] = B[i] - rate * D.sum(axis=0)\n            if norm:\n                dg, E = (D * H).sum(axis=0), D * G[i]\n                G[i] = G[i] - rate * dg\n                D = (E - E.mean(axis=0) - H * (E * H).mean(axis=0)) / root\n            W[i], D = W[i] - rate * A.T @ D, D @ W[i].T\n    right = lambda training: (forward(X[1200:], training)[2].argmax(axis=1) == y[1200:]).mean()\n    return right(False)\n\nfor norm in (False, True):\n    print(('with batch norm' if norm else 'without        '), {r: f'{train(norm, r):.0%}' for r in (0.01, 0.1, 0.5)})",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "without         {0.01: '14%', 0.1: '18%', 0.5: '48%'}\nwith batch norm {0.01: '90%', 0.1: '94%', 0.5: '93%'}"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "A layer has 128 neurons, and the batch has 32 examples, so $Z$ has the shape $(32, 128)$.",
+              "Batch normalization calculates one mean per neuron, so 128 means.",
+              "For this, it averages along each row: `Z.mean(axis=1)`.",
+              "Then each column is divided by its spread, and $\\gamma$ and $\\beta$ are applied."
+            ],
+            "errorLine": 2,
+            "explanation": "`axis=1` averages over the *neurons* of one example, and gives 32 numbers. That would be *layer* normalization (C2.7). Batch norm averages over the *examples*, so `axis=0`: 128 numbers. What's nasty about it: with a square $(128, 128)$, there'd be no error message."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What belongs together?",
+          "data": {
+            "left": [
+              "Mean and variance of the batch",
+              "Stored mean and variance",
+              "γ and β",
+              "The bias of the layer before it",
+              "ε"
+            ],
+            "right": [
+              "used in training mode",
+              "used in examination mode",
+              "learned with slopes",
+              "superfluous",
+              "protects against dividing by 0"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Three kinds of numbers: calculated, stored, and learned. Don't mix them up."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "Over what does batch norm average?",
+                "back": "Over the examples of the batch, separately for each neuron (or each channel)."
+              },
+              {
+                "front": "What are γ and β for?",
+                "back": "They give the network back the freedom to choose the volume and the pitch of each neuron."
+              },
+              {
+                "front": "What happens in the examination?",
+                "back": "The stored running means are used, and the batch plays no role."
+              },
+              {
+                "front": "Why bias=False before batch norm?",
+                "back": "The bias is subtracted together with the mean."
+              },
+              {
+                "front": "What's its greatest advantage?",
+                "back": "It works for a much wider range of learning rates and starting weights."
+              },
+              {
+                "front": "When is it bad?",
+                "back": "With small batches, with sequences, and if the data in use are different from the training data."
+              },
+              {
+                "front": "What does fusing mean?",
+                "back": "Calculating the fixed batch norm into the layer before it."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why a network with batch normalization can give a different answer for the same picture if you forget `net.eval()`.",
+            "minChars": 100,
+            "modelAnswer": "In training mode, batch normalization subtracts the mean of the current batch and divides by its spread. So the output for one picture also depends on which other pictures happen to be in the same batch. If the others are brighter, for instance, ours becomes darker in comparison. In examination mode, stored means from the training are used instead, and these are always the same. If you forget net.eval(), the network still works as in training, and the answer changes with the company.",
+            "rubric": [
+              "In training, mean and spread come from the batch",
+              "So the other examples influence the result",
+              "In the examination, the stored means are used",
+              "net.eval() switches over"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "A batch of four examples, one neuron: $z = 0, \\; 0, \\; 4, \\; 4$. $\\gamma = 3$, $\\beta = -1$, $\\varepsilon = 0$. (a) What comes out? (b) The blame at the output is $d = (1, 0, 0, 0)$. Calculate the slopes for $\\gamma$ and $\\beta$. (c) And the blame for the four $z$. (d) Check that it adds up to 0. What does this mean for the bias of the layer before it?",
+          "solution": "**(a)** $\\mu = 2$, $\\sigma^2 = 4$, $s = 2$. $\\hat z = -1, -1, 1, 1$. Out: $3\\hat z - 1 = -4, -4, 2, 2$.\n\n**(b)** $\\frac{\\partial L}{\\partial\\gamma} = 1 \\cdot (-1) = -1$. $\\; \\frac{\\partial L}{\\partial\\beta} = 1$.\n\n**(c)** $D = \\gamma d = (3, 0, 0, 0)$. $\\overline D = 0.75$. $\\overline{D\\hat z} = \\frac{-3}{4} = -0.75$.\n\nFor each example: $\\frac{1}{2}\\left(D_i - 0.75 + 0.75\\,\\hat z_i\\right)$:\n- Example 1: $\\frac12(3 - 0.75 - 0.75) = 0.75$\n- Example 2: $\\frac12(0 - 0.75 - 0.75) = -0.75$\n- Examples 3 and 4: $\\frac12(0 - 0.75 + 0.75) = 0$\n\n**(d)** $0.75 - 0.75 + 0 + 0 = 0$ ✓. The slope for the bias of the layer before it is exactly this sum. So it's always 0: this bias can never learn anything. That's why you leave it out.\n\n*A nice detail:* example 2 gets blame, although it has made no mistake. It's the neighbour of example 1, and the two have the same value."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A network for X-ray pictures has batch normalization. In the hospital in which it was trained, it's right 94% of the time. In a second hospital with a different device, only 71%. A colleague discovers by chance: if he leaves the network in *training mode* there, and gives it batches of 64 pictures, it's suddenly right 90% of the time. What's happened? Is that a solution? What would you propose?",
+          "solution": "**What's happened:** the other device gives pictures with a different brightness and a different contrast. So *all* the values in the network are shifted and stretched. In examination mode, the *stored* means are subtracted, and they belong to the first hospital. The result: the signal is shifted in every layer, and the later layers get something they've never seen.\n\nIn training mode, the network takes the mean of *these* 64 pictures. That removes exactly the shift that comes from the device. Hence the 90%.\n\n**Is that a solution?** Not like this:\n- The diagnosis of a patient then depends on the 63 others. On a day with many serious cases, each of them looks *more normal*. That's unacceptable.\n- What about a single picture at night?\n- In training mode, the stored values go on changing, and with them the network, without anybody testing it.\n\n**What I'd propose**, and it uses the same effect properly:\n\n1. **Calculate the stored means anew**, once, with a few hundred pictures from the second hospital (without labels!). No weight changes. After that, they're fixed, and the network is in examination mode. This is called *adaptive batch norm*, and it costs an afternoon.\n2. **Standardise the inputs per device** before they go into the network. Perhaps this alone is enough.\n3. **Then test** with labelled pictures from the second hospital, and get it approved as what it is: a *changed* network.\n4. For the future: train with pictures from several devices, so that the network doesn't get used to one of them.\n\n**The most important lesson:** the stored means are an invisible part of the network. They've *learned* which device it was."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "You inherit a training program. The network has the order `Linear(bias=True) → ReLU → Dropout(0.3) → BatchNorm → Linear ...`. Batch size: 4, because the pictures are large. The validation is clearly worse than the training, and it jumps from epoch to epoch. Name everything that you'd change, and for each thing, say why, and how you'd check that it has helped.",
+          "solution": "**1. Batch size 4 and batch norm.** The mean of four numbers is mostly chance. In training, this means strong noise, and the stored values are only a rough mean. This explains the jumping. Possibilities:\n- Another normalization that doesn't need a batch: group or layer normalization (C2.7). That's my first choice.\n- Gradient accumulation *doesn't* help here! The means are still calculated over 4 each.\n- If these are *image* layers, each channel averages over all the pixels as well. Then it's less bad.\n\n*Check:* the distance between training and validation loss *with the same pictures*: examine the training pictures in `eval()` mode. If the loss is very different from that in training mode, it's the normalization.\n\n**2. Dropout before batch norm.** In training, dropout makes the variance larger. Exactly this variance is stored. In the examination, without dropout, it's then divided by too much. A systematic difference between training and examination. *Repair:* leave dropout out, or only use it before the very last layer.\n\n*Check:* switch dropout off, leave everything else as it is, and compare the same distance as in point 1.\n\n**3. Batch norm after ReLU.** Not wrong, and some people do it on purpose. But the values after ReLU are all ≥ 0 and very lopsided, and the next matrix gets them with the mean 0. The usual order is `Linear → BatchNorm → ReLU`. *Check:* try it, but don't expect much.\n\n**4. `bias=True`.** With the order here, the bias isn't superfluous (there's a ReLU in between). With the usual order, it would be. So only change it together with point 3.\n\n**In which order?** Point 2 first: one line, and presumably a clear effect. Then point 1: the largest effect, but the most work. Point 3 and 4 last.\n\n**And always one thing at a time,** with three random starts. Here, the jumping from run to run is large, so a single comparison wouldn't prove anything."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A company builds cameras that recognise defective parts on a conveyor belt. The network has batch normalization, and it runs on a small chip in the camera: one picture at a time, 30 times per second. The factory has day and night shifts with different lighting, and every few weeks, a new kind of part comes along. So far, the network gets worse after two to three weeks each time, and is then trained again. Could the normalization have something to do with it? What would you measure, and what would you change? Would you let the camera update its stored means by itself?",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**Could it have something to do with it? Yes, quite possibly.** The stored means come from the training. If the light changes (a lamp gets older, the night shift, dust on the lens), all the values in the network shift. The network still subtracts the old means. This would fit \"slowly worse over weeks\".\n\nBut there's also a completely different explanation: *new kinds of parts*. No normalization helps with that. So the two have to be separated first.\n\n**What I'd measure:** in the camera, keep the mean and the spread of the signal *before* each normalization (a sliding mean over an hour), and compare it with the stored values. One number per layer, sent once an hour.\n- Does it drift slowly, or in the rhythm of the shifts? → light\n- Does it jump on the day on which a new part arrives? → new kinds of parts\n- And next to it, the quality, checked with 50 parts per day by a human.\n\n**What I'd change, from simple to complicated:**\n1. *Before the network:* standardise each picture by itself (subtract its own mean, divide by its own contrast). This removes most of the light, and doesn't need a batch. Perhaps the matter is settled with that.\n2. *In the training:* augmentation with brightness and contrast, as strongly as the difference between day and night.\n3. *A different normalization* that works with one picture (group norm, C2.7). Then there are no stored means any more that can become out of date. Price: train anew, and it can no longer be fused into the layers, so it's a little slower on the chip.\n4. *Two sets of stored means,* one for the day and one for the night. Simple, cheap, and easy to test.\n\n**Should the camera update the means by itself?** Tempting, and dangerous. Imagine that a machine is broken, and for three hours, *every* part is defective. The camera slowly adapts, and the defect becomes the new normal. Exactly when it's needed, it stops giving the alarm.\n\nIf at all, then with guard rails: only very slowly, only within narrow limits around the tested values, never while the rate of defects is unusual, and with a report when a limit is reached. I'd rather have the camera *report* the drift, and a human approve new means that have been checked with a fixed set of test parts.\n\n**And the new kinds of parts:** they need labelled examples. An unusually large distance from all the known parts could be used as a signal: *\"I don't know this one. Please have a look.\"*\n\nIf you thought of the stored means, you've understood the chapter. If you thought of the broken machine, you've understood why systems that learn by themselves are difficult."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "A batch: $2, \\; 4, \\; 6$. What's $\\hat z$ for the 6, with $\\varepsilon = 0$? (2 decimals)",
+              "answer": "1.22",
+              "tolerance": 0.006,
+              "hint": "Mean $4$, variance $\\frac83$: $\\frac{2}{1.633}$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "$\\hat z = -0.5$, $\\gamma = 4$, $\\beta = 3$. What comes out?",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "$-2 + 3$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "The stored variance is $10$, the variance of the batch is $20$, and the share of the new one is $0.1$. Which variance is stored afterwards?",
+              "answer": "11",
+              "tolerance": 0.001,
+              "hint": "$9 + 2$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "All the $z$ of a batch are multiplied by $7$. By which factor does $\\hat z$ change? ($\\varepsilon = 0$)",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "It stays the same."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "`nn.BatchNorm1d(256)`: how many numbers does it learn?",
+              "answer": "512",
+              "tolerance": 0.001,
+              "hint": "$\\gamma$ and $\\beta$ for each of the 256 neurons."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "And how many does its `state_dict` store in addition (without the counter of the batches)?",
+              "answer": "512",
+              "tolerance": 0.001,
+              "hint": "Mean and variance per neuron."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "An image layer: batch 8, 32 channels, $16 \\times 16$ pixels. Over how many numbers is the mean of one channel taken?",
+              "answer": "2048",
+              "tolerance": 0.001,
+              "hint": "$8 \\cdot 16 \\cdot 16$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "Fusing: $w = 2$, $b = 0$, $\\mu = 5$, $s = 4$, $\\gamma = 2$, $\\beta = 3$. What's the new bias?",
+              "answer": "0.5",
+              "tolerance": 0.001,
+              "hint": "$(0 - 5) \\cdot \\frac24 + 3$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A batch of two with $z = 100$ and $z = 102$. What's $\\hat z$ of the larger one? ($\\varepsilon = 0$)",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "With two examples, −1 and 1 always come out."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `batch_norm(Z, gamma, beta)` for the training mode without NumPy: `Z` is a list of rows (one per example), `gamma` and `beta` are lists (one value per neuron). $\\varepsilon = 0$. Round to 3 decimals.",
+              "initialCode": "def batch_norm(Z, gamma, beta):\n    # TODO\n    pass\n\nprint(batch_norm([[1, 10], [3, 30]], [1, 2], [0, 5]))",
+              "solution": "def batch_norm(Z, gamma, beta):\n    B, out = len(Z), [[] for _ in Z]\n    for k, column in enumerate(zip(*Z)):\n        mean = sum(column) / B\n        spread = (sum((v - mean) ** 2 for v in column) / B) ** 0.5\n        for i, v in enumerate(column):\n            out[i].append(round(gamma[k] * (v - mean) / spread + beta[k], 3))\n    return out\n\nprint(batch_norm([[1, 10], [3, 30]], [1, 2], [0, 5]))",
+              "expected": "[[-1.0, 3.0], [1.0, 7.0]]",
+              "tests": "assert batch_norm([[1, 10], [3, 30]], [1, 2], [0, 5]) is not None, 'nothing is returned yet'\nassert batch_norm([[1, 10], [3, 30]], [1, 2], [0, 5]) == [[-1.0, 3.0], [1.0, 7.0]]\nassert batch_norm([[1], [3], [5], [7]], [2], [10]) == [[7.317], [9.106], [10.894], [12.683]]\nassert batch_norm([[1000], [3000], [5000], [7000]], [2], [10]) == [[7.317], [9.106], [10.894], [12.683]], 'the size of the inputs must not matter'",
+              "hints": [
+                "`zip(*Z)` gives the columns.",
+                "Divide by the number of examples, and not by one less."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `stored(batch_means, share, start=0.0)`: the stored mean after all the batches. Round to 4 decimals. Then `steps_until(share, missing)`: after how many steps is the share of the start value smaller than `missing` for the first time?",
+              "initialCode": "def stored(batch_means, share, start=0.0):\n    # TODO\n    pass\n\ndef steps_until(share, missing):\n    # TODO\n    pass\n\nprint(stored([4, 4, 4], 0.1), steps_until(0.1, 0.1))",
+              "solution": "def stored(batch_means, share, start=0.0):\n    value = start\n    for m in batch_means:\n        value = (1 - share) * value + share * m\n    return round(value, 4)\n\ndef steps_until(share, missing):\n    left, n = 1.0, 0\n    while left >= missing:\n        left *= 1 - share\n        n += 1\n    return n\n\nprint(stored([4, 4, 4], 0.1), steps_until(0.1, 0.1))",
+              "expected": "1.084 22",
+              "tests": "assert stored([4, 4, 4], 0.1) is not None and steps_until(0.1, 0.1) is not None, 'nothing is returned yet'\nassert stored([4, 4, 4], 0.1) == 1.084\nassert stored([], 0.1, 7.0) == 7.0 and stored([10], 1.0) == 10.0\nassert steps_until(0.1, 0.1) == 22 and steps_until(0.5, 0.01) == 7",
+              "hints": [
+                "`value = (1 - share) * value + share * m`",
+                "After n steps, the start value still counts (1 − share)ⁿ."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `fuse(w, b, mean, var, gamma, beta, eps=0.0)` for one neuron with several inputs (`w` is a list). Return the pair (new weights, new bias), rounded to 4 decimals, so that the layer alone gives the same as the layer with batch norm in examination mode.",
+              "initialCode": "def fuse(w, b, mean, var, gamma, beta, eps=0.0):\n    # TODO\n    pass\n\nprint(fuse([3, 1], 0, 4, 4, 6, 1))",
+              "solution": "def fuse(w, b, mean, var, gamma, beta, eps=0.0):\n    scale = gamma / (var + eps) ** 0.5\n    return [round(v * scale, 4) for v in w], round((b - mean) * scale + beta, 4)\n\nprint(fuse([3, 1], 0, 4, 4, 6, 1))",
+              "expected": "([9.0, 3.0], -11.0)",
+              "tests": "assert fuse([3, 1], 0, 4, 4, 6, 1) is not None, 'nothing is returned yet'\nassert fuse([3, 1], 0, 4, 4, 6, 1) == ([9.0, 3.0], -11.0)\n_w, _b = fuse([0.5, -2.0], 0.3, 1.5, 9.0, 1.2, -0.4)\nassert abs((2 * _w[0] + 3 * _w[1] + _b) - (1.2 * (2 * 0.5 - 6 + 0.3 - 1.5) / 3 - 0.4)) < 1e-3\nassert fuse([1], 0, 0, 1, 1, 0) == ([1.0], 0.0), 'this box does nothing'",
+              "hints": [
+                "Put `w·x + b` into the formula, and sort by x.",
+                "Everything in front of x is the new weight."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why is `bias=False` usual in the layer before batch norm?",
+              "options": [
+                "To save memory for the graphics card",
+                "Because a constant that's added is subtracted again with the mean straight away",
+                "Because β would be too small otherwise",
+                "Because of ε"
+              ],
+              "correctAnswer": 1,
+              "explanation": "The job of the bias is done by $\\beta$, after the normalization."
+            },
+            {
+              "id": "pcon-2",
+              "question": "You examine a network with a single picture, and have forgotten `eval()`. What does a batch norm layer give (after a Linear)?",
+              "options": [
+                "The right result",
+                "An especially accurate result",
+                "For each neuron only β: the picture is its own mean, and nothing is left of it",
+                "The stored mean"
+              ],
+              "correctAnswer": 2,
+              "explanation": "$z - \\mu = 0$. All the information is gone. PyTorch even refuses, with an error message."
+            },
+            {
+              "id": "pcon-3",
+              "question": "Which effect does batch norm have most clearly in our table?",
+              "options": [
+                "A wider range of learning rates and starts works",
+                "The best accuracy rises from 80% to 97%",
+                "The training gets along without an optimizer",
+                "The network needs fewer layers"
+              ],
+              "correctAnswer": 0,
+              "explanation": "With the best settings, the difference is small. With bad ones, it's enormous."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements about batch normalization are true? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            3
+          ],
+          "explanation": "The stored means aren't learned with slopes, and it averages over the examples.",
+          "options": [
+            "γ and β are learned",
+            "It averages over the neurons of one example",
+            "In training, the output for one example depends on the others",
+            "In the examination, stored values are used",
+            "The stored means get slopes"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "A batch: $3$ and $7$. $\\gamma = 5$, $\\beta = 2$, $\\varepsilon = 0$. What comes out for the 7?",
+          "correctAnswer": "7",
+          "explanation": "$\\hat z = 1$, so $5 + 2$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If you double all the weights of a layer that's followed by batch norm, its output doubles as well.",
+          "correctAnswer": 1,
+          "explanation": "False: mean and spread double too, and $\\hat z$ stays the same.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "The stored mean is 5, the batch has the mean −5, and the share of the new one is 0.2. Which value is stored afterwards?",
+          "correctAnswer": "3",
+          "explanation": "$4 - 1$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "Because of large pictures, only batches of 2 fit into the memory. What do you do with the normalization?",
+          "correctAnswer": 2,
+          "explanation": "With two examples, the mean is practically chance. Accumulating gradients doesn't change the means.",
+          "options": [
+            "Batch norm as always",
+            "Batch norm, and accumulate the gradients of 16 batches",
+            "A normalization that works within one example",
+            "A smaller ε"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "`BatchNorm2d(128)`: how many numbers does it learn?",
+          "correctAnswer": "256",
+          "explanation": "$\\gamma$ and $\\beta$ per channel.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "In training, this network is excellent. In the examination, it's only guessing. What's missing?",
+          "correctAnswer": 1,
+          "explanation": "`mean` and `var` keep their starting values 0 and 1. They have to be updated in training mode.",
+          "code": "if training:\n    mu, v = Z.mean(0), Z.var(0)\nelse:\n    mu, v = self.mean, self.var\nreturn self.gamma * (Z - mu) / (v + eps) ** 0.5 + self.beta",
+          "options": [
+            "The axis is wrong",
+            "The stored mean and variance are never updated",
+            "ε should be larger",
+            "γ and β are missing"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "If you examine the same picture in two different batches, two different answers come out. What's the most likely cause?",
+          "correctAnswer": 3,
+          "explanation": "In training mode, the mean of the batch is used.",
+          "options": [
+            "The weights have changed",
+            "The picture was loaded wrongly",
+            "γ is too large",
+            "The network is still in training mode"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Coding",
+          "question": "Bring the steps of batch norm in training mode into the right order.",
+          "correctAnswer": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "explanation": "Measure, normalise, then the knobs. The stored values can be updated at any time after the measuring.",
+          "items": [
+            "Subtract the mean, divide by the spread",
+            "Pass the result on to the ReLU",
+            "Calculate mean and variance of the batch",
+            "Multiply by γ and add β"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"How does batch normalization work, and what's the difference between training and inference?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Normalize each feature over the batch, then a learned scale and shift (γ, β)",
+            "Training uses batch statistics and updates running averages; inference uses the running averages",
+            "Benefits: higher learning rates, less sensitivity to initialization, a smoother loss landscape, slight regularization",
+            "Problems: small batches, dependence between examples, sequences, shifted data in production",
+            "Practical points: bias=False, model.eval(), fusing for deployment, layer or group norm as alternatives"
+          ],
+          "explanation": "Mention that 'internal covariate shift' as an explanation is disputed. That shows that you've read beyond the textbook."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Build the sound technician's box.** With everything that makes batch normalization difficult: two modes, a tricky way back, and in the end, you make it disappear.\n\n1. `BatchNorm.forward`: training and examination, and the stored means.\n2. `BatchNorm.backward`: the three terms. The tests compare them with tiny steps.\n3. `fuse`: calculate the box into the layer, so that nobody notices.\n\nThen read the output. Six layers, and the bad start from C2.1: what happens without the box? And what does it cost to forget `eval()` if the batches are small? Change the 3 to 30, and look again.",
+      "initialCode": "import numpy as np\n\n\nclass BatchNorm:\n    def __init__(self, n, momentum=0.1, eps=1e-5):\n        self.gamma, self.beta = np.ones(n), np.zeros(n)               # learned\n        self.mean, self.var = np.zeros(n), np.ones(n)                 # stored for the examination\n        self.momentum, self.eps = momentum, eps\n\n    def forward(self, Z, training):\n        # Z has the shape (examples, neurons)\n        # TODO: in training: mean and variance of the batch, and update the stored ones (momentum = share of the NEW value)\n        #       in the examination: the stored ones, and change nothing\n        # In training, keep what backward needs: self.Z_hat and self.root = root of (variance + eps)\n        pass\n\n    def backward(self, blame):\n        # TODO: return (blame for Z, slope for gamma, slope for beta)\n        # With D = blame * gamma: (D - mean of D - Z_hat * mean of (D * Z_hat)) / root     (all the means over the batch)\n        pass\n\n\ndef fuse(W, b, norm):\n    # TODO: for a layer X @ W + b (W has the shape (inputs, neurons)): new weights and a new bias, so that\n    # X @ W_new + b_new gives exactly the same as norm.forward(X @ W + b, training=False)\n    pass\n\n\n# ---- the demo ----\nfrom sklearn.datasets import load_digits\n\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\n\n\ndef train(use_norm, rate, layers=6, steps=200):\n    rng = np.random.default_rng(0)\n    sizes = [64] + [48] * layers + [10]\n    W = [rng.normal(size=(a, b)) / (3 * a) ** 0.5 for a, b in zip(sizes, sizes[1:])]      # the bad start from C2.1\n    b = [np.zeros(s) for s in sizes[1:]]\n    norms = [BatchNorm(48) for _ in range(layers)] if use_norm else [None] * layers\n    for _ in range(steps):\n        j = rng.integers(0, 1200, 64)\n        A, kept = X[j], []\n        for i in range(layers):\n            Z = A @ W[i] + b[i]\n            Z = norms[i].forward(Z, True) if use_norm else Z\n            kept.append((A, Z > 0))\n            A = np.maximum(0, Z)\n        S = A @ W[-1] + b[-1]\n        P = np.exp(S - S.max(axis=1, keepdims=True))\n        D = (P / P.sum(axis=1, keepdims=True) - np.eye(10)[y[j]]) / 64\n        D, W[-1], b[-1] = D @ W[-1].T, W[-1] - rate * A.T @ D, b[-1] - rate * D.sum(axis=0)\n        for i in range(layers - 1, -1, -1):\n            A, on = kept[i]\n            D = D * on\n            if use_norm:\n                D, dg, db = norms[i].backward(D)\n                norms[i].gamma, norms[i].beta = norms[i].gamma - rate * dg, norms[i].beta - rate * db\n            D, W[i], b[i] = D @ W[i].T, W[i] - rate * A.T @ D, b[i] - rate * D.sum(axis=0)\n    return W, b, norms\n\n\ndef right(W, b, norms, training=False, batch=None):\n    good = 0\n    for part in np.array_split(np.arange(1200, len(X)), 1 if batch is None else (len(X) - 1200) // batch):\n        A = X[part]\n        for i, n in enumerate(norms):\n            Z = A @ W[i] + b[i]\n            A = np.maximum(0, n.forward(Z, training) if n is not None else Z)\n        good += ((A @ W[-1] + b[-1]).argmax(axis=1) == y[part]).sum()\n    return good / (len(X) - 1200)\n\n\n_n = BatchNorm(2)\nif _n.forward(np.ones((3, 2)), True) is not None and _n.backward(np.ones((3, 2))) is not None:\n    for use in (False, True):\n        print((\"with the box   \" if use else \"without the box\"), {r: f\"{right(*train(use, r)):.0%}\" for r in (0.01, 0.1, 0.5)})\n    W, b, norms = train(True, 0.1)\n    print(f\"examined properly: {right(W, b, norms):.0%}\")\n    if fuse(W[0], b[0], norms[0]) is not None:\n        pairs = [fuse(w, c, n) for w, c, n in zip(W, b, norms)]\n        print(f\"all boxes fused into the layers: {right([p[0] for p in pairs] + [W[-1]], [p[1] for p in pairs] + [b[-1]], [None] * 6):.0%}\")\n    import copy\n    print(f\"eval() forgotten, batches of 3: {right(W, b, copy.deepcopy(norms), training=True, batch=3):.0%}\")\n",
+      "tests": "import numpy as np\n_n = BatchNorm(2, eps=0.0)\n_Z = np.array([[1.0, 10], [3, 30], [5, 50], [7, 70]])\n_o = _n.forward(_Z, True)\nassert _o is not None, 'forward returns nothing yet'\nassert np.allclose(_o, np.array([[-1.34164], [-0.44721], [0.44721], [1.34164]]) * [1, 1], atol=1e-4), 'mean and variance over the EXAMPLES (axis=0), variance divided by B'\nassert np.allclose(_n.mean, [0.4, 4.0]) and np.allclose(_n.var, [0.9 + 0.5, 0.9 + 50]), 'stored: 0.9 * old + 0.1 * new'\n_n.gamma, _n.beta = np.array([2.0, 1.0]), np.array([10.0, 0.0])\n_keep = (_n.mean.copy(), _n.var.copy())\n_e = _n.forward(np.array([[0.4, 4.0], [1.4, 4.0]]), False)\nassert np.allclose(_e, [[10, 0], [10 + 2 / 1.4 ** 0.5, 0]]), 'in the examination: the stored values, then gamma and beta'\nassert np.array_equal(_n.mean, _keep[0]) and np.array_equal(_n.var, _keep[1]), 'the examination must not change anything'\nassert np.allclose(_n.forward(_Z[:1], False), _n.forward(_Z, False)[:1]), 'in the examination, the other examples must not matter'\nimport numpy as np\n_g = np.random.default_rng(0)\n_n = BatchNorm(3)\n_n.gamma, _n.beta = _g.normal(size=3), _g.normal(size=3)\n_Z, _d = _g.normal(size=(6, 3)) * 4 + 2, _g.normal(size=(6, 3))\n_n.forward(_Z, True)\n_r = _n.backward(_d)\nassert _r is not None, 'backward returns nothing yet'\n_back, _dg, _db = _r\ndef _loss(Z, gamma, beta):\n    m = BatchNorm(3); m.gamma, m.beta = gamma, beta\n    return (m.forward(Z, True) * _d).sum()\n_h = 1e-6\n_slow = np.zeros_like(_Z)\nfor _i in range(6):\n    for _k in range(3):\n        _a, _b = _Z.copy(), _Z.copy(); _a[_i, _k] += _h; _b[_i, _k] -= _h\n        _slow[_i, _k] = (_loss(_a, _n.gamma, _n.beta) - _loss(_b, _n.gamma, _n.beta)) / (2 * _h)\nassert np.allclose(_dg, [(_loss(_Z, _n.gamma + _h * np.eye(3)[k], _n.beta) - _loss(_Z, _n.gamma - _h * np.eye(3)[k], _n.beta)) / (2 * _h) for k in range(3)], atol=1e-5), 'the slope for gamma'\nassert np.allclose(_db, _d.sum(axis=0)), 'the slope for beta'\nassert np.allclose(_back, _slow, atol=1e-5), 'the blame for Z does not agree with tiny steps. Do all three terms have a mean over the batch?'\nassert np.allclose(_back.sum(axis=0), 0, atol=1e-9), 'for each neuron, it has to add up to 0'\nimport numpy as np\n_g = np.random.default_rng(1)\n_n = BatchNorm(4)\n_n.gamma, _n.beta, _n.mean, _n.var = _g.normal(size=4), _g.normal(size=4), _g.normal(size=4), _g.random(4) + 0.1\n_W, _b, _X = _g.normal(size=(5, 4)), _g.normal(size=4), _g.normal(size=(7, 5))\n_r = fuse(_W, _b, _n)\nassert _r is not None, 'fuse returns nothing yet'\nassert _r[0].shape == (5, 4) and _r[1].shape == (4,)\nassert np.allclose(_X @ _r[0] + _r[1], _n.forward(_X @ _W + _b, False)), 'the result has to be exactly the same. Have you thought of eps?'\n_n.var[0] = 0.0\n_r = fuse(_W, _b, _n)\nassert np.all(np.isfinite(_r[0])) and np.allclose(_X @ _r[0] + _r[1], _n.forward(_X @ _W + _b, False)), 'eps belongs under the root'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Two modes",
+          "description": "Measure, normalise, store.",
+          "tests": "import numpy as np\n_n = BatchNorm(2, eps=0.0)\n_Z = np.array([[1.0, 10], [3, 30], [5, 50], [7, 70]])\n_o = _n.forward(_Z, True)\nassert _o is not None, 'forward returns nothing yet'\nassert np.allclose(_o, np.array([[-1.34164], [-0.44721], [0.44721], [1.34164]]) * [1, 1], atol=1e-4), 'mean and variance over the EXAMPLES (axis=0), variance divided by B'\nassert np.allclose(_n.mean, [0.4, 4.0]) and np.allclose(_n.var, [0.9 + 0.5, 0.9 + 50]), 'stored: 0.9 * old + 0.1 * new'\n_n.gamma, _n.beta = np.array([2.0, 1.0]), np.array([10.0, 0.0])\n_keep = (_n.mean.copy(), _n.var.copy())\n_e = _n.forward(np.array([[0.4, 4.0], [1.4, 4.0]]), False)\nassert np.allclose(_e, [[10, 0], [10 + 2 / 1.4 ** 0.5, 0]]), 'in the examination: the stored values, then gamma and beta'\nassert np.array_equal(_n.mean, _keep[0]) and np.array_equal(_n.var, _keep[1]), 'the examination must not change anything'\nassert np.allclose(_n.forward(_Z[:1], False), _n.forward(_Z, False)[:1]), 'in the examination, the other examples must not matter'"
+        },
+        {
+          "id": "m2",
+          "title": "Three terms",
+          "description": "The blame runs through the mean and the variance as well.",
+          "tests": "import numpy as np\n_g = np.random.default_rng(0)\n_n = BatchNorm(3)\n_n.gamma, _n.beta = _g.normal(size=3), _g.normal(size=3)\n_Z, _d = _g.normal(size=(6, 3)) * 4 + 2, _g.normal(size=(6, 3))\n_n.forward(_Z, True)\n_r = _n.backward(_d)\nassert _r is not None, 'backward returns nothing yet'\n_back, _dg, _db = _r\ndef _loss(Z, gamma, beta):\n    m = BatchNorm(3); m.gamma, m.beta = gamma, beta\n    return (m.forward(Z, True) * _d).sum()\n_h = 1e-6\n_slow = np.zeros_like(_Z)\nfor _i in range(6):\n    for _k in range(3):\n        _a, _b = _Z.copy(), _Z.copy(); _a[_i, _k] += _h; _b[_i, _k] -= _h\n        _slow[_i, _k] = (_loss(_a, _n.gamma, _n.beta) - _loss(_b, _n.gamma, _n.beta)) / (2 * _h)\nassert np.allclose(_dg, [(_loss(_Z, _n.gamma + _h * np.eye(3)[k], _n.beta) - _loss(_Z, _n.gamma - _h * np.eye(3)[k], _n.beta)) / (2 * _h) for k in range(3)], atol=1e-5), 'the slope for gamma'\nassert np.allclose(_db, _d.sum(axis=0)), 'the slope for beta'\nassert np.allclose(_back, _slow, atol=1e-5), 'the blame for Z does not agree with tiny steps. Do all three terms have a mean over the batch?'\nassert np.allclose(_back.sum(axis=0), 0, atol=1e-9), 'for each neuron, it has to add up to 0'"
+        },
+        {
+          "id": "m3",
+          "title": "And gone",
+          "description": "Fuse the box into the layer.",
+          "tests": "import numpy as np\n_g = np.random.default_rng(1)\n_n = BatchNorm(4)\n_n.gamma, _n.beta, _n.mean, _n.var = _g.normal(size=4), _g.normal(size=4), _g.normal(size=4), _g.random(4) + 0.1\n_W, _b, _X = _g.normal(size=(5, 4)), _g.normal(size=4), _g.normal(size=(7, 5))\n_r = fuse(_W, _b, _n)\nassert _r is not None, 'fuse returns nothing yet'\nassert _r[0].shape == (5, 4) and _r[1].shape == (4,)\nassert np.allclose(_X @ _r[0] + _r[1], _n.forward(_X @ _W + _b, False)), 'the result has to be exactly the same. Have you thought of eps?'\n_n.var[0] = 0.0\n_r = fuse(_W, _b, _n)\nassert np.all(np.isfinite(_r[0])) and np.allclose(_X @ _r[0] + _r[1], _n.forward(_X @ _W + _b, False)), 'eps belongs under the root'"
+        }
+      ]
+    }
+  }
+}
