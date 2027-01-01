@@ -1,0 +1,1363 @@
+{
+  "id": "pt-gpu-saving",
+  "slug": "05-gpu-saving-loading",
+  "title": "GPU, Saving and Loading",
+  "glossary": [
+    {
+      "term": "GPU",
+      "definition": "A graphics card: thousands of simple cores that all do the same thing at the same time."
+    },
+    {
+      "term": "device",
+      "definition": "The place where a tensor lives: the processor (cpu) or a graphics card (cuda, mps)."
+    },
+    {
+      "term": "checkpoint",
+      "definition": "A saved state with everything that's needed to continue a training exactly."
+    },
+    {
+      "term": "transfer learning",
+      "definition": "Building on a network that has already learned something similar."
+    },
+    {
+      "term": "fine-tuning",
+      "definition": "Training a finished network a little further with a small learning rate, for a new task."
+    },
+    {
+      "term": "safetensors",
+      "definition": "A file format that only contains names and numbers, and can't run any program."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Power Cut",
+          "content": "It's Friday, nine in the evening. There are two hundred sweets on the tray, and the last batch is in the pan. Then the light goes out.\n\nIt comes back after an hour. Meena stands in front of the stove, and the helper asks: \"Where were we?\"\n\nNobody knows. Had the sugar already been added? For how long had it been boiling? They taste, and guess. At midnight, they throw everything away, and start from the beginning.\n\nOn Saturday, a slate hangs next to the stove. After each step, Meena makes a mark on it: *milk reduced. Sugar in. Flame: small. Stirred until: thick.*\n\n\"The list of ingredients wouldn't have been enough,\" says the niece.\n\n\"The ingredients were still in the pan. We had *them*.\" Meena puts the chalk away. \"What we'd lost was everything that wasn't in the pan.\"\n\nA week later, the light goes out again. When it comes back, she looks at the slate, lights the small flame, and goes on stirring. Nobody tastes the difference."
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Until now, your trainings took seconds, and everything was lost when you closed the window. Real trainings take hours or weeks. They run on a **graphics card**, which may belong to somebody else. In Colab, the connection can break off at any time. And at the end, somebody else wants to *use* your network. Six parts:\n\n1. **Two places:** the processor and the graphics card.\n2. **Does it fit?** What takes up the memory.\n3. **Saving the weights,** and why some files are dangerous.\n4. **Continuing exactly** where you stopped.\n5. **Building on something finished.**\n6. **Handing it over:** one file that still works in a year.\n\nYou need C3.2 (`state_dict`), C3.4 (the loop) and C2.3 (the averages of Adam). Everything also runs without a graphics card. A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-gpu",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: Two places",
+            "body": "A computer with a graphics card has **two separate memories**. The processor (CPU) calculates in one of them, and the graphics card (**[[GPU]]**) in the other.\n\n- The CPU has a few fast, clever cores.\n- The GPU has thousands of simple ones that all do the same thing at the same time. For large matrices, this is exactly right: often 10 to 100 times faster. For small ones, it's *slower*, because each order to the card takes time.\n\nEvery tensor lives in one of the two, its **[[device]]**: `'cpu'`, `'cuda'` (NVIDIA), or `'mps'` (Apple). **Only tensors in the same memory can be calculated with each other.**\n\nSo three things have to be moved: the network (once), each batch (in the loop), and the results back (if you want to print or save them). The whole data set stays in the ordinary memory. Only the current batch travels."
+          }
+        },
+        {
+          "id": "u-nb-device",
+          "type": "notebook-code",
+          "title": "One program for every computer",
+          "data": {
+            "code": "device = 'cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu'\ntorch.manual_seed(0)\nnet = make_net().to(device)                 # 1. the network, before you create the optimizer\noptimizer = torch.optim.AdamW(net.parameters(), lr=0.001)\nX, y = train\nfor j in torch.randperm(len(X)).split(64):\n    x, t = X[j].to(device), y[j].to(device)                 # 2. each batch\n    loss = F.cross_entropy(net(x), t)\n    optimizer.zero_grad(); loss.backward(); optimizer.step()\nnet.eval()\nwith torch.no_grad():\n    guess = net(val[0].to(device)).argmax(1).cpu()          # 3. results back to the ordinary memory\nprint('weights, batch and loss on the same device:', net[0].weight.device == x.device == loss.device)\nprint('the data themselves have stayed on the CPU:', X.device.type == 'cpu')\nprint(f'{(guess == val[1]).float().mean():.0%} right after one epoch')",
+            "output": "weights, batch and loss on the same device: True\nthe data themselves have stayed on the CPU: True\n80% right after one epoch",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "1",
+            "ask": "Which three things have to be moved, and in which places of the loop?"
+          }
+        },
+        {
+          "id": "u-we-order",
+          "type": "worked-example",
+          "title": "In which order?",
+          "data": [
+            {
+              "label": "First the network",
+              "content": "`net = make_net().to(device)`."
+            },
+            {
+              "label": "Then the optimizer",
+              "content": "It holds on to the weights that it's given. If you exchange them afterwards, it goes on changing the old ones."
+            },
+            {
+              "label": "In the loop: each batch",
+              "content": "`x, t = x.to(device), t.to(device)`. Both of them! If you forget `t`, the error only comes in the loss."
+            },
+            {
+              "label": "Tensors that you create yourself",
+              "content": "`torch.arange(n)` lies on the CPU. Inside a network, write `torch.arange(n, device=x.device)`. Then it's always in the right place."
+            },
+            {
+              "label": "Fixed numbers of a network",
+              "content": "As a *buffer* (C3.2). Then they move along with `net.to(device)`."
+            },
+            {
+              "label": "Back again",
+              "content": "`loss.item()` and `out.cpu()`. With each one, the program waits until the card has finished. So do it rarely (C3.6)."
+            }
+          ],
+          "meta": {
+            "insight": "Write `device` once, at the very top, and nowhere else the word 'cuda'. Then the same program runs on every computer."
+          }
+        },
+        {
+          "id": "u-nb-mix",
+          "type": "notebook-code",
+          "title": "The most famous error message",
+          "data": {
+            "code": "# 'meta' is a pretend device without any memory. With it, we can show the message on every computer\nnet, x = nn.Linear(4, 2, device='meta'), torch.randn(3, 4)\ntry:\n    net(x)\nexcept RuntimeError as e:\n    print('error:', str(e).split('!')[0][:70])\nt = torch.ones(3)\nt.to('meta')                                # the result is thrown away!\nprint('tensor after t.to(...)     :', t.device)\nt = t.to('meta')\nprint('tensor after t = t.to(...) :', t.device)\nnet = nn.Linear(2, 2)\nnet.to('meta')                              # a module, on the other hand, is moved itself\nprint('module after net.to(...)   :', net.weight.device)",
+            "output": "error: Tensor on device meta is not on the expected device cpu\ntensor after t.to(...)     : cpu\ntensor after t = t.to(...) : meta\nmodule after net.to(...)   : meta",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "2",
+            "ask": "`t.to(device)` and `net.to(device)`: for one of the two, you have to write `t = ...` in front of it. For which one?"
+          }
+        },
+        {
+          "id": "u-wait",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "The card works on its own",
+            "body": "The program doesn't calculate on the card. It only writes *orders* on a list: *multiply these two*. And immediately goes on to the next line. The card works off the list.\n\nThis has two consequences:\n\n- **Measuring time is a trap.** `time.time()` before and after a line only measures how long it takes to write the order. Call `torch.cuda.synchronize()` before each measurement.\n- **Error messages come too late,** and point to the wrong line. If you see *device-side assert triggered*, run the same program on the CPU. There, the message is clear: usually, a label is larger than the number of classes."
+          }
+        },
+        {
+          "id": "u-memory",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 2: Does it fit?",
+            "body": "In training, four things lie in the memory of the card:\n\n1. **The weights:** 4 bytes per number.\n2. **The slopes:** the same again.\n3. **The averages of the optimizer:** with Adam, twice as much again.\n4. **The intermediate results** of the forward pass, because `backward` needs them.\n\nThe first three are fixed: *16 bytes per weight* with Adam. The fourth one grows with the **batch**, with the depth, and with the size of the pictures.\n\nWhen using the network, only the weights and a small part of the intermediate results are needed. That's why you can *use* networks on your laptop that you could never train there."
+          }
+        },
+        {
+          "id": "u-nb-memory",
+          "type": "notebook-code",
+          "title": "What takes up the memory?",
+          "data": {
+            "code": "def megabytes(tensors):\n    return sum(t.numel() * t.element_size() for t in tensors) / 1e6\n\nnet = nn.Sequential(*[part for _ in range(8) for part in (nn.Linear(1024, 1024), nn.ReLU())])\noptimizer = torch.optim.AdamW(net.parameters())\nkept = []\nhooks = [m.register_forward_hook(lambda m, i, o: kept.append(o)) for m in net]\nfor batch in (32, 2048):\n    kept.clear(); optimizer.zero_grad()\n    net(torch.randn(batch, 1024)).sum().backward()\n    optimizer.step()\n    states = [v for s in optimizer.state.values() for v in s.values() if v.dim() > 0]\n    print(f'batch {batch:>4}: weights {megabytes(net.parameters()):.0f} MB, slopes {megabytes(p.grad for p in net.parameters()):.0f} MB, '\n          f'Adam {megabytes(states):.0f} MB, intermediate results {megabytes(kept):.0f} MB')\nfor h in hooks: h.remove()",
+            "output": "batch   32: weights 34 MB, slopes 34 MB, Adam 67 MB, intermediate results 2 MB\nbatch 2048: weights 34 MB, slopes 34 MB, Adam 67 MB, intermediate results 134 MB",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "3",
+            "ask": "Eight layers with 1,024 · 1,024 weights. Which of the four parts grows if the batch becomes 64 times as large?"
+          }
+        },
+        {
+          "id": "u-we-memory",
+          "type": "worked-example",
+          "title": "Read the numbers",
+          "data": [
+            {
+              "label": "The weights",
+              "content": "8 layers with $1024 \\cdot 1024 + 1024$ numbers, 4 bytes each: $33.6$ MB."
+            },
+            {
+              "label": "Weights + slopes + Adam",
+              "content": "$4 \\cdot 33.6 = 134$ MB, no matter how large the batch is."
+            },
+            {
+              "label": "Intermediate results, batch 32",
+              "content": "16 outputs (8 layers, 8 ReLUs) with $32 \\cdot 1024$ numbers: $2.1$ MB."
+            },
+            {
+              "label": "Batch 2,048",
+              "content": "64 times as much: $134$ MB. Now they make up half."
+            },
+            {
+              "label": "With pictures",
+              "content": "An image network has few weights, but huge intermediate results: each layer keeps a whole stack of pictures. There, nearly everything is caused by the batch."
+            },
+            {
+              "label": "*CUDA out of memory*: what now?",
+              "content": "Smaller batch first. Then accumulate slopes (C2.10), use half precision (C3.6), or calculate intermediate results twice instead of keeping them (C2.10)."
+            }
+          ],
+          "meta": {
+            "insight": "If the memory is full in the FIRST step, the batch is too large. If it's only full after an hour, somebody is holding on to losses (C3.4)."
+          }
+        },
+        {
+          "id": "u-qc-memory",
+          "type": "quick-check",
+          "data": {
+            "question": "A network has 50 million weights with 4 bytes each, and is trained with Adam. How many MB are needed for weights, slopes and averages together?",
+            "format": "numeric",
+            "answer": "800",
+            "tolerance": 0.001,
+            "explanation": "$50 \\cdot 4 \\cdot 4$: the weights, the slopes, and two averages."
+          }
+        },
+        {
+          "id": "u-we-llm",
+          "type": "worked-example",
+          "title": "Can you train a language model on a card with 16 GB?",
+          "data": [
+            {
+              "label": "A model with 7 billion weights",
+              "content": "$7 \\cdot 10^9 \\cdot 4$ bytes $= 28$ GB. Not even the weights fit."
+            },
+            {
+              "label": "With 2 bytes per number",
+              "content": "$14$ GB. Now it fits, but only for *using* it. And it's tight."
+            },
+            {
+              "label": "With half a byte (4 bits)",
+              "content": "$3.5$ GB. That's how such models run on laptops."
+            },
+            {
+              "label": "Training with Adam",
+              "content": "$4 \\cdot 28 = 112$ GB, plus the intermediate results."
+            },
+            {
+              "label": "So how do people do it?",
+              "content": "They only train small additional matrices, less than 1% of the weights. Then there are hardly any slopes and averages (LoRA, D3)."
+            },
+            {
+              "label": "Or",
+              "content": "They share the weights among many cards."
+            }
+          ],
+          "meta": {
+            "insight": "Number of weights times 16 bytes: you should be able to do this calculation in your head before every training."
+          }
+        },
+        {
+          "id": "u-we-wait",
+          "type": "worked-example",
+          "title": "Is a graphics card worth it?",
+          "data": [
+            {
+              "label": "Given",
+              "content": "A batch of 64 photos with $784$ numbers each: $64 \\cdot 784 \\cdot 4$ bytes $= 0.2$ MB."
+            },
+            {
+              "label": "The way to the card",
+              "content": "The connection moves about 10 GB per second. So $0.02$ ms. Plus a fixed time for each order, perhaps $0.01$ ms. And a step consists of about 100 orders: $1$ ms."
+            },
+            {
+              "label": "Our small network",
+              "content": "$64 \\cdot 100{,}000$ multiplications, three times (there, back, step): about 20 million. A processor does that in less than $1$ ms. So the card is *no* faster here!"
+            },
+            {
+              "label": "A large one",
+              "content": "50 million weights: $64 \\cdot 50$ million $\\cdot 3 \\approx 10$ billion. The processor needs about $100$ ms, and the card about $2$ ms. Now it's 50 times as fast."
+            },
+            {
+              "label": "The rule",
+              "content": "The card needs *large* portions. If you have a small network, make the batch larger, or stay on the processor."
+            }
+          ],
+          "meta": {
+            "insight": "These are rough numbers, and every computer is different. So measure: 100 steps here, 100 steps there."
+          }
+        },
+        {
+          "id": "u-save",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Saving the weights",
+            "body": "```\ntorch.save(net.state_dict(), \"net.pt\")\nnet.load_state_dict(torch.load(\"net.pt\", map_location=\"cpu\", weights_only=True))\n```\n\nSave the `state_dict` (names and numbers), and **not the whole network** with `torch.save(net, ...)`. The whole network is saved together with the *place of your program*. If you rename a file or a class, it can't be opened any more.\n\n**`map_location=\"cpu\"`**: a file from a graphics card remembers where its tensors were. Without this, loading fails on a computer without a card.\n\n**`weights_only=True`**: see below. Since PyTorch 2.6, it's the default. Write it anyway."
+          }
+        },
+        {
+          "id": "u-nb-save",
+          "type": "notebook-code",
+          "title": "Save the weights, and load them again",
+          "data": {
+            "code": "torch.manual_seed(0)\nnet = make_net()\npath = folder / 'net.pt'\ntorch.save(net.state_dict(), path)          # a dictionary: name -> tensor\nnumbers = sum(p.numel() for p in net.parameters())\nprint(f'{numbers:,} numbers with 4 bytes: {numbers * 4 / 1e6:.2f} MB, file: {path.stat().st_size / 1e6:.2f} MB')\n\nother = make_net()                          # build the same network again ...\nprint('the same before loading:', torch.equal(net[0].weight, other[0].weight))\nother.load_state_dict(torch.load(path, map_location='cpu', weights_only=True))      # ... and fill in the weights\nprint('the same after loading :', torch.equal(net[0].weight, other[0].weight))\nx = val[0][:5]\nprint('same answers:', torch.equal(net.eval()(x), other.eval()(x)))",
+            "output": "101,770 numbers with 4 bytes: 0.41 MB, file: 0.41 MB\nthe same before loading: False\nthe same after loading : True\nsame answers: True",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "4",
+            "ask": "The file only contains the weights. What else do you need in order to use the network again?"
+          }
+        },
+        {
+          "id": "u-nb-pickle",
+          "type": "notebook-code",
+          "title": "A file that runs a program",
+          "data": {
+            "code": "class Surprise:                             # looks like a harmless model file\n    def __reduce__(self):\n        return (print, ('   >>> this line was printed by the FILE, while it was being loaded',))\n\npath = folder / 'model-from-the-internet.pt'\ntorch.save({'weights': Surprise()}, path)\nprint('weights_only=False:')\ntorch.load(path, weights_only=False)\nprint('weights_only=True:')\ntry:\n    torch.load(path, weights_only=True)\nexcept Exception as e:\n    print('   refused:', type(e).__name__)",
+            "output": "weights_only=False:\n   >>> this line was printed by the FILE, while it was being loaded\nweights_only=True:\n   refused: UnpicklingError",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "5",
+            "ask": "Can merely *loading* a model file start a program on your computer?"
+          }
+        },
+        {
+          "id": "u-we-pickle",
+          "type": "worked-example",
+          "title": "Why can a file start a program?",
+          "data": [
+            {
+              "label": "How Python saves",
+              "content": "The old format (*pickle*) doesn't only contain data, but instructions on how to rebuild an object: *call this function with these arguments.*"
+            },
+            {
+              "label": "The problem",
+              "content": "*Any* function. Ours only printed a line. Another one could read your passwords."
+            },
+            {
+              "label": "When does it happen?",
+              "content": "While loading. You don't even have to use the network."
+            },
+            {
+              "label": "`weights_only=True`",
+              "content": "Only allows tensors, numbers, texts, lists and dictionaries. Anything else is refused."
+            },
+            {
+              "label": "Even better for handing over",
+              "content": "The format `safetensors`: it only contains numbers and names, and no instructions at all. On Hugging Face, it's the usual format today."
+            },
+            {
+              "label": "The rule",
+              "content": "Treat a `.pt` or `.pkl` file from a stranger like a program from a stranger."
+            }
+          ],
+          "meta": {
+            "insight": "If a tutorial tells you to set weights_only=False because of an error message, ask first who made the file."
+          }
+        },
+        {
+          "id": "u-resume",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 4: Continuing exactly",
+            "body": "A **[[checkpoint]]** is everything that you need so that the training goes on *as if nothing had happened*:\n\n1. **The weights** and buffers of the network.\n2. **The optimizer:** its averages and its counter.\n3. **The timetable:** at which step are we?\n4. **The dice:** the state of the random numbers.\n5. **Your own notes:** epoch, best result so far, patience, history.\n\nYou save the first three with `state_dict()`, and the dice with `torch.get_rng_state()` (and on the card `torch.cuda.get_rng_state_all()`)."
+          }
+        },
+        {
+          "id": "u-nb-resume",
+          "type": "notebook-code",
+          "title": "Interrupted, and continued",
+          "data": {
+            "code": "def start():\n    torch.manual_seed(0)\n    net = make_net(64, drop=0.2)\n    optimizer = torch.optim.AdamW(net.parameters(), lr=0.003)\n    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=6 * 94)\n    return net, optimizer, schedule\n\ndef epochs(net, optimizer, schedule, n):\n    losses = []\n    for _ in range(n):\n        net.train()\n        for j in torch.randperm(len(train[0])).split(64):\n            loss = F.cross_entropy(net(train[0][j]), train[1][j])\n            optimizer.zero_grad(); loss.backward(); optimizer.step(); schedule.step()\n            losses.append(loss.item())\n    return losses\n\nparts = start()\nepochs(*parts, 3)\ntorch.save({'net': parts[0].state_dict(), 'optimizer': parts[1].state_dict(), 'schedule': parts[2].state_dict(), 'dice': torch.get_rng_state()}, folder / 'half.pt')\nthrough = epochs(*parts, 3)                 # without a break\n\ndef go_on(what):\n    saved = torch.load(folder / 'half.pt', weights_only=True)\n    fresh = dict(zip(('net', 'optimizer', 'schedule'), start()))\n    for name in what: fresh[name].load_state_dict(saved[name]) if name != 'dice' else torch.set_rng_state(saved[name])\n    return epochs(*fresh.values(), 3)\n\nmean = lambda l: sum(l[:94]) / 94\nprint(f'without a break : loss of the next epoch {mean(through):.3f}')\nfor what in (['net', 'optimizer', 'schedule', 'dice'], ['net', 'optimizer', 'dice'], ['net']):\n    l = go_on(what)\n    print(f\"{' + '.join(what):<32}: {mean(l):.3f} | exactly the same: {l == through}\")",
+            "output": "without a break : loss of the next epoch 0.396\nnet + optimizer + schedule + dice: 0.396 | exactly the same: True\nnet + optimizer + dice          : 0.402 | exactly the same: False\nnet                             : 0.457 | exactly the same: False",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "6",
+            "ask": "What do you have to save so that the training continues *exactly* as if nothing had happened?"
+          }
+        },
+        {
+          "id": "u-we-resume",
+          "type": "worked-example",
+          "title": "What did each part cost?",
+          "data": [
+            {
+              "label": "Everything saved",
+              "content": "$0.396$, and *each* of the 282 losses is exactly the same, down to the last digit."
+            },
+            {
+              "label": "Without the timetable",
+              "content": "$0.402$. The rate starts again at the top, although it should already have been halved. Here, this hardly shows, and in a longer training, it can throw the network out of its valley."
+            },
+            {
+              "label": "Only the weights",
+              "content": "$0.457$. Averages gone, high rate, different dice."
+            },
+            {
+              "label": "Is that bad?",
+              "content": "For a small training: no, it recovers. For one that takes weeks and is interrupted ten times: yes."
+            },
+            {
+              "label": "But the real value is a different one",
+              "content": "*Exactly the same* can be **tested**. \"About the same\" can't. If a single part is missing, the test notices it at once."
+            }
+          ],
+          "meta": {
+            "insight": "Write this test before the first long training: with and without a break, exactly the same numbers."
+          }
+        },
+        {
+          "id": "u-nb-seed",
+          "type": "notebook-code",
+          "title": "The same dice",
+          "data": {
+            "code": "torch.manual_seed(7)\na = torch.randn(3)\nstate = torch.get_rng_state()               # where are the dice at the moment?\nb = torch.randn(3)\ntorch.manual_seed(7)\nprint('the same seed, the same numbers:', torch.equal(a, torch.randn(3)))\ntorch.set_rng_state(state)\nprint('set the state back, and go on  :', torch.equal(b, torch.randn(3)))\nown = torch.Generator().manual_seed(7)      # dice of its own, for one single purpose\ntorch.randn(1000)                           # somebody else rolls the dice ...\nprint('a generator of its own is not disturbed:', torch.equal(a, torch.randn(3, generator=own)))",
+            "output": "the same seed, the same numbers: True\nset the state back, and go on  : True\na generator of its own is not disturbed: True",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "7",
+            "ask": "Somewhere in the program, a single additional random number is drawn. What does that do to all the ones after it?"
+          }
+        },
+        {
+          "id": "u-same",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "How much \"exactly the same\" can you have?",
+            "body": "With the same random start, on the same computer, with the same version: on the CPU, usually exactly the same.\n\nOn a graphics card, not automatically. Thousands of cores add up in a different order each time, and with rounded numbers, $a + (b + c)$ isn't exactly $(a + b) + c$ (A7). `torch.use_deterministic_algorithms(True)` forces a fixed order, but it's slower.\n\nBetween different computers or versions, there's no guarantee at all. That's why your results in Colab may differ a little from those on this page, and why the page accepts a range.\n\n**Don't confuse two goals:** *repeating* a training exactly helps you in looking for mistakes. Whether a result is *reliable* is shown by the opposite: several *different* random starts (C3.4)."
+          }
+        },
+        {
+          "id": "u-nb-atomic",
+          "type": "notebook-code",
+          "title": "The power failure while saving",
+          "data": {
+            "code": "good, path = {'step': 100}, folder / 'last.pt'\ntorch.save(good, path)\n\ndef cut(path):                              # the electricity goes off in the middle of writing\n    path.write_bytes(path.read_bytes()[:200])\n\ncareless = folder / 'careless.pt'\ntorch.save({'step': 200}, careless); cut(careless)          # written directly over the only file\ntry:\n    torch.load(careless, weights_only=True)\nexcept Exception as e:\n    print('careless: the only file is broken:', type(e).__name__)\n\ndraft = path.with_suffix('.tmp')\ntorch.save({'step': 200}, draft); cut(draft)                # first under another name\nprint('careful : the old state is still there, step', torch.load(path, weights_only=True)['step'])\ntorch.save({'step': 200}, draft)\nos.replace(draft, path)                     # renaming happens all at once, or not at all\nprint('and once it has worked: step', torch.load(path, weights_only=True)['step'])",
+            "output": "careless: the only file is broken: RuntimeError\ncareful : the old state is still there, step 100\nand once it has worked: step 200",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "9",
+            "ask": "The computer is switched off while the file is being written. What's left of the old file, if you were overwriting it?"
+          }
+        },
+        {
+          "id": "u-we-atomic",
+          "type": "worked-example",
+          "title": "Three stages of caution",
+          "data": [
+            {
+              "label": "Overwriting",
+              "content": "`torch.save(state, 'last.pt')`. While it's writing, for perhaps 30 seconds, there's *no* whole file. If the crash comes just then, everything is gone. And crashes like to come then, because the disk is full."
+            },
+            {
+              "label": "Write, then rename",
+              "content": "Write to `last.tmp`, and then `os.replace`. Renaming happens all at once. At every moment, there's one whole file."
+            },
+            {
+              "label": "Several generations",
+              "content": "Keep the last three. Why, if each one is whole? Because the *contents* may be bad: if the loss became `nan` an hour ago, the newest file is whole and worthless."
+            },
+            {
+              "label": "In another place",
+              "content": "If the computer itself disappears (Colab!), the best file on its disk is no use. So copy it to Drive or into some other storage."
+            },
+            {
+              "label": "And test it",
+              "content": "Load what you've saved. A backup that has never been tried out is only a hope."
+            }
+          ],
+          "meta": {
+            "insight": "Each stage protects you against a different accident: crash, bad contents, loss of the computer."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "How often should you save?",
+          "data": {
+            "explanation": "20 minutes of 20 hours are less than 2%. A cheap insurance.",
+            "steps": [
+              {
+                "blank": true,
+                "prompt": "A training lasts 20 hours. Saving takes 30 seconds. You save every 30 minutes. How many times altogether?",
+                "format": "numeric",
+                "answer": "40"
+              },
+              {
+                "blank": true,
+                "prompt": "How many minutes are spent on saving?",
+                "format": "numeric",
+                "answer": "20"
+              },
+              {
+                "blank": true,
+                "prompt": "If the computer crashes: how many minutes of work are lost on average?",
+                "format": "numeric",
+                "answer": "15"
+              },
+              {
+                "blank": true,
+                "prompt": "One state has 1.2 GB. You keep the 3 newest ones and the best one. How many GB is that?",
+                "format": "numeric",
+                "answer": "4.8"
+              },
+              {
+                "blank": true,
+                "prompt": "And if you kept all of them?",
+                "format": "numeric",
+                "answer": "48"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-transfer",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: Building on something finished",
+            "body": "Most networks in real life don't begin from scratch. You take one that has learned something *similar* with a lot of data, and adapt it: **[[transfer learning]]**.\n\n1. Load the weights. The features of a *large* network (edges, shapes, parts of words) are useful for many tasks.\n2. If your classes are different: put a *new* last layer on it.\n3. Either **freeze** the front part (`requires_grad_(False)`), and only train the new layer. Or train everything with a *small* rate (**fine-tuning**).\n\nWith `load_state_dict(weights, strict=False)`, you may load only a part. But **look at the answer**: it lists which names were missing and which ones were left over. If you don't look, perhaps *nothing* was loaded, and nobody tells you."
+          }
+        },
+        {
+          "id": "u-nb-transfer",
+          "type": "notebook-code",
+          "title": "The second shop",
+          "data": {
+            "code": "mirror = lambda X: X.reshape(-1, 28, 28).flip(2).reshape(-1, 784)       # the second shop photographs everything the other way round\ndef learn(net, X, y, steps, rate):\n    optimizer = torch.optim.AdamW(net.parameters(), lr=rate)\n    for _ in range(steps):\n        j = torch.randint(0, len(X), (64,))\n        loss = F.cross_entropy(net(X[j]), y[j]); optimizer.zero_grad(); loss.backward(); optimizer.step()\n\ntorch.manual_seed(0)\nfirst = make_net(256)\nlearn(first, *train, 800, 0.001)\ntorch.save(first.state_dict(), folder / 'first-shop.pt')\nnew_val = (mirror(val[0]), val[1])\nprint(f'first shop: {accuracy(first, val):.0%} | the same network in the second shop: {accuracy(first, new_val):.0%}')\n\nfew = torch.cat([torch.where(train[1] == k)[0][:10] for k in range(10)])        # only 10 photos per class from the second shop\nfor name in ('from scratch', 'built on the first shop'):\n    got = []\n    for seed in range(3):\n        torch.manual_seed(seed)\n        net = make_net(256)\n        if name != 'from scratch': net.load_state_dict(torch.load(folder / 'first-shop.pt', weights_only=True))\n        learn(net, mirror(train[0][few]), train[1][few], 200, 0.0005)\n        got.append(accuracy(net, new_val))\n    print(f'{name:<23}: {sum(got) / 3:.0%}')\n\nfour = make_net(256, classes=4)             # and if the new task has other classes? Then the last layer doesn't fit\nweights = {k: v for k, v in torch.load(folder / 'first-shop.pt', weights_only=True).items() if not k.startswith('3.')}\nprint('not loaded:', four.load_state_dict(weights, strict=False).missing_keys)",
+            "output": "first shop: 85% | the same network in the second shop: 61%\nfrom scratch           : 73%\nbuilt on the first shop: 77%\nnot loaded: ['3.weight', '3.bias']",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "8",
+            "ask": "A second shop photographs its things mirrored, and only 100 photos have been labelled. Start from scratch, or build on the network of the first shop?"
+          }
+        },
+        {
+          "id": "u-table-transfer",
+          "type": "comparison",
+          "title": "Does the network of the first shop help? (mean of 3 runs)",
+          "data": {
+            "headers": [
+              "New photos",
+              "Labelled photos per class",
+              "From scratch",
+              "First shop, front part frozen",
+              "First shop, everything learns"
+            ],
+            "items": [
+              [
+                "Shop 2: mirrored",
+                "3",
+                "60%",
+                "72%",
+                "73%"
+              ],
+              [
+                "Shop 2: mirrored",
+                "10",
+                "72%",
+                "77%",
+                "78%"
+              ],
+              [
+                "Shop 2: mirrored",
+                "50",
+                "80%",
+                "81%",
+                "83%"
+              ],
+              [
+                "Shop 2: mirrored",
+                "200",
+                "80%",
+                "81%",
+                "84%"
+              ],
+              [
+                "Shop 3: mirrored, shifted and blurry with noise",
+                "3",
+                "58%",
+                "51%",
+                "55%"
+              ],
+              [
+                "Shop 3: mirrored, shifted and blurry with noise",
+                "10",
+                "70%",
+                "60%",
+                "63%"
+              ],
+              [
+                "Shop 3: mirrored, shifted and blurry with noise",
+                "50",
+                "75%",
+                "68%",
+                "72%"
+              ],
+              [
+                "Shop 3: mirrored, shifted and blurry with noise",
+                "200",
+                "77%",
+                "69%",
+                "76%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-transfer",
+          "type": "worked-example",
+          "title": "When does it help, and when doesn't it?",
+          "data": [
+            {
+              "label": "Shop 2, without learning anything new",
+              "content": "63%. A shoe that points to the right instead of the left is already a strange thing for the network."
+            },
+            {
+              "label": "Shop 2, with few photos",
+              "content": "Building on it is clearly better. With 3 photos per class, it's more than 10 points."
+            },
+            {
+              "label": "Shop 2, with 200 per class",
+              "content": "The advantage becomes smaller, and the frozen one is hardly better than starting from scratch: its front part would like to adapt, but isn't allowed to."
+            },
+            {
+              "label": "Shop 3",
+              "content": "Here, the old network even does harm! The photos are too different, and the old habits are in the way. Starting from scratch is better in every row."
+            },
+            {
+              "label": "A failed attempt of ours",
+              "content": "We first tried a network that had learned *other kinds of clothes*. It didn't help at all. A small network simply doesn't learn general features from 6,000 photos."
+            },
+            {
+              "label": "And in real life?",
+              "content": "Large networks that have learned from millions of varied pictures have seen nearly everything. They help nearly always. You'll do that in D1."
+            }
+          ],
+          "meta": {
+            "insight": "Never simply believe that building on something helps. Training once from scratch as a comparison takes ten minutes."
+          }
+        },
+        {
+          "id": "u-handover",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 6: Handing it over",
+            "body": "Whoever wants to *use* your network needs more than the weights. In one file, or in one folder:\n\n- **The plan:** the settings with which the network is built.\n- **The preparation:** mean, standard deviation, size of the pictures, order of the columns. Most mistakes after the handover happen here!\n- **The meaning of the answers:** is class 3 a dress or a sandal?\n- **A note:** trained on what, when, how good, and *what it isn't made for*.\n- **One example** with input and expected output, as a test.\n\nIn the Reinforce stage, you'll find such a file, together with the small class that reads it."
+          }
+        },
+        {
+          "id": "u-pitfall-eval",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I load the weights, and then use the network. The answers are a little different every time.",
+            "correction": "After building, a network is always in *training* mode, also after loading the weights. So dropout is still deleting, and batch norm is calculating with your single photo. Write `net.eval()` directly after loading. It's best to build a function or a class that does both, so that nobody can forget it. And save one example with its answer: if the loaded network doesn't give exactly this answer, something is wrong."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Do I need a graphics card of my own?",
+          "meta": {
+            "misconception": "For deep learning, you need an expensive graphics card.",
+            "correction": "To learn it: no. Everything in this course runs on a free Colab computer, and most of it even on an ordinary processor. Write and test your program on the CPU with 100 examples, until it's free of mistakes. Only then rent a card, for a few hours. This is how professionals do it, too, because the meter is running. And measure first whether a card helps at all: for a table with 5,000 rows and a small network, the processor is often faster, because moving the data takes longer than the calculation."
+          }
+        },
+        {
+          "id": "u-table-first",
+          "type": "comparison",
+          "title": "First aid",
+          "data": {
+            "headers": [
+              "What you see",
+              "Look here first"
+            ],
+            "items": [
+              [
+                "*Expected all tensors to be on the same device*",
+                "`x` or `t` not moved, or a tensor created in `forward` without `device=`"
+              ],
+              [
+                "*CUDA out of memory* in the first step",
+                "Smaller batch"
+              ],
+              [
+                "*CUDA out of memory* after an hour",
+                "Losses or outputs kept without `.item()`"
+              ],
+              [
+                "*Missing key(s)* or *Unexpected key(s)*",
+                "A different network, or the word `module.` in front of the names (C3.2)"
+              ],
+              [
+                "*Attempting to deserialize object on a CUDA device*",
+                "`map_location=\"cpu\"`"
+              ],
+              [
+                "After loading, the answers are worse",
+                "`eval()`, or the preparation is different"
+              ],
+              [
+                "After continuing, the loss jumps up",
+                "Optimizer or timetable not loaded"
+              ],
+              [
+                "Memory still full although the cell has finished",
+                "Variables in the notebook hold on to tensors: restart it"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Saving huge models, ONNX, several cards, and what a run leaves behind",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Too large for one file.** With hundreds of gigabytes, each card saves its own part (*sharded checkpoints*), at the same time and in the background, while the calculation goes on. If the training is to be continued with a different number of cards, the parts have to be put together differently. `torch.distributed.checkpoint` takes care of this.\n\n**Using it without Python.** `torch.export` and **ONNX** write down the *calculation* itself, and not only the weights. Then the network runs in a browser, in a telephone app, or in a program written in C++. Check with 100 examples whether the same answers come out: small differences (0.0001) are normal, and large ones aren't.\n\n**Names as an interface.** Whoever publishes a model promises that its names will stay the same. That's why you often see small translation tables in programs: `{\"encoder.layer.0\": \"blocks.0\"}`.\n\n**Half the size for free.** To *use* a network, 2 bytes per number are nearly always enough. For training, keep the 4-byte version: the small steps would otherwise be lost in the rounding (C3.6).\n\n**Averages of several states.** If you take the mean of the weights of the last five saved states, the result is often a little better than each of them. (Only if they come from the *same* run! The mean of two networks from different starts is rubbish, because their neurons are in a different order.)\n\n**What you should keep for ever.** For each published result: the git commit, the settings, the list of packages with their versions, a fingerprint of the data, and the final weights. The states in between can be deleted after a week."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "Network, inputs and labels have to be in the same memory. First move the network, and then create the optimizer.",
+              "In training with Adam, you need 16 bytes per weight, plus the intermediate results, which grow with the batch.",
+              "Save the state_dict, and not the whole network. Load with map_location and weights_only=True.",
+              "To continue exactly, you need the network, optimizer, timetable, dice and notes. This can be tested.",
+              "Write first under another name, and then rename. Keep the newest few, and the best.",
+              "With few data, build on a finished network if its task was similar, compare with training from scratch, and check what was really loaded.",
+              "Hand over the plan, the preparation and the names of the classes together with the weights."
+            ],
+            "formulas": [
+              "\\text{memory} \\approx 16\\,n + B \\cdot m"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "How much memory does a model with 7 billion weights need?",
+          "data": {
+            "code": "weights = 7000000000\nadam = 3\nbytes_each = 4\ngb = weights * bytes_each / 1000000000\nslopes = gb\nstates = gb * 2\ntraining = gb + slopes + states\nhalf = weights * 2 / 1000000000\nquarter = weights * 0.5 / 1000000000",
+            "trace": [
+              {
+                "line": 1,
+                "note": "Seven billion.",
+                "vars": {
+                  "weights": 7000000000
+                }
+              },
+              {
+                "line": 2,
+                "note": "With Adam: one slope and two averages for each weight.",
+                "vars": {
+                  "weights": 7000000000,
+                  "adam": 3
+                }
+              },
+              {
+                "line": 3,
+                "note": "32-bit numbers.",
+                "vars": {
+                  "weights": 7000000000,
+                  "adam": 3,
+                  "bytes_each": 4
+                }
+              },
+              {
+                "line": 4,
+                "note": "Only the weights, in GB.",
+                "vars": {
+                  "weights": 7000000000,
+                  "adam": 3,
+                  "bytes_each": 4,
+                  "gb": 28.0
+                }
+              },
+              {
+                "line": 5,
+                "note": "The slopes: the same again.",
+                "vars": {
+                  "weights": 7000000000,
+                  "adam": 3,
+                  "bytes_each": 4,
+                  "gb": 28.0,
+                  "slopes": 28.0
+                }
+              },
+              {
+                "line": 6,
+                "note": "The two averages.",
+                "vars": {
+                  "weights": 7000000000,
+                  "adam": 3,
+                  "bytes_each": 4,
+                  "gb": 28.0,
+                  "slopes": 28.0,
+                  "states": 56.0
+                }
+              },
+              {
+                "line": 7,
+                "note": "All together, without any data yet.",
+                "vars": {
+                  "weights": 7000000000,
+                  "adam": 3,
+                  "bytes_each": 4,
+                  "gb": 28.0,
+                  "slopes": 28.0,
+                  "states": 56.0,
+                  "training": 112.0
+                }
+              },
+              {
+                "line": 8,
+                "note": "With 16 bits, only for using it.",
+                "vars": {
+                  "weights": 7000000000,
+                  "adam": 3,
+                  "bytes_each": 4,
+                  "gb": 28.0,
+                  "slopes": 28.0,
+                  "states": 56.0,
+                  "training": 112.0,
+                  "half": 14.0
+                }
+              },
+              {
+                "line": 9,
+                "note": "With 4 bits.",
+                "vars": {
+                  "weights": 7000000000,
+                  "adam": 3,
+                  "bytes_each": 4,
+                  "gb": 28.0,
+                  "slopes": 28.0,
+                  "states": 56.0,
+                  "training": 112.0,
+                  "half": 14.0,
+                  "quarter": 3.5
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 3,
+                "variable": "gb",
+                "answer": "28.0"
+              },
+              {
+                "atStep": 6,
+                "variable": "training",
+                "answer": "112.0"
+              },
+              {
+                "atStep": 8,
+                "variable": "quarter",
+                "answer": "3.5"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-dice",
+          "type": "runnable-code",
+          "title": "What happens if you forget one part? (runs here)",
+          "data": {
+            "code": "import random\ndef training(steps, saved=None, crash=None):\n    '''A tiny 'training': a number that is moved by momentum and dice.'''\n    w, v, done = 10.0, 0.0, 0\n    random.seed(0)\n    if saved:\n        w, v, done = saved['w'], saved.get('v', 0.0), saved['done']\n        if 'dice' in saved: random.setstate(saved['dice'])\n    for step in range(done, steps):\n        if step == crash:\n            return {'w': w, 'v': v, 'done': step, 'dice': random.getstate()}\n        v = 0.9 * v + 0.2 * w + random.gauss(0, 1)\n        w -= 0.1 * v\n    return w\n\nwanted = training(50)\nstate = training(50, crash=20)\nprint(f'without a break          : {wanted:.6f}')\nprint(f'everything saved         : {training(50, state):.6f}')\nfor forgotten in ('v', 'dice'):\n    part = {k: x for k, x in state.items() if k != forgotten}\n    print(f'forgotten: {forgotten:<14}: {training(50, part):.6f}')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "without a break          : -0.238272\neverything saved         : -0.238272\nforgotten: v             : -0.507623\nforgotten: dice          : 0.360232"
+          }
+        },
+        {
+          "id": "r-nb-work",
+          "type": "notebook-code",
+          "title": "The way you'd do it at work: one file that contains everything",
+          "data": {
+            "code": "# --- on your computer: after the training\ntorch.manual_seed(0)\nsettings = {'width': 64, 'drop': 0.2, 'classes': 10}\nnet = make_net(**settings)\noptimizer = torch.optim.AdamW(net.parameters(), lr=0.002)\nfor _ in range(6):\n    for j in torch.randperm(len(train[0])).split(64):\n        loss = F.cross_entropy(net(train[0][j]), train[1][j]); optimizer.zero_grad(); loss.backward(); optimizer.step()\nphotos = raw_photos('train', 6000).float()                    # with which numbers were the photos prepared?\nmean, std = photos.mean().item(), photos.std().item()\ntorch.save({'format': 1, 'settings': settings, 'weights': net.half().state_dict(), 'mean': mean, 'std': std, 'names': NAMES,\n            'note': 'trained on 6,000 photos, 28 x 28, white on black', 'accuracy': round(accuracy(net.float(), val), 2)}, folder / 'shop.pt')\n\n# --- months later, on another computer: nobody remembers anything\nclass Reader:\n    def __init__(self, path):\n        d = torch.load(path, map_location='cpu', weights_only=True)\n        assert d['format'] == 1, f\"unknown format {d['format']}\"\n        self.net = make_net(**d['settings'])\n        self.net.load_state_dict(d['weights'])\n        self.net.float().eval()\n        self.d = d\n\n    @torch.no_grad()\n    def __call__(self, photo):              # the raw photo, with numbers from 0 to 255\n        p = self.net((photo.float().reshape(1, -1) - self.d['mean']) / self.d['std']).softmax(1)[0]\n        return self.d['names'][p.argmax()]\n\nreader = Reader(folder / 'shop.pt')\nprint('note:', reader.d['note'], '| settings:', reader.d['settings'])\nraw = raw_photos('t10k', 5)\nprint('answers:', [reader(raw[i]) for i in range(5)])\nprint('truth  :', [NAMES[k] for k in test[1][:5]])\nprint('file size with 2 bytes per number:', round((folder / 'shop.pt').stat().st_size / 1e3, -1), 'KB')",
+            "output": "note: trained on 6,000 photos, 28 x 28, white on black | settings: {'width': 64, 'drop': 0.2, 'classes': 10}\nanswers: ['boot', 'pullover', 'trousers', 'trousers', 'shirt']\ntruth  : ['boot', 'pullover', 'trousers', 'trousers', 'shirt']\nfile size with 2 bytes per number: 100.0 KB",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "10",
+            "ask": "A model file that still works in half a year, on somebody else's computer. What has to be in it, apart from the weights?"
+          }
+        },
+        {
+          "id": "r-nb-keep",
+          "type": "notebook-code",
+          "title": "The best, the last, and not a thousand",
+          "data": {
+            "code": "class Shelf:\n    def __init__(self, folder, keep):\n        self.folder, self.keep, self.best = Path(folder), keep, math.inf\n        self.folder.mkdir(exist_ok=True)\n\n    def put(self, step, state, value):\n        self._write(self.folder / f'step_{step:06d}.pt', state)\n        if value < self.best:\n            self.best = value\n            self._write(self.folder / 'best.pt', state)\n        for old in sorted(self.folder.glob('step_*.pt'))[:-self.keep]:\n            old.unlink()                    # only the newest ones stay\n\n    def _write(self, path, state):\n        draft = path.with_suffix('.tmp')\n        torch.save(state, draft)\n        os.replace(draft, path)\n\nshelf = Shelf(folder / 'shelf', keep=2)\nfor step, value in ((100, 0.9), (200, 0.6), (300, 0.5), (400, 0.7), (1000, 0.65)):\n    shelf.put(step, {'step': step}, value)\nprint(sorted(p.name for p in (folder / 'shelf').iterdir()))\nprint('best.pt is from step', torch.load(folder / 'shelf' / 'best.pt', weights_only=True)['step'])\nprint('without zeros in front, the sorting would be wrong:', sorted(['step_400', 'step_1000']))",
+            "output": "['best.pt', 'step_000400.pt', 'step_001000.pt']\nbest.pt is from step 300\nwithout zeros in front, the sorting would be wrong: ['step_1000', 'step_400']",
+            "notebook": "notebooks/c3-5-gpu-saving-loading.ipynb",
+            "cell": "11",
+            "ask": "A training saves every 100 steps. Which files do you really need at the end?"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "We move the network to the graphics card, and then create the optimizer.",
+              "After each epoch, we save the weights, the optimizer, the timetable and the dice.",
+              "To save space, we always write to the same file, `last.pt`.",
+              "After a crash, we load this file with `weights_only=True`, and go on."
+            ],
+            "errorLine": 2,
+            "explanation": "If the computer crashes *while writing*, the old state is already destroyed, and the new one isn't finished. And the longer writing takes, the more probable this is. So write to `last.tmp`, and then rename it, and keep the last two or three."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What does each one do?",
+          "data": {
+            "left": [
+              "map_location=\"cpu\"",
+              "weights_only=True",
+              "strict=False",
+              "os.replace",
+              "torch.get_rng_state()"
+            ],
+            "right": [
+              "opens a file from a graphics card on any computer",
+              "refuses files that want to run a program",
+              "loads only the names that match",
+              "exchanges a file all at once",
+              "remembers where the dice are"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Each of these five has already saved somebody a whole week."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What has to be on the same device?",
+                "back": "The network, the input and the labels."
+              },
+              {
+                "front": "t.to(device) or t = t.to(device)?",
+                "back": "With a tensor, always with `t =`. A module is moved itself."
+              },
+              {
+                "front": "How many bytes per weight for training with Adam?",
+                "back": "16."
+              },
+              {
+                "front": "Which part of the memory grows with the batch?",
+                "back": "The intermediate results."
+              },
+              {
+                "front": "What belongs in a checkpoint?",
+                "back": "Network, optimizer, timetable, dice, and your notes."
+              },
+              {
+                "front": "Why not save the whole network?",
+                "back": "It depends on the names and places of your program."
+              },
+              {
+                "front": "What comes directly after loading?",
+                "back": "net.eval(), if you want to use it."
+              },
+              {
+                "front": "What do you look at after strict=False?",
+                "back": "The list of the missing and the unexpected names."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why it isn't enough to save the weights if you want to continue a training.",
+            "minChars": 100,
+            "modelAnswer": "The weights are only the result so far. The optimizer also has a memory: for each weight, Adam keeps averages of the past slopes, and without them, its first steps are wrong. The timetable has to know how far it has got, or else the learning rate starts again at the top. And the dice decide the order of the data and the dropout. If all of this is saved, the training goes on exactly as if it had never been interrupted, and you can even test that.",
+            "rubric": [
+              "The optimizer has averages of its own",
+              "The timetable has to go on at the right step",
+              "The random numbers decide order and dropout",
+              "With everything saved: exactly the same numbers, and this can be tested"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "A network has 120 million weights (4 bytes each). One example produces 18 MB of intermediate results. The card has 16 GB, of which 1 GB is already taken. (a) How much do weights, slopes and the averages of Adam need? (b) How large can the batch be at most? (c) And if 100 million of the weights are frozen? (d) And for *using* it, where only about 1 MB per example is needed?",
+          "solution": "**(a)** $120 \\cdot 16 = 1{,}920$ MB, so $1.92$ GB.\n\n**(b)** $15 - 1.92 = 13.08$ GB. $\\frac{13{,}080}{18} = 726$. In practice, you'd take 512 and leave some room.\n\n**(c)** All the weights: $480$ MB. Slopes and averages only for 20 million: $20 \\cdot 12 = 240$ MB. Together $0.72$ GB. So $\\frac{14{,}280}{18} = 793$. That's hardly more: here, the examples take up the space, and not the weights. (Frozen layers at the *front* also save their intermediate results. Then it's a lot more.)\n\n**(d)** Weights $0.48$ GB, the rest is free: $\\frac{14{,}520}{1} = 14{,}520$ examples at once."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "You download a network from the internet: a file `model.pt` and a page with the text *\"ResNet, trained on X-ray pictures, 95% accuracy\"*. Write down, step by step, what you do before you trust it. What could go wrong at each step, and how would you notice it?",
+          "solution": "**1. Who is it from, and may I use it?** Author, date, licence. If there's nothing about it, I don't use it in a product.\n\n**2. Open it safely.** `torch.load(..., weights_only=True)`. If that's refused, the file contains more than numbers. Then I don't simply switch the protection off, but ask for a `safetensors` version, or open it in an isolated environment without any access to my data.\n\n**3. Does the plan match?** Which ResNet, with how many layers? I build it, and load with `strict=True`. Missing or unexpected names show me that it's a different network. With `strict=False`, a wrong one would also be loaded *silently*.\n\n**4. How were the pictures prepared?** Size, grey or colour, values from 0 to 1 or 0 to 255, which mean? If that isn't written there, I have to try it out, and that's guesswork. Typical sign of wrong preparation: all the pictures get the same answer.\n\n**5. What do the outputs mean?** Is number 0 healthy or ill? If it's swapped, I get 5% instead of 95%. I'd notice that. With five illnesses in the wrong order, I might not.\n\n**6. `net.eval()`**, and then the example that's enclosed, if there is one.\n\n**7. Test it on *my* pictures,** with known diagnoses, at least 200. \"95%\" was measured on *their* data: perhaps with half healthy and half ill, and perhaps with the same patients in training and test (C3.3). In my hospital, it may be 70%.\n\n**8. Each group separately:** children, old people, both types of device.\n\n**In one sentence:** the file tells me how to begin. Whether I can trust it, only my own test tells me."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "In Colab, the connection is cut after at most 12 hours, and sometimes after 2. You have a training that needs 30 hours. Design how you'd do it. Where do you save, what, how often, and how does the training start again? Which mistake would be the most expensive, and how do you test your plan in 10 minutes?",
+          "solution": "**Where:** not on the Colab computer, because it's deleted when the connection is cut! So on Google Drive, or in some other storage that remains.\n\n**What:** the complete state (network, optimizer, timetable, dice, history, best result). And the settings, so that nobody continues with different ones by accident.\n\n**How often:** every 20 to 30 minutes, and not only at the end of an epoch: if an epoch takes 3 hours, and the connection is cut after 2, I'd never make any progress at all! So I save in the middle of an epoch, too. For this, I also need the *place in the data*. The simplest way: the order of each epoch comes from its own generator with `seed = epoch`, and I skip the batches that are already done.\n\n**How:** write first under a different name on Colab itself (fast), then copy to Drive, and rename there. Keep the last three.\n\n**Starting again:** the *same* cell each time. It looks: is there a state? Then go on. If not, start from the beginning. So I don't have to think when I start it again at 6 in the morning.\n\n**Before loading,** compare the settings: if the saved ones and the current ones aren't the same, stop with a clear message.\n\n**The most expensive mistake:** that saving *doesn't work at all*, and I only notice it after 12 hours. For example, because the Drive is full or not connected. So after the first time saving, load it at once, and compare.\n\n**The test in 10 minutes:** the same training with 2% of the data, and saving every 20 seconds. I run it once in one go. Then again, and press *Stop* three times at random moments, and once I restart the whole computer. At the end, the losses have to be exactly the same. Only then do I start the 30 hours.\n\n**And I'd ask one more question:** does it have to be 30 hours? With half precision (C3.6) and faster loading of the data, it may be 12."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** Your team has trained a network that reads handwritten prescriptions for pharmacies. It's to be installed in 400 pharmacies. In a year, there will be a second version, and then a third one. What exactly do you hand over? How do you make sure that version 2 isn't worse than version 1, and what happens if it turns out after a week that it is?",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**1. What's handed over: a package, and not just weights.**\n- Weights (as `safetensors`), plan, preparation, the list of medicines with their *numbers*, version number, fingerprint of the file.\n- 50 example prescriptions with the expected answers. They're checked automatically at each installation. If the 50 don't match *exactly*, it isn't switched on.\n- A note of one page: trained with prescriptions from which regions, how good, what it can't do (for example: prescriptions for children, other languages, handwriting in pencil).\n\n**2. The most important thing isn't in the network:** what happens when it's unsure? A confused medicine can kill somebody. So the network never decides alone. It *suggests*, shows the original next to it, and the pharmacist confirms. If it's below a certain limit, it says nothing at all. For dangerous pairs (similar names, different effects) it always asks.\n\n**3. Version 2 against version 1.**\n- On the same, fixed test prescriptions, which were never trained on.\n- Not only the average! Each medicine, each region, each type of handwriting. Version 2 mustn't be worse *anywhere important*, even if it's better on average.\n- The list of prescriptions that version 1 read correctly and version 2 doesn't. Each one is looked at by a human. That's the most valuable list of all.\n- Then **in the shadow**: for two weeks, version 2 runs along in 10 pharmacies without anybody seeing its suggestions. Afterwards, we compare them with what the pharmacist really dispensed.\n- Then 10 pharmacies, then 50, then all of them.\n\n**4. If it's worse after a week:** the way back has to exist *before* we go forward. Version 1 remains installed on every computer. One switch, and it's active again, without a new download and without us. And I practise this switch beforehand, in one pharmacy.\n\n**5. How do we notice it at all?** If pharmacists correct more often than before. So each correction is counted (without the patient's name), by version and by pharmacy. If the rate rises from 3% to 5%, a person gets a message.\n\n**6. The corrections are also the training data for version 3.** But careful: only what was confirmed by a human. And no patient data leave the pharmacy without permission. The names are blacked out *on the spot*.\n\n**7. In a year, nobody will remember anything.** So for each version, we keep: the program, settings, data version, test results, and who approved it. If somebody asks in two years why a prescription was read wrongly on 3 March, we have to be able to answer: it was version 2.1, and here's the same input again.\n\nIf you planned the way back before the way forward, and didn't leave the decision to the network, I'd like to have you on my team."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "A network has 2 million weights with 4 bytes each. How many MB does the file with its `state_dict` have?",
+              "answer": "8",
+              "tolerance": 0.001,
+              "hint": "$2 \\cdot 4$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "How many MB are needed for weights, slopes and the two averages of Adam?",
+              "answer": "32",
+              "tolerance": 0.001,
+              "hint": "$4 \\cdot 8$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "And with SGD and momentum?",
+              "answer": "24",
+              "tolerance": 0.001,
+              "hint": "Weights, slopes, and one average."
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "One example produces 5 MB of intermediate results. How many GB is that with a batch of 256?",
+              "answer": "1.28",
+              "tolerance": 0.001,
+              "hint": "$\\frac{1280}{1000}$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "12 GB are free, 2 GB of them go to weights, slopes and averages. One example needs 40 MB. How large can the batch be at most?",
+              "answer": "250",
+              "tolerance": 0.001,
+              "hint": "$\\frac{10{,}000}{40}$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "A model with 3 billion weights is saved with 2 bytes per number. How many GB does the file have?",
+              "answer": "6",
+              "tolerance": 0.001,
+              "hint": "$3 \\cdot 2$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "A training saves every 15 minutes. How many minutes of work does a crash cost on average?",
+              "answer": "7.5",
+              "tolerance": 0.001,
+              "hint": "Half of the distance."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "The front part has 90,000 weights and is frozen. The new last layer is `nn.Linear(300, 4)`. How many numbers learn?",
+              "answer": "1204",
+              "tolerance": 0.001,
+              "hint": "$300 \\cdot 4 + 4$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A step takes 0.25 s, and saving 10 s. You save every 200 steps. What share of the whole time is spent on saving, in per cent? (round to a whole number)",
+              "answer": "17",
+              "tolerance": 0.5,
+              "hint": "$\\frac{10}{50 + 10}$. Too often!"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "This one runs here in the browser. Write `newest(names)`: `names` is a list of file names such as `'step_400.pt'`, this time *without* zeros in front. Other files (`'best.pt'`, `'step_500.tmp'`) are to be ignored. Return the name with the largest number, or `None`.",
+              "initialCode": "def newest(names):\n    # TODO\n    pass\n\nprint(newest(['step_900.pt', 'step_1000.pt', 'best.pt']))",
+              "solution": "def newest(names):\n    steps = [(int(n[5:-3]), n) for n in names if n.startswith('step_') and n.endswith('.pt') and n[5:-3].isdigit()]\n    return max(steps)[1] if steps else None\n\nprint(newest(['step_900.pt', 'step_1000.pt', 'best.pt']))",
+              "expected": "step_1000.pt",
+              "tests": "assert newest(['step_5.pt']) is not None, 'nothing is returned yet'\nassert newest(['step_900.pt', 'step_1000.pt', 'best.pt']) == 'step_1000.pt', 'compare the numbers, and not the texts'\nassert newest(['step_7.pt', 'step_80.tmp']) == 'step_7.pt', 'a .tmp file is only half written'\nassert newest(['best.pt']) is None and newest([]) is None",
+              "hints": [
+                "First filter, then turn the number into an `int`.",
+                "`max` over pairs compares the first entry."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `plan_memory(weights, learning, per_example, free, adam=True)`: all in bytes except `weights` and `learning` (numbers of weights, 4 bytes each). Return the largest batch that fits, or 0 if not even the fixed part fits. Fixed part: all the weights, plus slopes and averages for the learning ones.",
+              "initialCode": "def plan_memory(weights, learning, per_example, free, adam=True):\n    # TODO\n    pass\n\nprint(plan_memory(1000, 1000, 100, 20000))",
+              "solution": "def plan_memory(weights, learning, per_example, free, adam=True):\n    fixed = 4 * weights + 4 * learning * (3 if adam else 1)\n    return max(0, (free - fixed) // per_example)\n\nprint(plan_memory(1000, 1000, 100, 20000))",
+              "expected": "40",
+              "tests": "assert plan_memory(1000, 1000, 100, 20000) is not None, 'nothing is returned yet'\nassert plan_memory(1000, 1000, 100, 20000) == 40\nassert plan_memory(1000, 1000, 100, 20000, adam=False) == 120, 'without averages: weights and slopes'\nassert plan_memory(1000, 0, 100, 20000) == 160, 'frozen weights need no slopes and no averages'\nassert plan_memory(10000, 10000, 100, 20000) == 0, 'not a negative number'",
+              "hints": [
+                "With Adam, each learning weight needs a slope and two averages.",
+                "Divide without a remainder: `//`."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `merge(wanted, given)`: two dictionaries *name → shape*. Return a triple of sorted lists: names that can be loaded (same name and same shape), names that are missing in `given`, and names whose shape is different.",
+              "initialCode": "def merge(wanted, given):\n    # TODO\n    return None, None, None\n\nprint(merge({'a': (2, 3), 'b': (4,)}, {'a': (2, 3), 'b': (5,), 'c': (1,)}))",
+              "solution": "def merge(wanted, given):\n    load = sorted(k for k in wanted if k in given and given[k] == wanted[k])\n    missing = sorted(k for k in wanted if k not in given)\n    other = sorted(k for k in wanted if k in given and given[k] != wanted[k])\n    return load, missing, other\n\nprint(merge({'a': (2, 3), 'b': (4,)}, {'a': (2, 3), 'b': (5,), 'c': (1,)}))",
+              "expected": "(['a'], [], ['b'])",
+              "tests": "assert merge({'a': (1,)}, {'a': (1,)}) != (None, None, None), 'nothing is calculated yet'\nassert tuple(merge({'a': (2, 3), 'b': (4,)}, {'a': (2, 3), 'b': (5,), 'c': (1,)})) == (['a'], [], ['b'])\nassert tuple(merge({'z': (1,), 'y': (1,)}, {})) == ([], ['y', 'z'], [])",
+              "hints": [
+                "Go through the wanted names, and sort each one into one of three boxes."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 1, *Move everything*.** Write `to_device` there (the button *Open in Colab* is in the Understand stage, the problem is under *Part 2*). When the tests pass, an order from the shop goes on a journey. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\nphotos: (3, 784) on meta\nwhat: ['boot', 'T-shirt', 'T-shirt']\nsizes.label: (3,) on meta\nsizes.checked: (True, None)\n\"\"\"\nprint(output)",
+              "expected": "\nphotos: (3, 784) on meta\nwhat: ['boot', 'T-shirt', 'T-shirt']\nsizes.label: (3,) on meta\nsizes.checked: (True, None)",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '6a73f6ca1821feec', 'This is not the output of Practice 1. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "The function calls itself for everything inside.",
+                "`type(thing)(...)` builds a list or a tuple, depending on what it was."
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 2, *The checkpoint that forgets*.** Repair `save` and `load`. When the tests pass, the training goes on exactly as if nothing had happened. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\n30 steps after the break: all the losses are identical\nthe file contains: dice, epoch, net, optimizer, schedule\n\"\"\"\nprint(output)",
+              "expected": "\n30 steps after the break: all the losses are identical\nthe file contains: dice, epoch, net, optimizer, schedule",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '5e9a31fb3b2b6345', 'This is not the output of Practice 2. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "Go through the five points from part 4 of the Understand stage.",
+                "`torch.get_rng_state()` and `torch.set_rng_state(...)`."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why do you create the optimizer only after `net.to(device)`?",
+              "options": [
+                "It would be slower otherwise",
+                "So that it holds on to the weights that are really used in the calculation",
+                "Because the optimizer doesn't work on the CPU",
+                "Because of the random numbers"
+              ],
+              "correctAnswer": 1,
+              "explanation": "It remembers the parameters that it's given. Anything that's exchanged afterwards, it doesn't see."
+            },
+            {
+              "id": "pcon-2",
+              "question": "You want to know how long a layer takes on the graphics card, and measure 0.00002 seconds for a gigantic matrix. What's wrong?",
+              "options": [
+                "The card is broken",
+                "The matrix is too small",
+                "The time must be measured in minutes",
+                "You've only measured how long it takes to place the order"
+              ],
+              "correctAnswer": 3,
+              "explanation": "The card works on its own. Call `torch.cuda.synchronize()` before both measurements."
+            },
+            {
+              "id": "pcon-3",
+              "question": "You have 40 photos of a rare plant disease. What's the best way to begin?",
+              "options": [
+                "With a network that has learned from millions of other photos, and a new last layer",
+                "With a very deep network from scratch",
+                "With 1,000 epochs",
+                "With a larger graphics card"
+              ],
+              "correctAnswer": 0,
+              "explanation": "The front part already knows edges, shapes and surfaces. You only have to learn the last step."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Practical",
+          "question": "What belongs in a checkpoint from which the training is to be continued exactly? Select all.",
+          "correctAnswer": [
+            0,
+            1,
+            3
+          ],
+          "explanation": "The training data themselves stay where they are. It's enough to know which ones they were.",
+          "options": [
+            "The averages of the optimizer",
+            "The state of the random numbers",
+            "A copy of all the training photos",
+            "The step of the timetable"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "A network has 25 million weights with 4 bytes each. How many MB do weights, slopes and the averages of Adam need together?",
+          "correctAnswer": "400",
+          "explanation": "$25 \\cdot 16$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Coding",
+          "question": "After `x.to('cuda')`, the tensor `x` is on the graphics card.",
+          "correctAnswer": 1,
+          "explanation": "False: a copy is on the card, and it's thrown away. You have to write `x = x.to('cuda')`.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "10 GB are free for intermediate results, and each example needs 50 MB. How large can the batch be at most?",
+          "correctAnswer": "200",
+          "explanation": "$\\frac{10{,}000}{50}$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "A stranger sends you a `.pt` file, and `torch.load` reports that it can't be loaded with `weights_only=True`. What do you do?",
+          "correctAnswer": 2,
+          "explanation": "The file contains more than numbers, and could run a program when it's loaded.",
+          "options": [
+            "Set weights_only=False",
+            "Use an older version of PyTorch",
+            "Don't load it, and ask for a file that only contains weights (safetensors)",
+            "Load it with map_location"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "You save every 20 minutes, and each time it takes 1 minute. How many per cent of the whole time is spent on saving? (round to a whole number)",
+          "correctAnswer": "5",
+          "explanation": "$\\frac{1}{21} = 4.8\\%$.",
+          "tolerance": 0.3
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "The network is loaded for use, and gives slightly different answers each time for the same photo. What's missing?",
+          "correctAnswer": 1,
+          "explanation": "After building, a network is in training mode, and dropout is active.",
+          "code": "net = Model(**settings)\nnet.load_state_dict(torch.load(path, map_location='cpu', weights_only=True))\nwith torch.no_grad():\n    print(net(photo).argmax(1))",
+          "options": [
+            "map_location='cuda'",
+            "net.eval()",
+            "strict=False",
+            "torch.manual_seed(0)"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "After continuing a training, the loss jumps from 0.20 to 0.45, and slowly falls again. The validation directly after loading was the same as before. What's the most likely cause?",
+          "correctAnswer": 0,
+          "explanation": "The weights are right, otherwise validation would be worse. So the steps are wrong.",
+          "options": [
+            "The optimizer or the timetable wasn't loaded",
+            "The weights weren't loaded",
+            "The validation data were mixed up",
+            "The file was broken"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring the safe way of saving into the right order.",
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "The old file is only replaced when the new one is finished.",
+          "items": [
+            "Rename it with os.replace",
+            "Collect the complete state in a dictionary",
+            "Delete files that are too old",
+            "Write it under another name"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Practical",
+          "question": "An interviewer asks: *\"Your training job runs for a week on machines that can be taken away at any time. How do you make it robust?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Regular checkpoints with the complete state: model, optimizer, scheduler, RNG, position in the data",
+            "Atomic writing (temporary file, rename), on storage that outlives the machine, several generations",
+            "Automatic resume: the same command finds the newest valid state",
+            "A test: an interrupted run gives exactly the same losses as an uninterrupted one",
+            "Frequency chosen from the cost of saving versus the work lost; settings compared on loading"
+          ],
+          "explanation": "Mention the test. Many people describe how they save. Few can say how they know that it works."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**A training that survives every power failure.** You write everything in the notebook. The tests are waiting there, too, and tell you what's still wrong. You don't need a graphics card.\n\nWhen a milestone is right, your code is used for something real, and prints an **output**: a calculation for a large network, the diary of an unlucky week, and the report of a training that was interrupted twice. Copy the three outputs, paste them into the editor here, and run the tests. (Spaces and line breaks don't matter.)\n\n[Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/c3-5-gpu-saving-loading.ipynb) (the milestones are under *Part 3: Apply*).\n\n1. `memory`: work out whether a network fits on a card *before* you rent it.\n2. `Safe`: saves without risk, tidies up, and finds the newest file that isn't broken.\n3. `train_safely`: interrupted twice, and not a single number is different at the end.\n\nBefore you start: list everything that changes during a training. Which of these things would you have forgotten?",
+      "initialCode": "# Solve the milestones in the notebook. When the tests pass, each one prints an output.\n# Paste the three outputs between the quotes, and run the tests.\noutput_1 = \"\"\"\n\"\"\"\n\noutput_2 = \"\"\"\n\"\"\"\n\noutput_3 = \"\"\"\n\"\"\"\n",
+      "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'fe822f1f6f1654e5', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(6.299, 6.501), (0.9699, 0.9901)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'\nimport hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'b0dfc3c02ed79115', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'\nimport hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '3436e8b1393114b8', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.28, 0.38), (80, 89)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Does it fit?",
+          "description": "Weights, slopes, averages, intermediate results. Output: a plan.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'fe822f1f6f1654e5', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(6.299, 6.501), (0.9699, 0.9901)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        },
+        {
+          "id": "m2",
+          "title": "The safe",
+          "description": "Save without risk, and find the newest good file. Output: a diary.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'b0dfc3c02ed79115', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'"
+        },
+        {
+          "id": "m3",
+          "title": "The training that survives",
+          "description": "Interrupted twice, and exactly the same. Output: a report.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '3436e8b1393114b8', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.28, 0.38), (80, 89)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        }
+      ]
+    }
+  }
+}
