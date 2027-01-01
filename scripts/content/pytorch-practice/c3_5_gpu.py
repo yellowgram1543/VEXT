@@ -719,9 +719,11 @@ In training, four things lie in the memory of the card:
 3. **The averages of the optimizer:** with Adam, twice as much again.
 4. **The intermediate results** of the forward pass, because `backward` needs them.
 
-The first three are fixed: *16 bytes per weight* with Adam. The fourth one grows with the **batch**, with the depth, and with the size of the pictures.
+The first three are fixed: *16 bytes per weight* with Adam and ordinary 32-bit numbers. (That's an estimate: PyTorch and the card need a little room of their own, too.) The fourth one grows with the **batch**, with the depth, and with the size of the pictures.
 
-When using the network, only the weights and a small part of the intermediate results are needed. That's why you can *use* networks on your laptop that you could never train there."""),
+When *using* the network, slopes and averages aren't needed at all, and each intermediate result can be thrown away as soon as the next layer has used it. What remains are the weights and the largest few results. (With a huge batch, that can still be too much.)
+
+**How full is the card?** `torch.cuda.max_memory_allocated()` tells you the highest use so far. `memory_reserved()` is larger: PyTorch keeps freed memory for the next time. That's why `nvidia-smi` shows more than you'd expect. `empty_cache()` only gives back this unused part, and no tensor that you're still holding on to. That's why you can *use* networks on your laptop that you could never train there."""),
     C_MEMORY,
     worked("u-we-memory", "Read the numbers", [
         ("The weights", r"8 layers with $1024 \cdot 1024 + 1024$ numbers, 4 bytes each: $33.6$ MB."),
@@ -777,7 +779,14 @@ A **[[checkpoint]]** is everything that you need so that the training goes on *a
 4. **The dice:** the state of the random numbers.
 5. **Your own notes:** epoch, best result so far, patience, history.
 
-You save the first three with `state_dict()`, and the dice with `torch.get_rng_state()` (and on the card `torch.cuda.get_rng_state_all()`)."""),
+You save the first three with `state_dict()`, and the dice with `torch.get_rng_state()`. **Each kind of dice has its own state.** The cell below runs on the processor, so one is enough. In a training with a card, save all those that you use:
+
+```
+'dice': torch.get_rng_state(),
+'dice_gpu': torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+```
+
+Plus those of NumPy and Python, and of every `torch.Generator` of your own. And if you save in the middle of an epoch: the place in the data."""),
     C_RESUME,
     worked("u-we-resume", "What did each part cost?", [
         ("Everything saved", r"$0.396$, and *each* of the 282 losses is exactly the same, down to the last digit."),
@@ -790,7 +799,7 @@ You save the first three with `state_dict()`, and the dice with `torch.get_rng_s
     callout("u-same", "note", "How much \"exactly the same\" can you have?", r"""
 With the same random start, on the same computer, with the same version: on the CPU, usually exactly the same.
 
-On a graphics card, not automatically. Thousands of cores add up in a different order each time, and with rounded numbers, $a + (b + c)$ isn't exactly $(a + b) + c$ (A7). `torch.use_deterministic_algorithms(True)` forces a fixed order, but it's slower.
+On a graphics card, not automatically. Thousands of cores add up in a different order each time, and with rounded numbers, $a + (b + c)$ isn't exactly $(a + b) + c$ (A7.2). `torch.use_deterministic_algorithms(True)` forces a fixed order, but it's slower.
 
 Between different computers or versions, there's no guarantee at all. That's why your results in Colab may differ a little from those on this page, and why the page accepts a range.
 
@@ -813,7 +822,16 @@ Most networks in real life don't begin from scratch. You take one that has learn
 2. If your classes are different: put a *new* last layer on it.
 3. Either **freeze** the front part (`requires_grad_(False)`), and only train the new layer. Or train everything with a *small* rate (**fine-tuning**).
 
-With `load_state_dict(weights, strict=False)`, you may load only a part. But **look at the answer**: it lists which names were missing and which ones were left over. If you don't look, perhaps *nothing* was loaded, and nobody tells you."""),
+With `load_state_dict(weights, strict=False)`, you may load only a part. But **look at the answer**: it lists which names were missing and which ones were left over. If you don't look, perhaps *nothing* was loaded, and nobody tells you.
+
+**Careful:** `strict=False` only forgives *names*. If a name matches but the shape doesn't (10 classes before, 4 now), there's an error anyway. So first throw out whatever doesn't fit:
+
+```
+own = net.state_dict()
+weights = {k: v for k, v in weights.items() if k in own and v.shape == own[k].shape}
+```
+
+**And frozen isn't quite frozen:** `requires_grad_(False)` stops the learning. But in training mode, batch norm goes on changing its stored averages. So put the frozen part into `eval()` as well, after every `net.train()`."""),
     C_TRANSFER,
     compare("u-table-transfer", "Does the network of the first shop help? (mean of 3 runs)", ["New photos", "Labelled photos per class", "From scratch", "First shop, front part frozen", "First shop, everything learns"], TRANSFER),
     worked("u-we-transfer", "When does it help, and when doesn't it?", [
