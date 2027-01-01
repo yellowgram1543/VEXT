@@ -1,0 +1,1395 @@
+{
+  "id": "td-optimizers-2",
+  "slug": "03-adam-and-adamw",
+  "title": "Adam and AdamW",
+  "glossary": [
+    {
+      "term": "Adam",
+      "definition": "An optimizer with two sliding means per weight: of the slopes (direction) and of their squares (size).",
+      "latex": "\\alpha\\frac{\\hat m}{\\sqrt{\\hat v} + \\varepsilon}"
+    },
+    {
+      "term": "bias correction",
+      "definition": "Dividing a sliding mean that started at 0 by 1 − βᵗ, so that it isn't too small at the beginning.",
+      "latex": "\\hat m = \\frac{m}{1 - \\beta^t}"
+    },
+    {
+      "term": "decoupled weight decay",
+      "definition": "Shrinking each weight by a fixed share per step, independently of its slope.",
+      "latex": "w \\leftarrow w - \\alpha\\lambda w"
+    },
+    {
+      "term": "AdamW",
+      "definition": "Adam with decoupled weight decay. The usual optimizer for language models."
+    },
+    {
+      "term": "optimizer state",
+      "definition": "What an optimizer remembers between steps (for Adam: m, v and t). Needed to continue a training."
+    },
+    {
+      "term": "update ratio",
+      "definition": "The size of a step divided by the size of the weights. About 1/1000 is healthy."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "Two Notebooks",
+          "content": "Meena's sister runs a stall on the other side of the city. She does everything by feeling, and it's always good.\n\n\"How do you do it?\" asks the niece.\n\n\"I don't do it by feeling.\" The sister pulls out two small notebooks from under the counter. \"In the first one, I write down *in which direction* I've been correcting lately. More ginger, more ginger, more ginger: then I know that it isn't chance, and I take a good portion. More, less, more, less: then it's only the customers' moods, and I leave it alone.\"\n\n\"And the second one?\"\n\n\"*How strongly* I've been correcting. With ginger, it's always spoonfuls. With saffron, it's always threads. So I know how large 'a little' is for each one.\"\n\nThe niece turns the pages back to the beginning. The first page of each notebook says in red: *Careful! There's hardly anything in here yet.*\n\n\"On the first day, the notebooks are nearly empty,\" says the sister. \"If you believe them then, you'll make great mistakes.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Open the source code of any large language model, and look for the optimizer. You'll nearly always find the same word: **AdamW**. In this chapter, you build it yourself, line by line, from things you already know. Five parts:\n\n1. **Two notebooks:** momentum plus RMSProp.\n2. **The red page:** why the beginning has to be corrected.\n3. **What Adam's steps are like:** short with noise, long with agreement.\n4. **Weight decay done right:** from Adam to AdamW.\n5. **At work:** the settings, their traps, and what comes after Adam.\n\nYou need C2.2. A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-adam",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: Adam",
+            "body": "**[[Adam]]** (Diederik Kingma and Jimmy Ba, 2014) keeps two sliding means for each weight:\n\n$$m \\leftarrow \\beta_1 m + (1 - \\beta_1)\\, g \\qquad \\text{(the direction)}$$\n\n$$v \\leftarrow \\beta_2 v + (1 - \\beta_2)\\, g^2 \\qquad \\text{(the size)}$$\n\nThen the step, nearly as in RMSProp, but with $m$ instead of $g$:\n\n$$w \\leftarrow w - \\alpha\\, \\frac{\\hat m}{\\sqrt{\\hat v} + \\varepsilon}$$\n\nThe little hats belong to part 2. The usual settings: $\\beta_1 = 0.9$, $\\beta_2 = 0.999$, $\\alpha = 0.001$, $\\varepsilon = 10^{-8}$.\n\nSo the direction is the mean of about the last **10** steps, and the size that of about the last **1,000**. Why so different? The direction has to follow quickly when the valley turns. The size should be steady, because you divide by it, and a number below the line that wobbles makes the whole step wobble."
+          }
+        },
+        {
+          "id": "u-hat",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 2: The red page",
+            "body": "Both notebooks start at 0. After the first step, $m = 0.1\\,g$, although the best guess for the mean slope would be $g$. And $v = 0.001\\,g^2$: a thousandth of what it should be.\n\nThe repair is simple. After $t$ steps, the weights of all the slopes in the mean only add up to $1 - \\beta^t$, and not to 1. So divide by it:\n\n$$\\hat m = \\frac{m}{1 - \\beta_1^t}, \\qquad \\hat v = \\frac{v}{1 - \\beta_2^t}$$\n\nThis is called **[[bias correction]]**. After the first step, $\\hat m = g$ and $\\hat v = g^2$ exactly. After many steps, $\\beta^t \\approx 0$, and the correction disappears by itself."
+          }
+        },
+        {
+          "id": "u-we-adam",
+          "type": "worked-example",
+          "title": "Two steps of Adam, by hand",
+          "data": [
+            {
+              "label": "The start",
+              "content": "Slopes $2$, then $1$. Rate $0.1$. $m = v = 0$."
+            },
+            {
+              "label": "Step 1, the notebooks",
+              "content": "$m = 0.1 \\cdot 2 = 0.2$. $\\; v = 0.001 \\cdot 4 = 0.004$."
+            },
+            {
+              "label": "Step 1, corrected",
+              "content": "$\\hat m = \\frac{0.2}{1 - 0.9} = 2$. $\\; \\hat v = \\frac{0.004}{1 - 0.999} = 4$. Step: $0.1 \\cdot \\frac{2}{\\sqrt4} = 0.1$."
+            },
+            {
+              "label": "The first step is always as long as the rate",
+              "content": "Whatever the slope is, $\\frac{g}{\\sqrt{g^2}} = \\pm 1$."
+            },
+            {
+              "label": "Step 2, the notebooks",
+              "content": "$m = 0.9 \\cdot 0.2 + 0.1 \\cdot 1 = 0.28$. $\\; v = 0.999 \\cdot 0.004 + 0.001 \\cdot 1 = 0.004996$."
+            },
+            {
+              "label": "Step 2, corrected",
+              "content": "$1 - 0.9^2 = 0.19$, so $\\hat m = 1.47$. $\\; 1 - 0.999^2 = 0.002$, so $\\hat v = 2.5$."
+            },
+            {
+              "label": "Step 2",
+              "content": "$0.1 \\cdot \\frac{1.47}{1.58} = 0.093$. A little shorter: the slope has become smaller, and the two notebooks don't quite agree any more."
+            }
+          ],
+          "meta": {
+            "insight": "Six lines of calculation per weight, and that's all of Adam."
+          }
+        },
+        {
+          "id": "u-we-nohat",
+          "type": "worked-example",
+          "title": "What happens without the hats?",
+          "data": [
+            {
+              "label": "The first step",
+              "content": "$\\frac{m}{\\sqrt v} = \\frac{0.1\\,g}{\\sqrt{0.001}\\,g} = \\frac{0.1}{0.0316} = 3.16$. So three times as long as the rate."
+            },
+            {
+              "label": "It gets worse at first",
+              "content": "$m$ fills up quickly (10 steps), and $v$ slowly (1,000 steps). After about 12 steps, the steps are **6.6 times** too long."
+            },
+            {
+              "label": "And then better",
+              "content": "After 1,000 steps, it's still $1.26$ times, and then it fades away."
+            },
+            {
+              "label": "Is this bad?",
+              "content": "These are exactly the first steps, in which the network is still at its random start, and the slopes are the largest. With a rate that's already at the upper limit, the run explodes."
+            },
+            {
+              "label": "Is it always bad?",
+              "content": "No. If your rate was too small, longer first steps even help, as you'll see in the next table."
+            }
+          ],
+          "meta": {
+            "insight": "The correction isn't about beauty. It makes the rate mean the same thing in step 1 as in step 10,000."
+          }
+        },
+        {
+          "id": "u-table-start",
+          "type": "comparison",
+          "title": "Training loss with and without the correction (digits, mean of 3 runs)",
+          "data": {
+            "headers": [
+              "Adam",
+              "Rate 0.001: epoch 1",
+              "epoch 5",
+              "Rate 0.01: epoch 1",
+              "epoch 5",
+              "Rate 0.03: epoch 1",
+              "epoch 5"
+            ],
+            "items": [
+              [
+                "with correction",
+                "1.81",
+                "0.16",
+                "0.68",
+                "0.04",
+                "0.80",
+                "0.14"
+              ],
+              [
+                "without",
+                "0.82",
+                "0.04",
+                "0.95",
+                "0.07",
+                "3.12",
+                "1.54"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-viz-start",
+          "type": "visualizer",
+          "title": "How much too long are the steps without the correction?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 1,
+                "max": 200,
+                "label": "step"
+              },
+              "y": {
+                "min": 0,
+                "max": 8,
+                "label": "times the right length"
+              },
+              "params": [
+                {
+                  "name": "a",
+                  "min": 0.5,
+                  "max": 0.99,
+                  "step": 0.01,
+                  "value": 0.9,
+                  "label": "β₁ (direction)"
+                },
+                {
+                  "name": "b",
+                  "min": 0.9,
+                  "max": 0.999,
+                  "step": 0.001,
+                  "value": 0.999,
+                  "label": "β₂ (size)"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "(1-a^x)/sqrt(1-b^x)",
+                  "label": "without correction",
+                  "color": "#E07A5F"
+                },
+                {
+                  "expr": "1",
+                  "label": "with correction",
+                  "color": "#7B287D",
+                  "dashed": true
+                }
+              ],
+              "instructions": "The peak is at about step 12. Pull β₂ down to 0.95: the peak becomes smaller and disappears faster. This is one reason why many language models are trained with β₂ = 0.95 and not with 0.999."
+            }
+          }
+        },
+        {
+          "id": "u-qc-hat",
+          "type": "quick-check",
+          "data": {
+            "question": "$\\beta_1 = 0.9$. After the first step, $m = 0.5$. What's $\\hat m$?",
+            "format": "numeric",
+            "answer": "5",
+            "tolerance": 0.001,
+            "explanation": "$\\frac{0.5}{1 - 0.9} = 5$: exactly the first slope."
+          }
+        },
+        {
+          "id": "u-snr",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 3: What does the size of an Adam step tell you?",
+            "body": "$\\frac{\\hat m}{\\sqrt{\\hat v}}$ is *mean* divided by *typical size*. Both are in the same unit, so it cancels out. What's left is a number between about $-1$ and $1$:\n\n- **All the slopes agree:** mean and size are the same. The step is as long as the rate.\n- **The slopes contradict each other:** the mean is close to 0, and the size isn't. The step is short.\n\nSo it's a kind of *certainty*. Adam takes long steps where the batches agree, and short ones where they argue. And **no step is much longer than the rate** (with the usual settings, never more than about 3 times). That's the quality that makes it so good-natured: one wild batch can't throw the network far away."
+          }
+        },
+        {
+          "id": "u-we-snr",
+          "type": "worked-example",
+          "title": "Agreement and quarrel",
+          "data": [
+            {
+              "label": "Agreement",
+              "content": "The slope is always $5$. $\\hat m = 5$, $\\sqrt{\\hat v} = 5$. Step: $1 \\cdot \\alpha$."
+            },
+            {
+              "label": "Quarrel",
+              "content": "$+5, -5, +5, -5$. $\\sqrt{\\hat v} = 5$ again. But $m$ only swings around 0, by about $\\pm 5 \\cdot \\frac{0.1}{1.9} = \\pm 0.26$. Step: about $0.05\\,\\alpha$."
+            },
+            {
+              "label": "RMSProp in the same situation",
+              "content": "$\\frac{\\pm 5}{5}$: full steps, back and forth. It has no first notebook."
+            },
+            {
+              "label": "Much noise",
+              "content": "The true slope is $1$, and the noise $10$. $\\sqrt{\\hat v} \\approx 10$. On average, the step is about $\\frac{1}{10}\\alpha$: in the right direction, but careful."
+            },
+            {
+              "label": "An outlier",
+              "content": "Late in the training, slopes around $1$, and suddenly $50$. $m$ jumps to $0.9 + 5 = 5.9$, and $\\sqrt{\\hat v}$ to $\\sqrt{1 + 2.5} = 1.9$. Step: about $3\\,\\alpha$. SGD would take a step that's 50 times as long as usual."
+            }
+          ],
+          "meta": {
+            "insight": "You'll see these cases with numbers in the first program of the Reinforce stage."
+          }
+        },
+        {
+          "id": "u-we-bound",
+          "type": "worked-example",
+          "title": "How long can a step be at most?",
+          "data": [
+            {
+              "label": "The quiet case",
+              "content": "For a long time, the slopes were practically 0. So $m = 0$ and $v = 0$. Now a slope $g$ comes. $t$ is large, so the corrections are gone."
+            },
+            {
+              "label": "The notebooks",
+              "content": "$m = 0.1\\,g$ and $v = 0.001\\,g^2$."
+            },
+            {
+              "label": "The step",
+              "content": "$\\alpha \\cdot \\frac{0.1}{\\sqrt{0.001}} = 3.16\\,\\alpha$."
+            },
+            {
+              "label": "In general",
+              "content": "$\\frac{1 - \\beta_1}{\\sqrt{1 - \\beta_2}}$. It can't get much longer than this, however large $g$ is."
+            },
+            {
+              "label": "Where does this happen?",
+              "content": "With rare words, or with weights behind a neuron that wakes up again after a long time. After that, $v$ remembers the slope for about 1,000 steps, and the steps become short."
+            },
+            {
+              "label": "With $\beta_2 = 0.95$",
+              "content": "$\\frac{0.1}{\\sqrt{0.05}} = 0.45$. Here, a single surprise can't even cause a full step. One more reason for this setting in language models."
+            }
+          ],
+          "meta": {
+            "insight": "With SGD, the length of a step depends on the data. With Adam, you've decided it yourself, apart from a small factor. That's why it's so predictable."
+          }
+        },
+        {
+          "id": "u-viz-race",
+          "type": "visualizer",
+          "title": "Around the corner: three optimizers in a bent valley",
+          "data": {
+            "lens": "optimizer-race",
+            "visualizerData": {
+              "surface": "rosenbrock",
+              "start": [
+                -1.5,
+                2
+              ],
+              "optimizers": [
+                {
+                  "type": "gd",
+                  "lr": 0.001,
+                  "label": "SGD"
+                },
+                {
+                  "type": "momentum",
+                  "lr": 0.0005,
+                  "beta": 0.9,
+                  "label": "Momentum"
+                },
+                {
+                  "type": "adam",
+                  "lr": 0.05,
+                  "label": "Adam"
+                }
+              ],
+              "steps": 400,
+              "editable": [
+                "lr"
+              ],
+              "instructions": "The valley has the shape of a banana, and its floor is nearly flat. The minimum is at (1, 1). Look at the loss curves: who gets down quickly, and who still creeps along the floor at the end? Then change the rate of Adam to 0.5 and to 0.005."
+            }
+          }
+        },
+        {
+          "id": "u-l2",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: Weight decay, and how Adam breaks it",
+            "body": "Large weights are often a sign that the network is learning by heart. So you pull them gently towards 0 (B2.4). There are two ways to write this down:\n\n**As part of the loss (L2):** loss $+ \\frac\\lambda2 w^2$. Then $\\lambda w$ is added to the slope: $g \\leftarrow g + \\lambda w$.\n\n**As part of the step (**[[decoupled weight decay]]**):** $w \\leftarrow w - \\alpha\\lambda w$, independent of the slope.\n\nWith SGD, both are *exactly the same*: $w - \\alpha(g + \\lambda w) = w - \\alpha g - \\alpha\\lambda w$.\n\n**With Adam, they aren't.** If $\\lambda w$ sits in the slope, it's also divided by $\\sqrt{\\hat v}$. So a weight with large slopes is hardly pulled at all, and one with small slopes very strongly. Nobody wanted that.\n\n**[[AdamW]]** (Ilya Loshchilov and Frank Hutter, 2017) takes the decay out of the slope, and applies it separately:\n\n$$w \\leftarrow w - \\alpha\\lambda w - \\alpha\\frac{\\hat m}{\\sqrt{\\hat v} + \\varepsilon}$$"
+          }
+        },
+        {
+          "id": "u-we-l2",
+          "type": "worked-example",
+          "title": "The same weight decay, two weights",
+          "data": [
+            {
+              "label": "The plan",
+              "content": "Two weights, both $1$. $\\alpha = 0.01$, $\\lambda = 0.1$. Each should be pulled by $0.01 \\cdot 0.1 \\cdot 1 = 0.001$ per step."
+            },
+            {
+              "label": "The first one has large slopes",
+              "content": "Around $10$, so $\\sqrt{\\hat v} \\approx 10$. With L2, the pull is $0.01 \\cdot \\frac{0.1}{10} = 0.0001$. Ten times too little."
+            },
+            {
+              "label": "The second one has small slopes",
+              "content": "Around $0.01$, and $\\sqrt{\\hat v}$ is then mostly made up of the $0.1$ of the decay itself. The pull is about $0.01 \\cdot \\frac{0.1}{0.1} = 0.01$. Ten times too much!"
+            },
+            {
+              "label": "AdamW",
+              "content": "$0.001$ for both, as planned."
+            },
+            {
+              "label": "Why does this matter?",
+              "content": "The weights with large slopes are the ones that the network is working on at the moment. Those, of all weights, are left alone by L2."
+            }
+          ],
+          "meta": {
+            "insight": "In PyTorch: Adam(weight_decay=...) is the L2 version, AdamW(weight_decay=...) the right one. One letter!"
+          }
+        },
+        {
+          "id": "u-table-decay",
+          "type": "comparison",
+          "title": "Weight decay with only 300 training pictures (60 epochs, rate 0.001, mean of 5 runs)",
+          "data": {
+            "headers": [
+              "λ",
+              "Adam + L2: right",
+              "size of the weights",
+              "AdamW: right",
+              "size of the weights "
+            ],
+            "items": [
+              [
+                "0",
+                "94.3%",
+                "24.0",
+                "94.3%",
+                "24.0"
+              ],
+              [
+                "0.01",
+                "94.4%",
+                "10.5",
+                "94.3%",
+                "23.9"
+              ],
+              [
+                "0.1",
+                "90.2%",
+                "4.8",
+                "94.4%",
+                "22.8"
+              ],
+              [
+                "1",
+                "8.7%",
+                "1.3",
+                "95.2%",
+                "14.8"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-decay",
+          "type": "worked-example",
+          "title": "Read the table",
+          "data": [
+            {
+              "label": "Without decay",
+              "content": "Both are the same method. Of course the numbers are the same."
+            },
+            {
+              "label": "Adam + L2",
+              "content": "With 0.1, the weights are already crushed, and the accuracy falls. With 1, the network has forgotten everything: pure guessing."
+            },
+            {
+              "label": "AdamW",
+              "content": "With 0.1, hardly anything happens. With 1, the weights are clearly smaller, and the accuracy is a little better than without."
+            },
+            {
+              "label": "So λ means something completely different!",
+              "content": "A λ that somebody has found for one of them is useless for the other one. Don't copy it without looking at the letter W."
+            },
+            {
+              "label": "Is the gain large?",
+              "content": "No, about one percentage point. That's honest: weight decay is one of several tools against learning by heart (C2.5), and rarely the strongest one."
+            }
+          ],
+          "meta": {
+            "insight": "The usual values for AdamW are between 0.01 and 0.1, and for small data sets even more. PyTorch's default is 0.01."
+          }
+        },
+        {
+          "id": "u-we-lambda",
+          "type": "worked-example",
+          "title": "How strong is a λ really?",
+          "data": [
+            {
+              "label": "One step",
+              "content": "$\\alpha = 0.001$, $\\lambda = 0.01$. Each weight shrinks by the share $0.00001$. That sounds like nothing."
+            },
+            {
+              "label": "The whole training",
+              "content": "60 epochs with 300 pictures and batches of 32: 600 steps. What's left: $0.99999^{600} = 99.4\\%$. It really *is* nothing. Hence the second row of the table."
+            },
+            {
+              "label": "With λ = 1",
+              "content": "$0.999^{600} = 55\\%$. Now you can see it."
+            },
+            {
+              "label": "In a large training",
+              "content": "100,000 steps with $\\alpha = 0.0003$ and $\\lambda = 0.1$: $(1 - 0.00003)^{100{,}000} = e^{-3} = 5\\%$. A weight that nobody needs has practically disappeared at the end."
+            },
+            {
+              "label": "The rule",
+              "content": "Calculate $\\alpha \\cdot \\lambda \\cdot \\text{steps}$. Far below 1: no effect. Between 1 and 5: a healthy strength. So a short training needs a larger $\\lambda$."
+            }
+          ],
+          "meta": {
+            "insight": "A λ without the rate and the number of steps means nothing. That's why copied values so often have no effect, or a devastating one."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "AdamW by hand: one step",
+          "data": {
+            "explanation": "The slope wants to go up, and the decay wants to go down. Here, they happen to cancel out exactly.",
+            "steps": [
+              {
+                "content": "$w = 2$, the slope is $-3$, it's the very first step. $\\alpha = 0.1$, $\\lambda = 0.5$."
+              },
+              {
+                "blank": true,
+                "prompt": "The decay: $w \\leftarrow 2 - 0.1 \\cdot 0.5 \\cdot 2 = \\;?$",
+                "format": "numeric",
+                "answer": "1.9"
+              },
+              {
+                "blank": true,
+                "prompt": "$\\hat m = -3$ and $\\sqrt{\\hat v} = \\;?$",
+                "format": "numeric",
+                "answer": "3"
+              },
+              {
+                "blank": true,
+                "prompt": "The step: $-0.1 \\cdot \\frac{-3}{3} = \\;?$",
+                "format": "numeric",
+                "answer": "0.1"
+              },
+              {
+                "blank": true,
+                "prompt": "The new weight: $\\;?$",
+                "format": "numeric",
+                "answer": "2"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-who",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Who gets weight decay?",
+            "body": "Usually only the *matrices*: weights with two or more dimensions. Not the biases, and not the scales of normalization layers (C2.7). You built exactly these two groups in C3.2, or you'll build them there.\n\nAnd the **product** counts: in each step, the weight shrinks by $\\alpha\\lambda$. If you halve the rate, you also halve the decay. With a schedule (C2.4), both fall together. That's usually what you want, but you should know it."
+          }
+        },
+        {
+          "id": "u-table-settings",
+          "type": "comparison",
+          "title": "Part 5: The settings, and when you touch them",
+          "data": {
+            "headers": [
+              "Setting",
+              "Usual",
+              "When to change it"
+            ],
+            "items": [
+              [
+                "rate α",
+                "0.001 for small networks, 0.0003 as a careful start, 0.00001 to 0.0001 for fine-tuning",
+                "Always. It's the most important one"
+              ],
+              [
+                "β₁",
+                "0.9",
+                "Hardly ever. Lower (0.5) for very unsteady training, such as GANs"
+              ],
+              [
+                "β₂",
+                "0.999",
+                "0.95 to 0.98 for transformers: it adapts faster if the slopes change their size"
+              ],
+              [
+                "ε",
+                "1e-8",
+                "1e-6 or larger with half precision (C3.6), or if single weights jump"
+              ],
+              [
+                "λ",
+                "0.01 to 0.1",
+                "More with little data. 0 for fine-tuning with a very small rate"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-table-race",
+          "type": "comparison",
+          "title": "Training loss at the end, with the best rate in brackets (digits, mean of 3 runs)",
+          "data": {
+            "headers": [
+              "Optimizer",
+              "2 layers",
+              "10 layers, He start",
+              "10 layers, PyTorch's default start"
+            ],
+            "items": [
+              [
+                "Momentum 0.9",
+                "0.045 (0.03)",
+                "0.074 (0.003)",
+                "2.30 (0.003)"
+              ],
+              [
+                "RMSProp",
+                "0.039 (0.003)",
+                "0.047 (0.0003)",
+                "0.54 (0.003)"
+              ],
+              [
+                "Adam",
+                "0.043 (0.01)",
+                "0.024 (0.001)",
+                "0.49 (0.001)"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-honest",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Is Adam better, then?",
+            "body": "Look at the table: on the easy network, all three are about equally good. With ten layers and only ten epochs, Adam is ahead, and with the bad start, momentum doesn't get going at all. What's true in general?\n\n- **Adam gets going faster, with less tuning.** That's its strength, and the reason why it's the first choice.\n- **SGD with momentum is often just as good or even a little better at the end** for image networks, if somebody has taken a lot of time for the rate and the schedule.\n- **For transformers, Adam is clearly better.** The reason is still being investigated. Presumably, it has to do with slopes that differ greatly in size between the layers and with rare words.\n\nIf somebody claims that one optimizer is \"the best\", ask: *on which task, and how many rates were tried for the other one?*"
+          }
+        },
+        {
+          "id": "u-we-tune",
+          "type": "worked-example",
+          "title": "Tuning with little effort: a plan",
+          "data": [
+            {
+              "label": "Fix everything except the rate",
+              "content": "$\\beta = (0.9, 0.999)$, $\\lambda = 0.01$, clipping at 1, warmup and a falling rate (C2.4)."
+            },
+            {
+              "label": "A short range test",
+              "content": "Three to five rates with a factor of 3 between them: $0.0001, \\; 0.0003, \\; 0.001, \\; 0.003$. Each one with a tenth of the time, but with its own complete schedule."
+            },
+            {
+              "label": "Take the largest one that runs quietly",
+              "content": "Not the one that's best by a hair. If $0.003$ wins narrowly and $0.01$ explodes, take $0.001$."
+            },
+            {
+              "label": "Look at step / weight",
+              "content": "About $\\frac{1}{1000}$ in the middle of the training? Then you're in the right region."
+            },
+            {
+              "label": "Only then λ",
+              "content": "Only if the gap between training and validation is large. Values: $0.01, \\; 0.1, \\; 1$."
+            },
+            {
+              "label": "And β, ε?",
+              "content": "Leave them, unless you have a concrete reason."
+            }
+          ],
+          "meta": {
+            "insight": "Five short runs, and not a hundred. Nine tenths of the gain are in the rate."
+          }
+        },
+        {
+          "id": "u-pytorch",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "In PyTorch",
+            "body": "`optimizer = torch.optim.AdamW(groups, lr=3e-4, betas=(0.9, 0.95), eps=1e-8)`\n\n`groups` is the list with the two groups: weights with decay, and the others without (C3.2).\n\nThe order in each step: `loss.backward()`, then `clip_grad_norm_`, then `optimizer.step()`, then the schedule, then `zero_grad()`.\n\nOn a graphics card, `fused=True` makes the step itself faster. It calculates the same thing."
+          }
+        },
+        {
+          "id": "u-we-resume",
+          "type": "worked-example",
+          "title": "The trap when continuing",
+          "data": [
+            {
+              "label": "The situation",
+              "content": "The training is interrupted after 50,000 steps. You've saved the weights. You load them, create a new `AdamW`, and go on."
+            },
+            {
+              "label": "What's missing?",
+              "content": "$m$, $v$ and $t$. Both notebooks are empty."
+            },
+            {
+              "label": "What happens?",
+              "content": "$t = 1$ again. So the first step is *full length* for every single weight, also for those that had long come to rest: $\\frac{\\hat m}{\\sqrt{\\hat v}} = \\pm 1$."
+            },
+            {
+              "label": "What you see",
+              "content": "The loss jumps up, and needs hundreds of steps to get back. With a bit of bad luck, it doesn't get back at all."
+            },
+            {
+              "label": "The cure",
+              "content": "Also save `optimizer.state_dict()`. And the step number of the schedule. (C3.5)"
+            }
+          ],
+          "meta": {
+            "insight": "The memory of the optimizer is part of the training. It's twice as large as the network, and that's why people like to forget it."
+          }
+        },
+        {
+          "id": "u-after",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "What comes after Adam?",
+            "body": "- **Adafactor:** keeps only one number per row and column instead of the whole $v$. Saves a lot of memory.\n- **Lion:** uses only the *sign* of $m$. Half the memory. It was found by a search program, and not by a person.\n- **Muon:** treats each matrix as a whole, and makes the step nearly orthogonal (A3.5). It's been used for some large language models since 2025, usually together with AdamW for the rest.\n- **Schedule-free AdamW:** replaces the falling rate by averaging the weights (A6.3).\n\nAll of them are interesting. But a new one should only replace AdamW for you if it wins in *your* task, with the *same* effort for tuning."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Adam can also be wrong",
+          "meta": {
+            "misconception": "Adam always finds the minimum if you give it enough time. After all, it's been proved.",
+            "correction": "The proof in the original paper contained a mistake. In 2018, a very small example was found in which Adam runs in exactly the wrong direction: rare large slopes point to the left, and frequent small ones to the right. On average, left is right. But by the time a large slope is used, it has been divided by its own size, and so it counts no more than a small one. With a large β₂, this hardly ever plays a role in practice. But it shows what the price is: Adam follows the direction that MOST batches vote for, and not the one that counts the most."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "AMSGrad, the sign, and the warmup",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**The counterexample.** Slopes $4, -1, -1, 4, -1, -1, \\dots$. The mean is $+\\frac23$, so $w$ should fall. But with $\\beta_1 = 0$ and a small $\\beta_2$, each slope is divided by its own size: $+1, -1, -1$. On average $-\\frac13$, so $w$ rises. *AMSGrad* repairs this by using the largest $\\hat v$ so far: then the large slope isn't forgotten. In practice, it rarely brings anything, which tells you that the counterexample is rare as well.\n\n**Adam as a smoothed sign.** With a large batch, there's little noise, and then $\\frac{\\hat m}{\\sqrt{\\hat v}} \\approx \\pm 1$: Adam becomes a method that only uses the *sign*. With small batches, it's closer to SGD. This explains why the rate for Adam doesn't grow in proportion to the batch size. A rule of thumb is the *root*: 4 times the batch, 2 times the rate.\n\n**Why warmup?** $\\hat v$ is *unbiased* after the correction, but in the first steps, it's the mean of only a few numbers, and so it's very uncertain. If it happens to come out far too small, that weight takes a huge step. *RAdam* calculates when $\\hat v$ can be trusted. A simple warmup of a few hundred steps (C2.4) has nearly the same effect.\n\n**Where ε stands** makes a difference: $\\sqrt{\\hat v} + \\varepsilon$ (PyTorch) and $\\sqrt{\\hat v + \\varepsilon}$ (some other libraries) are different for small slopes. $\\sqrt{10^{-8}} = 10^{-4}$! When comparing two programs, look here first."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "Adam keeps two sliding means per weight: of the slopes (direction) and of their squares (size).",
+              "Both start at 0, so they're divided by 1 − βᵗ. Without this, the first steps would be up to 6.6 times too long.",
+              "The step is about the rate times 'how much the batches agree', and hardly ever longer than the rate.",
+              "AdamW applies weight decay separately from the slope. λ in Adam and in AdamW mean different things.",
+              "A good start: AdamW, rate 0.001 or 0.0003, λ 0.01, then tune the rate.",
+              "When you continue a training, you also need m, v and t."
+            ],
+            "formulas": [
+              "m \\leftarrow \\beta_1 m + (1 - \\beta_1) g",
+              "v \\leftarrow \\beta_2 v + (1 - \\beta_2) g^2",
+              "w \\leftarrow w - \\alpha\\lambda w - \\alpha\\frac{\\hat m}{\\sqrt{\\hat v} + \\varepsilon}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "One step of Adam, line by line",
+          "data": {
+            "code": "b1, b2, rate = 0.5, 0.75, 0.1\nm, v, t = 0.0, 0.0, 0\ng = 4.0\nt = t + 1\nm = b1 * m + (1 - b1) * g\nv = b2 * v + (1 - b2) * g * g\nm_hat = m / (1 - b1 ** t)\nv_hat = v / (1 - b2 ** t)\nstep = rate * m_hat / v_hat ** 0.5",
+            "trace": [
+              {
+                "line": 1,
+                "note": "Easy numbers instead of 0.9 and 0.999.",
+                "vars": {
+                  "b1": 0.5,
+                  "b2": 0.75,
+                  "rate": 0.1
+                }
+              },
+              {
+                "line": 2,
+                "note": "Both notebooks are empty.",
+                "vars": {
+                  "b1": 0.5,
+                  "b2": 0.75,
+                  "rate": 0.1,
+                  "m": 0.0,
+                  "v": 0.0,
+                  "t": 0
+                }
+              },
+              {
+                "line": 3,
+                "note": "The first slope.",
+                "vars": {
+                  "b1": 0.5,
+                  "b2": 0.75,
+                  "rate": 0.1,
+                  "m": 0.0,
+                  "v": 0.0,
+                  "t": 0,
+                  "g": 4.0
+                }
+              },
+              {
+                "line": 4,
+                "note": "Step number 1.",
+                "vars": {
+                  "b1": 0.5,
+                  "b2": 0.75,
+                  "rate": 0.1,
+                  "m": 0.0,
+                  "v": 0.0,
+                  "t": 1,
+                  "g": 4.0
+                }
+              },
+              {
+                "line": 5,
+                "note": "Half of 4.",
+                "vars": {
+                  "b1": 0.5,
+                  "b2": 0.75,
+                  "rate": 0.1,
+                  "m": 2.0,
+                  "v": 0.0,
+                  "t": 1,
+                  "g": 4.0
+                }
+              },
+              {
+                "line": 6,
+                "note": "A quarter of 16.",
+                "vars": {
+                  "b1": 0.5,
+                  "b2": 0.75,
+                  "rate": 0.1,
+                  "m": 2.0,
+                  "v": 4.0,
+                  "t": 1,
+                  "g": 4.0
+                }
+              },
+              {
+                "line": 7,
+                "note": "Divided by 1 − 0.5: the slope itself.",
+                "vars": {
+                  "b1": 0.5,
+                  "b2": 0.75,
+                  "rate": 0.1,
+                  "m": 2.0,
+                  "v": 4.0,
+                  "t": 1,
+                  "g": 4.0,
+                  "m_hat": 4.0
+                }
+              },
+              {
+                "line": 8,
+                "note": "Divided by 1 − 0.75: its square.",
+                "vars": {
+                  "b1": 0.5,
+                  "b2": 0.75,
+                  "rate": 0.1,
+                  "m": 2.0,
+                  "v": 4.0,
+                  "t": 1,
+                  "g": 4.0,
+                  "m_hat": 4.0,
+                  "v_hat": 16.0
+                }
+              },
+              {
+                "line": 9,
+                "note": "0.1 · 4 / 4. The first step is always the rate.",
+                "vars": {
+                  "b1": 0.5,
+                  "b2": 0.75,
+                  "rate": 0.1,
+                  "m": 2.0,
+                  "v": 4.0,
+                  "t": 1,
+                  "g": 4.0,
+                  "m_hat": 4.0,
+                  "v_hat": 16.0,
+                  "step": 0.1
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 4,
+                "variable": "m",
+                "answer": "2.0"
+              },
+              {
+                "atStep": 6,
+                "variable": "m_hat",
+                "answer": "4.0"
+              },
+              {
+                "atStep": 8,
+                "variable": "step",
+                "answer": "0.1"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-adam",
+          "type": "runnable-code",
+          "title": "How long are Adam's steps?",
+          "data": {
+            "code": "import numpy as np\ndef adam(slopes, rate=0.1, b1=0.9, b2=0.999, correct=True):\n    w, m, v, out = 0.0, 0.0, 0.0, []\n    for t, g in enumerate(slopes, 1):\n        m = b1 * m + (1 - b1) * g\n        v = b2 * v + (1 - b2) * g * g\n        mh, vh = (m / (1 - b1 ** t), v / (1 - b2 ** t)) if correct else (m, v)\n        step = rate * mh / (vh ** 0.5 + 1e-8)\n        w -= step\n        out.append(round(step / rate, 2))\n    return out\n\nprint('length of each step, divided by the rate')\nprint('always 5            ', adam([5] * 6))\nprint('the same, no correction', adam([5] * 6, correct=False))\nprint('5 and -5 in turn    ', adam([5, -5] * 3))\nprint('100 times smaller   ', adam([0.05] * 6))\nprint('one outlier: 1 1 50 1 1 1', adam([1, 1, 50, 1, 1, 1]))\nrng = np.random.default_rng(0)\nfor noise in (0, 1, 3, 10):\n    s = adam(1 + noise * rng.normal(size=3000))\n    print(f'slope 1 with noise {noise:>2}: mean step {np.mean(s[500:]):.2f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "length of each step, divided by the rate\nalways 5             [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\nthe same, no correction [3.16, 4.25, 4.95, 5.44, 5.8, 6.06]\n5 and -5 in turn     [1.0, -0.05, 0.34, -0.05, 0.2, -0.05]\n100 times smaller    [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\none outlier: 1 1 50 1 1 1 [1.0, 1.0, 0.66, 0.55, 0.48, 0.42]\nslope 1 with noise  0: mean step 1.00\nslope 1 with noise  1: mean step 0.72\nslope 1 with noise  3: mean step 0.33\nslope 1 with noise 10: mean step 0.10"
+          }
+        },
+        {
+          "id": "r-code-decay",
+          "type": "runnable-code",
+          "title": "Weight decay: in the slope, or separately?",
+          "data": {
+            "code": "import numpy as np\ndef train(kind, slope_size, lam=0.1, rate=0.01, steps=400):   # a weight whose slopes are pure noise: nobody needs it\n    rng = np.random.default_rng(0)\n    w, m, v = 1.0, 0.0, 0.0\n    for t in range(1, steps + 1):\n        g = slope_size * rng.normal()\n        if kind == 'L2 in the slope': g = g + lam * w\n        m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g\n        step = m / (1 - 0.9 ** t) / ((v / (1 - 0.999 ** t)) ** 0.5 + 1e-8)\n        if kind == 'AdamW': w = w - rate * lam * w\n        w = w - rate * step\n    return w\n\nprint('a useless weight starts at 1. What is left of it after 400 steps?  (mean of its pull towards 0)')\nfor size in (0.01, 1, 100):\n    row = []\n    for kind in ('no decay', 'L2 in the slope', 'AdamW'):\n        row.append(train(kind, size))\n    print(f'slopes around {size:<5} L2 pulled it by {row[1] - row[0]:+.2f}   AdamW pulled it by {row[2] - row[0]:+.2f}')\nprint('what we wanted: 1 - 0.999 ** 400 =', round(1 - 0.999 ** 400, 2))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "a useless weight starts at 1. What is left of it after 400 steps?  (mean of its pull towards 0)\nslopes around 0.01  L2 pulled it by -1.11   AdamW pulled it by -0.33\nslopes around 1     L2 pulled it by -0.34   AdamW pulled it by -0.33\nslopes around 100   L2 pulled it by -0.00   AdamW pulled it by -0.33\nwhat we wanted: 1 - 0.999 ** 400 = 0.33"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: AdamW with a look at step / weight",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\nrng = np.random.default_rng(0)\nparams = [p for a, b in ((64, 64), (64, 64), (64, 10)) for p in ((2 / a) ** 0.5 * rng.normal(size=(a, b)), np.zeros(b))]\n\ndef slopes(params, X, y):\n    kept = [X]\n    for i in range(0, len(params), 2):\n        Z = kept[-1] @ params[i] + params[i + 1]\n        kept.append(Z if i == len(params) - 2 else np.maximum(0, Z))\n    P = np.exp(kept[-1] - kept[-1].max(axis=1, keepdims=True)); P /= P.sum(axis=1, keepdims=True)\n    loss = -np.log(P[np.arange(len(y)), y] + 1e-12).mean()\n    P[np.arange(len(y)), y] -= 1\n    D, out = P / len(y), []\n    for i in range(len(params) - 2, -1, -2):\n        out[:0] = [kept[i // 2].T @ D, D.sum(axis=0)]\n        D = (D @ params[i].T) * (kept[i // 2] > 0)\n    return loss, out\n\ndef adamw(params, state, grads, rate=0.001, b1=0.9, b2=0.999, decay=0.01):\n    state['t'] += 1\n    t, new = state['t'], []\n    for i, (p, g) in enumerate(zip(params, grads)):\n        state['m'][i] = b1 * state['m'][i] + (1 - b1) * g\n        state['v'][i] = b2 * state['v'][i] + (1 - b2) * g * g\n        if p.ndim == 2: p = p * (1 - rate * decay)            # only the weights, not the biases\n        new.append(p - rate * state['m'][i] / (1 - b1 ** t) / (np.sqrt(state['v'][i] / (1 - b2 ** t)) + 1e-8))\n    return new\n\nstate = {'t': 0, 'm': [np.zeros_like(p) for p in params], 'v': [np.zeros_like(p) for p in params]}\nprint('step   loss    step / weight, per layer')\nfor t in range(301):\n    j = rng.integers(0, 1200, 64)\n    loss, grads = slopes(params, X[j], y[j])\n    old, params = params, adamw(params, state, grads)\n    if t in (0, 30, 100, 300):\n        ratio = [np.abs(b - a).mean() / np.abs(a).mean() for a, b in zip(old[::2], params[::2])]\n        print(f'{t:>4}  {loss:.2f}   ' + '  '.join(f'{r:.4f}' for r in ratio))\nscores = X[1200:]\nfor i in range(0, 6, 2): scores = scores @ params[i] + params[i + 1]; scores = scores if i == 4 else np.maximum(0, scores)\nprint(f'right on new digits: {(scores.argmax(axis=1) == y[1200:]).mean():.0%}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "step   loss    step / weight, per layer\n   0  3.11   0.0068  0.0063  0.0071\n  30  1.25   0.0031  0.0028  0.0033\n 100  0.09   0.0013  0.0013  0.0013\n 300  0.01   0.0005  0.0005  0.0005\nright on new digits: 92%"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "Adam keeps $m$ (mean of the slopes) and $v$ (mean of their squares).",
+              "After $t$ steps, $m$ is divided by $1 - \\beta_1^t$, and $v$ by $1 - \\beta_2^t$.",
+              "Since $\\beta_2^t$ gets smaller and smaller, the correction gets stronger and stronger during the training.",
+              "The step is $\\alpha\\frac{\\hat m}{\\sqrt{\\hat v} + \\varepsilon}$."
+            ],
+            "errorLine": 2,
+            "explanation": "It's the other way round. If $\\beta_2^t \\to 0$, then $1 - \\beta_2^t \\to 1$, and dividing by 1 changes nothing. The correction is strongest in the first step (division by 0.001), and fades away by itself."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Which part of AdamW does this?",
+          "data": {
+            "left": [
+              "Calms the noise between the batches",
+              "Makes the steps equally long for large and small slopes",
+              "Prevents steps that are too long at the beginning",
+              "Pulls weights towards 0",
+              "Prevents a division by 0"
+            ],
+            "right": [
+              "m, the first sliding mean",
+              "v, the second sliding mean",
+              "dividing by 1 − βᵗ",
+              "the term α λ w",
+              "ε"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "If you can assign these five, you can write AdamW from memory."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What's in the two notebooks?",
+                "back": "m: sliding mean of the slopes. v: sliding mean of their squares."
+              },
+              {
+                "front": "The usual settings?",
+                "back": "β₁ = 0.9, β₂ = 0.999, rate 0.001, ε = 1e-8."
+              },
+              {
+                "front": "How long is the very first step?",
+                "back": "Exactly as long as the rate, for every weight."
+              },
+              {
+                "front": "Adam or AdamW: what's the difference?",
+                "back": "In AdamW, the weight decay isn't divided by √v. It's applied separately."
+              },
+              {
+                "front": "When is an Adam step short?",
+                "back": "When the slopes contradict each other: the mean is small, the size isn't."
+              },
+              {
+                "front": "What do you have to save in order to continue?",
+                "back": "Weights, m, v, t, and the step of the schedule."
+              },
+              {
+                "front": "How much memory?",
+                "back": "Two additional numbers per weight."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why `Adam(weight_decay=0.1)` and `AdamW(weight_decay=0.1)` do different things, although both are called weight decay.",
+            "minChars": 100,
+            "modelAnswer": "In Adam, the decay is added to the slope as an L2 term. Then the whole slope is divided by the root of the mean square, and the decay with it. So weights with large slopes are hardly pulled towards 0, and weights with small slopes far too strongly. In AdamW, the decay is applied to the weight directly, and isn't divided by anything. So every weight shrinks by the same share in each step. For plain SGD, the two would be the same, and that's why the mistake wasn't noticed for a long time.",
+            "rubric": [
+              "In Adam, the decay is part of the slope (L2)",
+              "It's divided by √v, so the pull depends on the size of the slopes",
+              "AdamW applies it directly to the weight: the same share for all",
+              "With SGD, both are identical"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "$\\beta_1 = 0.5$, $\\beta_2 = 0.5$, $\\alpha = 1$, $\\varepsilon = 0$. The slopes are $3$, then $-1$. (a) Calculate both steps of Adam with the correction. (b) And without it. (c) What would RMSProp (with $\\rho = 0.5$, without correction) do in the second step? (d) Which of the three still goes in the old direction in the second step, and why?",
+          "solution": "**(a)** Step 1: $m = 1.5$, $v = 4.5$. Corrected (divided by $0.5$): $\\hat m = 3$, $\\hat v = 9$. Step $\\frac33 = 1$.\n\nStep 2: $m = 0.75 - 0.5 = 0.25$. $v = 2.25 + 0.5 = 2.75$. Correction: $1 - 0.25 = 0.75$. $\\hat m = 0.333$, $\\hat v = 3.667$. Step: $\\frac{0.333}{1.915} = 0.174$.\n\n**(b)** Step 1: $\\frac{1.5}{\\sqrt{4.5}} = 0.707$. Step 2: $\\frac{0.25}{\\sqrt{2.75}} = 0.151$.\n\nHere, the steps without the correction are *shorter*, and not longer! For $\\beta_1 = \\beta_2$, $\\frac{1 - \\beta}{\\sqrt{1 - \\beta}} = \\sqrt{1 - \\beta} < 1$. They only become too long if $\\beta_2$ is much closer to 1 than $\\beta_1$, as with the usual settings.\n\n**(c)** $\\frac{-1}{\\sqrt{2.75}} = -0.603$: backwards.\n\n**(d)** Adam, with and without the correction. Its first notebook still remembers the 3. RMSProp has no memory of the direction, and follows the last slope alone."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A team continues its training after a break. They load the weights, and create a new `AdamW` with the same rate as before. The loss was 0.31 before the break. After the break, it's 0.31 in the first step, 0.58 after 20 steps, and back at 0.31 after 900 steps. The head of the team says: *\"So nothing bad has happened.\"* Explain what's going on. What has it cost? And what would have happened with plain SGD without momentum?",
+          "solution": "**What's going on.** The weights are right: in the first step, the loss is still 0.31. But both notebooks are empty, and $t$ starts at 1 again. So in the first step, *every* weight moves by the full rate, in the direction that one single batch says. Also weights that had long come to rest, where the batches only contradict each other. In the following steps, too, $\\hat m$ and $\\hat v$ rest on only a few numbers. Thousands of small jumps in random directions: the loss rises to 0.58.\n\nAfter about a thousand steps, $v$ is filled again, and the network has found its way back.\n\n**What it has cost:** 900 steps, so 900 steps of computing time without any progress. In a large training, that can be a whole day on hundreds of graphics cards. And it's by no means certain that it finds its way back to *the same* valley.\n\n*\"Nothing bad\"* is also wrong for another reason: if the team interrupts once a day, it loses this every day.\n\n**With SGD without momentum:** nothing at all would have happened. It has no memory. With momentum, a little: the velocity is rebuilt after about 10 steps.\n\n**The repair:** save `optimizer.state_dict()` as well, and the state of the schedule. If that's no longer possible this time: a short warmup (the rate from 0 to its value within 500 steps). Then the notebooks fill up while the steps are still tiny.\n\n**The test for the future:** train 200 steps. Save after 100, load, and train the last 100 again. The losses have to be *exactly* the same (with the same batches)."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "In a code review, you find this: `optimizer = torch.optim.Adam(model.parameters(), lr=3e-4, weight_decay=0.1)`. The comment next to it says: *\"weight decay as in the paper\"*. The paper used AdamW with $\\lambda = 0.1$. What do you write in your review? What do you expect to see if it's corrected? And what else would you ask about this line?",
+          "solution": "**My comment:** *`Adam` with `weight_decay` is not what the paper does. It adds $\\lambda w$ to the gradient, where it's divided by $\\sqrt{\\hat v}$. Please use `torch.optim.AdamW`. With `Adam`, 0.1 is a very strong decay for weights with small gradients: our measurements with digits went from 94% to 90% with it.*\n\n**What I expect after the correction:** the weights become *larger* (because most of them had been pulled far too strongly), the training loss falls lower, and the validation is probably better. But: the other settings (rate, perhaps dropout) have been tuned for the wrong version. So try two or three rates again, before you judge.\n\n**What else I'd ask about this line:**\n\n1. *All the parameters in one group?* The paper presumably excludes biases and normalization scales. So two groups.\n2. *A fixed rate?* Does the paper have warmup and a falling rate? `3e-4` is then only the *highest* value.\n3. *The same batch size as in the paper?* If ours is 16 times smaller, the rate has to be smaller as well (for Adam about by the root: 4 times).\n4. *β₂?* If it's a transformer, perhaps `betas=(0.9, 0.95)`.\n\n**And how to say it:** not *\"this is wrong\"*, but *\"this trap catches nearly everybody, me too\"*. That's true: the two lines differ by one letter, and there's no error message."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** You're to choose the optimizer for a new project: a network that recognises from the sound of a machine whether it's about to break. There are 40 hours of recordings, 12 failures in them, and the network will be retrained every week, automatically, without anybody looking. Somebody has heard of a new optimizer that's \"2 times as fast as AdamW\". How do you decide? Which settings would you fix, and which would you let the system search for by itself every week? How would it notice by itself that a training has gone wrong?",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**1. What matters here?** Not speed. 40 hours of sound is a small data set, and a training will take minutes. What matters is *reliability*: every week, without supervision, a usable network. So: a method that forgives a lot. AdamW.\n\n**2. The new optimizer.** \"2 times as fast\" on which task? Presumably on a language model with thousands of graphics cards. I'd try it for an afternoon if it's available: three seeds, the same number of rates for both. But even if it wins, I'd hesitate: AdamW has been tested by thousands of people for years, and its failures are known. A new method is a risk, and here it brings nothing that we need.\n\n**3. Fix:** AdamW, $\\beta_1 = 0.9$, $\\beta_2 = 0.999$, clipping at 1, warmup, and then a falling rate. He initialization, standardised inputs.\n\n**4. Let the system search every week:** at most the rate (three values around the usual one) and *when to stop*. Every additional setting is chosen with very few failures as evidence, so mostly by chance (B1.7). With 12 failures, you can't tune five settings!\n\n**5. That's the real problem anyway:** 12 failures. No optimizer helps with that. More can be gained from: learning what *normal* sounds like, and reporting deviations (B5.5). Creating additional examples (noise, other speeds). Carefully separating by *machine*, so that the test doesn't contain the same machine as the training.\n\n**6. How does it notice that something's gone wrong?** Hard rules that run after every training:\n- First loss about as expected? (Entropy of the class shares, C2.1)\n- Loss at the end lower than last week's + a margin?\n- Step / weight per layer between $10^{-5}$ and $10^{-2}$?\n- No `nan`, no dead layers.\n- On a *fixed* test set that never changes: not worse than the network that's running now.\n\nIf one of them fails, the old network stays in service, and a human gets a message. **The most important line in the whole system is this one: when in doubt, don't exchange.**\n\n**7. And every new network runs alongside for a week** before its alarms are believed.\n\nIf you chose AdamW because it's robust, that's good. If you noticed that the optimizer is the smallest problem here, that's better."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "$\\beta_1 = 0.9$, $m = 2$, and the new slope is $12$. What's the new $m$?",
+              "answer": "3",
+              "tolerance": 0.001,
+              "hint": "$0.9 \\cdot 2 + 0.1 \\cdot 12$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "$\\beta_2 = 0.9$. After step 2, $v = 1.9$. What's $\\hat v$?",
+              "answer": "10",
+              "tolerance": 0.001,
+              "hint": "$\\frac{1.9}{1 - 0.81}$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "$\\hat m = 0.6$, $\\hat v = 9$, $\\alpha = 0.01$. How long is the step?",
+              "answer": "0.002",
+              "tolerance": 1e-05,
+              "hint": "$0.01 \\cdot \\frac{0.6}{3}$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "The very first step, slope $-0.0004$, rate $0.001$. By how much does the weight change (with its sign)?",
+              "answer": "0.001",
+              "tolerance": 1e-05,
+              "hint": "$-\\alpha\\cdot(-1)$: it goes up, by exactly the rate."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "AdamW: $w = 4$, $\\alpha = 0.01$, $\\lambda = 0.5$. By how much does the decay alone make the weight smaller in one step?",
+              "answer": "0.02",
+              "tolerance": 0.0001,
+              "hint": "$\\alpha\\lambda w$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Without the correction, $\\beta_1 = 0.9$, $\\beta_2 = 0.99$: by which factor is the first step too long?",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "$\\frac{0.1}{\\sqrt{0.01}}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "A network with 50 million weights, everything in `float32`. How many megabytes do the weights, $m$ and $v$ need together?",
+              "answer": "600",
+              "tolerance": 0.001,
+              "hint": "$3 \\cdot 50 \\cdot 4$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "Adam with batch 64 and the rate $0.001$ works well. Which rate do you try with batch 1,024, by the root rule?",
+              "answer": "0.004",
+              "tolerance": 0.0001,
+              "hint": "16 times the batch, $\\sqrt{16} = 4$ times the rate."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "After how many steps has $1 - 0.9^t$ passed $0.9$ for the first time?",
+              "answer": "22",
+              "tolerance": 0.001,
+              "hint": "$0.9^{22} = 0.098$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `adam(grads, rate=0.1, b1=0.9, b2=0.999, eps=0)`: one weight that starts at 0. Return the list of the *places* after each step, rounded to 4 decimals. With the correction!",
+              "initialCode": "def adam(grads, rate=0.1, b1=0.9, b2=0.999, eps=0):\n    # TODO\n    pass\n\nprint(adam([2, 1]))",
+              "solution": "def adam(grads, rate=0.1, b1=0.9, b2=0.999, eps=0):\n    w = m = v = 0.0\n    places = []\n    for t, g in enumerate(grads, 1):\n        m = b1 * m + (1 - b1) * g\n        v = b2 * v + (1 - b2) * g * g\n        w -= rate * (m / (1 - b1 ** t)) / ((v / (1 - b2 ** t)) ** 0.5 + eps)\n        places.append(round(w, 4))\n    return places\n\nprint(adam([2, 1]))",
+              "expected": "[-0.1, -0.1932]",
+              "tests": "assert adam([2, 1]) is not None, 'nothing is returned yet'\nassert adam([2, 1]) == [-0.1, -0.1932]\nassert adam([2000, 1000]) == [-0.1, -0.1932], 'the size of the slopes must not matter'\nassert adam([-7]) == [0.1], 'the first step is always as long as the rate'\nassert adam([3, -1], 1, 0.5, 0.5) == [-1.0, -1.1741]",
+              "hints": [
+                "`enumerate(grads, 1)` counts from 1.",
+                "Keep `m` and `v` uncorrected. Only the step uses the corrected values."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `decay_steps(w, rate, lam, share)`: AdamW, and the slope is always 0. After how many steps is the weight smaller than `share` times its start value for the first time?",
+              "initialCode": "def decay_steps(w, rate, lam, share):\n    # TODO\n    pass\n\nprint(decay_steps(1.0, 0.01, 0.1, 0.5))",
+              "solution": "def decay_steps(w, rate, lam, share):\n    start, n = abs(w), 0\n    while abs(w) >= share * start:\n        w -= rate * lam * w\n        n += 1\n    return n\n\nprint(decay_steps(1.0, 0.01, 0.1, 0.5))",
+              "expected": "693",
+              "tests": "assert decay_steps(1.0, 0.01, 0.1, 0.5) is not None, 'nothing is returned yet'\nassert decay_steps(1.0, 0.01, 0.1, 0.5) == 693\nassert decay_steps(-8.0, 0.01, 0.1, 0.5) == 693, 'the sign and the start value do not matter'\nassert decay_steps(1.0, 0.5, 1, 0.3) == 2",
+              "hints": [
+                "In each step: `w -= rate * lam * w`.",
+                "Compare the absolute values."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `two_groups(shapes, lam)`: `shapes` is a dictionary *name → shape* (a tuple). Return a list with two dictionaries: `{'names': [...], 'decay': lam}` for everything with two or more dimensions, and `{'names': [...], 'decay': 0.0}` for the rest. Names that contain `'norm'` or `'embed'` always belong to the second group.",
+              "initialCode": "def two_groups(shapes, lam):\n    # TODO\n    pass\n\nprint(two_groups({'a.weight': (3, 4), 'a.bias': (3,)}, 0.1))",
+              "solution": "def two_groups(shapes, lam):\n    yes, no = [], []\n    for name, shape in shapes.items():\n        special = 'norm' in name or 'embed' in name\n        (yes if len(shape) >= 2 and not special else no).append(name)\n    return [{'names': yes, 'decay': lam}, {'names': no, 'decay': 0.0}]\n\nprint(two_groups({'a.weight': (3, 4), 'a.bias': (3,)}, 0.1))",
+              "expected": "[{'names': ['a.weight'], 'decay': 0.1}, {'names': ['a.bias'], 'decay': 0.0}]",
+              "tests": "_g = two_groups({'a.weight': (3, 4), 'a.bias': (3,)}, 0.1)\nassert _g is not None, 'nothing is returned yet'\nassert _g == [{'names': ['a.weight'], 'decay': 0.1}, {'names': ['a.bias'], 'decay': 0.0}]\n_g = two_groups({'embed.weight': (10, 4), 'x.weight': (4, 3, 3, 3), 'norm.weight': (4,), 'norm2.scale': (4, 4)}, 1)\nassert _g[0]['names'] == ['x.weight'] and _g[1]['names'] == ['embed.weight', 'norm.weight', 'norm2.scale']",
+              "hints": [
+                "`len(shape)` is the number of dimensions.",
+                "Check the name first, and then the shape."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "The batches contradict each other all the time for one weight: +3, −3, +3, −3. What does Adam do?",
+              "options": [
+                "Full steps back and forth",
+                "Very short steps, because the mean is close to 0 and the size isn't",
+                "An error, because it divides by 0",
+                "It doubles the rate"
+              ],
+              "correctAnswer": 1,
+              "explanation": "$m$ swings around 0, and $\\sqrt v$ stays at 3. The quotient is small: *I'm not sure, so I'm careful.*"
+            },
+            {
+              "id": "pcon-2",
+              "question": "Why is β₂ usually much closer to 1 than β₁?",
+              "options": [
+                "So that it's faster",
+                "Because squares are larger",
+                "Because you divide by √v: it should be steady, while the direction has to follow quickly",
+                "That's only a tradition"
+              ],
+              "correctAnswer": 2,
+              "explanation": "A number below the line that wobbles makes the whole step wobble. So it's averaged over about 1,000 steps."
+            },
+            {
+              "id": "pcon-3",
+              "question": "You halve the learning rate of AdamW and leave λ as it is. What happens to the decay per step?",
+              "options": [
+                "It's halved as well, because it's the product α·λ",
+                "It stays the same",
+                "It doubles",
+                "It disappears"
+              ],
+              "correctAnswer": 0,
+              "explanation": "In each step, the weight shrinks by the share $\\alpha\\lambda$."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements about Adam are true? Select all.",
+          "correctAnswer": [
+            0,
+            1,
+            3
+          ],
+          "explanation": "The correction matters at the beginning, and not at the end.",
+          "options": [
+            "It keeps two numbers per weight",
+            "The first step is exactly as long as the rate",
+            "The bias correction is strongest at the end of the training",
+            "If all the slopes are 100 times as large, the steps stay the same",
+            "It needs no learning rate"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$\\beta_1 = 0.9$, $m = 1$, new slope $-9$. What's the new $m$?",
+          "correctAnswer": "0",
+          "explanation": "$0.9 - 0.9 = 0$. The direction is undecided, and so Adam doesn't take a step.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "With plain SGD, L2 regularization and decoupled weight decay lead to different results.",
+          "correctAnswer": 1,
+          "explanation": "False: with SGD, both are exactly the same. They only differ with adaptive methods.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$\\hat m = 2$, $\\hat v = 16$, $\\alpha = 0.1$. How long is the step?",
+          "correctAnswer": "0.05",
+          "explanation": "$0.1 \\cdot \\frac{2}{4}$.",
+          "tolerance": 0.0001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "After a break, the weights are loaded, but the optimizer is created anew. What do you see?",
+          "correctAnswer": 2,
+          "explanation": "$m$, $v$ and $t$ are missing. In the first steps, each weight moves by the full rate.",
+          "options": [
+            "An error message",
+            "Nothing, because the weights are right",
+            "The loss jumps up, and comes back after some time",
+            "The training is twice as fast"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "AdamW, $\\alpha = 0.001$, $\\lambda = 0.1$, slope 0. By what percentage does a weight shrink in one step?",
+          "correctAnswer": "0.01",
+          "explanation": "$0.001 \\cdot 0.1 = 0.0001 = 0.01\\%$.",
+          "tolerance": 0.0001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "The first few steps of this Adam are far too long. What's missing?",
+          "correctAnswer": 1,
+          "explanation": "`m` and `v` start at 0, and have to be divided by `1 - b1 ** t` and `1 - b2 ** t`.",
+          "code": "m = b1 * m + (1 - b1) * g\nv = b2 * v + (1 - b2) * g ** 2\nw = w - rate * m / (v ** 0.5 + eps)",
+          "options": [
+            "The sign of the step",
+            "The bias correction",
+            "The root in v",
+            "Weight decay"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "Step / weight is about 0.2 in the last layer, and 0.001 in the others. What does this tell you?",
+          "correctAnswer": 3,
+          "explanation": "In five steps, the last layer changes completely. It can't keep anything that it has learned.",
+          "options": [
+            "Everything's fine, the last layer learns fastest",
+            "The first layers are dead",
+            "The weights are too large",
+            "The rate is far too large for the last layer"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Coding",
+          "question": "Bring one step of AdamW into the right order.",
+          "correctAnswer": [
+            3,
+            0,
+            2,
+            1
+          ],
+          "explanation": "Count, update the means, correct them, and then change the weight.",
+          "items": [
+            "Update m and v with the new slope",
+            "Change the weight: decay and step",
+            "Divide m and v by 1 − βᵗ",
+            "t = t + 1"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"Explain Adam, and why everybody uses AdamW today.\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Two exponential moving averages: of the gradients (momentum) and of the squared gradients (RMSProp)",
+            "Bias correction, because both start at 0",
+            "The update is roughly bounded by the learning rate and independent of the gradient's scale",
+            "L2 in the gradient is divided by √v, so the regularization depends on the gradient size; AdamW decouples it",
+            "When SGD with momentum may still be better, and that the learning rate still has to be tuned"
+          ],
+          "explanation": "Say one sentence about when you would NOT use it. That shows judgement."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Build AdamW, as it's used for language models.** With everything that belongs to it in real life: a break in the middle, and a look at whether the rate is healthy.\n\n1. `AdamW.step`: both notebooks, the correction, and the decay in the right place.\n2. `state` and `load`: interrupt the training and continue, *exactly* as if nothing had happened.\n3. `update_ratio` and `diagnose`: is the rate too large, too small, or fine?\n\nThen read the output. What does it cost to forget the memory of the optimizer? Then change the break: what happens after 100 more steps instead of 10?",
+      "initialCode": "import numpy as np\n\n\nclass AdamW:\n    def __init__(self, lr=0.001, betas=(0.9, 0.999), eps=1e-8, decay=0.0):\n        self.lr, self.betas, self.eps, self.decay = lr, betas, eps, decay\n        self.t, self.m, self.v = 0, None, None\n\n    def step(self, params, grads):\n        # TODO: one step for a list of arrays. Return a NEW list.\n        # 1. t + 1, then update m and v   2. correct both   3. for arrays with 2 or more dimensions: p * (1 - lr * decay)\n        # 4. p - lr * m_hat / (root of v_hat + eps)\n        pass\n\n    def state(self):\n        # TODO: everything that's needed to continue later: {\"t\": ..., \"m\": ..., \"v\": ...}, as real copies\n        pass\n\n    def load(self, state):\n        # TODO: the opposite. Again with copies, so that the saved state stays as it is\n        pass\n\n\ndef update_ratio(old, new):\n    # TODO: for each pair of arrays with 2 or more dimensions:\n    # root of the mean square of the change, divided by the root of the mean square of the old weights\n    pass\n\n\ndef diagnose(ratios):\n    # TODO: look at the LARGEST ratio: above 0.05 -> \"too large\", below 0.00001 -> \"too small\", otherwise \"fine\"\n    pass\n\n\n# ---- the demo ----\nfrom sklearn.datasets import load_digits\n\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\n\n\ndef slopes(params, X, y):\n    kept = [X]\n    for i in range(0, len(params), 2):\n        Z = kept[-1] @ params[i] + params[i + 1]\n        kept.append(Z if i == len(params) - 2 else np.maximum(0, Z))\n    P = np.exp(np.clip(kept[-1] - kept[-1].max(axis=1, keepdims=True), -500, 0))\n    P /= P.sum(axis=1, keepdims=True)\n    loss = -np.log(P[np.arange(len(y)), y] + 1e-12).mean()\n    P[np.arange(len(y)), y] -= 1\n    D, out = P / len(y), []\n    for i in range(len(params) - 2, -1, -2):\n        out[:0] = [kept[i // 2].T @ D, D.sum(axis=0)]\n        D = (D @ params[i].T) * (kept[i // 2] > 0)\n    return loss, out\n\n\ndef go_on(params, optimizer, steps, seed):\n    rng = np.random.default_rng(seed)\n    losses = []\n    for _ in range(steps):\n        j = rng.integers(0, 1200, 64)\n        loss, grads = slopes(params, X[j], y[j])\n        old, params = params, optimizer.step(params, grads)\n        losses.append(loss)\n        if len(losses) == 5:\n            ratio = update_ratio(old, params)\n    return params, np.array(losses), ratio\n\n\nif AdamW().step([np.ones((2, 2))], [np.ones((2, 2))]) is not None and update_ratio([np.ones((2, 2))], [np.ones((2, 2))]) is not None and AdamW().state() is not None:\n    def start():\n        rng = np.random.default_rng(0)\n        return [p for a, b in ((64, 64), (64, 64), (64, 10)) for p in ((2 / a) ** 0.5 * rng.normal(size=(a, b)), np.zeros(b))]\n\n    for lr in (0.000001, 0.001, 0.1):\n        _, losses, ratio = go_on(start(), AdamW(lr, decay=0.01), 200, 1)\n        print(f\"rate {lr:<8} loss {losses[0]:.2f} -> {losses[-5:].mean():.2f}   step / weight at the start {max(ratio):.0e}: {diagnose(ratio)}\")\n\n    params, _, _ = go_on(start(), first := AdamW(0.003, decay=0.01), 400, 1)\n    print(\"loss before the break:\", round(slopes(params, X[:1200], y[:1200])[0], 4))\n    continued, fresh = AdamW(0.003, decay=0.01), AdamW(0.003, decay=0.01)\n    continued.load(first.state())\n    for name, optimizer in ((\"with its memory \", continued), (\"memory forgotten\", fresh)):\n        after, _, _ = go_on(params, optimizer, 10, 2)\n        print(f\"{name}: loss after 10 more steps {slopes(after, X[:1200], y[:1200])[0]:.4f}\")\n",
+      "tests": "import numpy as np\n_o = AdamW(0.1, eps=0)\n_p0 = [np.array([[0.0, 0.0]]), np.array([5.0])]\n_p1 = _o.step(_p0, [np.array([[2.0, -200.0]]), np.array([2.0])])\nassert _p1 is not None, 'step returns nothing yet'\nassert np.allclose(_p1[0], [[-0.1, 0.1]]) and np.allclose(_p1[1], [4.9]), 'the first step is as long as the rate, for every weight'\n_p2 = _o.step(_p1, [np.array([[1.0, -100.0]]), np.array([1.0])])\nassert np.allclose(_p2[0], [[-0.19321763, 0.19321763]]), 'second step: are m and v kept uncorrected, and is t counted?'\nassert np.allclose(_p0[0], 0) and np.allclose(_p0[1], 5), 'the old weights must stay as they are'\n_q = AdamW(0.1, decay=0.5).step([np.array([[2.0]]), np.array([2.0])], [np.array([[0.0]]), np.array([0.0])])\nassert np.allclose(_q[0], [[1.9]]), 'decay: 2 * (1 - 0.1 * 0.5)'\nassert np.allclose(_q[1], [2.0]), 'no decay for arrays with one dimension'\n_q = AdamW(0.1, decay=0.5).step([np.array([[2.0]])], [np.array([[-3.0]])])\nassert np.allclose(_q[0], [[2.0]], atol=1e-6), 'the decay must not go through the root: 1.9 + 0.1'\nimport numpy as np\n_rng = np.random.default_rng(0)\n_gs = [[_rng.normal(size=(3, 2)), _rng.normal(size=2)] for _ in range(20)]\n_start = [np.ones((3, 2)), np.ones(2)]\n_a, _p = AdamW(0.01, decay=0.1), _start\nfor _g in _gs[:10]:\n    _p = _a.step(_p, _g)\n_s = _a.state()\nassert _s is not None, 'state returns nothing yet'\nassert set(_s) == {'t', 'm', 'v'} and _s['t'] == 10\n_before = [x.copy() for x in _s['m']]\n_mid, _q = _p, _p\nfor _g in _gs[10:]:\n    _p = _a.step(_p, _g)\nassert all(np.array_equal(x, z) for x, z in zip(_s['m'], _before)), 'the saved state changed afterwards: you need real copies'\n_b = AdamW(0.01, decay=0.1)\n_b.load(_s)\nfor _g in _gs[10:]:\n    _q = _b.step(_q, _g)\nassert all(np.array_equal(x, z) for x, z in zip(_p, _q)), 'after loading, it has to go on EXACTLY as without the break'\nassert all(np.array_equal(x, z) for x, z in zip(_s['m'], _before)), 'load must copy as well'\nassert AdamW().state()['t'] == 0, 'state must also work before the first step'\nimport numpy as np\n_r = update_ratio([np.full((2, 2), 2.0), np.ones(3)], [np.full((2, 2), 2.02), np.zeros(3)])\nassert _r is not None, 'update_ratio returns nothing yet'\nassert len(_r) == 1, 'only arrays with 2 or more dimensions'\nassert abs(_r[0] - 0.01) < 1e-9\nassert abs(update_ratio([np.array([[3.0, 4.0]])], [np.array([[3.0, 9.0]])])[0] - 1.0) < 1e-9, 'root of the mean square, not the mean'\nassert diagnose([0.001]) is not None, 'diagnose returns nothing yet'\nassert diagnose([0.001, 0.2]) == 'too large', 'one layer is enough'\nassert diagnose([1e-7, 1e-6]) == 'too small' and diagnose([1e-7, 0.001]) == 'fine'\nassert np.isfinite(update_ratio([np.zeros((2, 2))], [np.ones((2, 2))])[0]), 'weights that are all 0 must not give inf'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Two notebooks",
+          "description": "One step of AdamW, for a whole list of arrays.",
+          "tests": "import numpy as np\n_o = AdamW(0.1, eps=0)\n_p0 = [np.array([[0.0, 0.0]]), np.array([5.0])]\n_p1 = _o.step(_p0, [np.array([[2.0, -200.0]]), np.array([2.0])])\nassert _p1 is not None, 'step returns nothing yet'\nassert np.allclose(_p1[0], [[-0.1, 0.1]]) and np.allclose(_p1[1], [4.9]), 'the first step is as long as the rate, for every weight'\n_p2 = _o.step(_p1, [np.array([[1.0, -100.0]]), np.array([1.0])])\nassert np.allclose(_p2[0], [[-0.19321763, 0.19321763]]), 'second step: are m and v kept uncorrected, and is t counted?'\nassert np.allclose(_p0[0], 0) and np.allclose(_p0[1], 5), 'the old weights must stay as they are'\n_q = AdamW(0.1, decay=0.5).step([np.array([[2.0]]), np.array([2.0])], [np.array([[0.0]]), np.array([0.0])])\nassert np.allclose(_q[0], [[1.9]]), 'decay: 2 * (1 - 0.1 * 0.5)'\nassert np.allclose(_q[1], [2.0]), 'no decay for arrays with one dimension'\n_q = AdamW(0.1, decay=0.5).step([np.array([[2.0]])], [np.array([[-3.0]])])\nassert np.allclose(_q[0], [[2.0]], atol=1e-6), 'the decay must not go through the root: 1.9 + 0.1'"
+        },
+        {
+          "id": "m2",
+          "title": "After the break",
+          "description": "Save the optimizer's memory, and continue exactly.",
+          "tests": "import numpy as np\n_rng = np.random.default_rng(0)\n_gs = [[_rng.normal(size=(3, 2)), _rng.normal(size=2)] for _ in range(20)]\n_start = [np.ones((3, 2)), np.ones(2)]\n_a, _p = AdamW(0.01, decay=0.1), _start\nfor _g in _gs[:10]:\n    _p = _a.step(_p, _g)\n_s = _a.state()\nassert _s is not None, 'state returns nothing yet'\nassert set(_s) == {'t', 'm', 'v'} and _s['t'] == 10\n_before = [x.copy() for x in _s['m']]\n_mid, _q = _p, _p\nfor _g in _gs[10:]:\n    _p = _a.step(_p, _g)\nassert all(np.array_equal(x, z) for x, z in zip(_s['m'], _before)), 'the saved state changed afterwards: you need real copies'\n_b = AdamW(0.01, decay=0.1)\n_b.load(_s)\nfor _g in _gs[10:]:\n    _q = _b.step(_q, _g)\nassert all(np.array_equal(x, z) for x, z in zip(_p, _q)), 'after loading, it has to go on EXACTLY as without the break'\nassert all(np.array_equal(x, z) for x, z in zip(_s['m'], _before)), 'load must copy as well'\nassert AdamW().state()['t'] == 0, 'state must also work before the first step'"
+        },
+        {
+          "id": "m3",
+          "title": "Is the rate healthy?",
+          "description": "Step divided by weight, and what it tells you.",
+          "tests": "import numpy as np\n_r = update_ratio([np.full((2, 2), 2.0), np.ones(3)], [np.full((2, 2), 2.02), np.zeros(3)])\nassert _r is not None, 'update_ratio returns nothing yet'\nassert len(_r) == 1, 'only arrays with 2 or more dimensions'\nassert abs(_r[0] - 0.01) < 1e-9\nassert abs(update_ratio([np.array([[3.0, 4.0]])], [np.array([[3.0, 9.0]])])[0] - 1.0) < 1e-9, 'root of the mean square, not the mean'\nassert diagnose([0.001]) is not None, 'diagnose returns nothing yet'\nassert diagnose([0.001, 0.2]) == 'too large', 'one layer is enough'\nassert diagnose([1e-7, 1e-6]) == 'too small' and diagnose([1e-7, 0.001]) == 'fine'\nassert np.isfinite(update_ratio([np.zeros((2, 2))], [np.ones((2, 2))])[0]), 'weights that are all 0 must not give inf'"
+        }
+      ]
+    }
+  }
+}
