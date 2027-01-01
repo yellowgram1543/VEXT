@@ -1,0 +1,1402 @@
+{
+  "id": "td-regularization",
+  "slug": "05-regularization",
+  "title": "Regularization",
+  "glossary": [
+    {
+      "term": "regularization",
+      "definition": "Everything that keeps a model from learning the training data by heart."
+    },
+    {
+      "term": "overfitting",
+      "definition": "Good on the training data, clearly worse on new data."
+    },
+    {
+      "term": "early stopping",
+      "definition": "Keep the weights from the moment with the best validation loss, and stop if nothing improves any more."
+    },
+    {
+      "term": "dropout",
+      "definition": "In each training step, switch off neurons at random, and divide the others by 1 − p.",
+      "latex": "\\frac{a \\cdot m}{1 - p}"
+    },
+    {
+      "term": "data augmentation",
+      "definition": "Make new training examples by changing old ones in such a way that the label stays right."
+    },
+    {
+      "term": "label smoothing",
+      "definition": "Demand a little less than 100% for the right class, so that the network doesn't get too sure.",
+      "latex": "(1 - s)\\,t + \\frac sK"
+    },
+    {
+      "term": "mixup",
+      "definition": "Mix two examples and their labels in the same proportion."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Parrot",
+          "content": "The helper has a parrot. For three weeks, he's been teaching it prices. \"Masala chai!\" he says, and the parrot screeches: \"Fifteen!\" \"Ginger chai!\" – \"Eighteen!\"\n\nAll forty dishes, without a single mistake. The helper is very proud.\n\nThen a customer comes who wants *ginger chai without sugar*. The parrot is silent. It tilts its head. Then it calls out: \"Fifteen! Eighteen! Good morning!\"\n\n\"It knows everything by heart,\" says the niece, \"and it doesn't understand anything.\"\n\n\"How was I supposed to notice that?\" asks the helper. \"It always got everything right!\"\n\n\"Because you always asked it the same forty questions.\"\n\nMeena wipes the counter. \"With *you*, I did it differently. I sometimes took the list away. I covered up a word. I asked you in the middle of all the noise, and sometimes I said something wrong on purpose.\" She smiles. \"You complained every time. But you never learned anything by heart.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "In the last four chapters, you learned how to make a network *learn*. Now comes the opposite problem: it learns too well. It remembers each example, with all its mistakes. Everything that works against this is called **[[regularization]]**. Six parts:\n\n1. **The parrot:** how a network learns by heart, and how you notice.\n2. **Early stopping:** the cheapest method of all.\n3. **Weight decay:** hold the weights back.\n4. **Dropout:** switch neurons off at random.\n5. **Change the data:** more out of the same pictures.\n6. **What helps most?** Measured, with surprises.\n\nYou need B1.3 (overfitting), C2.3 (AdamW) and C1.8. A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-gap",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 1: The parrot",
+            "body": "A network with 256 neurons per layer has over 80,000 weights. If you give it 200 pictures, it has 400 numbers for each of them. It can simply remember them.\n\n**The sign is the gap:** very good on the training data, and clearly worse on new data. This is called **[[overfitting]]** (B1.3).\n\n**An experiment that frightened many people in 2017:** take pictures, and give them labels *by rolling dice*. There's nothing to be learned. And yet a large network gets 100% right on the training data. It's learned pure chance by heart.\n\nFrom this follows a sentence that you should never forget: **a low training loss proves nothing at all.**\n\nThe strange thing is the other half: *the same* network, trained on *real* labels, also gets new pictures right. It could have learned them by heart, and it still found a rule. Regularization means: nudging it gently towards the rule."
+          }
+        },
+        {
+          "id": "u-prediction",
+          "type": "prediction-prompt",
+          "content": "A network with 200 training pictures gets labels by rolling dice. How many of its training pictures will it get right after 100 epochs?",
+          "data": {
+            "options": [
+              "About 10%, because there's nothing to learn",
+              "About 30%",
+              "About 60%",
+              "Practically all of them"
+            ],
+            "answer": "Practically all of them.",
+            "explanation": "Measured: 100% on the training pictures, and 9% on new ones, so pure guessing. It can learn anything by heart."
+          }
+        },
+        {
+          "id": "u-we-gap",
+          "type": "worked-example",
+          "title": "Read the curves",
+          "data": [
+            {
+              "label": "Training falls, validation falls",
+              "content": "Everything's fine. Go on training."
+            },
+            {
+              "label": "Training falls, validation rises",
+              "content": "It's starting to learn by heart. From here on, regularization helps."
+            },
+            {
+              "label": "Both stay high",
+              "content": "It's not learning enough. Here, regularization would be *exactly the wrong thing*! A larger network, a better rate, longer training."
+            },
+            {
+              "label": "Validation is better than training",
+              "content": "No reason to panic. Dropout and augmentation make the training harder, and they're switched off in the examination."
+            },
+            {
+              "label": "The validation loss rises, but the accuracy does too",
+              "content": "The network gets more and more certain, also when it's wrong. A few very sure mistakes push the loss up. Look at both, and decide by what you need in the end."
+            }
+          ],
+          "meta": {
+            "insight": "First find out WHICH problem you have. Half of all the dropout layers in the world are in networks that weren't learning enough in the first place."
+          }
+        },
+        {
+          "id": "u-we-room",
+          "type": "worked-example",
+          "title": "How much room is there for learning by heart?",
+          "data": [
+            {
+              "label": "The network",
+              "content": "64 inputs, two layers with 256 neurons, 10 outputs."
+            },
+            {
+              "label": "Count the weights",
+              "content": "$64 \\cdot 256 + 256 \\cdot 256 + 256 \\cdot 10 = 84{,}480$."
+            },
+            {
+              "label": "What has to be remembered?",
+              "content": "200 labels, each of them one of 10. With a clever code, that's $200 \\cdot \\log_2 10 \\approx 660$ bits."
+            },
+            {
+              "label": "The comparison",
+              "content": "84,480 numbers with 32 bits each, for 660 bits. It's as if you had a whole library for one page of notes."
+            },
+            {
+              "label": "So why does it find a rule at all?",
+              "content": "Because it starts from small random weights, and only changes as much as necessary. A rule that explains 50 pictures at once needs *less* change than 50 separate notes. The rule is found first, and the notes come later."
+            },
+            {
+              "label": "And that's why early stopping works",
+              "content": "At the moment when the rule is there and the notes aren't yet."
+            }
+          ],
+          "meta": {
+            "insight": "Counting weights tells you what a network COULD do. What it does depends on the training."
+          }
+        },
+        {
+          "id": "u-qc-wrong",
+          "type": "quick-check",
+          "data": {
+            "question": "500 training pictures, and 20% of the labels are wrong. A network gets 100% of the *given* labels right. How many wrong labels has it learned by heart?",
+            "format": "numeric",
+            "answer": "100",
+            "tolerance": 0.001,
+            "explanation": "$500 \\cdot 0.2$. It's reproduced all the mistakes as well. Here, 100% is a bad sign!"
+          }
+        },
+        {
+          "id": "u-early",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: Early stopping",
+            "body": "At first, a network learns what many examples have in common. Only later does it get round to the peculiarities of single ones. So: **stop in between.**\n\n**[[early stopping]]:** after each epoch, measure the validation loss. If it's the best so far, save a copy of the weights. If nothing has improved for `patience` epochs, stop, and go back to the saved weights.\n\nIt costs nothing, needs no changes to the network, and even saves time.\n\n**Three conditions:**\n- The validation data mustn't be the test data. You've *chosen* the moment with them, so their result is too good (B1.7).\n- Copy the weights, and not just the reference to them (C3.2).\n- Be careful together with a cosine schedule: the best moment is often only at the very end (C2.4)."
+          }
+        },
+        {
+          "id": "u-we-early",
+          "type": "worked-example",
+          "title": "Patience, by hand",
+          "data": [
+            {
+              "label": "The validation losses",
+              "content": "$0.90, \\; 0.70, \\; 0.60, \\; 0.65, \\; 0.62, \\; 0.66$. Patience: 3."
+            },
+            {
+              "label": "Epochs 1 to 3",
+              "content": "A new record each time. Save, and the waiting time is 0."
+            },
+            {
+              "label": "Epoch 4",
+              "content": "$0.65$ isn't a record. Waiting: 1."
+            },
+            {
+              "label": "Epoch 5",
+              "content": "$0.62$ is better than $0.65$, but not better than the *record* $0.60$. Waiting: 2."
+            },
+            {
+              "label": "Epoch 6",
+              "content": "Waiting: 3. Stop. Go back to the weights of epoch **3**."
+            },
+            {
+              "label": "And if the patience had been 1?",
+              "content": "We'd have stopped after epoch 4. Fine here. But with a wobbly curve such as $0.9, 0.7, 0.72, 0.5$, we'd have missed the best part."
+            }
+          ],
+          "meta": {
+            "insight": "Patience is an exchange: computing time against the risk of stopping too early. 5 to 20 epochs are usual."
+          }
+        },
+        {
+          "id": "u-decay",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Weight decay",
+            "body": "You know it from ridge regression (B2.4) and from AdamW (C2.3): in each step, every weight shrinks by the share $\\alpha\\lambda$. A weight only stays large if the data ask for it again and again.\n\n**Why does that help?** A network that wants to remember a single strange picture has to make a few weights very large, so that it can react to tiny differences. Small weights mean: *similar inputs, similar answers.* The function becomes smoother.\n\n**How strongly?** Look at the product $\\alpha \\cdot \\lambda \\cdot \\text{steps}$ (C2.3). With a short training, $\\lambda = 0.01$ does practically nothing.\n\n**In networks with normalization** (C2.6), weight decay has a different effect: there, the size of the weights doesn't change the output at all. It then works like a higher learning rate."
+          }
+        },
+        {
+          "id": "u-we-decay",
+          "type": "worked-example",
+          "title": "Why large weights are suspicious",
+          "data": [
+            {
+              "label": "Two inputs that are nearly the same",
+              "content": "$x_1$ and $x_2$ are the same measurement from two devices, with tiny differences. The target is $x_1$."
+            },
+            {
+              "label": "Solution A",
+              "content": "$0.5 \\cdot x_1 + 0.5 \\cdot x_2$. Right, up to the small errors of measurement."
+            },
+            {
+              "label": "Solution B",
+              "content": "$100 \\cdot x_1 - 99 \\cdot x_2$. Also right, as long as the two are equal."
+            },
+            {
+              "label": "New data: a small difference of 0.1",
+              "content": "A is off by $0.05$. B is off by $9.9$!"
+            },
+            {
+              "label": "What does weight decay say?",
+              "content": "Sum of the squares: $0.5$ for A, $19{,}801$ for B. So A wins by far."
+            }
+          ],
+          "meta": {
+            "insight": "With training data alone, you can't distinguish A from B. Weight decay brings in the additional opinion: 'when in doubt, the calmer solution'."
+          }
+        },
+        {
+          "id": "u-dropout",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: Dropout",
+            "body": "In each training step, switch off each neuron of a layer with the probability $p$: its output becomes 0. For each example and each step, the dice are rolled anew. This is called **[[dropout]]** (Geoffrey Hinton and others, 2012).\n\n**Why does this help?** No neuron can rely on a certain other one being there. A conspiracy such as *\"I recognise exactly this one picture, and you correct my mistake\"* falls apart. Each one has to be useful *by itself*.\n\n**A second way of looking at it:** with 100 neurons, there are $2^{100}$ different networks that arise when neurons are switched off. In each step, you train one of them, and all of them share their weights. At the end, you take the average of all of them: a *random forest* made of networks (B4.1).\n\n**In the examination, dropout is switched off.** All the neurons are there."
+          }
+        },
+        {
+          "id": "u-we-drop",
+          "type": "worked-example",
+          "title": "Dropout, by hand",
+          "data": [
+            {
+              "label": "The outputs of a layer",
+              "content": "$(2, \\; 4, \\; 1, \\; 3)$, and $p = 0.5$."
+            },
+            {
+              "label": "The dice",
+              "content": "The second and third are switched off: $(2, \\; 0, \\; 0, \\; 3)$."
+            },
+            {
+              "label": "Make up for it",
+              "content": "Divide by $1 - p = 0.5$: $(4, \\; 0, \\; 0, \\; 6)$."
+            },
+            {
+              "label": "Why?",
+              "content": "*On average*, each neuron should deliver the same as without dropout. With the probability $\\frac12$, it delivers $2 \\cdot 2 = 4$, and otherwise 0. Mean: $2$ ✓."
+            },
+            {
+              "label": "On the way back",
+              "content": "The same mask, with the same factor. Whoever was switched off gets no blame, and learns nothing in this step."
+            },
+            {
+              "label": "With $p = 0.1$",
+              "content": "The factor is only $\\frac{1}{0.9} = 1.11$, and it stays much calmer."
+            }
+          ],
+          "meta": {
+            "insight": "Divide during the TRAINING. Then you don't have to do anything in the examination. This is called inverted dropout, and everybody does it this way."
+          }
+        },
+        {
+          "id": "u-table-drop",
+          "type": "comparison",
+          "title": "How much dropout? (200 pictures, 30% of the labels wrong)",
+          "data": {
+            "headers": [
+              "p",
+              "Right on the training labels",
+              "Right on new digits"
+            ],
+            "items": [
+              [
+                "0",
+                "100%",
+                "75%"
+              ],
+              [
+                "0.2",
+                "100%",
+                "76%"
+              ],
+              [
+                "0.5",
+                "90%",
+                "82%"
+              ],
+              [
+                "0.8",
+                "70%",
+                "75%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-drop-table",
+          "type": "worked-example",
+          "title": "What does the table say about p?",
+          "data": [
+            {
+              "label": "p = 0",
+              "content": "All the training labels are reproduced, including the wrong ones."
+            },
+            {
+              "label": "p = 0.2",
+              "content": "The same. Such a wide network easily makes up for this. Too little."
+            },
+            {
+              "label": "p = 0.5",
+              "content": "For the first time, it no longer manages to learn everything by heart. And exactly here, it's best on new digits."
+            },
+            {
+              "label": "p = 0.8",
+              "content": "Only a fifth of the neurons are there. Now it also learns the *right* things badly."
+            },
+            {
+              "label": "How do you find p?",
+              "content": "With three values: 0.1, 0.3, 0.5. And look at the training accuracy, too. It shows you from which side you're approaching the best value."
+            }
+          ],
+          "meta": {
+            "insight": "As with every method in this chapter: too little does nothing, and too much does harm. The best value depends on the amount and the quality of the data."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: p = 0.2",
+          "data": {
+            "explanation": "The mean is right again. But the single values jump between 0 and 10. That's the noise that prevents learning by heart.",
+            "steps": [
+              {
+                "content": "A neuron delivers $8$."
+              },
+              {
+                "blank": true,
+                "prompt": "By which number is it divided if it stays on? $1 - 0.2 = \\;?$",
+                "format": "numeric",
+                "answer": "0.8"
+              },
+              {
+                "blank": true,
+                "prompt": "So it delivers $\\frac{8}{0.8} = \\;?$",
+                "format": "numeric",
+                "answer": "10"
+              },
+              {
+                "blank": true,
+                "prompt": "On average: $0.8 \\cdot 10 + 0.2 \\cdot 0 = \\;?$",
+                "format": "numeric",
+                "answer": "8"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-pitfall-drop",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "More dropout is safer. I'll put 0.5 after every layer.",
+            "correction": "Dropout also takes away from the network what it needs for learning. If the training loss itself is still high, dropout makes everything worse. And directly before the last layer or in narrow layers, 0.5 is often too much. Usual: 0.1 to 0.3, and 0.5 only for very wide layers with little data. In large language models with a huge amount of text, it's often 0."
+          }
+        },
+        {
+          "id": "u-data",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: Change the data",
+            "body": "The best medicine against learning by heart is more data. And if there aren't any more, make new ones out of the old ones. This is called **[[data augmentation]]**.\n\n- **Pictures:** shift, turn a little, cut out, mirror, change the brightness.\n- **Sound:** faster, slower, background noise.\n- **Text:** leave words out, translate there and back.\n- **Tables:** a little noise on the numbers. Otherwise difficult.\n\nEach time the network sees a picture, it looks a little different. So there's nothing to learn by heart.\n\n**The golden rule: the label has to remain right.** A mirrored cat is a cat. A mirrored *b* is a *d*. A 6 turned by 180° is a 9. And an X-ray picture that's been mirrored shows a heart on the wrong side.\n\n**The second rule: the change has to occur in real life.** More about this in part 6."
+          }
+        },
+        {
+          "id": "u-we-mix",
+          "type": "worked-example",
+          "title": "Two tricks with the labels",
+          "data": [
+            {
+              "label": "Label smoothing",
+              "content": "Instead of $(0, 1, 0, 0, 0)$, you demand $(0.02, \\; 0.92, \\; 0.02, \\; 0.02, \\; 0.02)$: 10% is spread over all 5 classes. $0.9 + \\frac{0.1}{5} = 0.92$."
+            },
+            {
+              "label": "What's that good for?",
+              "content": "With a hard label, the scores would have to become infinitely large (A5.11). Now the network may be satisfied with 92%."
+            },
+            {
+              "label": "Mixup",
+              "content": "Mix two examples: $0.7 \\cdot \\text{picture A} + 0.3 \\cdot \\text{picture B}$. And the labels as well: 70% *three*, 30% *eight*."
+            },
+            {
+              "label": "An example with one number",
+              "content": "Values $2$ and $10$: $0.7 \\cdot 2 + 0.3 \\cdot 10 = 4.4$."
+            },
+            {
+              "label": "Does this make sense?",
+              "content": "To a human, the picture looks strange. But the network learns to change its answer *smoothly* between two examples, and not to jump."
+            },
+            {
+              "label": "The share",
+              "content": "Is drawn anew for each batch, from a beta distribution (A5.6). Usually close to 0 or 1, so that most pictures are hardly changed."
+            }
+          ],
+          "meta": {
+            "insight": "Both say the same thing to the network: don't be too sure."
+          }
+        },
+        {
+          "id": "u-viz-beta",
+          "type": "visualizer",
+          "title": "How strongly does mixup mix?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0.01,
+                "max": 0.99,
+                "label": "share of the first picture"
+              },
+              "y": {
+                "min": 0,
+                "max": 4,
+                "label": "how often (not normalised)"
+              },
+              "params": [
+                {
+                  "name": "a",
+                  "min": 0.1,
+                  "max": 3,
+                  "step": 0.1,
+                  "value": 0.4,
+                  "label": "setting a"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "(x*(1-x))^(a-1)*0.5",
+                  "label": "beta distribution",
+                  "color": "#7B287D"
+                }
+              ],
+              "instructions": "With a = 0.4, most pictures are nearly unmixed, and a few are half and half. What happens at a = 1, and what at a = 3? Most people use values between 0.2 and 0.4."
+            }
+          }
+        },
+        {
+          "id": "u-table-ways",
+          "type": "comparison",
+          "title": "Part 6: What really helps? (200 training pictures, 60 epochs, mean of 8 runs)",
+          "data": {
+            "headers": [
+              "Method",
+              "Labels right: new digits",
+              "30% wrong labels: training",
+              "30% wrong labels: new digits"
+            ],
+            "items": [
+              [
+                "nothing",
+                "93%",
+                "100%",
+                "75%"
+              ],
+              [
+                "early stopping",
+                "93%",
+                "100%",
+                "82%"
+              ],
+              [
+                "weight decay (λ = 5)",
+                "94%",
+                "85%",
+                "82%"
+              ],
+              [
+                "dropout 0.5",
+                "93%",
+                "90%",
+                "82%"
+              ],
+              [
+                "noise on the pictures",
+                "93%",
+                "100%",
+                "73%"
+              ],
+              [
+                "shifting by one pixel",
+                "90%",
+                "78%",
+                "79%"
+              ],
+              [
+                "label smoothing 0.1",
+                "93%",
+                "100%",
+                "73%"
+              ],
+              [
+                "mixup",
+                "92%",
+                "100%",
+                "74%"
+              ],
+              [
+                "a small network (16 neurons)",
+                "86%",
+                "71%",
+                "72%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-ways",
+          "type": "worked-example",
+          "title": "Read this table like a detective",
+          "data": [
+            {
+              "label": "With clean labels",
+              "content": "Hardly any difference. The network learns everything by heart, and is *still* good on new digits. Learning by heart isn't bad in itself."
+            },
+            {
+              "label": "With 30% wrong labels",
+              "content": "Now it matters. Without regularization, it learns the wrong labels by heart as well, and pays for it. Early stopping, dropout and strong weight decay help by several percentage points."
+            },
+            {
+              "label": "The training column",
+              "content": "The methods that help are those that *don't* reach 100% there. About 73% would be ideal: all the right ones (and the wrong ones that are right by chance)."
+            },
+            {
+              "label": "Shifting makes it worse for clean labels!",
+              "content": "All the digits in this data set are neatly in the middle. Shifted digits never occur in the test. So the network learns something that nobody asks for, with a picture of only 8 × 8 pixels."
+            },
+            {
+              "label": "The small network",
+              "content": "Learns less by heart, and is still worst with clean labels. Making the network small is the clumsiest of all the methods."
+            },
+            {
+              "label": "Mixup and label smoothing",
+              "content": "Don't help here. With large picture collections, they often do."
+            }
+          ],
+          "meta": {
+            "insight": "A method isn't good or bad. It fits a task, or it doesn't. So measure, with several random starts."
+          }
+        },
+        {
+          "id": "u-table-more",
+          "type": "comparison",
+          "title": "And simply more data? (30% wrong labels, 40 epochs)",
+          "data": {
+            "headers": [
+              "Training pictures",
+              "Without dropout",
+              "With dropout 0.5"
+            ],
+            "items": [
+              [
+                "100",
+                "64%",
+                "71%"
+              ],
+              [
+                "200",
+                "75%",
+                "85%"
+              ],
+              [
+                "400",
+                "80%",
+                "89%"
+              ],
+              [
+                "1,200",
+                "85%",
+                "95%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-more",
+          "type": "worked-example",
+          "title": "What more data are worth",
+          "data": [
+            {
+              "label": "Look at the first column",
+              "content": "With dirty labels and without dropout, it needs 1,200 pictures to get to where dropout gets with 200."
+            },
+            {
+              "label": "And at the rows",
+              "content": "Dropout helps in every row, by about 7 to 10 points. So it doesn't *replace* data. It makes better use of it."
+            },
+            {
+              "label": "Why do more data help against wrong labels?",
+              "content": "If 30% of all the threes are labelled wrongly, 70% still say *three*. With 120 threes, this majority is clear. With 10 threes, it's chance."
+            },
+            {
+              "label": "What would cleaning up cost?",
+              "content": "Checking 200 labels by hand: perhaps half an hour. With clean labels, the same network reaches over 90%, without any trick."
+            }
+          ],
+          "meta": {
+            "insight": "Before you spend three days on tuning, spend half an hour on the labels."
+          }
+        },
+        {
+          "id": "u-pytorch",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "In PyTorch",
+            "body": "- `nn.Dropout(0.3)` as a layer, and `net.train()` / `net.eval()` in the right places (C3.2).\n- `torch.optim.AdamW(groups, weight_decay=0.1)`\n- `F.cross_entropy(scores, y, label_smoothing=0.1)`\n- `torchvision.transforms.v2`: `RandomCrop`, `RandomHorizontalFlip`, `ColorJitter` and many more, and `MixUp` and `CutMix` for whole batches.\n- There's no early stopping. You write these eight lines yourself, or you take them from a library on top of PyTorch.\n\nAugmentation takes place *while loading* the data, anew in each epoch (C3.3). Never for the validation and test data."
+          }
+        },
+        {
+          "id": "u-order",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "In which order do you proceed?",
+            "body": "1. **Get it to learn by heart first.** If the network can't even do that, something else is wrong (C2.9).\n2. **Look at the data.** Wrong labels? Duplicates? Cleaning up often brings more than any method.\n3. **More data,** if it's possible in any way.\n4. **Augmentation** that fits the task.\n5. **Early stopping,** because it's free.\n6. **Weight decay and a little dropout.** Tune these two together, because they partly do the same thing.\n7. Only at the very end: a smaller network.\n\nEvery method makes the training harder. So they *add up*: if you use all of them at once, you end up with a network that no longer learns anything."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Large networks don't have to be feared",
+          "meta": {
+            "misconception": "With 80,000 weights and 200 examples, the network MUST overfit. So I have to take a smaller one.",
+            "correction": "That's what the textbooks used to say, and the table contradicts it: with clean labels, the large network is clearly better than the small one, although it knows every example by heart. Gradient descent prefers simple solutions among the many that fit, all by itself. In some experiments, the error on new data first rises with the size of the network and then falls again, below the old best value (double descent). Today's rule: take a network that's large enough, and then hold it back."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Dropout as weight decay, certainty, and other ways to disturb",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Dropout in a linear model** can be calculated exactly. On average over all the masks, the squared error becomes: ordinary error $+ \\frac{p}{1 - p}\\sum_j w_j^2 \\overline{x_j^2}$. That's ridge regression, in which each weight is punished according to the size of its input. So dropout adapts its strength to the data.\n\n**How certain is the network?** If you leave dropout switched on in the examination and ask the same question 50 times, you get 50 answers. If they agree, the network is certain. This is called *Monte Carlo dropout*. It's a cheap hint, and not a proof.\n\n**Why is dropout rare in image layers?** Neighbouring pixels are so similar that a switched-off value can simply be read off from its neighbours. There, whole regions or channels are switched off (*DropBlock*, `Dropout2d`). In very deep networks, whole layers are left out at random (*stochastic depth*).\n\n**Dropout and batch normalization** (C2.6) don't go together well: dropout changes the variance in the training but not in the examination, and the normalization has stored the wrong one.\n\n**SGD regularizes, too.** The noise of small batches, a high rate at the beginning, and stopping after a limited time all have an effect similar to that of the methods in this chapter. That's why the same network can generalise differently with a different optimizer."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A large network can learn anything by heart, even pure chance. A low training loss proves nothing.",
+              "First check which problem you have. If it isn't learning enough, regularization does harm.",
+              "Early stopping: keep the weights of the best validation moment. Free, and often surprisingly good.",
+              "Dropout: switch off randomly, divide by 1 − p. Only in training.",
+              "Augmentation: the label has to stay right, and the change has to occur in real life.",
+              "With dirty labels, regularization is worth a lot. With clean ones, often little. Measure."
+            ],
+            "formulas": [
+              "\\text{dropout: } \\frac{a \\cdot m}{1 - p}, \\; m \\in \\{0, 1\\}",
+              "\\text{smoothing: } (1 - s)\\,t + \\frac sK",
+              "\\text{mixup: } \\lambda x_1 + (1 - \\lambda) x_2"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Early stopping, epoch by epoch",
+          "data": {
+            "code": "losses = [0.9, 0.7, 0.6, 0.65, 0.62, 0.66]\npatience = 3\nbest, kept, waiting = 9.9, 0, 0\nbest, kept, waiting = 0.9, 1, 0\nbest, kept, waiting = 0.7, 2, 0\nbest, kept, waiting = 0.6, 3, 0\nwaiting = waiting + 1\nwaiting = waiting + 1\nwaiting = waiting + 1\nstop = waiting >= patience",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The validation losses of six epochs.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ]
+                }
+              },
+              {
+                "line": 2,
+                "note": "Three epochs without a record, and that's it.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ],
+                  "patience": 3
+                }
+              },
+              {
+                "line": 3,
+                "note": "Before the start.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ],
+                  "patience": 3,
+                  "best": 9.9,
+                  "kept": 0,
+                  "waiting": 0
+                }
+              },
+              {
+                "line": 4,
+                "note": "Epoch 1: a record.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ],
+                  "patience": 3,
+                  "best": 0.9,
+                  "kept": 1,
+                  "waiting": 0
+                }
+              },
+              {
+                "line": 5,
+                "note": "Epoch 2: a record.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ],
+                  "patience": 3,
+                  "best": 0.7,
+                  "kept": 2,
+                  "waiting": 0
+                }
+              },
+              {
+                "line": 6,
+                "note": "Epoch 3: a record. These weights are kept.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ],
+                  "patience": 3,
+                  "best": 0.6,
+                  "kept": 3,
+                  "waiting": 0
+                }
+              },
+              {
+                "line": 7,
+                "note": "Epoch 4: 0.65 isn't better than 0.6.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ],
+                  "patience": 3,
+                  "best": 0.6,
+                  "kept": 3,
+                  "waiting": 1
+                }
+              },
+              {
+                "line": 8,
+                "note": "Epoch 5: 0.62 isn't either.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ],
+                  "patience": 3,
+                  "best": 0.6,
+                  "kept": 3,
+                  "waiting": 2
+                }
+              },
+              {
+                "line": 9,
+                "note": "Epoch 6.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ],
+                  "patience": 3,
+                  "best": 0.6,
+                  "kept": 3,
+                  "waiting": 3
+                }
+              },
+              {
+                "line": 10,
+                "note": "Stop, and back to epoch 3.",
+                "vars": {
+                  "losses": [
+                    0.9,
+                    0.7,
+                    0.6,
+                    0.65,
+                    0.62,
+                    0.66
+                  ],
+                  "patience": 3,
+                  "best": 0.6,
+                  "kept": 3,
+                  "waiting": 3,
+                  "stop": true
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 5,
+                "variable": "kept",
+                "answer": "3"
+              },
+              {
+                "atStep": 7,
+                "variable": "waiting",
+                "answer": "2"
+              },
+              {
+                "atStep": 8,
+                "variable": "waiting",
+                "answer": "3"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-drop",
+          "type": "runnable-code",
+          "title": "Dropout: right on average, unsteady in each step",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nA = np.array([2.0, 4.0, 1.0, 3.0])                            # the outputs of a layer\np = 0.5                                                       # share that's switched off\nfor _ in range(3):\n    mask = (rng.random(4) >= p) / (1 - p)\n    print('mask', mask, '-> passed on', A * mask, '  sum', (A * mask).sum())\nmany = [(A * (rng.random(4) >= p) / (1 - p)).sum() for _ in range(100_000)]\nprint(f'mean of the sum over 100,000 masks: {np.mean(many):.1f}   without dropout: {A.sum()}')\n\nprint('how unsteady does it get?')\nfor p in (0.1, 0.5, 0.9):\n    s = [(A * (rng.random(4) >= p) / (1 - p)).sum() for _ in range(100_000)]\n    print(f'  p = {p}: spread of the sum {np.std(s):.1f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "mask [2. 0. 0. 0.] -> passed on [4. 0. 0. 0.]   sum 4.0\nmask [2. 2. 2. 2.] -> passed on [4. 8. 2. 6.]   sum 20.0\nmask [2. 2. 2. 0.] -> passed on [4. 8. 2. 0.]   sum 14.0\nmean of the sum over 100,000 masks: 10.0   without dropout: 10.0\nhow unsteady does it get?\n  p = 0.1: spread of the sum 1.8\n  p = 0.5: spread of the sum 5.5\n  p = 0.9: spread of the sum 16.4"
+          }
+        },
+        {
+          "id": "r-code-heart",
+          "type": "runnable-code",
+          "title": "Learn dice by heart",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\nrng = np.random.default_rng(0)\ntosses = rng.integers(0, 10, 150)                             # labels by rolling dice: there's NOTHING to learn here\n\ndef train(labels, steps=400, rate=0.1):\n    W1, W2 = (2 / 64) ** 0.5 * rng.normal(size=(64, 200)), (2 / 200) ** 0.5 * rng.normal(size=(200, 10))\n    for t in range(steps):\n        H = np.maximum(0, X[:150] @ W1)\n        S = H @ W2\n        P = np.exp(S - S.max(axis=1, keepdims=True)); P /= P.sum(axis=1, keepdims=True)\n        D = (P - np.eye(10)[labels]) / 150\n        W1, W2 = W1 - rate * X[:150].T @ ((D @ W2.T) * (H > 0)), W2 - rate * H.T @ D\n    answer = lambda Z: (np.maximum(0, Z @ W1) @ W2).argmax(axis=1)\n    return (answer(X[:150]) == labels).mean(), (answer(X[500:]) == y[500:]).mean()\n\nfor name, labels in (('real labels', y[:150]), ('labels by dice', tosses)):\n    a, b = train(labels)\n    print(f'{name:<15} right on the 150 training pictures: {a:.0%}   right on new ones: {b:.0%}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "real labels     right on the 150 training pictures: 100%   right on new ones: 77%\nlabels by dice  right on the 150 training pictures: 100%   right on new ones: 8%"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: compare, with separate validation and test data",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\nrng = np.random.default_rng(1)\ntrain, val, test = np.arange(200), np.arange(200, 500), np.arange(500, 1797)\nknown = np.where(rng.random(200) < 0.3, rng.integers(0, 10, 200), y[:200])      # 30% of the labels are wrong\n\ndef run(drop=0.0, decay=0.0, epochs=40, rate=0.05):\n    rng = np.random.default_rng(0)\n    W = [(2 / a) ** 0.5 * rng.normal(size=(a, b)) for a, b in ((64, 200), (200, 200), (200, 10))]\n    V, history, best = [0 * w for w in W], [], (9, None, 0)\n    score = lambda W, Z: np.maximum(0, np.maximum(0, Z @ W[0]) @ W[1]) @ W[2]\n    def loss(W, Z, t):\n        S = score(W, Z); S = S - S.max(axis=1, keepdims=True)\n        return (np.log(np.exp(S).sum(axis=1)) - S[np.arange(len(t)), t]).mean()\n    for epoch in range(1, epochs + 1):\n        for j in np.array_split(rng.permutation(200), 6):\n            A1 = np.maximum(0, X[j] @ W[0]); m1 = (rng.random(A1.shape) >= drop) / (1 - drop); A1 = A1 * m1\n            A2 = np.maximum(0, A1 @ W[1]);   m2 = (rng.random(A2.shape) >= drop) / (1 - drop); A2 = A2 * m2\n            S = A2 @ W[2]\n            P = np.exp(S - S.max(axis=1, keepdims=True)); P /= P.sum(axis=1, keepdims=True)\n            D3 = (P - np.eye(10)[known[j]]) / len(j)\n            D2 = (D3 @ W[2].T) * m2 * (A2 > 0)\n            D1 = (D2 @ W[1].T) * m1 * (A1 > 0)\n            V = [0.9 * v + g for v, g in zip(V, (X[j].T @ D1, A1.T @ D2, A2.T @ D3))]\n            W = [w * (1 - rate * decay) - rate * v for w, v in zip(W, V)]\n        history.append(loss(W, X[val], y[val]))\n        if history[-1] < best[0]: best = (history[-1], [w.copy() for w in W], epoch)\n    right = lambda W: (score(W, X[test]).argmax(axis=1) == y[test]).mean()\n    return right(W), right(best[1]), best[2]\n\nprint('                      at the end   at the best moment (by the validation loss)')\nfor name, kw in (('nothing', {}), ('dropout 0.5', dict(drop=0.5)), ('weight decay', dict(decay=0.02)), ('both', dict(drop=0.5, decay=0.01))):\n    end, stopped, when = run(**kw)\n    print(f'{name:<22} {end:>6.0%} {stopped:>10.0%}   (epoch {when})')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "                      at the end   at the best moment (by the validation loss)\nnothing                   67%        71%   (epoch 7)\ndropout 0.5               67%        73%   (epoch 19)\nweight decay              66%        72%   (epoch 7)\nboth                      70%        70%   (epoch 35)"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "The network gets 99% right on the training data and 81% on the validation data.",
+              "After each epoch, the validation loss is measured, and the best weights are kept.",
+              "The best validation accuracy of 84% is written into the report as the quality to be expected.",
+              "The training is stopped after 10 epochs without improvement."
+            ],
+            "errorLine": 2,
+            "explanation": "The moment was *chosen* because the validation data looked especially good there. So the 84% is partly luck. With 100 epochs, you've taken the best of 100 attempts. The honest value comes from a third data set that hasn't decided anything: the test data. Often it's 1 to 3 points lower."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Which method is it?",
+          "data": {
+            "left": [
+              "Neurons are switched off at random",
+              "Each weight shrinks a little in each step",
+              "The pictures are shifted and mirrored",
+              "Two examples become one",
+              "Demand 92% instead of 100%",
+              "Go back to the best weights"
+            ],
+            "right": [
+              "Dropout",
+              "Weight decay",
+              "Augmentation",
+              "Mixup",
+              "Label smoothing",
+              "Early stopping"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ],
+              [
+                5,
+                5
+              ]
+            ],
+            "explanation": "All of them make it harder for the network to believe a single example too much."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "How do you recognise overfitting?",
+                "back": "A large gap between training and validation."
+              },
+              {
+                "front": "What do you do if the training loss itself is high?",
+                "back": "No regularization! A larger network, a better rate, longer training."
+              },
+              {
+                "front": "Dropout with p = 0.2: what happens to the values that stay?",
+                "back": "They're divided by 0.8, so that the mean stays the same."
+              },
+              {
+                "front": "What happens to dropout in the examination?",
+                "back": "It's switched off. No correction is necessary."
+              },
+              {
+                "front": "Two rules for augmentation?",
+                "back": "The label stays right, and the change occurs in real life."
+              },
+              {
+                "front": "Why isn't the best validation value an honest result?",
+                "back": "Because you chose the moment with it."
+              },
+              {
+                "front": "What helps most against overfitting?",
+                "back": "More and cleaner data."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why it helps to switch off half of the neurons at random during the training.",
+            "minChars": 100,
+            "modelAnswer": "Without dropout, neurons can specialise together: a group learns to recognise one single training picture, and each one relies on the others. If in each step, a different half is missing, this no longer works. Each neuron has to find something that's useful by itself, whoever else is there. You can also see it as training very many small networks that share their weights, and whose average you use at the end. In the examination, all the neurons are there, and because the remaining values were divided by 1 − p in the training, the size of the numbers is right.",
+            "rubric": [
+              "Neurons can't rely on certain others",
+              "Each has to learn something useful by itself",
+              "Like the average of many networks",
+              "Switched off in the examination, corrected by 1 / (1 − p) in the training"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "A layer gives $(3, \\; 0, \\; 6, \\; 1, \\; 2)$. Dropout with $p = 0.4$ switches off the third and the fifth. (a) What's passed on? (b) What would be passed on in the examination? (c) What's the mean and the variance of what the third neuron passes on, over many steps? (d) The next layer adds up all five with the weight 1. How large is the spread of this sum, if each is switched off independently?",
+          "solution": "**(a)** Divide by $0.6$: $(5, \\; 0, \\; 0, \\; 1.67, \\; 0)$.\n\n**(b)** $(3, 0, 6, 1, 2)$, unchanged.\n\n**(c)** With the probability $0.6$: $\\frac{6}{0.6} = 10$, otherwise 0. Mean $6$ ✓. Variance: $0.6 \\cdot 100 - 36 = 24$. In general, $a^2 \\cdot \\frac{p}{1 - p} = 36 \\cdot \\frac{0.4}{0.6} = 24$ ✓.\n\n**(d)** The variances add up: $\\frac{0.4}{0.6} \\cdot (9 + 0 + 36 + 1 + 4) = \\frac23 \\cdot 50 = 33.3$. Spread: $5.8$. And the sum without dropout is 12!\n\nSo the next layer gets a signal that's off by nearly half in each step. One sees: with only 5 neurons, this dropout would be much too strong. With 500 neurons, the sum would be 100 times as large, but its spread only 10 times."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A team is building a network that recognises whether a mole on the skin is dangerous. They use strong augmentation: turning by any angle, mirroring, changing the colours (hue up to ±30%), and cutting out a random quarter of the picture. The validation is good at 91%. But the doctors complain: in practice, it misses things. Which of the four changes do you find suspicious? What's the matter with the validation? What would you propose?",
+          "solution": "**Turning and mirroring:** fine. A mole has no top and bottom, and it's just as dangerous when it's mirrored.\n\n**Changing the colours by ±30%:** very suspicious! Colour is one of the most important signs: several colours next to each other, bluish or very dark places. If the hue is changed at random, the network learns that *colour doesn't matter*. The label doesn't remain right. At most, small changes in *brightness*, as they occur with different lamps.\n\n**Cutting out a quarter:** suspicious as well. Two important signs are the irregular *edge* and the asymmetry. If only a quarter is visible, they may be missing, and the picture still says \"dangerous\". The network then learns to guess from healthy skin. Milder: cut out at least 80%, and always with the mole in it.\n\n**What's the matter with the validation?** 91% is good *on pictures from the same source*. Possible reasons for the difference:\n- The same patient (or the same mole, photographed twice) is in the training and in the validation.\n- In practice, other cameras, other lamps, other skin colours.\n- 91% of *what*? If 9% are dangerous, then \"always harmless\" is also right 91% of the time! For this task, one needs the **recall** for the dangerous ones.\n\n**My proposal:**\n1. First the numbers: recall and precision on dangerous moles, separately by camera and skin colour.\n2. Collect the cases that were missed, and look at them with a doctor. What do they have in common?\n3. Divide into training and validation by *patient*.\n4. Show the doctors 50 augmented pictures: *\\\"Would you still give the same diagnosis?\\\"* Whatever they say no to is thrown out.\n\nThe fourth point takes an hour, and it's the best test for augmentation that I know."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "Your network has 88% on the training data and 86% on the validation data. Your colleague says: *\"Overfitting! There's a gap. Let's increase dropout from 0.2 to 0.5, and weight decay as well.\"* What do you think? What would you do, and how would you find out who's right?",
+          "solution": "**I'd do the opposite.** The gap is only 2 points. That's small. The real problem is the 88%: the network doesn't even get its *own training data* right. More regularization makes it even harder for it. Presumably, both numbers would fall.\n\n**But be careful:** the 88% was presumably measured *with* dropout switched on. So the first thing: measure the training accuracy in examination mode. Perhaps it's 95%, and then the colleague has a point after all.\n\n**What's the highest that's possible?** If human beings agree with each other in only 90% of the cases, then 86% is already close to the limit. So ask: how good is a human? This tells you how much there is to gain.\n\n- Human 99%, training 88%: a gap of 11 points. *Not learning enough.* A larger network, less dropout, longer, a better rate.\n- Training 88%, validation 86%: a gap of 2 points. *Learning by heart.* Little to gain here.\n\n**How to find out who's right:** two runs. One with dropout 0 and without weight decay, and one with his proposal. If in the first one the training rises to 97% and the validation to 90%, the matter is settled. If the training rises to 97% and the validation falls to 84%, he was right: then there's the place where regularization is needed.\n\n**In general:** first remove the larger of the two gaps. And it's normal that after this, the other one becomes the larger one. The work on a network is a constant back and forth between these two."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A farmers' cooperative wants to recognise plant diseases from mobile phone photos. There are 900 photos with 6 diseases, all of them taken by two experts, in the morning, in the same field. The network will be used by 2,000 farmers, with old phones, at noon, in the rain, in other regions. In the validation, it reaches 97%. Why don't you believe this number? Plan what you do with the data, with the network, and with the test, with a budget of two weeks.",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**1. Why I don't believe the 97%.** The validation photos are from the same two people, the same morning and the same field. So it answers the question: *\"Does it also recognise further photos of this field?\"* Nobody has asked that. Perhaps it doesn't even look at the disease: if disease C was photographed mainly in the left part of the field, where the soil is redder, then it recognises the *soil*.\n\nA quick test: cover the leaf in the photos. If the network still gets 70% right, it's been looking at the background.\n\n**2. The most important thing comes first: real test data (days 1 to 5).** Ask 20 farmers from different regions for 10 photos each, with their own phones, at any time of day. 200 photos, labelled by the experts. This set is *never* used for training. It'll presumably say 50 to 60%. That's depressing, and it's the first true number in the project.\n\n**3. Augmentation that imitates this difference, and not just any.** Look at the farmers' photos: what's different? Brightness and hard shadows (noon), blur and JPEG errors (old phones), drops and reflections (rain), other distances. So exactly these. Turning and mirroring as well: a leaf has no fixed direction. *Careful with the colour:* yellow spots are a symptom. Change the brightness, and the white balance only slightly.\n\n**4. The network.** With 900 photos, never from scratch. Take one that's been trained on millions of pictures, exchange the last layer, freeze the rest, and later release a few layers (C3.2, D1). That's a stronger regularization than everything in this chapter put together. In addition, a little dropout before the last layer, and early stopping. For this, use validation data from *other* fields.\n\n**5. Use the second week for more data, and not for more methods.** Another 400 photos from the farmers, this time for the training. I'd expect that this brings more than all the augmentation. A learning curve (with 100, 200, 400 of them) shows whether it's worth asking for more.\n\n**6. What does the app do when it isn't sure?** *\"I'm not sure. Please take a picture from closer up.\"* Or send it to an expert. A wrong diagnosis may cost a harvest, or lead to somebody spraying poison for nothing. And what about a leaf with a seventh disease, or a healthy one? Are there healthy leaves in the data at all? That's a question for day 1.\n\n**7. Afterwards:** each photo that an expert corrects is a new training example, and just the kind that's missing.\n\nIf you thought of suitable augmentation, you've understood this chapter. If you went and got real test photos *first*, you've understood the job."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "Dropout with $p = 0.75$. A neuron delivers $2$ and stays on. What's passed on in the training?",
+              "answer": "8",
+              "tolerance": 0.001,
+              "hint": "$\\frac{2}{0.25}$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "The same neuron in the examination?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "Dropout is switched off, and nothing is corrected."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "A layer with 200 neurons, $p = 0.3$. How many are switched off on average?",
+              "answer": "60",
+              "tolerance": 0.001,
+              "hint": "$200 \\cdot 0.3$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "Label smoothing with $0.2$ and 4 classes. Which target does the *right* class get?",
+              "answer": "0.85",
+              "tolerance": 0.001,
+              "hint": "$0.8 + \\frac{0.2}{4}$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "And a wrong one?",
+              "answer": "0.05",
+              "tolerance": 0.001,
+              "hint": "$\\frac{0.2}{4}$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Mixup with $\\lambda = 0.6$: a pixel is $5$ in the first picture and $10$ in the second one. What's its value?",
+              "answer": "7",
+              "tolerance": 0.001,
+              "hint": "$3 + 4$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Validation losses: $0.8, 0.5, 0.55, 0.45, 0.5, 0.6, 0.48$, patience 3. The weights of which epoch are kept?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "$0.45$ is the record. Epochs 5, 6, 7 bring nothing better."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "3 neurons, $p = 0.5$. With which probability are all three switched off at once? (3 decimals)",
+              "answer": "0.125",
+              "tolerance": 0.0005,
+              "hint": "$0.5^3$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "40% of the labels are replaced by a random one of 10 classes. What share of the labels is still right? (2 decimals)",
+              "answer": "0.64",
+              "tolerance": 0.001,
+              "hint": "$0.6 + 0.4 \\cdot \\frac{1}{10}$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `patience_stop(losses, patience)`: go through the validation losses. Return the pair `(epoch whose weights are kept, epoch after which the training stops)`. The epochs count from 1. If it never stops early, the second number is the last epoch.",
+              "initialCode": "def patience_stop(losses, patience):\n    # TODO\n    pass\n\nprint(patience_stop([0.9, 0.7, 0.6, 0.65, 0.62, 0.66, 0.1], 3))",
+              "solution": "def patience_stop(losses, patience):\n    best, kept = float('inf'), 0\n    for epoch, loss in enumerate(losses, 1):\n        if loss < best:\n            best, kept = loss, epoch\n        elif epoch - kept >= patience:\n            return kept, epoch\n    return kept, len(losses)\n\nprint(patience_stop([0.9, 0.7, 0.6, 0.65, 0.62, 0.66, 0.1], 3))",
+              "expected": "(3, 6)",
+              "tests": "assert patience_stop([0.9, 0.7, 0.6, 0.65, 0.62, 0.66, 0.1], 3) is not None, 'nothing is returned yet'\nassert patience_stop([0.9, 0.7, 0.6, 0.65, 0.62, 0.66, 0.1], 3) == (3, 6)\nassert patience_stop([3, 2, 1], 1) == (3, 3)\nassert patience_stop([1, 1, 1], 2) == (1, 3), 'equal is not a record'\nassert patience_stop([5, 6, 4, 6, 6], 2) == (3, 5)",
+              "hints": [
+                "Keep the record and its epoch.",
+                "The waiting time is `epoch - kept`."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `shift(image, dx, dy)`: shift a picture (a list of rows) by `dx` to the right and `dy` down. What's pushed out is lost, and the gaps become 0. (Unlike `np.roll`, which brings it back in on the other side: that would be a picture that doesn't exist in real life.)",
+              "initialCode": "def shift(image, dx, dy):\n    # TODO\n    pass\n\nprint(shift([[1, 2], [3, 4]], 1, 0))",
+              "solution": "def shift(image, dx, dy):\n    h, w = len(image), len(image[0])\n    return [[image[r - dy][c - dx] if 0 <= r - dy < h and 0 <= c - dx < w else 0 for c in range(w)] for r in range(h)]\n\nprint(shift([[1, 2], [3, 4]], 1, 0))",
+              "expected": "[[0, 1], [0, 3]]",
+              "tests": "assert shift([[1, 2], [3, 4]], 1, 0) is not None, 'nothing is returned yet'\nassert shift([[1, 2], [3, 4]], 1, 0) == [[0, 1], [0, 3]]\nassert shift([[1, 2], [3, 4]], 0, 1) == [[0, 0], [1, 2]]\nassert shift([[1, 2], [3, 4]], -1, -1) == [[4, 0], [0, 0]], 'negative: to the left and up'\nassert shift([[1, 2, 3]], 5, 0) == [[0, 0, 0]]",
+              "hints": [
+                "At the place `(r, c)` stands what used to be at `(r - dy, c - dx)`.",
+                "Check whether that's still inside the picture. Negative positions are allowed in Python, and they'd give the wrong number."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `diagnose(human, train, val)`: three accuracies between 0 and 1. If the gap human − training is larger than the gap training − validation: `'learns too little'`. If it's the other way round: `'learns by heart'`. If both gaps are at most 0.02: `'fine'`.",
+              "initialCode": "def diagnose(human, train, val):\n    # TODO\n    pass\n\nprint(diagnose(0.99, 0.88, 0.86))",
+              "solution": "def diagnose(human, train, val):\n    bias, variance = round(human - train, 6), round(train - val, 6)\n    if bias <= 0.02 and variance <= 0.02:\n        return 'fine'\n    return 'learns too little' if bias > variance else 'learns by heart'\n\nprint(diagnose(0.99, 0.88, 0.86))",
+              "expected": "learns too little",
+              "tests": "assert diagnose(0.99, 0.88, 0.86) is not None, 'nothing is returned yet'\nassert diagnose(0.99, 0.88, 0.86) == 'learns too little'\nassert diagnose(0.99, 0.98, 0.80) == 'learns by heart'\nassert diagnose(0.90, 0.89, 0.88) == 'fine', 'close to what is possible'\nassert diagnose(0.90, 1.0, 0.85) == 'learns by heart'",
+              "hints": [
+                "Calculate both gaps first.",
+                "Check for `'fine'` first."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why is dropout switched off in the examination?",
+              "options": [
+                "Because it's faster",
+                "So that the answer doesn't depend on chance, and all the neurons help",
+                "Because there are no slopes",
+                "So that the weights get smaller"
+              ],
+              "correctAnswer": 1,
+              "explanation": "In the examination, you want the best and always the same answer. The average of all the small networks is approximated by the complete one."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Photos of traffic signs are to be classified. Which augmentation is dangerous?",
+              "options": [
+                "A little brighter or darker",
+                "A little blurred",
+                "Mirroring",
+                "Shifting by a few pixels"
+              ],
+              "correctAnswer": 2,
+              "explanation": "'Turn left' becomes 'turn right', but the label stays the same."
+            },
+            {
+              "id": "pcon-3",
+              "question": "With clean labels, the network learns everything by heart, and is good on new data all the same. What follows from this?",
+              "options": [
+                "A training accuracy of 100% isn't a problem in itself. Look at the validation",
+                "The test data must be wrong",
+                "The network is too small",
+                "Dropout would certainly make it much better"
+              ],
+              "correctAnswer": 0,
+              "explanation": "Gradient descent prefers simple solutions. What matters is only how good it is on new data."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Training 99%, validation 82%. What can help? Select all.",
+          "correctAnswer": [
+            0,
+            1,
+            3
+          ],
+          "explanation": "A larger rate or a longer training don't reduce the gap.",
+          "options": [
+            "More training data",
+            "Dropout",
+            "Train for twice as long",
+            "Early stopping",
+            "A tenth of the weight decay"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Dropout with $p = 0.6$, and a neuron that delivers $4$ stays on. What's passed on in the training?",
+          "correctAnswer": "10",
+          "explanation": "$\\frac{4}{0.4}$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If a large network gets 100% right on the training data, it's bound to be bad on new data.",
+          "correctAnswer": 1,
+          "explanation": "False: on clean data, such networks are often excellent. Only the comparison with validation data tells you.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Label smoothing with 0.1 and 10 classes. Which target does a wrong class get? (2 decimals)",
+          "correctAnswer": "0.01",
+          "explanation": "$\\frac{0.1}{10}$.",
+          "tolerance": 0.0001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "Training 71%, validation 70%, and a human gets 98%. What do you do?",
+          "correctAnswer": 2,
+          "explanation": "It isn't even learning the training data. Regularization would make it worse.",
+          "options": [
+            "Increase dropout",
+            "Stop earlier",
+            "A larger network, less regularization, a better rate",
+            "More weight decay"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Validation losses: 0.5, 0.4, 0.42, 0.41, 0.39, 0.45, 0.44. Patience 2. After which epoch does the training stop?",
+          "correctAnswer": "4",
+          "explanation": "The record is in epoch 2. Epochs 3 and 4 bring nothing better. So the 0.39 is never seen.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "With this dropout, the network is worse in the examination than in the training. What's wrong?",
+          "correctAnswer": 1,
+          "explanation": "In the training, the values are too small by the factor 1 − p on average. Divide by `1 - p`.",
+          "code": "def dropout(A, p, training):\n    if not training:\n        return A\n    return A * (rng.random(A.shape) >= p)",
+          "options": [
+            "It should also be on in the examination",
+            "The division by 1 - p is missing",
+            "It should be < p",
+            "The mask has to be the same for all the examples"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "The validation loss has been rising since epoch 12, but the validation accuracy is still rising slowly. What's happening?",
+          "correctAnswer": 3,
+          "explanation": "A few very sure mistakes push the loss up, while more examples are just about right.",
+          "options": [
+            "A bug: that can't happen",
+            "The data are mixed up",
+            "The network is learning too little",
+            "The network is getting too sure, also in its mistakes"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "A new project with few pictures. Bring the steps into a sensible order.",
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "First honest test data and clean labels, then a network that can learn at all, and only then the fine-tuning.",
+          "items": [
+            "Check whether the network can learn the training data",
+            "Set aside test data and check the labels",
+            "Fine-tune dropout and weight decay",
+            "Choose a (pretrained) network"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"Your model has 99% training accuracy and 80% validation accuracy. What do you do?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Check the split first: leakage, duplicates, and whether both come from the same distribution",
+            "More or cleaner data, and augmentations that keep the label valid",
+            "Early stopping, weight decay, dropout, and how they work",
+            "Transfer learning from a pretrained model when data is scarce",
+            "Change one thing at a time, several seeds, and a separate test set for the final number"
+          ],
+          "explanation": "Ask back: how good is a human on this task? That shows that you know what the 80% is to be compared with."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Teach the parrot to think.** You have only 200 pictures, and nearly a third of the labels are wrong. A large network will learn all of them by heart, mistakes included, unless you do something about it.\n\n1. `dropout` and `dropout_back`: switch off at random, there and back.\n2. `EarlyStop`: remember the best moment.\n3. `smooth_targets` and `mixup`: don't be too sure.\n\nThen read the output. Which method helps most here? Then set the share of wrong labels (`0.3`) to `0`, and run it again. What's left of the differences? Write down what you'd tell somebody who says *\"dropout always helps\"*.",
+      "initialCode": "import numpy as np\n\n\ndef dropout(A, p, rng, training=True):\n    # TODO: in training: switch each entry off with the probability p, and divide the others by 1 - p\n    # Return the pair (result, mask). The mask already contains the factor 1 / (1 - p).\n    # If not training (or p = 0): A unchanged, and a mask of ones\n    pass\n\n\ndef dropout_back(blame, mask):\n    # TODO: the way back. Who was switched off gets no blame\n    pass\n\n\nclass EarlyStop:\n    def __init__(self, patience=5, margin=0.0):\n        self.patience, self.margin = patience, margin\n        self.best, self.kept, self.when = float(\"inf\"), None, None      # best loss, its weights, its number (from 1)\n        # TODO: what else?\n\n    def update(self, loss, params):\n        # params is a list of arrays. An improvement is a loss smaller than best - margin. Then keep real COPIES of the weights\n        # TODO: return True if the training should stop now: `patience` updates in a row without an improvement\n        pass\n\n\ndef smooth_targets(y, classes, share):\n    # TODO: a table (examples, classes): share / classes everywhere, and in addition 1 - share for the right class\n    pass\n\n\ndef mixup(X, T, rng, a=0.2):\n    # TODO: lam = rng.beta(a, a), and then other = rng.permutation(len(X))  (in this order!)\n    # Return the mixed inputs and the mixed targets: lam * (this one) + (1 - lam) * (the other one)\n    pass\n\n\n# ---- the demo ----\nfrom sklearn.datasets import load_digits\n\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\n_r = np.random.default_rng(3)\nknown = np.where(_r.random(200) < 0.3, _r.integers(0, 10, 200), y[:200])      # 200 training pictures, 30% wrong labels\n\n\ndef scores(W, Z):\n    return np.maximum(0, np.maximum(0, Z @ W[0]) @ W[1]) @ W[2]\n\n\ndef validation(W):\n    S = scores(W, X[200:500])\n    S = S - S.max(axis=1, keepdims=True)\n    return float((np.log(np.exp(S).sum(axis=1)) - S[np.arange(300), y[200:500]]).mean())\n\n\ndef train(p=0.0, smooth=0.0, mix=False, stop=None, epochs=40, rate=0.05):\n    rng = np.random.default_rng(0)\n    W = [(2 / a) ** 0.5 * rng.normal(size=(a, b)) for a, b in ((64, 200), (200, 200), (200, 10))]\n    V = [0 * w for w in W]\n    for _ in range(epochs):\n        for j in np.array_split(rng.permutation(200), 6):\n            x, t = X[j], smooth_targets(known[j], 10, smooth)\n            if mix:\n                x, t = mixup(x, t, rng)\n            A1, m1 = dropout(np.maximum(0, x @ W[0]), p, rng)\n            A2, m2 = dropout(np.maximum(0, A1 @ W[1]), p, rng)\n            S = A2 @ W[2]\n            P = np.exp(S - S.max(axis=1, keepdims=True))\n            D3 = (P / P.sum(axis=1, keepdims=True) - t) / len(j)\n            D2 = dropout_back(D3 @ W[2].T, m2) * (A2 > 0)\n            D1 = dropout_back(D2 @ W[1].T, m1) * (A1 > 0)\n            V = [0.9 * v + g for v, g in zip(V, (x.T @ D1, A1.T @ D2, A2.T @ D3))]\n            W = [w - rate * v for w, v in zip(W, V)]\n        if stop is not None and stop.update(validation(W), W):\n            break\n    if stop is not None:\n        W = stop.kept\n    return float((scores(W, X[500:]).argmax(axis=1) == y[500:]).mean())\n\n\n_ready = dropout(np.ones(2), 0.5, np.random.default_rng(0)) is not None and EarlyStop().update(1.0, [np.ones(1)]) is not None\nif _ready and smooth_targets(np.array([0]), 2, 0.1) is not None and mixup(np.ones((2, 1)), np.ones((2, 2)), np.random.default_rng(0)) is not None:\n    print(f\"nothing             {train():.0%} right on new digits\")\n    print(f\"dropout 0.5         {train(p=0.5):.0%}\")\n    stop = EarlyStop(patience=5)\n    print(f\"early stopping      {train(stop=stop):.0%}   (weights of epoch {stop.when})\")\n    print(f\"label smoothing     {train(smooth=0.2):.0%}\")\n    print(f\"mixup               {train(mix=True):.0%}\")\n    print(f\"dropout + stopping  {train(p=0.5, stop=EarlyStop(patience=10)):.0%}\")\n",
+      "tests": "import numpy as np\n_g = np.random.default_rng(0)\n_A = np.full((1000, 50), 3.0)\n_r = dropout(_A, 0.25, _g)\nassert _r is not None, 'dropout returns nothing yet'\n_B, _m = _r\nassert set(np.unique(_B)) == {0.0, 4.0}, 'either 0, or 3 / 0.75 = 4'\nassert abs((_B == 0).mean() - 0.25) < 0.01 and abs(_B.mean() - 3) < 0.03, 'a quarter is switched off, and the mean stays the same'\nassert np.array_equal(_A * _m, _B), 'the mask contains the factor 1 / (1 - p)'\nassert np.all(_A == 3), 'A itself must not change'\nassert len({tuple(r) for r in (_m[:20] > 0)}) == 20, 'each example gets its own dice'\n_C, _n = dropout(_A, 0.25, _g, training=False)\nassert np.array_equal(_C, _A) and np.all(_n == 1), 'in the examination, nothing happens'\nassert dropout_back(_A, _m) is not None, 'dropout_back returns nothing yet'\nassert np.array_equal(dropout_back(np.ones_like(_A), _m), _m)\nimport numpy as np\n_w = [np.array([1.0])]\n_s = EarlyStop(patience=2)\n_out = []\nfor _l in (0.9, 0.5, 0.6, 0.55):\n    _w[0] += 1\n    _out.append(_s.update(_l, _w))\nassert _out[0] is not None, 'update returns nothing yet'\nassert _out == [False, False, False, True], 'two updates in a row without an improvement: stop'\nassert _s.best == 0.5 and _s.when == 2, 'the record was in update number 2'\nassert _s.kept[0][0] == 3.0, 'the kept weights changed afterwards: you need copies'\n_s = EarlyStop(patience=1, margin=0.1)\nassert [_s.update(v, _w) for v in (1.0, 0.95)] == [False, True], 'an improvement has to be larger than the margin'\n_s = EarlyStop(patience=2)\nassert [_s.update(v, _w) for v in (3, 4, 2, 4, 1, 5, 5)] == [False] * 6 + [True], 'a record sets the waiting back to 0'\nimport numpy as np\n_t = smooth_targets(np.array([1, 0]), 4, 0.2)\nassert _t is not None, 'smooth_targets returns nothing yet'\nassert np.allclose(_t, [[0.05, 0.85, 0.05, 0.05], [0.85, 0.05, 0.05, 0.05]])\nassert np.array_equal(smooth_targets(np.array([2]), 3, 0.0), [[0, 0, 1]])\n_X, _T = np.arange(12.0).reshape(4, 3), np.eye(4)\n_r = mixup(_X, _T, np.random.default_rng(5), 0.4)\nassert _r is not None, 'mixup returns nothing yet'\n_g = np.random.default_rng(5)\n_l, _o = _g.beta(0.4, 0.4), _g.permutation(4)\nassert np.allclose(_r[0], _l * _X + (1 - _l) * _X[_o]) and np.allclose(_r[1], _l * _T + (1 - _l) * _T[_o]), 'the same share and the same partner for inputs and targets'\nassert np.allclose(_r[1].sum(axis=1), 1)",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Switch off",
+          "description": "Dropout, forwards and backwards.",
+          "tests": "import numpy as np\n_g = np.random.default_rng(0)\n_A = np.full((1000, 50), 3.0)\n_r = dropout(_A, 0.25, _g)\nassert _r is not None, 'dropout returns nothing yet'\n_B, _m = _r\nassert set(np.unique(_B)) == {0.0, 4.0}, 'either 0, or 3 / 0.75 = 4'\nassert abs((_B == 0).mean() - 0.25) < 0.01 and abs(_B.mean() - 3) < 0.03, 'a quarter is switched off, and the mean stays the same'\nassert np.array_equal(_A * _m, _B), 'the mask contains the factor 1 / (1 - p)'\nassert np.all(_A == 3), 'A itself must not change'\nassert len({tuple(r) for r in (_m[:20] > 0)}) == 20, 'each example gets its own dice'\n_C, _n = dropout(_A, 0.25, _g, training=False)\nassert np.array_equal(_C, _A) and np.all(_n == 1), 'in the examination, nothing happens'\nassert dropout_back(_A, _m) is not None, 'dropout_back returns nothing yet'\nassert np.array_equal(dropout_back(np.ones_like(_A), _m), _m)"
+        },
+        {
+          "id": "m2",
+          "title": "The best moment",
+          "description": "Early stopping with real copies.",
+          "tests": "import numpy as np\n_w = [np.array([1.0])]\n_s = EarlyStop(patience=2)\n_out = []\nfor _l in (0.9, 0.5, 0.6, 0.55):\n    _w[0] += 1\n    _out.append(_s.update(_l, _w))\nassert _out[0] is not None, 'update returns nothing yet'\nassert _out == [False, False, False, True], 'two updates in a row without an improvement: stop'\nassert _s.best == 0.5 and _s.when == 2, 'the record was in update number 2'\nassert _s.kept[0][0] == 3.0, 'the kept weights changed afterwards: you need copies'\n_s = EarlyStop(patience=1, margin=0.1)\nassert [_s.update(v, _w) for v in (1.0, 0.95)] == [False, True], 'an improvement has to be larger than the margin'\n_s = EarlyStop(patience=2)\nassert [_s.update(v, _w) for v in (3, 4, 2, 4, 1, 5, 5)] == [False] * 6 + [True], 'a record sets the waiting back to 0'"
+        },
+        {
+          "id": "m3",
+          "title": "Not too sure",
+          "description": "Label smoothing and mixup.",
+          "tests": "import numpy as np\n_t = smooth_targets(np.array([1, 0]), 4, 0.2)\nassert _t is not None, 'smooth_targets returns nothing yet'\nassert np.allclose(_t, [[0.05, 0.85, 0.05, 0.05], [0.85, 0.05, 0.05, 0.05]])\nassert np.array_equal(smooth_targets(np.array([2]), 3, 0.0), [[0, 0, 1]])\n_X, _T = np.arange(12.0).reshape(4, 3), np.eye(4)\n_r = mixup(_X, _T, np.random.default_rng(5), 0.4)\nassert _r is not None, 'mixup returns nothing yet'\n_g = np.random.default_rng(5)\n_l, _o = _g.beta(0.4, 0.4), _g.permutation(4)\nassert np.allclose(_r[0], _l * _X + (1 - _l) * _X[_o]) and np.allclose(_r[1], _l * _T + (1 - _l) * _T[_o]), 'the same share and the same partner for inputs and targets'\nassert np.allclose(_r[1].sum(axis=1), 1)"
+        }
+      ]
+    }
+  }
+}

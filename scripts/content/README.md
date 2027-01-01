@@ -20,11 +20,13 @@ scripts/content/
     c2_2_rmsprop.py                  # generates chapters/02-momentum-and-rmsprop.json
     c2_3_adam.py                     # generates chapters/03-adam-and-adamw.json
     c2_4_schedules.py                # generates chapters/04-learning-rate-schedules.json
+    c2_5_regularization.py           # generates chapters/05-regularization.json
     solutions/
       01-weight-initialization.apply.py
       02-momentum-and-rmsprop.apply.py
       03-adam-and-adamw.apply.py
       04-learning-rate-schedules.apply.py
+      05-regularization.apply.py
   math-for-ai/
     a7_1_tensors.py                  # generates chapters/01-tensors-and-einsum.json
     a7_2_numerics.py                 # generates chapters/02-numerical-stability.json
