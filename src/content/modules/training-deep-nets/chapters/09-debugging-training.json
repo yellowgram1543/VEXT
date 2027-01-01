@@ -1,0 +1,1351 @@
+{
+  "id": "td-debugging",
+  "slug": "09-debugging-training",
+  "title": "Debugging a Training Run",
+  "glossary": [
+    {
+      "term": "overfit one batch",
+      "definition": "Train on about 20 examples until the loss is near 0. If that fails, there's a mistake in the program."
+    },
+    {
+      "term": "gradient check",
+      "definition": "Compare a calculated slope with one measured by tiny steps on both sides.",
+      "latex": "\\frac{L(w + h) - L(w - h)}{2h}"
+    },
+    {
+      "term": "update ratio",
+      "definition": "The size of one step divided by the size of the weights. About one thousandth is healthy.",
+      "latex": "\\frac{\\alpha\\,\\text{rms}(\\nabla W)}{\\text{rms}(W)}"
+    },
+    {
+      "term": "underfitting",
+      "definition": "Even the training data aren't learned well: too little ability or too little training."
+    },
+    {
+      "term": "baseline",
+      "definition": "A simple comparison (always the mean, a linear model, a human) that tells you whether a result is good."
+    },
+    {
+      "term": "bisection",
+      "definition": "Find a mistake by always halving the changes in question."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Chai That Tasted of Nothing",
+          "content": "On Monday, the chai tastes of nothing. The guests are polite. They leave half a glass.\n\nThe helper is ambitious. He immediately takes more ginger, a different tea, less water, a new pot, and boils it twice as long. Now it tastes *bad*. \"And which of them was it?\" asks Meena. He doesn't know.\n\nShe pours everything away. \"We'll begin with what can't go wrong,\" she says, and boils water. Only water. She tastes it. \"All right.\" Then water with tea. \"All right.\" Then sugar. She tastes it, and holds out the spoon to him.\n\n\"Salty,\" he says, astonished.\n\nSomebody has filled the sugar tin with salt, and because there was so much ginger in it, nobody noticed.\n\n\"The chai never says what's wrong with it,\" says Meena. \"It doesn't shout. It only tastes a bit worse. That's why you need an order in which you look.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "An ordinary program with a mistake crashes, or it gives a wrong number. A network with a mistake **learns anyway, only worse.** No error message, no crash. You get 89% instead of 92%, and never find out that 92% would have been possible.\n\nThat's why good people in this profession have a fixed order in which they look. This chapter shows it to you, in five parts:\n\n1. **Before the training:** four checks that take five minutes altogether.\n2. **Ten sick networks:** which mistake shows itself in what way?\n3. **During the training:** read the curves, and take the pulse.\n4. **The data:** let the network find mistakes in the labels.\n5. **The procedure:** from simple to complex, and only one thing at a time.\n\nYou need C2.1 to C2.8 and A4.7. A good place for a break is after part 2."
+          }
+        },
+        {
+          "id": "u-four",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 1: Four checks before the training",
+            "body": "**1. Look at the data *in the form in which the network gets it*.** Not the files on the disk, but the array directly in front of the first layer. Print out the shape, smallest and largest value, mean. Draw five examples with their labels. Most of the mistakes are here.\n\n**2. The first loss.** Before the first step, the network knows nothing. So with $K$ classes, the loss has to be about $\\ln K$: with 10 classes, $2.30$.\n\n**3. [[overfit one batch]].** Take 20 examples, always the same ones, and train until the loss is near 0. *Every* healthy network can learn 20 examples by heart. If it can't do that, there's a mistake, and no larger computer will help.\n\n**4. The [[gradient check]].** Only if you've calculated the slopes yourself: compare them with a measured slope. With PyTorch, this isn't necessary for ordinary layers."
+          }
+        },
+        {
+          "id": "u-we-first",
+          "type": "worked-example",
+          "title": "What should the first loss be?",
+          "data": [
+            {
+              "label": "10 digits",
+              "content": "Each one equally probable: $-\\ln\\frac{1}{10} = 2.30$."
+            },
+            {
+              "label": "Yes or no",
+              "content": "$\\ln 2 = 0.69$."
+            },
+            {
+              "label": "A language model with 50,000 words",
+              "content": "$\\ln 50{,}000 = 10.8$."
+            },
+            {
+              "label": "Fraud: 5% yes, 95% no",
+              "content": "At first also $0.69$. But someone who *always* says 5% already gets $-0.05\\ln 0.05 - 0.95\\ln 0.95 = 0.20$. So a loss of $0.20$ means here: nothing learned yet!"
+            },
+            {
+              "label": "Predict a price (squared error)",
+              "content": "The mean is the simplest guess. Its loss is the *variance* of the prices. If you've standardised them: 1."
+            },
+            {
+              "label": "And if it says 23 instead of 2.3?",
+              "content": "The network is *sure and wrong* at the start. The last layer is too loud, or the inputs aren't scaled."
+            }
+          ],
+          "meta": {
+            "insight": "Two numbers belong on a sheet of paper before every training: the loss of someone who knows nothing, and that of someone who only knows the frequencies."
+          }
+        },
+        {
+          "id": "u-we-check",
+          "type": "worked-example",
+          "title": "A gradient check by hand",
+          "data": [
+            {
+              "label": "The function",
+              "content": "$L(w) = w^3$ at $w = 2$. By hand: $3w^2 = 12$."
+            },
+            {
+              "label": "Measured, on one side",
+              "content": "$\\frac{2.01^3 - 2^3}{0.01} = 12.0601$. Error: $0.06$."
+            },
+            {
+              "label": "Measured, on both sides",
+              "content": "$\\frac{2.01^3 - 1.99^3}{0.02} = 12.0001$. Error: $0.0001$. So always take both sides!"
+            },
+            {
+              "label": "Judge it",
+              "content": "Relative error: $\\frac{|a - b|}{|a| + |b|}$. Below $10^{-6}$: right. Above $10^{-2}$: wrong. In between: look more closely."
+            },
+            {
+              "label": "How large is the step?",
+              "content": "$h = 10^{-5}$ with 64-bit numbers. If it's too small, the rounding errors take over."
+            },
+            {
+              "label": "Where are false alarms to be expected?",
+              "content": "At the kink of the ReLU: if a value jumps over 0 because of $h$, the two sides don't match. Then look at other weights."
+            }
+          ],
+          "meta": {
+            "insight": "Measuring is slow (two forward passes for each weight) but hard to get wrong. That's just right for a check."
+          }
+        },
+        {
+          "id": "u-qc-loss",
+          "type": "quick-check",
+          "data": {
+            "question": "A network sorts pictures into 100 classes. Which loss do you expect before the first step? (2 decimals)",
+            "format": "numeric",
+            "answer": "4.61",
+            "tolerance": 0.001,
+            "explanation": "$\\ln 100 = 4.605$. If you see 12, don't start the training, but look for the reason."
+          }
+        },
+        {
+          "id": "u-sick",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Part 2: Ten sick networks",
+            "body": "We've built the same small network for digits ten times: once healthy, and nine times with *one* mistake. Each of these mistakes happens to professionals as well.\n\nCover the first column with your hand, and try to guess the illness from the numbers. *One batch* means: the loss after 300 steps with the same 20 examples."
+          }
+        },
+        {
+          "id": "u-table-sick",
+          "type": "comparison",
+          "title": "The same network with one mistake each (digits, 400 steps)",
+          "data": {
+            "headers": [
+              "What's wrong?",
+              "First loss",
+              "Last loss",
+              "Right on new digits",
+              "Loss on one batch"
+            ],
+            "items": [
+              [
+                "Healthy",
+                "2.33",
+                "0.03",
+                "92%",
+                "0.00"
+              ],
+              [
+                "Learning rate 100 times too small",
+                "2.33",
+                "2.00",
+                "65%",
+                "2.00"
+              ],
+              [
+                "Learning rate 30 times too large",
+                "2.33",
+                "2.32",
+                "10%",
+                "2.30"
+              ],
+              [
+                "Wrong sign in the update",
+                "2.33",
+                "nan",
+                "10%",
+                "nan"
+              ],
+              [
+                "`zero_grad` forgotten",
+                "2.33",
+                "2.30",
+                "10%",
+                "2.30"
+              ],
+              [
+                "Softmax twice",
+                "2.30",
+                "1.53",
+                "89%",
+                "1.47"
+              ],
+              [
+                "Labels mixed up",
+                "2.33",
+                "2.07",
+                "8%",
+                "0.00"
+              ],
+              [
+                "Inputs not scaled (0 to 255)",
+                "21.00",
+                "2.30",
+                "10%",
+                "2.30"
+              ],
+              [
+                "Start too large (std 1)",
+                "25.08",
+                "0.14",
+                "81%",
+                "0.01"
+              ],
+              [
+                "First layer doesn't learn",
+                "2.33",
+                "0.09",
+                "91%",
+                "0.01"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-sick",
+          "type": "worked-example",
+          "title": "What you can learn from the table",
+          "data": [
+            {
+              "label": "The one-batch test finds six of the nine",
+              "content": "Learning rate far too small or too large, wrong sign, `zero_grad`, double softmax, unscaled inputs: none of them gets near 0. But be careful: in a smaller network, a forgotten `zero_grad` can slip through. You'll see that in Reinforce."
+            },
+            {
+              "label": "The first loss finds the two that are too loud",
+              "content": "Unscaled inputs, and a start that's too large. Both start far above 2.30."
+            },
+            {
+              "label": "Mixed-up labels pass BOTH tests",
+              "content": "20 wrong labels can be learned by heart just as well as 20 right ones! Only on new digits does it become apparent. So this test checks the *program*, and not the data."
+            },
+            {
+              "label": "The nastiest one: the first layer doesn't learn",
+              "content": "Every test is passed, and the result is nearly as good as the healthy one. You only see it if you look at the individual layers (part 3)."
+            },
+            {
+              "label": "Softmax twice",
+              "content": "It learns! 89%. Without the healthy network next to it, you'd be satisfied with it."
+            },
+            {
+              "label": "Four times about 10%",
+              "content": "As good as guessing. The network always says the same, or `nan`."
+            }
+          ],
+          "meta": {
+            "insight": "No single test finds everything. That's why you do all four, and always in the same order."
+          }
+        },
+        {
+          "id": "u-we-twice",
+          "type": "worked-example",
+          "title": "Why the double softmax gets stuck at 1.46",
+          "data": [
+            {
+              "label": "The mistake",
+              "content": "The network already ends in a softmax. But `cross_entropy` in PyTorch does *one more* (C3.2)."
+            },
+            {
+              "label": "What goes into the second one?",
+              "content": "No longer arbitrary numbers, but probabilities between 0 and 1."
+            },
+            {
+              "label": "The best possible case",
+              "content": "1 for the right class, and 0 for the nine others. So: completely sure, and right."
+            },
+            {
+              "label": "The second softmax",
+              "content": "$\\frac{e^1}{e^1 + 9e^0} = \\frac{2.718}{11.718} = 0.232$."
+            },
+            {
+              "label": "The loss",
+              "content": "$-\\ln 0.232 = 1.46$. It can't get any lower, *even if the network is perfect*."
+            },
+            {
+              "label": "How you recognise it",
+              "content": "The loss stops at a strange value, and yet the accuracy is good. With 10 classes, 1.46 is a fingerprint."
+            }
+          ],
+          "meta": {
+            "insight": "If a loss refuses to go below a certain number, calculate which mistake would give exactly this number."
+          }
+        },
+        {
+          "id": "u-we-shape",
+          "type": "worked-example",
+          "title": "The mistake with the shapes",
+          "data": [
+            {
+              "label": "The network delivers",
+              "content": "Three predictions, in the shape $(3, 1)$: $1, 2, 3$. The targets have the shape $(3,)$: $1, 2, 3$. Everything's perfect!"
+            },
+            {
+              "label": "The loss",
+              "content": "`((p - t) ** 2).mean()` should be 0. What comes out is $1.33$."
+            },
+            {
+              "label": "What happened?",
+              "content": "$(3, 1)$ minus $(3,)$ becomes $(3, 3)$: *each* prediction minus *each* target (broadcasting, A2)."
+            },
+            {
+              "label": "What does the network learn?",
+              "content": "Each prediction is to suit *all* the targets. The best answer: always the mean, 2. Then the loss is $0.67$."
+            },
+            {
+              "label": "What it looks like",
+              "content": "The loss falls nicely and then stops. All the predictions are about the same."
+            },
+            {
+              "label": "The protection",
+              "content": "One line in front of the loss: `assert p.shape == t.shape`."
+            }
+          ],
+          "meta": {
+            "insight": "Are all the predictions the same? Then first look at the shapes, and only then at the learning rate."
+          }
+        },
+        {
+          "id": "u-curves",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Read the curves",
+            "body": "Draw two curves into one picture: the loss on the training data, and on the validation data.\n\n- **Both stay up at the top:** it doesn't learn. Learning rate, or a mistake in the program.\n- **Both fall, and stop early, close together:** *too little* ability ([[underfitting]]). Larger network, train longer, less regularization.\n- **Training falls, validation rises again:** learning by heart (C2.5). More data, augmentation, early stopping.\n- **Both are still falling at the end:** simply not finished yet.\n- **Jagged:** batches too small, or the rate too large. Smooth the curve before you judge it.\n- **Validation *below* training:** often harmless! Dropout is only switched on in the training, and the training loss is the mean over the whole epoch, in which the network was still worse. But it may also be a *leak* (B6.2).\n- **A sudden jump upwards, then it continues:** one bad batch. Clip the slopes (C2.4).\n- **Suddenly `nan`:** see below."
+          }
+        },
+        {
+          "id": "u-viz-curves",
+          "type": "visualizer",
+          "title": "Which illness is it?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 50,
+                "label": "epoch"
+              },
+              "y": {
+                "min": 0,
+                "max": 2.5,
+                "label": "loss"
+              },
+              "params": [
+                {
+                  "name": "r",
+                  "min": 0.005,
+                  "max": 0.3,
+                  "step": 0.005,
+                  "value": 0.15,
+                  "label": "how fast it learns"
+                },
+                {
+                  "name": "f",
+                  "min": 0,
+                  "max": 1.5,
+                  "step": 0.05,
+                  "value": 0.1,
+                  "label": "where it stops"
+                },
+                {
+                  "name": "h",
+                  "min": 0,
+                  "max": 1.5,
+                  "step": 0.05,
+                  "value": 0.6,
+                  "label": "how much is learned by heart"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "f+(2.3-f)*exp(-r*x)",
+                  "label": "training",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "f+0.05+(2.3-f)*exp(-r*x)+h*(x/50)^2",
+                  "label": "validation",
+                  "color": "#E07A5F"
+                },
+                {
+                  "expr": "2.3",
+                  "label": "guessing",
+                  "color": "#94A3B8",
+                  "dashed": true
+                }
+              ],
+              "instructions": "Set the controls so that you see the following pictures one after the other: healthy, not finished, underfitting, overfitting. What would you do next in each case?"
+            }
+          }
+        },
+        {
+          "id": "u-we-curves",
+          "type": "worked-example",
+          "title": "Four training runs, read in numbers",
+          "data": [
+            {
+              "label": "A human gets",
+              "content": "a loss of about 0.10 on this task. The first loss is 2.30."
+            },
+            {
+              "label": "Run A: training 0.95, validation 0.98",
+              "content": "Both far away from 0.10, and close together: underfitting. Enlarge the network, or train for longer. *No* dropout!"
+            },
+            {
+              "label": "Run B: training 0.02, validation 0.60",
+              "content": "A gap of 0.58: learning by heart. More data, augmentation, weight decay."
+            },
+            {
+              "label": "Run C: training 0.12, validation 0.15",
+              "content": "Hardly any gap, and close to the human. There's not much left to gain. Now look at the individual mistakes."
+            },
+            {
+              "label": "Run D: training 0.50, validation 0.90",
+              "content": "Both at once! First remove the first problem (larger network), and then the second one."
+            },
+            {
+              "label": "The rule",
+              "content": "*Training minus human* is what the network can't do yet. *Validation minus training* is what it has learned by heart. Work on the larger of the two."
+            }
+          ],
+          "meta": {
+            "insight": "With three numbers, human, training and validation, you already know in which direction to go."
+          }
+        },
+        {
+          "id": "u-pulse",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Take the pulse, layer by layer",
+            "body": "The loss is *one* number for millions of weights. If you want to know *where* it's stuck, look at each layer separately:\n\n**[[update ratio]]:**\n$$\\frac{\\text{size of one step}}{\\text{size of the weights}} = \\frac{\\alpha \\cdot \\text{rms}(\\nabla W)}{\\text{rms}(W)}$$\n\nA rule of thumb for SGD: about $10^{-3}$ in the middle of the training.\n\n- $10^{-1}$ or more: the layer is thrown about. Smaller rate.\n- $10^{-6}$: it stands still. The blame doesn't arrive, or the rate is too small.\n- Exactly $0$: it's frozen, or it isn't even known to the optimizer.\n\n**Also useful:** the share of dead units per layer (always 0 after the ReLU, C2.1), and the size of the whole gradient. In PyTorch, `clip_grad_norm_` returns it to you for free."
+          }
+        },
+        {
+          "id": "u-we-ratio",
+          "type": "worked-example",
+          "title": "Four layers, one patient",
+          "data": [
+            {
+              "label": "Measured, with a rate of 0.1",
+              "content": "rms of the slopes: $0.00000002, \\; 0.00003, \\; 0.002, \\; 0.03$ from the front to the back. rms of the weights: $0.1$ everywhere."
+            },
+            {
+              "label": "Update ratios",
+              "content": "$2 \\cdot 10^{-8}, \\; 3 \\cdot 10^{-5}, \\; 2 \\cdot 10^{-3}, \\; 3 \\cdot 10^{-2}$."
+            },
+            {
+              "label": "Findings",
+              "content": "The third layer is healthy. The first one stands still. The blame becomes smaller by a factor of 15 to 1,500 with each layer towards the front."
+            },
+            {
+              "label": "Diagnosis",
+              "content": "Vanishing slopes (C2.1). *Not*: the learning rate is too small!"
+            },
+            {
+              "label": "Why not simply a larger rate?",
+              "content": "Then the last layer would explode long before the first one got moving."
+            },
+            {
+              "label": "The cure",
+              "content": "A better start, ReLU instead of sigmoid, a norm (C2.6, C2.7), a road (C2.8). Adam also helps, because it works with a separate rate for each weight."
+            }
+          ],
+          "meta": {
+            "insight": "With one number for the whole network, you'd have diagnosed 'learns slowly'. With four numbers, you know why."
+          }
+        },
+        {
+          "id": "u-pytorch",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "In PyTorch: five lines that belong in every training",
+            "body": "```\nloss.backward()\nsize = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)   # also returns the size before the clipping\nfor name, p in model.named_parameters():\n    if p.grad is None: print(\"no slope:\", name)                  # forgotten or frozen?\n    else: log(name, lr * p.grad.std() / p.std())                 # update ratio (for SGD)\n```\n\nWith Adam, the step isn't `lr * grad`. Then save the weights before `step()`, and measure by how much they've really changed.\n\nThe second check: `sum(p.numel() for g in optimizer.param_groups for p in g[\"params\"])` has to be the same number as for the model. Otherwise, the optimizer doesn't know some of the weights."
+          }
+        },
+        {
+          "id": "u-we-nan",
+          "type": "worked-example",
+          "title": "Where does the nan come from?",
+          "data": [
+            {
+              "label": "What is nan?",
+              "content": "*Not a number*: the result of $\\frac00$, $\\infty - \\infty$, $0 \\cdot \\infty$, or the logarithm of a negative number. One `nan` infects everything that it touches: after one step, all the weights are `nan`."
+            },
+            {
+              "label": "Suspect 1: the rate",
+              "content": "The loss first rises *steeply*, then comes `inf`, and then `nan`. Most frequent case."
+            },
+            {
+              "label": "Suspect 2: log(0)",
+              "content": "The network is completely sure and wrong. Use `cross_entropy` with the raw scores, and don't calculate the logarithm yourself."
+            },
+            {
+              "label": "Suspect 3: dividing by 0",
+              "content": "A feature with a standard deviation of 0, or an empty batch. Add a small $\\varepsilon$."
+            },
+            {
+              "label": "Suspect 4: the slope of the square root at 0",
+              "content": "$\\frac{1}{2\\sqrt0} = \\infty$. The *forward pass* looks perfectly normal! Write $\\sqrt{x + \\varepsilon}$."
+            },
+            {
+              "label": "Suspect 5: the data",
+              "content": "An empty field in the table. Then the very first loss is `nan`."
+            },
+            {
+              "label": "Find the place",
+              "content": "After each layer: `assert torch.isfinite(h).all()`. Or switch on `torch.autograd.set_detect_anomaly(True)`, which is slow but names the line."
+            }
+          ],
+          "meta": {
+            "insight": "When did it start? At step 0: data. After a steep rise: rate. Out of a clear sky: logarithm, root or division."
+          }
+        },
+        {
+          "id": "u-data",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 4: Let the network look for mistakes in the data",
+            "body": "No larger data set is free from wrong labels. Even in the most famous test sets in the world, a few per cent are wrong.\n\nA simple trick: **sort the examples by their loss, and look at the worst 50.** You'll find three groups there:\n\n1. **Wrong labels.** The network is right, and the human was wrong.\n2. **Impossible ones.** An empty picture, or two objects in one picture.\n3. **Really difficult ones.** From these you learn what the network lacks.\n\nIt's important that each example is judged by a network that has *not* seen it (cross-validation, B6.2). Otherwise, it's already learned the wrong label by heart.\n\nYou'll try this out in Reinforce: 40 typing mistakes, hidden among 1,797 digits."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "How much work does sorting save?",
+          "data": {
+            "explanation": "Four minutes instead of two and a half hours, and you find nearly everything. And then train again with the corrected labels.",
+            "steps": [
+              {
+                "blank": true,
+                "prompt": "There are 1,797 digits, and 40 of them have a wrong label. How many per cent is that? (1 decimal)",
+                "format": "numeric",
+                "answer": "2.2"
+              },
+              {
+                "blank": true,
+                "prompt": "You look at 40 digits at random. How many wrong ones do you expect? (1 decimal)",
+                "format": "numeric",
+                "answer": "0.9"
+              },
+              {
+                "blank": true,
+                "prompt": "Sorted by the loss, you find 36 wrong ones among the worst 40. What share of the 40 mistakes is that, in per cent?",
+                "format": "numeric",
+                "answer": "90"
+              },
+              {
+                "blank": true,
+                "prompt": "One look takes 5 seconds. How many minutes does it take to check 1,797 digits? (round to a whole number)",
+                "format": "numeric",
+                "answer": "150"
+              },
+              {
+                "blank": true,
+                "prompt": "And how many for the worst 48?",
+                "format": "numeric",
+                "answer": "4"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-order",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: The procedure",
+            "body": "1. **Get to know the data.** One hour with your own eyes, without any network.\n2. **Build the whole chain with the simplest model.** Logistic regression or a tiny network: load, train, measure, save. Fix the random numbers.\n3. **The four checks** from part 1.\n4. **First overfit.** Make the network larger until it can do the *training* data well. Without any regularization.\n5. **Then regularize** (C2.5), until validation is good as well.\n6. **Then tune:** the learning rate first, and everything else later.\n7. **At the very end**, squeeze out the rest: train longer, several models together.\n\nAnd in every step: **change only one thing, write it down, and compare.** If you change five things and it gets better, you know nothing. Two of them may have done harm.\n\n**If something worked yesterday and doesn't today:** halve the difference. Of 64 changes, test the state after 32. Is it broken already? Then it's in the first half. After 6 tests, you've found the culprit. `git bisect` does this for you."
+          }
+        },
+        {
+          "id": "u-we-noise",
+          "type": "worked-example",
+          "title": "Is this really an improvement?",
+          "data": [
+            {
+              "label": "The finding",
+              "content": "500 test images. Yesterday 96.0% right, today 96.6%. That's 3 images more."
+            },
+            {
+              "label": "How much does chance do?",
+              "content": "$\\sqrt{\\frac{0.96 \\cdot 0.04}{500}} = 0.9\\%$ (A5.5). So 96.0% and 96.6% are practically the same."
+            },
+            {
+              "label": "And the start?",
+              "content": "Another random start alone often changes the result by 0.5%."
+            },
+            {
+              "label": "What to do",
+              "content": "Train both versions with 3 to 5 random starts. Compare the mean, and the spread."
+            },
+            {
+              "label": "Look at the same images",
+              "content": "Better still: on how many images do the two disagree? If the new one wins 9 and loses 6, that's nothing."
+            },
+            {
+              "label": "And be careful",
+              "content": "Anyone who tries out 20 versions and takes the best one has probably found the *luckiest* one (B6.2)."
+            }
+          ],
+          "meta": {
+            "insight": "Before you celebrate an improvement, train the OLD version once more with another random start."
+          }
+        },
+        {
+          "id": "u-pitfall-more",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "My network reaches 89%. I'll add more layers and train for longer, and then it will get better.",
+            "correction": "Perhaps. But in our table, the 'softmax twice' network also stood at 89%. It wasn't too small. It was broken, and a broken network stays broken when you enlarge it. Before you make anything larger, make sure that what you have works. Is the first loss right? Does it get to 0 with 20 examples? Does every layer learn? That takes five minutes. Training a larger network for a night, only to find out in the morning that it also stands at 89%, takes one night. Every time."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "It doesn't always have to be a mistake",
+          "meta": {
+            "misconception": "My loss stops at 0.4, so there has to be a mistake in my program.",
+            "correction": "Maybe. Or the task doesn't give more. If two doctors only agree on 85% of the X-ray pictures, no network can reach 99%. So ask beforehand: how good is a human? How good is a simple model? How good are others on the same data? If your network lies far below that, look for a mistake. If it's about there, then better data help more than a better program. Without such a comparison, you can't know whether 0.4 is bad or excellent."
+          }
+        },
+        {
+          "id": "u-table-first",
+          "type": "comparison",
+          "title": "First aid",
+          "data": {
+            "headers": [
+              "What you see",
+              "Look here first"
+            ],
+            "items": [
+              [
+                "First loss far above ln K",
+                "Scaling of the inputs; start of the last layer"
+              ],
+              [
+                "The loss doesn't move at all",
+                "Learning rate; is the optimizer given the right weights? Does something cut the slopes off (`detach`, `.item()`)?"
+              ],
+              [
+                "One batch doesn't get to 0",
+                "Loss function, sign, `zero_grad`, shapes, double softmax"
+              ],
+              [
+                "Training good, validation like guessing",
+                "Labels mixed up; validation data prepared differently; `model.eval()` forgotten"
+              ],
+              [
+                "All the predictions are the same",
+                "Shapes; very unequal classes; dead units"
+              ],
+              [
+                "Good here, bad for the customer",
+                "The data there look different (B6.4)"
+              ],
+              [
+                "Different result each time",
+                "Fix the random numbers; the differences are normal, so measure them"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Finding the learning rate, comparing with a reference, and what large teams log",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**The same network, twice.** If you rebuild a model from a paper, the surest way is: load the finished weights into your version and into the original, give both the *same* input, and compare the output after *each* layer. The first place where the numbers differ contains the mistake. And if all the outputs are the same: compare the slopes.\n\n**Invented tasks.** A test that's hardly known: train on data for which you know the answer. For example, a language model that only has to repeat its input. If it can't do that, there's no need to start with the real texts.\n\n**Test the dependence.** Does the third word really only depend on the first three? Set the loss to the sum of the third output, calculate the slopes *with respect to the input*, and look where they're not 0. If the fourth word has a slope, the network looks into the future. In the same way, you find out whether examples in a batch influence each other, although they shouldn't.\n\n**What large teams log,** in every step: loss, size of the gradient, learning rate, update ratio per layer, examples per second, and the memory. With tools such as TensorBoard or Weights & Biases. And once every few hours, a few *real outputs* to read, always for the same inputs. Nothing shows you faster that something is going wrong than a text that you read yourself.\n\n**Loss spikes.** In training runs over months, the loss sometimes jumps up without any warning. Then people go back to the last saved state, skip the batches concerned, and continue. So: save often, and together with the position in the data.\n\n**A mistake that helps.** Sometimes you repair a bug, and the result gets worse. Then a second setting was adapted to the bug (usually the learning rate). Keep the repair, and tune again."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A network with a mistake learns anyway, only worse. That's why you need a fixed order.",
+              "Before the training: look at the data, first loss about ln K, 20 examples to a loss of 0, and a gradient check for slopes you've written yourself.",
+              "The one-batch test checks the program, and not the data: it learns mixed-up labels as well.",
+              "Two curves show whether it's too little ability, learning by heart, or impatience. The update ratio shows which layer is stuck.",
+              "Sort by loss, and look at the worst examples. That's where the wrong labels are.",
+              "First simple, then complex. Change only one thing at a time, and check whether the improvement is larger than chance."
+            ],
+            "formulas": [
+              "L_0 \\approx \\ln K",
+              "\\frac{L(w + h) - L(w - h)}{2h}",
+              "\\frac{\\alpha\\,\\text{rms}(\\nabla W)}{\\text{rms}(W)} \\approx 10^{-3}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "One gradient check",
+          "data": {
+            "code": "w = 3.0\nh = 0.1\nup = (w + h) ** 2\ndown = (w - h) ** 2\nmeasured = (up - down) / (2 * h)\nby_hand = 2 * w\nwrong = w\ndifference = abs(measured - by_hand)\nsuspicious = abs(measured - wrong)",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The weight. The loss is w squared.",
+                "vars": {
+                  "w": 3.0
+                }
+              },
+              {
+                "line": 2,
+                "note": "A small step. (In practice, much smaller.)",
+                "vars": {
+                  "w": 3.0,
+                  "h": 0.1
+                }
+              },
+              {
+                "line": 3,
+                "note": "3.1 squared",
+                "vars": {
+                  "w": 3.0,
+                  "h": 0.1,
+                  "up": 9.610000000000001
+                }
+              },
+              {
+                "line": 4,
+                "note": "2.9 squared",
+                "vars": {
+                  "w": 3.0,
+                  "h": 0.1,
+                  "up": 9.610000000000001,
+                  "down": 8.41
+                }
+              },
+              {
+                "line": 5,
+                "note": "1.2 / 0.2",
+                "vars": {
+                  "w": 3.0,
+                  "h": 0.1,
+                  "up": 9.610000000000001,
+                  "down": 8.41,
+                  "measured": 6.000000000000005
+                }
+              },
+              {
+                "line": 6,
+                "note": "The rule: 2 · w.",
+                "vars": {
+                  "w": 3.0,
+                  "h": 0.1,
+                  "up": 9.610000000000001,
+                  "down": 8.41,
+                  "measured": 6.000000000000005,
+                  "by_hand": 6.0
+                }
+              },
+              {
+                "line": 7,
+                "note": "Somebody has forgotten the 2.",
+                "vars": {
+                  "w": 3.0,
+                  "h": 0.1,
+                  "up": 9.610000000000001,
+                  "down": 8.41,
+                  "measured": 6.000000000000005,
+                  "by_hand": 6.0,
+                  "wrong": 3.0
+                }
+              },
+              {
+                "line": 8,
+                "note": "Practically 0: the slope is right.",
+                "vars": {
+                  "w": 3.0,
+                  "h": 0.1,
+                  "up": 9.610000000000001,
+                  "down": 8.41,
+                  "measured": 6.000000000000005,
+                  "by_hand": 6.0,
+                  "wrong": 3.0,
+                  "difference": 5.329070518200751e-15
+                }
+              },
+              {
+                "line": 9,
+                "note": "Far too large. That's how the check finds the mistake.",
+                "vars": {
+                  "w": 3.0,
+                  "h": 0.1,
+                  "up": 9.610000000000001,
+                  "down": 8.41,
+                  "measured": 6.000000000000005,
+                  "by_hand": 6.0,
+                  "wrong": 3.0,
+                  "difference": 5.329070518200751e-15,
+                  "suspicious": 3.0000000000000053
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "up",
+                "answer": "9.610000000000001"
+              },
+              {
+                "atStep": 4,
+                "variable": "measured",
+                "answer": "6.000000000000005"
+              },
+              {
+                "atStep": 8,
+                "variable": "suspicious",
+                "answer": "3.0000000000000053"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-one",
+          "type": "runnable-code",
+          "title": "Learn 20 examples by heart, with four different mistakes",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nX, y = rng.normal(size=(20, 30)), rng.integers(0, 10, 20)            # only 20 examples, and even random labels\n\ndef softmax(S):\n    P = np.exp(S - S.max(axis=1, keepdims=True))\n    return P / P.sum(axis=1, keepdims=True)\n\ndef last_loss(bug):\n    g = np.random.default_rng(1)\n    W1, W2 = 0.25 * g.normal(size=(30, 64)), 0.02 * g.normal(size=(64, 10))\n    total1, total2 = 0, 0\n    for _ in range(400):\n        H = np.maximum(0, X @ W1)\n        S = H @ W2\n        Q = softmax(S) if bug == 'softmax twice' else S\n        P = softmax(Q)\n        loss = -np.log(P[np.arange(20), y] + 1e-12).mean()\n        D = (P - np.eye(10)[y]) / 20\n        if bug == 'softmax twice': D = Q * (D - (D * Q).sum(axis=1, keepdims=True))\n        d2, d1 = H.T @ D, X.T @ ((D @ W2.T) * (H > 0))\n        if bug == 'no zero_grad': total1, total2 = d1, d2 = total1 + d1, total2 + d2\n        if bug == 'minus forgotten': d1, d2 = -d1, -d2\n        W1, W2 = W1 - 0.3 * d1, W2 - 0.3 * d2\n    return loss\n\nwith np.errstate(all='ignore'):\n    for bug in ('none', 'softmax twice', 'no zero_grad', 'minus forgotten'):\n        print(f'{bug:16} loss on 20 examples after 400 steps: {abs(last_loss(bug)):.3f}')\nprint('\\nthe lowest loss that is possible with two softmaxes:', round(np.log(1 + 9 / np.e), 3))\nprint('a forgotten zero_grad slips through here: it works like momentum without any friction (C2.2)')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "none             loss on 20 examples after 400 steps: 0.002\nsoftmax twice    loss on 20 examples after 400 steps: 1.463\nno zero_grad     loss on 20 examples after 400 steps: 0.000\nminus forgotten  loss on 20 examples after 400 steps: 27.631\n\nthe lowest loss that is possible with two softmaxes: 1.461\na forgotten zero_grad slips through here: it works like momentum without any friction (C2.2)"
+          }
+        },
+        {
+          "id": "r-code-check",
+          "type": "runnable-code",
+          "title": "The gradient check finds what nobody sees",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nX, t = rng.normal(size=(8, 4)), rng.normal(size=8)\nW, v = rng.normal(size=(4, 5)), rng.normal(size=5)\n\ndef loss(): return ((np.maximum(0, X @ W) @ v - t) ** 2).mean()\n\nH = np.maximum(0, X @ W)\nblame = 2 * (H @ v - t) / 8\nright = X.T @ (np.outer(blame, v) * (H > 0))\nno_relu = X.T @ np.outer(blame, v)                          # ReLU forgotten on the way back\nhalf = right / 2                                            # factor 2 forgotten\n\ndef check(slope, h=1e-5):\n    worst = 0\n    for i in np.ndindex(W.shape):\n        old = W[i]\n        W[i] = old + h; up = loss()\n        W[i] = old - h; down = loss()\n        W[i] = old\n        m = (up - down) / (2 * h)\n        worst = max(worst, abs(m - slope[i]) / max(abs(m) + abs(slope[i]), 1e-8))\n    return worst\n\nfor name, slope in (('right', right), ('ReLU forgotten', no_relu), ('factor 2 forgotten', half)):\n    print(f'{name:20} largest relative error {check(slope):.1e}')\nprint('\\nhow large should h be? (error of the right slope)')\nfor h in (1e-1, 1e-3, 1e-5, 1e-9, 1e-13): print(f'h = {h:.0e}: {check(right, h):.1e}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "right                largest relative error 3.2e-10\nReLU forgotten       largest relative error 1.0e+00\nfactor 2 forgotten   largest relative error 3.3e-01\n\nhow large should h be? (error of the right slope)\nh = 1e-01: 5.9e-02\nh = 1e-03: 8.2e-13\nh = 1e-05: 3.2e-10\nh = 1e-09: 4.2e-07\nh = 1e-13: 1.3e-02"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: let the network find the wrong labels",
+          "data": {
+            "code": "import numpy as np, warnings\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import cross_val_predict\nfrom sklearn.neural_network import MLPClassifier\nwarnings.filterwarnings('ignore')\nX, y = load_digits(return_X_y=True)\nX = X / 16\n\nrng = np.random.default_rng(0)                                # someone made 40 typing mistakes in the labels\nbad = rng.choice(len(y), 40, replace=False)\nlabels = y.copy()\nlabels[bad] = (labels[bad] + rng.integers(1, 10, 40)) % 10\n\nmodel = MLPClassifier((64,), max_iter=40, random_state=0)     # each digit is judged by a model that hasn't seen it\nP = cross_val_predict(model, X, labels, cv=5, method='predict_proba')\nloss = -np.log(P[np.arange(len(y)), labels] + 1e-12)\nworst = np.argsort(-loss)\nprint('the five examples with the highest loss:')\nfor i in worst[:5]:\n    print(f'  number {i:>4}: the label says {labels[i]}, the model says {P[i].argmax()} ({P[i].max():.0%} sure), the truth is {y[i]}')\nfor k in (10, 40, 80):\n    print(f'look at the worst {k}: {np.isin(worst[:k], bad).sum()} of the 40 typing mistakes found')\nprint(f'at random, you would find {80 * 40 / len(y):.1f} among 80')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "the five examples with the highest loss:\n  number 1528: the label says 6, the model says 2 (99% sure), the truth is 2\n  number 1614: the label says 6, the model says 5 (99% sure), the truth is 5\n  number  537: the label says 0, the model says 1 (40% sure), the truth is 1\n  number 1303: the label says 0, the model says 6 (90% sure), the truth is 6\n  number 1074: the label says 1, the model says 3 (87% sure), the truth is 3\nlook at the worst 10: 10 of the 40 typing mistakes found\nlook at the worst 40: 36 of the 40 typing mistakes found\nlook at the worst 80: 38 of the 40 typing mistakes found\nat random, you would find 1.8 among 80"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "A network for 10 classes starts with a loss of 2.31. That's as expected.",
+              "With 20 examples, the loss falls to 0.003. So the program can learn.",
+              "This also proves that the labels are right.",
+              "On new data, it only reaches 11%, so something is still wrong."
+            ],
+            "errorLine": 2,
+            "explanation": "20 examples with wrong labels can be learned by heart just as well. The one-batch test only checks whether the forward pass, loss, slopes and optimizer fit together. 11% on new data with a good training loss points to mixed-up labels, or to validation data that were prepared differently."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What does this finding point to?",
+          "data": {
+            "left": [
+              "First loss 23 with 10 classes",
+              "The loss stops at 1.46 with 10 classes",
+              "All the predictions are about the mean",
+              "The first loss is already nan",
+              "Training falls, validation rises"
+            ],
+            "right": [
+              "inputs not scaled, or a start that's too large",
+              "softmax twice",
+              "shapes (n, 1) and (n,)",
+              "missing values in the data",
+              "learning by heart"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Each of these illnesses has its own fingerprint. Collect your own!"
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What's the first loss with K classes?",
+                "back": "About ln K."
+              },
+              {
+                "front": "What does the one-batch test check?",
+                "back": "Whether the program can learn at all. Not whether the data are right."
+              },
+              {
+                "front": "The best formula for measuring a slope?",
+                "back": "On both sides: (L(w+h) − L(w−h)) / 2h."
+              },
+              {
+                "front": "What update ratio is healthy with SGD?",
+                "back": "About one thousandth."
+              },
+              {
+                "front": "Where do you look for wrong labels?",
+                "back": "Among the examples with the highest loss."
+              },
+              {
+                "front": "Loss good on training, 10% on validation?",
+                "back": "Labels, preparation of the validation data, or eval() forgotten."
+              },
+              {
+                "front": "How many things do you change at a time?",
+                "back": "One."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why you should make a network learn 20 examples by heart before you train it on all the data.",
+            "minChars": 100,
+            "modelAnswer": "A network with a mistake doesn't crash, it only learns worse, so you need a test with a clear answer. Every healthy network is large enough to learn 20 examples by heart, so the loss has to go to nearly 0. If it doesn't, there's a mistake in the forward pass, the loss, the slopes or the optimizer. This takes a few seconds, while a whole training run may take a night. But it doesn't tell you whether the labels are right, because wrong ones can be learned by heart as well.",
+            "rubric": [
+              "A network with a mistake doesn't report an error",
+              "Every healthy network can learn 20 examples by heart: loss near 0",
+              "If not, the mistake is in the program",
+              "Takes seconds; but doesn't check the data"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "(a) A network sorts e-mails into 4 folders. Which first loss do you expect? (b) The folders are filled very unequally: 70%, 10%, 10%, 10%. Which loss does someone reach who only knows these shares? (c) In a layer, rms of the weights is $0.2$ and rms of the slopes $0.004$. Which learning rate gives an update ratio of $10^{-3}$? (d) Four classes, and the softmax is there twice. Below which value can the loss not fall?",
+          "solution": "**(a)** $\\ln 4 = 1.386$.\n\n**(b)** $-0.7\\ln 0.7 - 3 \\cdot 0.1\\ln 0.1 = 0.250 + 0.691 = 0.940$. As long as the loss isn't *below* 0.94, the network has learned nothing from the texts.\n\n**(c)** $\\frac{\\alpha \\cdot 0.004}{0.2} = 0.001$, so $\\alpha = 0.05$.\n\n**(d)** The best case: $\\frac{e}{e + 3} = 0.475$, so $-\\ln 0.475 = 0.744$. This time, it isn't noticeable at all: 0.744 is *below* 0.94, so you'd think that everything is going well."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A colleague sends you this report: *\"10 classes. First loss 2.30. After 20 epochs: training loss 0.02, validation loss 4.1, validation accuracy 9%. I've already tried dropout 0.5, weight decay, and a smaller network. Nothing helps.\"* Why is this not ordinary learning by heart? Name four suspects, and for each of them one check that takes less than two minutes.",
+          "solution": "**Why it isn't ordinary learning by heart:** with ordinary overfitting, validation is *worse* than training, but far better than guessing. 9% with 10 classes *is* guessing. So between training and validation, there's no connection at all. Regularization can't help here.\n\n**Suspect 1: the validation labels don't belong to the pictures.** For example, the pictures were shuffled, and the labels weren't.\n*Check:* draw 10 validation pictures with their labels. 30 seconds.\n\n**Suspect 2: the training labels are mixed up** (and the validation ones aren't). Then the network has learned nonsense by heart. That fits with 0.02!\n*Check:* draw 10 *training* pictures with their labels, right from the array directly in front of the network.\n\n**Suspect 3: validation is prepared differently.** Training is divided by 255, and validation isn't. Or the colours are in a different order.\n*Check:* print `min`, `max`, `mean`, `std` and `shape` of one batch from each of the two.\n\n**Suspect 4: `model.eval()` is missing or does harm.** With batch norm and very small batches, the stored averages may be useless (C2.6).\n*Check:* run the *training* data through the same validation function. If 9% comes out there as well, the mistake is in this function and not in the data.\n\n**I'd do the last check first,** because it halves the problem: are the training data also bad in the validation function? Then it's due to the function or `eval()`. Are they good? Then it's due to the validation data.\n\n**What I'd tell the colleague:** the first number that's completely impossible is more valuable than ten experiments. 9% is such a number."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "You take over a project. The network has been trained for 3 days, reaches 88%, and everybody is satisfied. You take the pulse and find: update ratios `0, 0, 2e-3, 1e-3, 4e-3` from the front to the back. What might be behind the two zeros, if it's *not* a mistake? What if it *is* one? How do you distinguish between the two, and how do you tell the team?",
+          "solution": "**If it's intentional:** the first two layers were taken over from a finished model and *frozen*, because there are only few data of your own (D1.5). Then 0 is exactly right.\n\n**If it's a mistake,** there are several possibilities:\n- The optimizer never got these weights. For example, the layers are in an ordinary Python list instead of in `nn.ModuleList` (C3.2).\n- The optimizer was created *before* the layers were replaced.\n- Something cuts off the blame: `detach()`, `.data`, or a detour via NumPy.\n- All the units behind them are dead (C2.1).\n\n**How I distinguish between them:**\n1. Look in the program for `requires_grad = False`. If it's there with a comment: intentional.\n2. Count: how many weights does the model have, and how many does the optimizer have?\n3. Is `grad` equal to `None` (never calculated), or all zeros (calculated, but the blame was 0)? The former points to freezing or cutting off, and the latter to dead units.\n4. Compare the weights of these layers with the values at the start. If they're *exactly* random, they've never learned anything.\n\n**And then:** in the table in this chapter, a network with a frozen first layer was nearly as good as the healthy one. So 88% proves nothing. I'd repair it, and train both versions with the same random starts.\n\n**How I tell the team:** not \"You've made a mistake\", but: *\\\"I've found two layers that don't change. Was that intended? If not, we may have a few per cent in reserve.\\\"* With the four measurements attached. This kind of mistake happens to everyone, because nothing and nobody reports it. So I'd propose that we build in the update ratio as a fixed part of every training, with a warning at 0."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A hospital uses a network that recognises pneumonia on X-ray pictures. In the development: 94% right. In another hospital: 61%. Nobody has changed the program. Write a plan for the first three days: what do you look at, in which order, and why in this one? When would you recommend switching the system off? And how could the development team have noticed it earlier?",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**Before anything else: the patients.** 61% is hardly better than guessing. I'd recommend *on the first morning* that nobody relies on it at the second hospital until the cause is clear. That's not the end of the system, but a pause. The doctors have to be told openly, and the cases already judged have to be looked at once more.\n\n**Day 1: look, don't calculate.**\n- 50 pictures from each hospital next to each other, *in the form in which the network gets them*. Are they inverted (black and white swapped)? Cut differently? Different contrast, different size?\n- The numbers: smallest, largest, mean, standard deviation.\n- How often does pneumonia occur? With 50% here and 5% there, \"percentage right\" isn't comparable at all. I'd look at how many sick people are found and how many healthy ones are wrongly alarmed, separately.\n- Does the same picture give the same result in both installations? If not, it's due to the software.\n\n**Day 2: where exactly does it go wrong?**\n- Sort by the loss, and look at the 50 worst ones *together with a radiologist*.\n- Split up: by device, lying or standing, age, ward. If everything from one device is wrong, that's the lead.\n- What does the network look at? Cover parts of the picture, and see whether the answer changes. There's a real, well-known case: a network had learned to recognise the *hospital* from a metal marker at the edge of the picture. One of the hospitals had many more serious cases, so this was a good guess. It had never learned anything about lungs.\n\n**Day 3: test the strongest suspicion** with *one* change: adapt the contrast, or cut off the edge. Does 61% rise? Then a plan for a new training with pictures from both.\n\n**When to switch off?** Immediately, if sick people are overlooked more often than without the system. And permanently, if the network looks at the wrong things, even if the percentage is good.\n\n**How they could have noticed it earlier:**\n- Split by *patient* and by *hospital*, and not by picture. Test on a hospital that never appeared in the training.\n- Look at the worst mistakes before it was delivered.\n- Compare with a stupid model: how well can one guess the illness *only* from the hospital and the device? If that gives 85%, all alarm bells should ring.\n- Measure after the delivery as well, every week (B6.4).\n\nIf you began with the patients and then with your own eyes, and not with a new training, you think the way this profession should."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "A network sorts animals into 7 kinds. Which first loss do you expect? (2 decimals)",
+              "answer": "1.95",
+              "tolerance": 0.01,
+              "hint": "$\\ln 7$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "The first loss is $6.9$, and that's as it should be. About how many classes are there?",
+              "answer": "900..1100",
+              "tolerance": 1,
+              "hint": "$e^{6.9}$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "$L(w) = w^2$, $w = 5$, $h = 0.1$. What does the measurement on both sides give?",
+              "answer": "10",
+              "tolerance": 0.001,
+              "hint": "$\\frac{26.01 - 24.01}{0.2}$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "And the one on one side (only upwards)?",
+              "answer": "10.1",
+              "tolerance": 0.001,
+              "hint": "$\\frac{26.01 - 25}{0.1}$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "Learning rate $0.01$, rms of the slopes $0.05$, rms of the weights $0.25$. What's the update ratio?",
+              "answer": "0.002",
+              "tolerance": 1e-05,
+              "hint": "$\\frac{0.0005}{0.25}$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Among 1,024 changes in the program, there's one with the mistake. How many tests do you need at most if you always halve?",
+              "answer": "10",
+              "tolerance": 0.001,
+              "hint": "$2^{10}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Measured slope $3.0$, calculated slope $1.5$. How large is the relative error $\\frac{|a - b|}{|a| + |b|}$? (2 decimals)",
+              "answer": "0.33",
+              "tolerance": 0.005,
+              "hint": "$\\frac{1.5}{4.5}$. Exactly $\\frac13$ points to a forgotten factor 2!"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "400 test examples, 90% right. How large is the spread due to chance, in percentage points? (1 decimal)",
+              "answer": "1.5",
+              "tolerance": 0.05,
+              "hint": "$\\sqrt{\\frac{0.9 \\cdot 0.1}{400}}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A prediction of the shape $(64, 1)$ minus a target of the shape $(64,)$. How many numbers does the result have?",
+              "answer": "4096",
+              "tolerance": 0.001,
+              "hint": "$64 \\cdot 64$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `expected_loss(counts)`: `counts` is the number of examples per class. Return two numbers, rounded to 4 decimals: the loss of someone who knows nothing (ln K), and the loss of someone who only knows the frequencies. Classes with 0 examples count towards K, but contribute nothing to the second number.",
+              "initialCode": "from math import log\n\ndef expected_loss(counts):\n    # TODO\n    pass\n\nprint(expected_loss([95, 5]))",
+              "solution": "from math import log\n\ndef expected_loss(counts):\n    n = sum(counts)\n    return round(log(len(counts)), 4), round(-sum(c / n * log(c / n) for c in counts if c), 4)\n\nprint(expected_loss([95, 5]))",
+              "expected": "(0.6931, 0.1985)",
+              "tests": "assert expected_loss([95, 5]) is not None, 'nothing is returned yet'\nassert tuple(expected_loss([95, 5])) == (0.6931, 0.1985)\nassert tuple(expected_loss([10] * 10)) == (2.3026, 2.3026), 'if all the classes are equally frequent, both are the same'\nassert expected_loss([5, 5, 0])[1] == 0.6931, 'the logarithm of 0 must not be calculated'",
+              "hints": [
+                "Share p = c / n, and then the sum of −p · ln p.",
+                "Leave out the classes with 0."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `first_nan(layers, x)`: `layers` is a list of functions that are applied one after the other to the number `x`. Return the number of the first layer whose result isn't an ordinary number (`nan` or `inf`), or -1 if everything's fine.",
+              "initialCode": "from math import isfinite, inf\n\ndef first_nan(layers, x):\n    # TODO\n    pass\n\nprint(first_nan([lambda v: v + 1, lambda v: v * inf, lambda v: v - v], 1.0))",
+              "solution": "from math import isfinite, inf\n\ndef first_nan(layers, x):\n    for i, f in enumerate(layers):\n        x = f(x)\n        if not isfinite(x):\n            return i\n    return -1\n\nprint(first_nan([lambda v: v + 1, lambda v: v * inf, lambda v: v - v], 1.0))",
+              "expected": "1",
+              "tests": "from math import inf, nan\nassert first_nan([lambda v: v], 1.0) is not None, 'nothing is returned yet'\nassert first_nan([lambda v: v + 1, lambda v: v * inf, lambda v: v - v], 1.0) == 1, 'inf counts as well: the nan only comes later'\nassert first_nan([lambda v: v * 2] * 5, 1.0) == -1\nassert first_nan([lambda v: nan, lambda v: 1.0], 1.0) == 0\nassert first_nan([], 1.0) == -1",
+              "hints": [
+                "Apply one layer after the other, and check after each one.",
+                "`isfinite` is False for both inf and nan."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `find_culprit(broken, n)`: there are versions 0 to n. Version 0 works, and version n is broken. `broken(k)` tells you whether version k is broken. Once it's broken, it stays so. Return the first broken version, and call `broken` as seldom as possible.",
+              "initialCode": "def find_culprit(broken, n):\n    # TODO\n    pass\n\nprint(find_culprit(lambda k: k >= 37, 64))",
+              "solution": "def find_culprit(broken, n):\n    good, bad = 0, n\n    while bad - good > 1:\n        middle = (good + bad) // 2\n        if broken(middle):\n            bad = middle\n        else:\n            good = middle\n    return bad\n\nprint(find_culprit(lambda k: k >= 37, 64))",
+              "expected": "37",
+              "tests": "assert find_culprit(lambda k: k >= 37, 64) is not None, 'nothing is returned yet'\nassert find_culprit(lambda k: k >= 37, 64) == 37\nassert all(find_culprit(lambda k: k >= c, 20) == c for c in range(1, 21))\n_calls = []\nfind_culprit(lambda k: _calls.append(k) or k >= 700, 1024)\nassert len(_calls) <= 10, f'{len(_calls)} calls are too many: always halve'",
+              "hints": [
+                "Remember one good and one bad version. Test the one in the middle.",
+                "Finished when they're next to each other."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "A network learns 20 examples by heart without any problem, but on all the data, the loss stays near ln K. What's the most sensible next suspicion?",
+              "options": [
+                "The sign in the update is wrong",
+                "The softmax is there twice",
+                "The labels don't belong to the inputs",
+                "zero_grad is missing"
+              ],
+              "correctAnswer": 2,
+              "explanation": "The program can learn, otherwise the small test would have failed. But from mixed-up labels, there's nothing general to be learned."
+            },
+            {
+              "id": "pcon-2",
+              "question": "The validation loss is a little lower than the training loss, and the network has dropout. What's the most probable reason?",
+              "options": [
+                "Dropout is only switched on in the training, so the training loss is measured under more difficult conditions",
+                "The validation data are wrong",
+                "The network is overfitting",
+                "The learning rate is too high"
+              ],
+              "correctAnswer": 0,
+              "explanation": "To be sure, calculate the training loss once more in eval mode. Then the difference should disappear."
+            },
+            {
+              "id": "pcon-3",
+              "question": "You change the learning rate, the batch size and the dropout at the same time, and the result improves from 90% to 92%. What do you know now?",
+              "options": [
+                "That all three were good",
+                "That the learning rate was decisive",
+                "That this combination was better here. Not which of the three it was due to, or whether one of them did harm",
+                "That you should change more at a time"
+              ],
+              "correctAnswer": 2,
+              "explanation": "And with a small test set, not even that is certain. Change one thing at a time, and repeat it with several random starts."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Practical",
+          "question": "Which of these mistakes does the one-batch test find? Select all.",
+          "correctAnswer": [
+            0,
+            1,
+            3
+          ],
+          "explanation": "Mixed-up labels can be learned by heart just as well as right ones.",
+          "options": [
+            "Wrong sign in the update",
+            "Inputs so badly scaled that the units die",
+            "Labels mixed up",
+            "Softmax twice",
+            "Validation data prepared differently"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "A network with 1,000 classes. Which first loss do you expect? (1 decimal)",
+          "correctAnswer": "6.9",
+          "explanation": "$\\ln 1000 = 6.908$.",
+          "tolerance": 0.05
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If the loss falls during the training, there's no mistake in the program.",
+          "correctAnswer": 1,
+          "explanation": "False: with a double softmax, or with a frozen layer, the loss also falls. Just not as far as it could.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$L(3.01) = 9.0601$ and $L(2.99) = 8.9401$. What's the measured slope at $w = 3$?",
+          "correctAnswer": "6",
+          "explanation": "$\\frac{0.12}{0.02}$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "Training and validation loss stop early, close together, and far above what a human can do. What do you try first?",
+          "correctAnswer": 2,
+          "explanation": "Both bad and close together: too little ability, not learning by heart.",
+          "options": [
+            "More dropout",
+            "Early stopping",
+            "A larger network, or a longer training",
+            "More weight decay"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Learning rate 0.1, rms of the slopes 0.0003, rms of the weights 0.03. What's the update ratio?",
+          "correctAnswer": "0.001",
+          "explanation": "$\\frac{0.00003}{0.03}$. Healthy.",
+          "tolerance": 1e-05
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "All the predictions of this price model are about the same. What's wrong?",
+          "correctAnswer": 1,
+          "explanation": "(64, 1) minus (64,) becomes (64, 64): each prediction is compared with each price, and the best answer is the mean.",
+          "code": "p = model(x)            # shape (64, 1)\nt = prices              # shape (64,)\nloss = ((p - t) ** 2).mean()\nloss.backward()",
+          "options": [
+            "The square is missing",
+            "The shapes don't match, and broadcasting hides it",
+            "mean() has to be sum()",
+            "The model needs a softmax"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "The loss falls for 900 steps, then rises within 5 steps from 0.8 to 60, and then it's nan. What's the first suspicion?",
+          "correctAnswer": 0,
+          "explanation": "A steep rise before the nan points to steps that are too large. Smaller rate, warm-up, or clipping the slopes.",
+          "options": [
+            "The steps were too large",
+            "A missing value in the data",
+            "The labels are mixed up",
+            "Too much dropout"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Coding",
+          "question": "Bring the procedure into a sensible order.",
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "First the data, then a check of the program, then enough ability, and then generalising.",
+          "items": [
+            "Make the network larger until the training data are learned well",
+            "Look at the data with your own eyes",
+            "Regularize until the validation is good as well",
+            "Learn 20 examples by heart"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"Your model isn't learning. What do you do?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Look at the actual inputs and labels right in front of the model",
+            "Check the initial loss against ln K",
+            "Overfit a single small batch; if it fails, suspect the loss, the gradients, zero_grad or shapes",
+            "Look at the learning rate, and at gradient / update ratios per layer",
+            "Change one thing at a time, and compare with a simple baseline"
+          ],
+          "explanation": "Interviewers love this question, because you can't learn the answer by heart: it shows whether you've done it before. An order with reasons is worth more than a list of 20 tricks."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Build a doctor's bag for networks.** You'll need it in every project.\n\n1. `gradient_check`: measure, compare, and leave the weights exactly as they were.\n2. `one_batch` and `vitals`: can it learn at all, and does every layer move?\n3. `diagnose`: read two curves, and say what's wrong.\n\nThen seven patients come into your surgery. One is healthy, and six have one mistake each. Only the output is visible. Write down a diagnosis for each of them *before* you look at the code of `Patient`. Three of them get the verdict *healthy* from `diagnose`, although they aren't. What gives each of them away?\n\n(With one patient, the gradient check raises a false alarm: its slopes are right. The loss is so large there that the `1e-12` in the logarithm cuts it off, and then the measurement no longer sees any slope.)",
+      "initialCode": "import numpy as np\n\n\ndef gradient_check(loss, W, slope, count=10, h=1e-5, seed=0):\n    \"\"\"loss() calculates the loss with the current W. Returns the largest relative error between slope and measurement\"\"\"\n    # TODO: choose `count` random places in W. For each one: measure the slope on both sides (change W in place,\n    #       and afterwards put back the OLD value exactly), and compare it with slope at this place:\n    #       |measured - slope| / max(|measured| + |slope|, 1e-6)\n    pass\n\n\ndef one_batch(step, steps=200):\n    \"\"\"step() trains one step on always the same batch, and returns the loss\"\"\"\n    # TODO: \"explodes\" if any loss isn't finite, or the last one is more than 3 times the first\n    #       \"learns\" if the last one is below a tenth of the first, otherwise \"stuck\"\n    pass\n\n\ndef vitals(weights, slopes, rate):\n    # TODO: for each layer: rate * rms(slope) / rms(weights), as a list\n    pass\n\n\ndef diagnose(train, new, expected):\n    \"\"\"train and new: lists with the loss after each epoch. expected: the first loss that it should have\"\"\"\n    # TODO: check in THIS order, and return the first one that applies:\n    #   \"explodes\"       something in train isn't finite, or the last value is more than twice the first\n    #   \"wrong start\"    train[0] differs from expected by more than half of expected\n    #   \"doesn't learn\"  the last training loss is above 0.9 times the first\n    #   \"overfits\"       the last value of new is more than 1.2 times its smallest\n    #   \"not finished\"   in the last quarter of the epochs, the training loss still fell by more than 0.05 * expected\n    #                    (compare the last value with train[-1 - len(train) // 4])\n    #   \"healthy\"        otherwise\n    pass\n\n\n# ---- the demo ----\nfrom sklearn.datasets import load_digits\n\nX, y = load_digits(return_X_y=True)\nRAW, X = X * 16, (X - X.mean()) / X.std()\n\n\nclass Patient:\n    \"\"\"Seven networks for digits. Six of them have a mistake. Which one?\"\"\"\n    def __init__(self, k):\n        g = np.random.default_rng(0)\n        self.k, self.rate, self.g = k, 0.003 if k == 1 else 0.1, g\n        self.X, self.y = (RAW if k == 2 else X), y.copy()\n        if k == 3: self.y[:1200] = g.permutation(self.y[:1200])\n        self.W = [(2 / a) ** 0.5 * s * g.normal(size=(a, b)) for a, b, s in ((64, 48, 1), (48, 48, 1), (48, 10, 0.1))]\n        self.total = [0, 0, 0]\n\n    def loss(self, j, slopes=False):\n        H = [self.X[j]]\n        for i, W in enumerate(self.W):\n            z = H[-1] @ W\n            H.append(np.maximum(0, z) if i < 2 else z)\n        S = H[3] - H[3].max(axis=1, keepdims=True)\n        P = np.exp(S) / np.exp(S).sum(axis=1, keepdims=True)\n        loss = float(-np.log(P[np.arange(len(j)), self.y[j]] + 1e-12).mean())\n        if not slopes: return loss\n        D, out = (P - np.eye(10)[self.y[j]]) / len(j), [0, 0, 0]\n        for i in (2, 1, 0):\n            out[i] = H[i].T @ D\n            D = D @ self.W[i].T * (1 if self.k == 4 else H[i] > 0)\n        return loss, out\n\n    def right(self):\n        H = X[1200:] if self.k != 2 else RAW[1200:]\n        for i, W in enumerate(self.W): H = H @ W if i == 2 else np.maximum(0, H @ W)\n        return (H.argmax(axis=1) == y[1200:]).mean()\n\n    def step(self, j):\n        loss, d = self.loss(j, True)\n        for i in range(3):\n            if self.k == 5: self.total[i] = d[i] = self.total[i] + d[i]\n            if not (self.k == 6 and i == 0): self.W[i] = self.W[i] - self.rate * d[i]\n        return loss\n\n\nready = diagnose([1.0], [1.0], 1.0) and one_batch(lambda: 1.0) and vitals([np.ones(1)], [np.ones(1)], 1)\nwith np.errstate(all=\"ignore\"):\n    for k in range(7 if ready else 0):\n        few, p = np.arange(20), Patient(k)\n        error = gradient_check(lambda: p.loss(few), p.W[0], p.loss(few, True)[1][0])\n        batch = one_batch(lambda: p.step(few))\n        p, train, new, rng = Patient(k), [], [], np.random.default_rng(1)\n        for epoch in range(25):\n            train.append(p.loss(np.arange(1200))); new.append(p.loss(np.arange(1200, 1797)))\n            if epoch == 6:\n                before = [w.copy() for w in p.W]\n                p.step(rng.integers(0, 1200, 64))\n                pulse = vitals(before, [(a - b) / p.rate for a, b in zip(before, p.W)], p.rate)\n            for _ in range(19): p.step(rng.integers(0, 1200, 64))\n        print(f\"patient {k}: first loss {train[0]:>6.2f} | gradient check {error:.0e} | one batch {batch:<8} | {diagnose(train, new, np.log(10)):<13} | pulse\", \" \".join(f\"{v:.0e}\" for v in pulse), f\"| new digits {p.right():.0%}\")\n",
+      "tests": "import numpy as np\n_W = np.array([[1.0, -2.0], [3.0, 0.5]])\n_loss = lambda: float((_W ** 3).sum())\n_keep = _W.copy()\n_r = gradient_check(_loss, _W, 3 * _W ** 2)\nassert _r is not None, 'gradient_check returns nothing yet'\nassert _r < 1e-6, 'the right slope should pass'\nassert np.array_equal(_W, _keep), 'the weights have to be exactly as before afterwards'\nassert abs(gradient_check(_loss, _W, 1.5 * _W ** 2) - 1 / 3) < 1e-6, 'a forgotten factor 2 gives a relative error of 1/3'\n_s = 3 * _W ** 2; _s[1, 0] = 0\nassert gradient_check(_loss, _W, _s, count=40) > 0.99, 'return the LARGEST error, and look at different places'\nassert gradient_check(lambda: 7.0, _W, np.zeros((2, 2))) == 0, 'if both are 0, there is no error'\nimport numpy as np\ndef _steps(f):\n    n = [0]\n    def step():\n        n[0] += 1\n        return f(n[0] - 1)\n    step.n = n\n    return step\nassert one_batch(_steps(lambda t: 2.3 * 0.9 ** t)) is not None, 'one_batch returns nothing yet'\nassert one_batch(_steps(lambda t: 2.3 * 0.9 ** t)) == 'learns'\nassert one_batch(_steps(lambda t: 1.46 + 0.9 * 0.9 ** t)) == 'stuck'\nassert one_batch(_steps(lambda t: 2.3 * 1.1 ** t)) == 'explodes'\nassert one_batch(_steps(lambda t: np.nan if t == 50 else 0.0001 + 1 / (t + 1) ** 3)) == 'explodes', 'a nan in between counts as well'\n_s = _steps(lambda t: 1.0); one_batch(_s, steps=17); assert _s.n[0] == 17, 'exactly `steps` steps'\n_v = vitals([np.full((3, 4), 0.1), np.array([[3.0, 4.0]])], [np.full((3, 4), -0.002), np.zeros((1, 2))], 0.1)\nassert _v is not None, 'vitals returns nothing yet'\nassert np.allclose(_v, [0.002, 0]), 'rate * rms(slope) / rms(weights), for each layer'\nimport numpy as np\n_e = float(np.log(10))\n_d = lambda t, n=None, e=_e: diagnose(list(t), list(n if n is not None else t), e)\n_h = [2.3, 1.0, 0.5, 0.35, 0.3, 0.29, 0.285, 0.284]\nassert _d(_h) is not None, 'diagnose returns nothing yet'\nassert _d(_h) == 'healthy'\nassert _d([2.3, 9.0, 80.0, float('nan')]) == 'explodes' and _d([2.3, 3.0, 5.0]) == 'explodes'\nassert _d([23.0, 2.4, 0.9, 0.8, 0.8]) == 'wrong start'\nassert _d([2.3, 2.3, 2.29, 2.28]) == \"doesn't learn\"\nassert _d([2.3, 1.0, 0.4, 0.1, 0.02], [2.3, 1.2, 0.8, 0.9, 1.3]) == 'overfits'\nassert _d([2.3, 2.1, 1.9, 1.7, 1.5, 1.3, 1.1, 0.9]) == 'not finished'\nassert _d([23.0, 60.0]) == 'explodes', 'keep to the order'\nassert _d([0.69, 0.5, 0.42, 0.41, 0.41], e=0.69) == 'healthy', 'use `expected`, and not always ln 10'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Measure the slope",
+          "description": "Gradient check with a clean return.",
+          "tests": "import numpy as np\n_W = np.array([[1.0, -2.0], [3.0, 0.5]])\n_loss = lambda: float((_W ** 3).sum())\n_keep = _W.copy()\n_r = gradient_check(_loss, _W, 3 * _W ** 2)\nassert _r is not None, 'gradient_check returns nothing yet'\nassert _r < 1e-6, 'the right slope should pass'\nassert np.array_equal(_W, _keep), 'the weights have to be exactly as before afterwards'\nassert abs(gradient_check(_loss, _W, 1.5 * _W ** 2) - 1 / 3) < 1e-6, 'a forgotten factor 2 gives a relative error of 1/3'\n_s = 3 * _W ** 2; _s[1, 0] = 0\nassert gradient_check(_loss, _W, _s, count=40) > 0.99, 'return the LARGEST error, and look at different places'\nassert gradient_check(lambda: 7.0, _W, np.zeros((2, 2))) == 0, 'if both are 0, there is no error'"
+        },
+        {
+          "id": "m2",
+          "title": "One batch and the pulse",
+          "description": "Can it learn, and does every layer move?",
+          "tests": "import numpy as np\ndef _steps(f):\n    n = [0]\n    def step():\n        n[0] += 1\n        return f(n[0] - 1)\n    step.n = n\n    return step\nassert one_batch(_steps(lambda t: 2.3 * 0.9 ** t)) is not None, 'one_batch returns nothing yet'\nassert one_batch(_steps(lambda t: 2.3 * 0.9 ** t)) == 'learns'\nassert one_batch(_steps(lambda t: 1.46 + 0.9 * 0.9 ** t)) == 'stuck'\nassert one_batch(_steps(lambda t: 2.3 * 1.1 ** t)) == 'explodes'\nassert one_batch(_steps(lambda t: np.nan if t == 50 else 0.0001 + 1 / (t + 1) ** 3)) == 'explodes', 'a nan in between counts as well'\n_s = _steps(lambda t: 1.0); one_batch(_s, steps=17); assert _s.n[0] == 17, 'exactly `steps` steps'\n_v = vitals([np.full((3, 4), 0.1), np.array([[3.0, 4.0]])], [np.full((3, 4), -0.002), np.zeros((1, 2))], 0.1)\nassert _v is not None, 'vitals returns nothing yet'\nassert np.allclose(_v, [0.002, 0]), 'rate * rms(slope) / rms(weights), for each layer'"
+        },
+        {
+          "id": "m3",
+          "title": "The diagnosis",
+          "description": "From two curves to a finding.",
+          "tests": "import numpy as np\n_e = float(np.log(10))\n_d = lambda t, n=None, e=_e: diagnose(list(t), list(n if n is not None else t), e)\n_h = [2.3, 1.0, 0.5, 0.35, 0.3, 0.29, 0.285, 0.284]\nassert _d(_h) is not None, 'diagnose returns nothing yet'\nassert _d(_h) == 'healthy'\nassert _d([2.3, 9.0, 80.0, float('nan')]) == 'explodes' and _d([2.3, 3.0, 5.0]) == 'explodes'\nassert _d([23.0, 2.4, 0.9, 0.8, 0.8]) == 'wrong start'\nassert _d([2.3, 2.3, 2.29, 2.28]) == \"doesn't learn\"\nassert _d([2.3, 1.0, 0.4, 0.1, 0.02], [2.3, 1.2, 0.8, 0.9, 1.3]) == 'overfits'\nassert _d([2.3, 2.1, 1.9, 1.7, 1.5, 1.3, 1.1, 0.9]) == 'not finished'\nassert _d([23.0, 60.0]) == 'explodes', 'keep to the order'\nassert _d([0.69, 0.5, 0.42, 0.41, 0.41], e=0.69) == 'healthy', 'use `expected`, and not always ln 10'"
+        }
+      ]
+    }
+  }
+}
