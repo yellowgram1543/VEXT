@@ -10,8 +10,10 @@ scripts/content/
   notebook_kit.py                    # for chapters that run in Colab: writes the page and notebooks/*.ipynb together (needs torch)
   pytorch-practice/
     c3_1_tensors.py                  # generates chapters/01-tensors-and-autograd.json
+    c3_2_modules.py                  # generates chapters/02-nn-module.json
     solutions/
       01-tensors-and-autograd.apply.py
+      02-nn-module.apply.py
   training-deep-nets/
     c2_1_initialization.py           # generates chapters/01-weight-initialization.json
     solutions/

@@ -409,7 +409,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B7 Applied ML | 7 | 7 draft (`01-text-features`, `02-feature-selection`, `03-time-series`, `04-forecasting`, `05-ml-system-design`, `06-monitoring-and-drift`, `07-feature-stores-and-skew`). Module content complete |
 | C1 Neural Networks | 8 | 8 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`, `07-backpropagation-with-matrices`, `08-training-a-network`), 0 todo |
 | C2 Training Deep Nets | 10 | 1 draft (`01-weight-initialization`), 9 todo |
-| C3 PyTorch | 8 | 1 draft (`01-tensors-and-autograd`), 7 todo |
+| C3 PyTorch | 8 | 2 draft (`01-tensors-and-autograd`, `02-nn-module`), 6 todo |
 | D1 CNNs | 5 | todo |
 | D2 Sequence Models | 4 | todo |
 | D3 Transformers | 7 | todo |

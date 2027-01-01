@@ -1,0 +1,1538 @@
+{
+  "id": "pt-modules",
+  "slug": "02-nn-module",
+  "title": "nn.Module",
+  "glossary": [
+    {
+      "term": "module",
+      "definition": "A part of a network (a layer, a block, or the whole) that knows its weights and its children."
+    },
+    {
+      "term": "parameter",
+      "definition": "A tensor that belongs to a module and is learned. The optimizer changes it."
+    },
+    {
+      "term": "buffer",
+      "definition": "A tensor that belongs to a module and is saved with it, but isn't learned."
+    },
+    {
+      "term": "logits",
+      "definition": "The raw scores of a network, before the softmax."
+    },
+    {
+      "term": "state_dict",
+      "definition": "A dictionary with all the parameters and buffers of a module: name to tensor."
+    },
+    {
+      "term": "hook",
+      "definition": "A function that's called whenever a certain module has finished calculating."
+    },
+    {
+      "term": "fine-tuning",
+      "definition": "Training a network that has already been trained a little further, for a new task."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Drawers",
+          "content": "The new kitchen has a cupboard with forty drawers. On the first evening, the helper puts everything away. On the second morning, nobody can find anything.\n\n\"Where's the cardamom?\"\n\n\"In one of the drawers,\" says the helper.\n\nMeena takes a pen and writes a small label for each drawer: *spices / green / cardamom*. In the drawer for the spices, there are smaller boxes, and in these, even smaller ones. Each one has a name. At the front of the cupboard hangs a list.\n\n\"What's the list for?\" asks the niece. \"You can see the labels.\"\n\n\"When we move house, somebody goes through the list and packs everything. What's on it comes along. What isn't on it stays behind, and nobody notices until it's missing.\"\n\nIn the evening, the niece finds a jar of saffron on the windowsill. It has no label, and it isn't on the list. She used it in every dish today, and didn't think anything of it.\n\n\"*That's* the dangerous kind,\" says Meena. \"The one that works.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "In C3.1, your network was a list of pairs, `[(W, b), (W, b)]`. This works for two layers. A real network has hundreds of tensors, some of which learn and some of which don't. They have to move to the graphics card, be saved, and be found again. For this, PyTorch has one single idea: **`nn.Module`**, a cupboard that knows what's in its drawers. Six parts:\n\n1. **The cupboard:** what a module is, and how it knows its weights.\n2. **What isn't on the list:** the mistake that gives no error message.\n3. **Ready-made parts:** layers and losses, and what they expect from you.\n4. **The optimizer,** and the whole training.\n5. **Two modes:** training and examination.\n6. **At work:** look inside, copy, freeze, and build with blocks.\n\nYou need C3.1, C2.1 (starting weights) and A6.2 (momentum). A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-module",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: The cupboard",
+            "body": "A **[[module]]** is a part of a network: a layer, a block of layers, or the whole thing. You write two functions:\n\n- `__init__`: which parts are there? Here you create layers and weights, and give them names with `self.name = ...`.\n- `forward`: what happens with the input?\n\n**Modules can contain modules.** A network contains blocks, a block contains layers, a layer contains weights. That's why one idea is enough for everything.\n\nTwo things that everybody gets wrong once:\n\n- `super().__init__()` has to be the *first* line. It builds the empty cupboard. Without it: *cannot assign module before Module.\\_\\_init\\_\\_() call*.\n- You call `net(x)`, and not `net.forward(x)`. The call also takes care of a few extras (hooks, part 6), and then calls `forward` for you."
+          }
+        },
+        {
+          "id": "u-nb-first",
+          "type": "notebook-code",
+          "title": "Your first module",
+          "data": {
+            "code": "class Net(nn.Module):\n    def __init__(self):\n        super().__init__()                  # always the first line\n        self.first = nn.Linear(64, 32)      # 64 numbers in, 32 out\n        self.second = nn.Linear(32, 10)\n\n    def forward(self, x):\n        return self.second(F.relu(self.first(x)))\n\nnet = Net()\nbatch = torch.zeros(5, 64)                  # five pictures\nprint(net)\nprint('shape of the output:', tuple(net(batch).shape))\nprint('numbers to learn:', sum(p.numel() for p in net.parameters()))",
+            "output": "Net(\n  (first): Linear(in_features=64, out_features=32, bias=True)\n  (second): Linear(in_features=32, out_features=10, bias=True)\n)\nshape of the output: (5, 10)\nnumbers to learn: 2410",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "1",
+            "ask": "How many numbers does this network have to learn? Calculate: weights and biases of both layers."
+          }
+        },
+        {
+          "id": "u-we-count",
+          "type": "worked-example",
+          "title": "Count the weights",
+          "data": [
+            {
+              "label": "The first layer",
+              "content": "64 inputs, 32 neurons. Each neuron has a weight for each input: $64 \\cdot 32 = 2048$."
+            },
+            {
+              "label": "And its biases",
+              "content": "One per neuron: $32$. Together $2080$."
+            },
+            {
+              "label": "The second layer",
+              "content": "$32 \\cdot 10 + 10 = 330$."
+            },
+            {
+              "label": "Altogether",
+              "content": "$2080 + 330 = 2410$ ✓."
+            },
+            {
+              "label": "And the ReLU?",
+              "content": "Has nothing to learn: $0$."
+            },
+            {
+              "label": "What does this cost in memory?",
+              "content": "$2410 \\cdot 4$ bytes is about 10 KB. During the training, more: the slopes need just as much again, and momentum once more. So about 3 times as much, plus the intermediate results."
+            }
+          ],
+          "meta": {
+            "insight": "You should be able to work this out in your head. If the number of weights surprises you, something in the network isn't as you think."
+          }
+        },
+        {
+          "id": "u-we-forward",
+          "type": "worked-example",
+          "title": "What happens in net(x), step by step",
+          "data": [
+            {
+              "label": "The input",
+              "content": "`batch` has the shape $(5, 64)$: five pictures with 64 pixels each."
+            },
+            {
+              "label": "The call",
+              "content": "`net(batch)` calls `Net.forward(batch)` by a detour."
+            },
+            {
+              "label": "The first layer",
+              "content": "$(5, 64) \\to (5, 32)$. *Each* picture is calculated separately. The 5 is only carried along."
+            },
+            {
+              "label": "ReLU",
+              "content": "Changes values, but never the shape: $(5, 32)$."
+            },
+            {
+              "label": "The second layer",
+              "content": "$(5, 32) \\to (5, 10)$: ten scores per picture."
+            },
+            {
+              "label": "If one number doesn't match",
+              "content": "For pictures with 784 pixels, there'd be an error message: *mat1 and mat2 shapes cannot be multiplied (5x784 and 64x32)*. Read it like this: *my data have 784, the layer wants 64*."
+            }
+          ],
+          "meta": {
+            "insight": "Write the shape as a comment at the end of each line in forward. This is the cheapest documentation there is."
+          }
+        },
+        {
+          "id": "u-register",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "How does it know its weights?",
+            "body": "You only write `self.first = nn.Linear(64, 32)`. And yet `net.parameters()` finds all the weights. How?\n\nPython calls a hidden function for each `self.name = value`. `nn.Module` has replaced it with its own, and this one has a look at the value:\n\n- Is it a **[[parameter]]** (`nn.Parameter`)? Onto the list of parameters.\n- Is it a module? Onto the list of children.\n- Anything else? It's stored normally, and *isn't* on any list.\n\n`named_parameters()` then goes through the children, the children's children, and so on, and puts the names together: `blocks.2.first.weight`. In the Reinforce stage, you'll see all of this in 30 lines of ordinary Python."
+          }
+        },
+        {
+          "id": "u-nb-names",
+          "type": "notebook-code",
+          "title": "Every weight has a name",
+          "data": {
+            "code": "net = nn.Sequential(nn.Linear(4, 3), nn.ReLU(), nn.Linear(3, 2))\nfor name, p in net.named_parameters():\n    print(f'{name:<10} {tuple(p.shape)}  learns: {p.requires_grad}')\nprint('the middle part has', len(list(net[1].parameters())), 'weights')\nprint('one of them:', net[2].bias.shape, '| its module:', net.get_submodule('2'))",
+            "output": "0.weight   (3, 4)  learns: True\n0.bias     (3,)  learns: True\n2.weight   (2, 3)  learns: True\n2.bias     (2,)  learns: True\nthe middle part has 0 weights\none of them: torch.Size([2]) | its module: Linear(in_features=3, out_features=2, bias=True)",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "2",
+            "ask": "A `Linear(4, 3)` has 4 inputs and 3 outputs. Which shape does its weight have: (4, 3) or (3, 4)?"
+          }
+        },
+        {
+          "id": "u-nb-move",
+          "type": "notebook-code",
+          "title": "From your list of pairs to a module",
+          "data": {
+            "code": "torch.manual_seed(0)\npairs = [(torch.randn(4, 3), torch.zeros(3)), (torch.randn(3, 2), torch.zeros(2))]     # as in C3.1: W is (in, out)\n\ndef old(x):\n    for i, (W, b) in enumerate(pairs):\n        x = x @ W + b\n        if i < len(pairs) - 1: x = F.relu(x)\n    return x\n\nclass New(nn.Module):\n    def __init__(self, pairs):\n        super().__init__()\n        self.layers = nn.ModuleList(nn.Linear(*W.shape) for W, b in pairs)\n        with torch.no_grad():\n            for layer, (W, b) in zip(self.layers, pairs):\n                layer.weight.copy_(W.T)     # the other way round!\n                layer.bias.copy_(b)\n\n    def forward(self, x):\n        *front, last = self.layers\n        for layer in front: x = F.relu(layer(x))\n        return last(x)\n\nx = torch.randn(5, 4)\nnew = New(pairs)\nprint('the same result:', torch.allclose(old(x), new(x)))\nprint([n for n, _ in new.named_parameters()])",
+            "output": "the same result: True\n['layers.0.weight', 'layers.0.bias', 'layers.1.weight', 'layers.1.bias']",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "3",
+            "ask": "The weights of the old network are copied into the new one. What has to be done to `W` first?"
+          }
+        },
+        {
+          "id": "u-param",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: Three kinds of numbers",
+            "body": "**Parameter** (`nn.Parameter`): is learned. The optimizer gets it, it's saved, it moves along with `.to(device)`.\n\n**[[buffer]]** (`self.register_buffer(name, tensor)`): belongs to the network, but *isn't* learned. For example, the mean and spread of the training data, or the sliding averages in batch normalization (C2.6). It's saved, and moves along.\n\n**An ordinary tensor** (`self.x = torch.tensor(...)`): is *nothing* of the kind. It isn't learned, isn't saved, and stays behind when everything else moves to the graphics card.\n\nThe question is always the same: *should it learn? If not: does it belong to the network?*"
+          }
+        },
+        {
+          "id": "u-nb-buffer",
+          "type": "notebook-code",
+          "title": "Three kinds of numbers",
+          "data": {
+            "code": "class Scale(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.factor = nn.Parameter(torch.ones(2))              # is learned\n        self.register_buffer('mean', torch.tensor([5.0, 7.0]))  # belongs to it, but isn't learned\n        self.loose = torch.tensor([1.0, 1.0])                   # nobody knows about this one\n\n    def forward(self, x):\n        return (x - self.mean) * self.factor\n\nm = Scale()\nprint('learned:', [n for n, _ in m.named_parameters()])\nprint('saved  :', list(m.state_dict()))\nm.to(torch.float64)                                             # works the same way with .to('cuda')\nprint('after .to():', m.factor.dtype, m.mean.dtype, m.loose.dtype)",
+            "output": "learned: ['factor']\nsaved  : ['factor', 'mean']\nafter .to(): torch.float64 torch.float64 torch.float32",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "6",
+            "ask": "Three tensors: `factor`, `mean` and `loose`. Which of them move along when you call `m.to(...)`?"
+          }
+        },
+        {
+          "id": "u-prediction",
+          "type": "prediction-prompt",
+          "content": "In the next program, there are two networks that calculate exactly the same. One has its hidden layers in a plain Python list, and the other one in an `nn.ModuleList`. What will you notice about the one with the plain list?",
+          "data": {
+            "options": [
+              "An error message when it's created",
+              "An error message when it's called",
+              "Nothing at all: it runs, and even learns a little",
+              "It's faster"
+            ],
+            "answer": "Nothing at all: it runs, and even learns a little.",
+            "explanation": "It runs, the loss falls, and nobody complains. But the optimizer never hears about the hidden layers, so they stay as random as they were on the first day. This is the saffron on the windowsill."
+          }
+        },
+        {
+          "id": "u-nb-list",
+          "type": "notebook-code",
+          "title": "The layers that nobody saw",
+          "data": {
+            "code": "class Deep(nn.Module):\n    def __init__(self, registered):\n        super().__init__()\n        layers = [nn.Linear(32, 32) for _ in range(3)]\n        self.hidden = nn.ModuleList(layers) if registered else layers\n        self.out = nn.Linear(32, 10)\n\n    def forward(self, x):\n        for layer in self.hidden:\n            x = F.relu(layer(x))\n        return self.out(x)\n\nfor registered in (False, True):\n    net = Deep(registered)\n    print('ModuleList' if registered else 'plain list', '->', tuple(net(torch.zeros(1, 32)).shape), sum(p.numel() for p in net.parameters()), 'numbers to learn')",
+            "output": "plain list -> (1, 10) 330 numbers to learn\nModuleList -> (1, 10) 3498 numbers to learn",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "5",
+            "ask": "Both networks calculate the same. Do they also have the same number of weights to learn?"
+          }
+        },
+        {
+          "id": "u-table-race",
+          "type": "comparison",
+          "title": "Two mistakes without an error message (digits, learning rate 0.05, mean of 3 runs)",
+          "data": {
+            "headers": [
+              "The network",
+              "Right after 10 epochs",
+              "Right after 40 epochs",
+              "Loss at the end"
+            ],
+            "items": [
+              [
+                "Scores into the loss (right)",
+                "95%",
+                "97%",
+                "0.11"
+              ],
+              [
+                "Softmax first, then the loss",
+                "49%",
+                "89%",
+                "1.60"
+              ],
+              [
+                "3 more layers in a `ModuleList` (right)",
+                "40%",
+                "96%",
+                "0.18"
+              ],
+              [
+                "3 more layers in a plain list",
+                "22%",
+                "60%",
+                "1.56"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-race",
+          "type": "worked-example",
+          "title": "What the table teaches",
+          "data": [
+            {
+              "label": "The plain list",
+              "content": "After 40 epochs, it's right 60% of the time, instead of 96%. It *learns*, because the first and the last layer adapt to the random middle. So you'd think of anything, but not of this. (That the right version also needs so long is due to PyTorch's default start, C2.1.)"
+            },
+            {
+              "label": "Softmax twice",
+              "content": "49% instead of 95% after 10 epochs. It catches up slowly. With a little patience, you'd say: a difficult task."
+            },
+            {
+              "label": "Why does the loss get stuck?",
+              "content": "After the first softmax, the numbers are between 0 and 1. Even a *perfect* answer $(1, 0, \\dots, 0)$ is only $\\frac{e}{e + 9} = 23\\%$ after the second one. So the loss can't get below $-\\ln 0.23 = 1.46$."
+            },
+            {
+              "label": "How do you find the first mistake?",
+              "content": "Count: `sum(p.numel() for p in net.parameters())`, and compare it with your calculation by hand."
+            },
+            {
+              "label": "And the second one?",
+              "content": "Can the network learn 32 examples by heart? The loss has to go to *0*. If it stops at 1.46, you know everything."
+            }
+          ],
+          "meta": {
+            "insight": "The dangerous mistakes are those after which it still learns something. Two checks of ten seconds each find both of these."
+          }
+        },
+        {
+          "id": "u-containers",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Four cupboards",
+            "body": "- **`nn.Sequential(a, b, c)`:** one after the other. You don't need your own `forward`. Good for straight lines.\n- **`nn.ModuleList([...])`:** a list that's on the list. You decide in `forward` what happens with it.\n- **`nn.ModuleDict({...})`:** the same with names, for example one output per language.\n- **`nn.ParameterList`:** for bare parameters without a module around them.\n\nA rule of thumb: `Sequential` for the simple pieces, a class of your own for everything in which something branches, is added up, or is used twice."
+          }
+        },
+        {
+          "id": "u-layers",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Ready-made parts",
+            "body": "You could build every layer yourself, and in the Apply stage you will. These are the ones you'll use most often:\n\n- `nn.Linear(in, out)`: weights and bias.\n- `nn.ReLU()`, `nn.GELU()`, `nn.Tanh()`: activations. There's also `F.relu(x)` as a simple function. Both do the same. Rule: whatever has something to *remember* (weights, a mode) is a module, and for the rest, take what reads better.\n- `nn.Dropout(p)`: sets a share `p` to 0, in training only (part 5).\n- `nn.Flatten()`: turns (batch, 1, 28, 28) into (batch, 784).\n- `nn.Embedding(words, width)`: a table. You give it the number of a word, and get its row. (D3)\n\nAll of them expect **the batch in front**: (batch, ...). If you have one single example, make a batch of one out of it: `x.unsqueeze(0)`."
+          }
+        },
+        {
+          "id": "u-nb-linear",
+          "type": "notebook-code",
+          "title": "Look inside nn.Linear",
+          "data": {
+            "code": "torch.manual_seed(0)\nlayer = nn.Linear(100, 50)\nx = torch.randn(8, 100)\nby_hand = x @ layer.weight.T + layer.bias\nprint('the same as by hand:', torch.allclose(layer(x), by_hand))\nprint('largest weight:', round(layer.weight.abs().max().item(), 3), '| 1 / root of 100 =', 0.1)\nnn.init.kaiming_normal_(layer.weight, nonlinearity='relu')     # the _ at the end: changes it in place\nnn.init.zeros_(layer.bias)\nprint('spread after He:', round(layer.weight.std().item(), 3), '| root of 2/100 =', round(math.sqrt(2 / 100), 3))",
+            "output": "the same as by hand: True\nlargest weight: 0.1 | 1 / root of 100 = 0.1\nspread after He: 0.145 | root of 2/100 = 0.141",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "4",
+            "ask": "Does `nn.Linear` calculate $X W$ or $X W^T$?"
+          }
+        },
+        {
+          "id": "u-we-linear",
+          "type": "worked-example",
+          "title": "Why the weight is the 'wrong' way round",
+          "data": [
+            {
+              "label": "The shape",
+              "content": "`nn.Linear(4, 3)` has a weight with the shape $(3, 4)$: *out* first, then *in*."
+            },
+            {
+              "label": "Where does this come from?",
+              "content": "From mathematics: $\\mathbf y = W\\mathbf x$ with $\\mathbf x$ as a column. Each row of $W$ is a neuron."
+            },
+            {
+              "label": "With a batch in rows",
+              "content": "$Y = X W^\\top + b$: $(8, 4) \\cdot (4, 3) = (8, 3)$ ✓. That's what the layer calculates."
+            },
+            {
+              "label": "When does it matter to you?",
+              "content": "When you look at a single neuron: `layer.weight[2]` is the third neuron with its 4 weights. And when you copy weights from another program, where they're often the other way round."
+            },
+            {
+              "label": "The start",
+              "content": "Uniform between $-\\frac{1}{\\sqrt{n}}$ and $\\frac{1}{\\sqrt{n}}$, also for the bias. You know from C2.1: that's too small for deep ReLU networks. So set it yourself."
+            }
+          ],
+          "meta": {
+            "insight": "Linear(in, out), but weight (out, in). Say it aloud three times, and it'll save you an hour some day."
+          }
+        },
+        {
+          "id": "u-we-drop",
+          "type": "worked-example",
+          "title": "Dropout, by hand",
+          "data": [
+            {
+              "label": "The numbers",
+              "content": "A layer gives $(2, \\; 4, \\; 1, \\; 3)$. Dropout with $p = 0.5$."
+            },
+            {
+              "label": "Throw the dice",
+              "content": "Each number is set to 0 with the probability $0.5$. Say that the second and the third are hit: $(2, \\; 0, \\; 0, \\; 3)$."
+            },
+            {
+              "label": "The sum is too small now",
+              "content": "$5$ instead of $10$. The next layer has to get along with this in the training, but after the training, suddenly everything is there again."
+            },
+            {
+              "label": "Make up for it",
+              "content": "Divide what's left by $1 - p = 0.5$: $(4, \\; 0, \\; 0, \\; 6)$. Sum $10$. This doesn't always come out so exactly, but it's right *on average*."
+            },
+            {
+              "label": "In examination mode",
+              "content": "$(2, 4, 1, 3)$, unchanged. Nothing to throw, nothing to make up for."
+            },
+            {
+              "label": "What's it good for?",
+              "content": "No neuron can rely on a certain other one being there. More about this in C2.5."
+            }
+          ],
+          "meta": {
+            "insight": "The correction happens in the training. That's why a finished network calculates without any extra work."
+          }
+        },
+        {
+          "id": "u-losses",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "What the losses expect",
+            "body": "**Several classes, one is right:** `F.cross_entropy(scores, classes)`.\n- `scores`: (batch, classes), *raw scores* (**[[logits]]**), no softmax.\n- `classes`: (batch), whole numbers (`long`) from 0 to K − 1. Not one-hot.\n\n**Yes or no, or several labels at once:** `F.binary_cross_entropy_with_logits(scores, targets)`.\n- Both have the *same* shape. The targets are `float` (0.0 or 1.0).\n\n**A number:** `F.mse_loss(output, target)`. The same shape! Remember C3.1: $(n, 1)$ against $(n)$.\n\n**Why raw scores?** Because softmax and logarithm together can be calculated safely (log-sum-exp, A5.2). One after the other, large scores give $\\ln 0 = -\\infty$.\n\nIf you need probabilities for *people*, calculate the softmax outside, after the prediction."
+          }
+        },
+        {
+          "id": "u-nb-loss",
+          "type": "notebook-code",
+          "title": "The loss wants scores, not probabilities",
+          "data": {
+            "code": "scores = torch.tensor([[2.0, 1.0, 0.0]])\nright = torch.tensor([0])\nprint('probabilities :', [round(v, 3) for v in scores.softmax(1)[0].tolist()])\nprint('by hand       :', round(-math.log(scores.softmax(1)[0, 0].item()), 4))\nprint('cross_entropy :', round(F.cross_entropy(scores, right).item(), 4))\nprint('with softmax first (wrong!):', round(F.cross_entropy(scores.softmax(1), right).item(), 4))\nperfect = torch.tensor([[1.0, 0.0, 0.0]])\nprint('even a perfect answer gets :', round(F.cross_entropy(perfect, right).item(), 4))\nyes_no = torch.tensor([0.5, -1.0])\nt = torch.tensor([1.0, 0.0])\nprint('yes/no:', round(F.binary_cross_entropy_with_logits(yes_no, t).item(), 4), '=', round(F.binary_cross_entropy(yes_no.sigmoid(), t).item(), 4))",
+            "output": "probabilities : [0.665, 0.245, 0.09]\nby hand       : 0.4076\ncross_entropy : 0.4076\nwith softmax first (wrong!): 0.7972\neven a perfect answer gets : 0.5514\nyes/no: 0.3937 = 0.3937",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "7",
+            "ask": "`F.cross_entropy` already contains the softmax. What happens to the loss if you put one in front of it as well?"
+          }
+        },
+        {
+          "id": "u-we-bce",
+          "type": "worked-example",
+          "title": "Yes or no: the other loss, by hand",
+          "data": [
+            {
+              "label": "The question",
+              "content": "Two messages. Is it spam? Scores $0.5$ and $-1$. The truth: yes ($1$), no ($0$)."
+            },
+            {
+              "label": "Probabilities",
+              "content": "Sigmoid: $\\sigma(0.5) = 0.622$ and $\\sigma(-1) = 0.269$."
+            },
+            {
+              "label": "The loss of each one",
+              "content": "$-\\ln 0.622 = 0.474$. For the second one, *no* is right, so $-\\ln(1 - 0.269) = 0.313$."
+            },
+            {
+              "label": "The mean",
+              "content": "$\\frac{0.474 + 0.313}{2} = 0.394$ ✓, as in the program."
+            },
+            {
+              "label": "When do you take which loss?",
+              "content": "*One* of several is right (cat, dog, bird): `cross_entropy`. *Each* can be right or wrong on its own (a film is funny, exciting, suitable for children): `binary_cross_entropy_with_logits`, with one score per question."
+            },
+            {
+              "label": "Rare cases",
+              "content": "`pos_weight=torch.tensor(20.0)` makes each missed yes 20 times as expensive (B6.4)."
+            }
+          ],
+          "meta": {
+            "insight": "Choose the loss by the question, and not by the number of outputs."
+          }
+        },
+        {
+          "id": "u-heads",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "forward is ordinary Python",
+            "body": "`forward` may take several inputs, and return a tuple or a dictionary. `if`, loops, and printing are all allowed. This is useful whenever a network gets different kinds of things, or is to answer several questions at once.\n\nWith **several outputs**, you add up the losses, often with weights. The shared part then learns from all the tasks. It's important that the losses are of a similar size. Otherwise, the largest one decides everything. That's why the hours are divided by 48 here."
+          }
+        },
+        {
+          "id": "u-nb-heads",
+          "type": "notebook-code",
+          "title": "Two inputs, two outputs, one trunk",
+          "data": {
+            "code": "class Parcel(nn.Module):\n    def __init__(self, cities=12):\n        super().__init__()\n        self.city = nn.Embedding(cities, 4)                     # a city becomes 4 numbers\n        self.trunk = nn.Sequential(nn.Linear(6 + 4, 16), nn.ReLU())\n        self.heads = nn.ModuleDict({'hours': nn.Linear(16, 1), 'late': nn.Linear(16, 1)})\n\n    def forward(self, numbers, city):\n        h = self.trunk(torch.cat([numbers, self.city(city)], dim=1))\n        return {name: head(h).squeeze(1) for name, head in self.heads.items()}\n\ntorch.manual_seed(0)\nnet = Parcel()\nnumbers, city = torch.randn(8, 6), torch.randint(0, 12, (8,))\nout = net(numbers, city)\nprint({k: tuple(v.shape) for k, v in out.items()})\nhours, late = torch.rand(8) * 48, torch.randint(0, 2, (8,)).float()\nloss = F.mse_loss(out['hours'], hours / 48) + 0.5 * F.binary_cross_entropy_with_logits(out['late'], late)\nloss.backward()\nprint('the trunk learns from both tasks:', net.trunk[0].weight.grad.abs().sum().item() > 0)\nprint('cities with a slope:', int((net.city.weight.grad.abs().sum(1) > 0).sum()), 'of 12 | different cities in the batch:', len(city.unique()))",
+            "output": "{'hours': (8,), 'late': (8,)}\nthe trunk learns from both tasks: True\ncities with a slope: 6 of 12 | different cities in the batch: 6",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "8",
+            "ask": "The network gets 6 numbers and a city, and says two things: how many hours, and whether it'll be late. Which cities get a slope?"
+          }
+        },
+        {
+          "id": "u-qc-params",
+          "type": "quick-check",
+          "data": {
+            "question": "How many numbers does `nn.Linear(20, 5)` have to learn?",
+            "format": "numeric",
+            "answer": "105",
+            "tolerance": 0.001,
+            "explanation": "$20 \\cdot 5 + 5 = 105$."
+          }
+        },
+        {
+          "id": "u-optimizer",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: The optimizer",
+            "body": "An **optimizer** gets the list of the weights, and does the step for you.\n\n- `optimizer = torch.optim.SGD(net.parameters(), lr=0.05, momentum=0.9)`\n- `optimizer.zero_grad()`: clears the slopes of *these* weights.\n- `optimizer.step()`: changes them, by its formula.\n\nIt remembers things between the steps, one velocity per weight, for example. So create it *once*, before the loop. If you create a new one in each epoch, it forgets its momentum.\n\nIt knows exactly the weights that it got *at the beginning*. If you exchange a layer afterwards, it goes on working with the old one. So first build the network, then move it to the device, and only then create the optimizer.\n\nDifferent rates for different parts? Give it several groups: `[{'params': front, 'lr': 0.001}, {'params': end, 'lr': 0.1}]`."
+          }
+        },
+        {
+          "id": "u-nb-opt",
+          "type": "notebook-code",
+          "title": "What an optimizer does",
+          "data": {
+            "code": "w = nn.Parameter(torch.tensor(3.0))\noptimizer = torch.optim.SGD([w], lr=0.1, momentum=0.9)\nby_hand, v = 3.0, 0.0\nfor step in range(3):\n    optimizer.zero_grad()                   # clear the old slopes\n    loss = w ** 2\n    loss.backward()                         # new slopes\n    optimizer.step()                        # change the weights\n    v = 0.9 * v + 2 * by_hand               # the formula from A6.2\n    by_hand -= 0.1 * v\n    print(f'step {step + 1}: optimizer {w.item():.4f}   by hand {by_hand:.4f}')",
+            "output": "step 1: optimizer 2.4000   by hand 2.4000\nstep 2: optimizer 1.3800   by hand 1.3800\nstep 3: optimizer 0.1860   by hand 0.1860",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "9",
+            "ask": "The loss is $w^2$, the start is 3, the rate 0.1, momentum 0.9. Where is `w` after the first step, and after the second?"
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Check the output by hand: momentum, two steps",
+          "data": {
+            "explanation": "Exactly what the program prints. An optimizer is no magic: it's the two lines from A6.2, for all the weights at once.",
+            "steps": [
+              {
+                "content": "Loss $w^2$, start $w = 3$, rate $0.1$, momentum $0.9$."
+              },
+              {
+                "blank": true,
+                "prompt": "Slope: $2 \\cdot 3 = \\;?$",
+                "format": "numeric",
+                "answer": "6"
+              },
+              {
+                "blank": true,
+                "prompt": "Velocity $6$, so $w = 3 - 0.6 = \\;?$",
+                "format": "numeric",
+                "answer": "2.4"
+              },
+              {
+                "blank": true,
+                "prompt": "Second step. Slope: $2 \\cdot 2.4 = \\;?$",
+                "format": "numeric",
+                "answer": "4.8"
+              },
+              {
+                "blank": true,
+                "prompt": "Velocity: $0.9 \\cdot 6 + 4.8 = \\;?$",
+                "format": "numeric",
+                "answer": "10.2"
+              },
+              {
+                "blank": true,
+                "prompt": "$w = 2.4 - 1.02 = \\;?$",
+                "format": "numeric",
+                "answer": "1.38"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-we-groups",
+          "type": "worked-example",
+          "title": "Two groups: weight decay, but not for everybody",
+          "data": [
+            {
+              "label": "The idea",
+              "content": "Weight decay pulls each weight a little towards 0 in every step, so that none gets larger than necessary (ridge regression, B2.4)."
+            },
+            {
+              "label": "The formula",
+              "content": "SGD adds $\\lambda w$ to the slope. With $\\lambda = 0.01$, $w = 2$, rate $1$, and no other slope: $w = 2 - 1 \\cdot 0.01 \\cdot 2 = 1.98$."
+            },
+            {
+              "label": "Why not for the biases?",
+              "content": "A bias only shifts. It doesn't make the network wilder. Pulling it to 0 does more harm than good. The same goes for the scales in normalization layers."
+            },
+            {
+              "label": "How do you separate them?",
+              "content": "By the number of dimensions: weights have two (or more), biases have one. `p.dim() >= 2`."
+            },
+            {
+              "label": "Write it down",
+              "content": "`[{'params': weights, 'weight_decay': 0.01}, {'params': others, 'weight_decay': 0.0}]`. You give this list to the optimizer instead of `net.parameters()`."
+            }
+          ],
+          "meta": {
+            "insight": "You'll find these two groups in nearly every training script for language models. You'll write them yourself in the Apply stage."
+          }
+        },
+        {
+          "id": "u-viz-loop",
+          "type": "visualizer",
+          "title": "One round of the training, as in every PyTorch program",
+          "data": {
+            "lens": "pipeline",
+            "visualizerData": {
+              "orientation": "horizontal",
+              "steps": [
+                {
+                  "id": "f",
+                  "label": "net(X)",
+                  "type": "model",
+                  "status": "active",
+                  "description": "Forwards. The graph is recorded."
+                },
+                {
+                  "id": "l",
+                  "label": "loss",
+                  "type": "eval",
+                  "status": "active",
+                  "description": "Raw scores and class numbers go in, and one number comes out."
+                },
+                {
+                  "id": "z",
+                  "label": "zero_grad()",
+                  "type": "transform",
+                  "status": "active",
+                  "description": "Clear the slopes of the last round."
+                },
+                {
+                  "id": "b",
+                  "label": "backward()",
+                  "type": "process",
+                  "status": "active",
+                  "description": "New slopes, for each weight."
+                },
+                {
+                  "id": "s",
+                  "label": "step()",
+                  "type": "transform",
+                  "status": "active",
+                  "description": "The optimizer changes the weights."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-nb-train",
+          "type": "notebook-code",
+          "title": "The whole training",
+          "data": {
+            "code": "Xtr, ytr, Xte, yte = digits()\ntorch.manual_seed(0)\nnet = nn.Sequential(nn.Linear(64, 64), nn.ReLU(), nn.Dropout(0.2), nn.Linear(64, 10))\noptimizer = torch.optim.SGD(net.parameters(), lr=0.05, momentum=0.9)\n\n@torch.no_grad()                            # no graph in this whole function\ndef accuracy(net, X, y):\n    net.eval()\n    right = (net(X).argmax(dim=1) == y).float().mean().item()\n    net.train()\n    return right\n\nprint(f'before: {accuracy(net, Xte, yte):.0%}')\nfor epoch in range(1, 9):\n    for batch in torch.randperm(len(Xtr)).split(32):\n        loss = F.cross_entropy(net(Xtr[batch]), ytr[batch])\n        optimizer.zero_grad()\n        loss.backward()\n        optimizer.step()\n    if epoch in (1, 2, 8):\n        print(f'epoch {epoch}: {accuracy(net, Xte, yte):.0%} right on new pictures')",
+            "output": "before: 5%\nepoch 1: 88% right on new pictures\nepoch 2: 94% right on new pictures\nepoch 8: 97% right on new pictures",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "11",
+            "ask": "Ten digits, so pure guessing is right 10% of the time. What do you expect after one epoch, and after eight?"
+          }
+        },
+        {
+          "id": "u-mode",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: Two modes",
+            "body": "Some layers behave differently in training than afterwards:\n\n- **Dropout** sets random numbers to 0, but only in training.\n- **Batch normalization** uses the mean of the batch in training, and a stored mean afterwards (C2.6).\n\n`net.train()` and `net.eval()` switch *the whole network*, with all its children. A new network is in training mode.\n\n**`eval()` and `no_grad()` are two different things:**\n- `eval()` changes *what's calculated*. Forget it, and your predictions are a matter of luck.\n- `no_grad()` changes *what's recorded*. Forget it, and it only costs memory and time.\n\nWhen examining, you need both. And afterwards, go back to `train()`. Otherwise you're training without dropout from the second epoch on, and nobody tells you."
+          }
+        },
+        {
+          "id": "u-nb-mode",
+          "type": "notebook-code",
+          "title": "Training and examination are two modes",
+          "data": {
+            "code": "torch.manual_seed(0)\nnet = nn.Sequential(nn.Linear(4, 1000), nn.Dropout(0.5))\nx = torch.ones(1, 4)\nnet.train()\na, b = net(x), net(x)\nprint('training: twice the same?', torch.equal(a, b), '| zeros:', round((a == 0).float().mean().item(), 1))\nnet.eval()\nc, d = net(x), net(x)\nprint('examination: twice the same?', torch.equal(c, d), '| zeros:', (c == 0).float().mean().item())\nkept = a != 0\nprint('what was kept is larger by the factor', round((a[kept] / c[kept]).mean().item(), 2))\nprint('does eval() switch off the slopes?', not c.requires_grad)",
+            "output": "training: twice the same? False | zeros: 0.5\nexamination: twice the same? True | zeros: 0.0\nwhat was kept is larger by the factor 2.0\ndoes eval() switch off the slopes? False",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "10",
+            "ask": "With dropout 0.5, half of the numbers become 0 during the training. What happens to the other half?"
+          }
+        },
+        {
+          "id": "u-pitfall-eval",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "My network gives a different answer each time for the same picture. So there's a bug in my data.",
+            "correction": "Look at `net.training`. If it's `True`, dropout is still at work. With `net.eval()`, the same picture always gets the same answer. The opposite is just as common: after the examination, nobody calls `net.train()`, and the rest of the training runs in the wrong mode."
+          }
+        },
+        {
+          "id": "u-inside",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 6: Look inside",
+            "body": "**Hooks.** A **[[hook]]** is a function that's called whenever a certain module has finished calculating. You can use it to look at every layer, without changing one line of the network: spread, share of active neurons, `nan`. Exactly the check from C2.1. Remove it afterwards, otherwise it runs for ever, and if it keeps tensors, the memory fills up.\n\n**`apply(f)`.** Calls `f` for every module in the network. That's how you set the starting weights: *if it's a Linear, then He.*"
+          }
+        },
+        {
+          "id": "u-nb-hook",
+          "type": "notebook-code",
+          "title": "Look into every layer, without changing the network",
+          "data": {
+            "code": "torch.manual_seed(0)\nnet = nn.Sequential(*[part for _ in range(10) for part in (nn.Linear(64, 64), nn.ReLU())])\nx = torch.randn(200, 64)\nspreads = []\ndef note(module, inputs, output):           # is called after each ReLU\n    spreads.append(round(output.pow(2).mean().sqrt().item(), 4))\nhooks = [m.register_forward_hook(note) for m in net if isinstance(m, nn.ReLU)]\n\nnet(x)\nprint('default start: layers 1, 5, 10:', spreads[0], spreads[4], spreads[9])\n\n@torch.no_grad()\ndef he(module):                             # apply() calls this for every part of the network\n    if isinstance(module, nn.Linear):\n        nn.init.kaiming_normal_(module.weight, nonlinearity='relu')\n        nn.init.zeros_(module.bias)\nnet.apply(he)\nspreads.clear()\nnet(x)\nprint('He start     : layers 1, 5, 10:', spreads[0], spreads[4], spreads[9])\nfor h in hooks: h.remove()                  # tidy up\nspreads.clear(); net(x)\nprint('after removing the hooks:', spreads)",
+            "output": "default start: layers 1, 5, 10: 0.3969 0.0576 0.0629\nHe start     : layers 1, 5, 10: 0.9816 1.4558 1.6342\nafter removing the hooks: []",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "12",
+            "ask": "Ten layers with PyTorch's default start. You know from C2.1 what happens to the signal. Will the hook see it?"
+          }
+        },
+        {
+          "id": "u-we-hook",
+          "type": "worked-example",
+          "title": "Read the output",
+          "data": [
+            {
+              "label": "Default start",
+              "content": "The signal shrinks by about $0.4$ per layer. In C2.1, you calculated $\\frac{1}{\\sqrt6} = 0.41$."
+            },
+            {
+              "label": "It doesn't shrink as far as it did there",
+              "content": "Here, the biases start at random numbers too, and they keep adding a little. So the signal levels off at a small value. But what's left at the end is mostly the *bias*, and hardly depends on the picture any more."
+            },
+            {
+              "label": "He start",
+              "content": "The signal stays about the same size in all ten layers."
+            },
+            {
+              "label": "Removing",
+              "content": "After `h.remove()`, the list stays empty. The network is as before."
+            }
+          ],
+          "meta": {
+            "insight": "With a hook, you examine any network, even one that somebody else has written."
+          }
+        },
+        {
+          "id": "u-state",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "All the weights in one dictionary",
+            "body": "`net.state_dict()` gives a dictionary: *name → tensor*, for all parameters and buffers. `load_state_dict` copies such a dictionary into a network with the same structure. With these two, you copy, save and exchange networks. (Saving to a file is in C3.5.)\n\n**What's not in it:** the *structure*. Whoever wants to load the weights needs the code of the class as well.\n\n**Two traps:**\n- `best = net.state_dict()` is no copy. The tensors in it are the *same* ones as in the network, and the training changes them. So: `copy.deepcopy(net.state_dict())`.\n- If names don't match, you get a list of *missing* and *unexpected* keys. Read it! Usually there's only a small word in front, such as `model.` or `module.`. With `strict=False`, the message disappears, but the layers stay random."
+          }
+        },
+        {
+          "id": "u-nb-state",
+          "type": "notebook-code",
+          "title": "All the weights in one dictionary",
+          "data": {
+            "code": "torch.manual_seed(0)\na = nn.Sequential(nn.Linear(3, 2), nn.ReLU(), nn.Linear(2, 1))\nb = nn.Sequential(nn.Linear(3, 2), nn.ReLU(), nn.Linear(2, 1))\nx = torch.ones(1, 3)\nprint('keys:', list(a.state_dict()))\nprint('equal before:', torch.equal(a(x), b(x)))\nb.load_state_dict(a.state_dict())\nprint('equal after :', torch.equal(a(x), b(x)))\nwith torch.no_grad(): a[0].weight.zero_()\nprint('b still has its own numbers:', bool(b[0].weight.abs().sum() > 0))\nbest = a.state_dict()                       # careful: this is only a VIEW of the weights\nkept = copy.deepcopy(a.state_dict())        # and this is a real copy\nwith torch.no_grad(): a[2].bias.fill_(99)\nprint('best:', best['2.bias'].tolist(), '| kept changed too:', kept['2.bias'].item() == 99)\nwrong = nn.Sequential(nn.Linear(3, 5))\ntry:\n    wrong.load_state_dict(a.state_dict())\nexcept RuntimeError as e:\n    print('\\n'.join(line.strip()[:90] for line in str(e).splitlines()[:3]))",
+            "output": "keys: ['0.weight', '0.bias', '2.weight', '2.bias']\nequal before: False\nequal after : True\nb still has its own numbers: True\nbest: [99.0] | kept changed too: False\nError(s) in loading state_dict for Sequential:\nUnexpected key(s) in state_dict: \"2.weight\", \"2.bias\".\nsize mismatch for 0.weight: copying a param with shape torch.Size([2, 3]) from checkpoint,",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "13",
+            "ask": "`best = a.state_dict()`, and then `a` is trained further. Does `best` still contain the old weights?"
+          }
+        },
+        {
+          "id": "u-nb-freeze",
+          "type": "notebook-code",
+          "title": "Keep the front, exchange the end",
+          "data": {
+            "code": "torch.manual_seed(0)\nnet = nn.Sequential(nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 10))      # imagine: trained on ten digits\nfor p in net.parameters():\n    p.requires_grad_(False)                 # freeze everything\nnet[2] = nn.Linear(32, 2)                   # a new last layer: 'even' or 'odd'. It isn't frozen\nlearn = [p for p in net.parameters() if p.requires_grad]\nprint('numbers altogether:', sum(p.numel() for p in net.parameters()), '| learning:', sum(p.numel() for p in learn))\noptimizer = torch.optim.SGD(learn, lr=0.1)\nfront, end = net[0].weight.clone(), net[2].weight.clone()\nloss = F.cross_entropy(net(torch.randn(8, 64)), torch.randint(0, 2, (8,)))\nloss.backward()\noptimizer.step()\nprint('front changed:', not torch.equal(front, net[0].weight), '| end changed:', not torch.equal(end, net[2].weight))\nprint('slope of the front:', net[0].weight.grad)",
+            "output": "numbers altogether: 2146 | learning: 66\nfront changed: False | end changed: True\nslope of the front: None",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "14",
+            "ask": "Only the new last layer may learn: 32 inputs, 2 outputs. How many numbers is that?"
+          }
+        },
+        {
+          "id": "u-we-freeze",
+          "type": "worked-example",
+          "title": "Fine-tuning in four moves",
+          "data": [
+            {
+              "label": "The situation",
+              "content": "Somebody has trained a large network on millions of pictures. You have 200 pictures of your own, with two classes."
+            },
+            {
+              "label": "Load and freeze",
+              "content": "`p.requires_grad_(False)` for all the weights. No slopes are calculated for them any more, which also saves time."
+            },
+            {
+              "label": "Exchange the last layer",
+              "content": "`net[2] = nn.Linear(32, 2)`. New layers have `requires_grad=True`, so it's the only one that learns. Here: $32 \\cdot 2 + 2 = 66$ numbers."
+            },
+            {
+              "label": "A new optimizer",
+              "content": "With exactly these 66 numbers."
+            },
+            {
+              "label": "Later, perhaps, thaw",
+              "content": "If that works, release the last block as well, with a rate that's 10 to 100 times smaller."
+            },
+            {
+              "label": "A trap",
+              "content": "Frozen doesn't mean *in examination mode*. Dropout and batch normalization go on changing in the frozen part. So also call `eval()` for it."
+            }
+          ],
+          "meta": {
+            "insight": "With 200 pictures, you can't train 11 million weights. But you can train 66. More about this in D1."
+          }
+        },
+        {
+          "id": "u-table-err",
+          "type": "comparison",
+          "title": "Messages that you'll meet",
+          "data": {
+            "headers": [
+              "What it says",
+              "What's behind it",
+              "What to do"
+            ],
+            "items": [
+              [
+                "cannot assign module before Module.__init__() call",
+                "`super().__init__()` is missing, or stands too far down",
+                "Make it the first line"
+              ],
+              [
+                "mat1 and mat2 shapes cannot be multiplied (5x784 and 64x32)",
+                "The data don't fit the layer",
+                "The first pair is your data, the second one is the layer (in × out)"
+              ],
+              [
+                "optimizer got an empty parameter list",
+                "No weight is registered",
+                "A plain list, or nn.Parameter forgotten"
+              ],
+              [
+                "Expected all tensors to be on the same device",
+                "Something has stayed behind",
+                "An ordinary tensor in the module: make it a buffer"
+              ],
+              [
+                "expected target dtype to be Long or Byte, but got Float",
+                "The class numbers are decimal numbers",
+                "`y.long()`"
+              ],
+              [
+                "Missing key(s) in state_dict",
+                "The names don't match",
+                "Compare the names. Don't just use `strict=False`"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-read",
+          "type": "worked-example",
+          "title": "Read a network that somebody else has written",
+          "data": [
+            {
+              "label": "First the list of contents",
+              "content": "`print(net)`, and then `named_children()`: which large parts are there? Usually three: start, blocks, end."
+            },
+            {
+              "label": "Where are the weights?",
+              "content": "Count the numbers per part. In most cases, one or two parts contain nearly everything."
+            },
+            {
+              "label": "Now forward",
+              "content": "Only now read the code, beginning with `forward` of the *outermost* class. Ignore everything that you don't understand at first."
+            },
+            {
+              "label": "Follow one example",
+              "content": "Send a batch through, with a hook that prints the name and shape of each output. This is worth more than any drawing."
+            },
+            {
+              "label": "Ask questions with experiments",
+              "content": "*Is this part important?* Set its weights to 0, and see how the accuracy changes."
+            }
+          ],
+          "meta": {
+            "insight": "From the outside to the inside, and always with a real batch. This way, even a network with 200 layers loses its terror."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "The same number of weights, but not the same network",
+          "meta": {
+            "misconception": "My network has the right number of parameters and the right output shape. So it's built correctly.",
+            "correction": "Both can be right, and the forward function can still forget a layer. nn.Module doesn't check whether you USE what you've created. A layer that exists and is never called gets no slope: its .grad stays None. So after the first backward(), ask: for which parameters is p.grad None? If the answer isn't 'none', something has been forgotten, or frozen on purpose."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Functions without state, shared weights, and a few finer points",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**The same weight in two places.** `self.out.weight = self.words.weight` makes both names point to *one* parameter. `parameters()` counts it once, its slopes from both places are added up, and both names are in the `state_dict`. Many language models do this, because the table for reading words and the one for writing them are the largest parts.\n\n**A module as a pure function.** `torch.func.functional_call(net, params, (x,))` calculates `net(x)` with *other* weights, without changing the network. Together with `torch.func.grad` and `vmap`, this gives you the slope for *each single example* of a batch, or a whole group of networks at once. That's the way of thinking in JAX (C3.7).\n\n**Rules for weights.** `torch.nn.utils.parametrize` puts a function in front of a weight, so that it always stays symmetric, orthogonal or positive, for example. The optimizer then changes the free numbers behind it.\n\n**Slopes that arrive at a module.** `register_full_backward_hook` looks at the way back. With it, you find out in which layer a `nan` appears for the first time.\n\n**Why not simply save the whole object?** `torch.save(net)` stores the class by its name and place in your files. If you rename a file, nobody can load it any more. And loading such a file can run foreign code. So save the `state_dict`, and load with `weights_only=True` (the default since PyTorch 2.6)."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A module knows everything that you assign to it with `self.name`: parameters, buffers, and other modules. It doesn't look into plain lists.",
+              "Parameter: learned. Buffer: belongs to it. An ordinary tensor: gets lost when moving and saving.",
+              "`cross_entropy` wants raw scores and class numbers. Never put a softmax in front of it.",
+              "Network → device → optimizer, in this order. Then: loss, zero_grad, backward, step.",
+              "`eval()` changes the calculation, `no_grad()` only the recording. You need both, and afterwards `train()`.",
+              "Check every new network: count the weights, first loss ln K, no `grad` is `None`, 32 examples by heart."
+            ],
+            "formulas": [
+              "\\text{Linear: } n \\cdot m + m",
+              "Y = X W^\\top + b"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "The numbers behind a small network",
+          "data": {
+            "code": "sizes = [64, 32, 10]\nfirst = sizes[0] * sizes[1] + sizes[1]\nsecond = sizes[1] * sizes[2] + sizes[2]\ntotal = first + second\nmemory = total * 4\nwith_momentum = total * 3\ntensors = 2 * (len(sizes) - 1)",
+            "trace": [
+              {
+                "line": 1,
+                "note": "64 inputs, 32 hidden neurons, 10 classes.",
+                "vars": {
+                  "sizes": [
+                    64,
+                    32,
+                    10
+                  ]
+                }
+              },
+              {
+                "line": 2,
+                "note": "Weights and biases of the first layer.",
+                "vars": {
+                  "sizes": [
+                    64,
+                    32,
+                    10
+                  ],
+                  "first": 2080
+                }
+              },
+              {
+                "line": 3,
+                "note": "And of the second one.",
+                "vars": {
+                  "sizes": [
+                    64,
+                    32,
+                    10
+                  ],
+                  "first": 2080,
+                  "second": 330
+                }
+              },
+              {
+                "line": 4,
+                "note": "Everything that's learned.",
+                "vars": {
+                  "sizes": [
+                    64,
+                    32,
+                    10
+                  ],
+                  "first": 2080,
+                  "second": 330,
+                  "total": 2410
+                }
+              },
+              {
+                "line": 5,
+                "note": "float32: 4 bytes each.",
+                "vars": {
+                  "sizes": [
+                    64,
+                    32,
+                    10
+                  ],
+                  "first": 2080,
+                  "second": 330,
+                  "total": 2410,
+                  "memory": 9640
+                }
+              },
+              {
+                "line": 6,
+                "note": "In the training: weights, slopes, and one velocity each.",
+                "vars": {
+                  "sizes": [
+                    64,
+                    32,
+                    10
+                  ],
+                  "first": 2080,
+                  "second": 330,
+                  "total": 2410,
+                  "memory": 9640,
+                  "with_momentum": 7230
+                }
+              },
+              {
+                "line": 7,
+                "note": "A weight and a bias per layer.",
+                "vars": {
+                  "sizes": [
+                    64,
+                    32,
+                    10
+                  ],
+                  "first": 2080,
+                  "second": 330,
+                  "total": 2410,
+                  "memory": 9640,
+                  "with_momentum": 7230,
+                  "tensors": 4
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "second",
+                "answer": "330"
+              },
+              {
+                "atStep": 3,
+                "variable": "total",
+                "answer": "2410"
+              },
+              {
+                "atStep": 6,
+                "variable": "tensors",
+                "answer": "4"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-mini",
+          "type": "runnable-code",
+          "title": "What's behind nn.Module: 30 lines of ordinary Python",
+          "data": {
+            "code": "class Module:                                                 # nn.Module in 30 lines. Runs here in the browser\n    def __init__(self):\n        self.__dict__['_parameters'], self.__dict__['_modules'] = {}, {}\n\n    def __setattr__(self, name, value):                       # is called for every self.something = ...\n        if isinstance(value, Parameter): self._parameters[name] = value\n        elif isinstance(value, Module): self._modules[name] = value\n        self.__dict__[name] = value\n\n    def named_parameters(self, before=''):\n        for name, p in self._parameters.items():\n            yield before + name, p\n        for name, m in self._modules.items():\n            yield from m.named_parameters(before + name + '.')    # and the same for the children\n\n    def __call__(self, x): return self.forward(x)\n\nclass Parameter:\n    def __init__(self, values): self.values = values\n\nclass Line(Module):\n    def __init__(self, slope, start):\n        super().__init__()\n        self.weight, self.bias = Parameter(slope), Parameter(start)\n    def forward(self, x): return self.weight.values * x + self.bias.values\n\nclass Two(Module):\n    def __init__(self):\n        super().__init__()\n        self.first = Line(2, 1)\n        self.second = Line(-1, 5)\n        self.hidden = [Line(7, 7)]                            # a plain list: __setattr__ doesn't look inside\n    def forward(self, x): return self.second(self.first(x))\n\nnet = Two()\nprint('net(3) =', net(3))\nfor name, p in net.named_parameters(): print(name, '=', p.values)",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "net(3) = -2\nfirst.weight = 2\nfirst.bias = 1\nsecond.weight = -1\nsecond.bias = 5"
+          }
+        },
+        {
+          "id": "r-nb-work",
+          "type": "notebook-code",
+          "title": "The way you'd do it at work: a network from a few settings",
+          "data": {
+            "code": "from dataclasses import dataclass\n\n@dataclass\nclass Settings:\n    inputs: int = 64\n    width: int = 48\n    blocks: int = 3\n    classes: int = 10\n    dropout: float = 0.1\n\nclass Block(nn.Module):                     # calculates something and ADDS it to what came in\n    def __init__(self, s):\n        super().__init__()\n        self.inner = nn.Sequential(nn.Linear(s.width, s.width), nn.ReLU(), nn.Dropout(s.dropout), nn.Linear(s.width, s.width))\n        nn.init.zeros_(self.inner[-1].weight)                   # so at the start, a block changes nothing (C2.1)\n        nn.init.zeros_(self.inner[-1].bias)\n\n    def forward(self, x):\n        return x + self.inner(x)\n\nclass Model(nn.Module):\n    def __init__(self, s):\n        super().__init__()\n        self.settings = s\n        self.start = nn.Linear(s.inputs, s.width)\n        self.blocks = nn.Sequential(*[Block(s) for _ in range(s.blocks)])\n        self.end = nn.Linear(s.width, s.classes)\n\n    def forward(self, x):\n        assert x.shape[1:] == (self.settings.inputs,), f'expected (batch, {self.settings.inputs}), got {tuple(x.shape)}'\n        return self.end(self.blocks(F.relu(self.start(x))))\n\nX, y, Xte, yte = digits()\ntorch.manual_seed(0)\nmodel = Model(Settings())\nfor name, part in model.named_children():\n    print(f'{name:<7} {sum(p.numel() for p in part.parameters()):>6} numbers')\nprint(f'first loss {F.cross_entropy(model(X[:256]), y[:256]).item():.2f} (ln 10 = {math.log(10):.2f})')\nsilent = [n for n, p in model.named_parameters() if p.grad is None]\nF.cross_entropy(model(X[:256]), y[:256]).backward()\nprint('without a slope before backward():', len(silent), '| after:', sum(p.grad is None for p in model.parameters()))\noptimizer = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9)\nfor _ in range(60):                         # can it learn 32 pictures by heart?\n    loss = F.cross_entropy(model(X[:32]), y[:32]); optimizer.zero_grad(); loss.backward(); optimizer.step()\nprint('32 pictures by heart:', 'yes' if loss.item() < 0.1 else 'no')",
+            "output": "start     3120 numbers\nblocks   14112 numbers\nend        490 numbers\nfirst loss 2.36 (ln 10 = 2.30)\nwithout a slope before backward(): 16 | after: 0\n32 pictures by heart: yes",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "15",
+            "ask": "Before the first long training, four checks: sizes, first loss, slopes, and 32 pictures by heart. What should the first loss be?"
+          }
+        },
+        {
+          "id": "r-nb-tied",
+          "type": "notebook-code",
+          "title": "One weight in two places",
+          "data": {
+            "code": "class Shared(nn.Module):\n    def __init__(self, shared):\n        super().__init__()\n        self.words = nn.Embedding(1000, 16)                     # a table: one row with 16 numbers per word\n        self.out = nn.Linear(16, 1000, bias=False)\n        if shared:\n            self.out.weight = self.words.weight                 # the same object, not a copy\n\n    def forward(self, ids):\n        return self.out(self.words(ids))\n\nfor shared in (False, True):\n    net = Shared(shared)\n    print('shared' if shared else 'two   ', sum(p.numel() for p in net.parameters()), 'numbers |', len(list(net.parameters())), 'tensor(s) | names when saving:', list(net.state_dict()))\nnet(torch.tensor([3, 7])).sum().backward()\nprint('words 3 and 7 and all the others get a slope:', bool((net.words.weight.grad.abs().sum(1) > 0).all()))\nprint('what Embedding does:', torch.equal(net.words(torch.tensor([3])), net.words.weight[3:4]))",
+            "output": "two    32000 numbers | 2 tensor(s) | names when saving: ['words.weight', 'out.weight']\nshared 16000 numbers | 1 tensor(s) | names when saving: ['words.weight', 'out.weight']\nwords 3 and 7 and all the others get a slope: True\nwhat Embedding does: True",
+            "notebook": "notebooks/c3-2-nn-module.ipynb",
+            "cell": "16",
+            "ask": "A language model with 1,000 words uses the same table for reading and for writing. How many numbers does that save?"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "The network is created: `net = Net()`.",
+              "Then the optimizer: `optimizer = torch.optim.SGD(net.parameters(), lr=0.05)`.",
+              "For the new task, the last layer is exchanged: `net.out = nn.Linear(32, 2)`.",
+              "Then the training starts, with `zero_grad`, `backward` and `step` in the right order."
+            ],
+            "errorLine": 2,
+            "explanation": "The optimizer got its list *before* the exchange. It still holds the old layer, which nobody uses any more. The new one gets slopes, but never a step, so it stays random. So exchange first, and then create the optimizer."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What do you use for this?",
+          "data": {
+            "left": [
+              "A weight that's learned",
+              "The mean of the training data",
+              "Twelve equal layers",
+              "Predict without dropout",
+              "Look at each layer's output"
+            ],
+            "right": [
+              "nn.Parameter",
+              "register_buffer",
+              "nn.ModuleList",
+              "net.eval()",
+              "register_forward_hook"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "If you don't know which one: should it learn? If not: should it be saved and move along?"
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What are the two functions of a module?",
+                "back": "__init__ (which parts are there?) and forward (what happens with the input?)."
+              },
+              {
+                "front": "Parameter or buffer?",
+                "back": "Both are saved and move along. Only the parameter is learned."
+              },
+              {
+                "front": "What does cross_entropy expect?",
+                "back": "Raw scores (batch, K) and whole class numbers (batch)."
+              },
+              {
+                "front": "eval() and no_grad(): what's the difference?",
+                "back": "eval changes the behaviour of dropout and batch norm. no_grad switches off the recording."
+              },
+              {
+                "front": "The shape of the weight in Linear(4, 3)?",
+                "back": "(3, 4): out first."
+              },
+              {
+                "front": "How do you keep the best weights?",
+                "back": "copy.deepcopy(net.state_dict())"
+              },
+              {
+                "front": "Which weights never get a slope?",
+                "back": "Those that are frozen, and those that forward doesn't use."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why a network whose layers are in an ordinary Python list runs without an error message, and still learns badly.",
+            "minChars": 100,
+            "modelAnswer": "nn.Module only notices what you assign directly with self.name: parameters and other modules. If you assign a plain list, it doesn't look inside, so the layers in it aren't registered. The forward function still uses them, so the calculation works and the shapes are right. But net.parameters() doesn't return them, so the optimizer never changes them, and they're missing in the state_dict, too. The network only learns with its remaining layers. With nn.ModuleList, the layers are registered.",
+            "rubric": [
+              "Only parameters and modules that are assigned directly are registered",
+              "forward still works, so there's no error",
+              "parameters() doesn't return them, so the optimizer never changes them",
+              "Use nn.ModuleList, and count the parameters"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "A network for pictures of 28 × 28 pixels: `Flatten`, `Linear(784, 128)`, `ReLU`, `Dropout(0.2)`, `Linear(128, 64)`, `ReLU`, `Linear(64, 10)`. (a) How many numbers are learned? (b) Which share of them is in the first layer? (c) How much memory do weights, slopes and momentum need together with `float32`? (d) How many entries does `state_dict()` have? (e) You replace the last layer by one with 2 classes, and freeze the rest. How many numbers still learn?",
+          "solution": "**(a)** $784 \\cdot 128 + 128 = 100{,}480$. $\\; 128 \\cdot 64 + 64 = 8{,}256$. $\\; 64 \\cdot 10 + 10 = 650$. Together $109{,}386$.\n\n**(b)** $\\frac{100{,}480}{109{,}386} = 92\\%$. That's typical: whenever a large picture meets a `Linear`, nearly everything is there. One more reason for the image layers in D1.\n\n**(c)** Three times $109{,}386 \\cdot 4$ bytes: $1{,}312{,}632$ bytes, so about 1.3 MB.\n\n**(d)** 6: weight and bias for each of the three `Linear`. Flatten, ReLU and Dropout have nothing to save.\n\n**(e)** $64 \\cdot 2 + 2 = 130$."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A colleague shows you his training. The accuracy on the validation data jumps: epoch 1: 84%, epoch 2: 91%, epoch 3: 88%, epoch 4: 93%. If he examines *the same* weights twice, he gets 92.1% and 92.8%. And in the training, the loss suddenly falls faster from the second epoch on. He's called `net.eval()` somewhere, he says. What do you suspect, and how do you prove it?",
+          "solution": "**The strongest clue is the second one:** the same weights, the same data, and different results. So there's chance in the prediction. That's dropout, and the network is in training mode while it's being examined.\n\n**But he calls `eval()`!** Then it's presumably in the wrong place. The third clue fits: *from the second epoch on*, the training behaves differently. A likely picture:\n\n```\nfor epoch in ...:\n    train one epoch\n    accuracy = examine(net)    # dropout is on here\n    net.eval()                 # too late!\n```\n\nAfter the first epoch, `eval()` is called *after* the examination. From then on, the network trains without dropout: the loss falls faster, because nothing is switched off any more. Somewhere at the beginning of the examination, there may be another `net.train()`, which would explain why it still varies.\n\n**The proof:** print `net.training` in two places: in the first line of the examination (should be `False`) and in the first line of the training loop (should be `True`).\n\n**The repair:** both calls belong right where they're needed: `net.train()` at the beginning of *each* training epoch, and `net.eval()` at the beginning of *each* examination. Then no place relies on another.\n\n**A test that always catches this:** examine twice in a row, and demand that the results are exactly equal."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "You've got a file with the weights of a large network from another team. `load_state_dict` reports: *Missing key(s): \"encoder.0.weight\", \"encoder.0.bias\", ... Unexpected key(s): \"module.encoder.0.weight\", \"module.encoder.0.bias\", ...* On the internet, somebody advises: *\"Just use `strict=False`, then the error goes away.\"* What do you do, and why is this advice dangerous?",
+          "solution": "**What's happened:** the names differ by the small word `module.` in front. It appears if the network was trained on several graphics cards: a wrapper was put around it, and it became a drawer of its own. The weights themselves are all there.\n\n**The repair:** take the word away.\n\n`state = {k.removeprefix(\"module.\"): v for k, v in state.items()}`\n\nThen load with `strict=True`. If that works without a message, you know that *every* weight has found its place.\n\n**Why `strict=False` is dangerous:** it doesn't solve the problem, it only switches off the message. Here, *not one single* name matches. So nothing at all would be loaded. The network would run, with random weights, and give random answers. In the best case, you'd notice it at once. In the worst case, you'd fine-tune it for a week and wonder why the \"pretrained\" model is no better than a fresh one.\n\n**When is `strict=False` right?** If you *know* what's missing. For example, because you've exchanged the last layer. But even then, look at the answer: `missing, unexpected = net.load_state_dict(state, strict=False)`, and check that there's exactly in it what you expect.\n\n**A last check in any case:** one example for which the other team knows the right output. If yours is the same up to rounding, everything's in place."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A company has shops in 12 countries. So far, it has trained 12 separate networks that predict from 80 numbers how many parcels arrive tomorrow. In India, there are 2 million examples, and in the smallest country, 3,000. Somebody proposes *one* network for all of them. How would you build it as an `nn.Module`? Which parts are shared, and which aren't? What belongs in a buffer? How do you train it, and how do you find out whether it's really better for the small countries?",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**The idea.** Much is the same everywhere: weekends, holidays, the effect of discounts. The small countries could learn that from the large ones. Other things are different. So: a shared trunk, and a small part of its own for each country.\n\n**Three ways of building it:**\n1. *A shared trunk, 12 heads:* `self.trunk = nn.Sequential(...)` and `self.heads = nn.ModuleDict({\"IN\": nn.Linear(64, 1), ...})`. Each country has $65$ numbers of its own.\n2. *The country as an input:* `nn.Embedding(12, 8)`, and these 8 numbers are attached to the 80. Then similar countries can also *lie close together*. More elegant, and a new country only needs one new row.\n3. *Both.*\n\nI'd start with 2, because the forward function stays simple there (no sorting by country within a batch).\n\n**What belongs in a buffer:** mean and spread of the 80 inputs, *per country* (a table of 12 × 80). 1,000 parcels are a lot in one country and nothing in another. If that's in the network, nobody can use the wrong numbers later. And the same for the target: predict the *relative* amount (divided by the country's mean), otherwise India alone determines the loss.\n\n**Training.** If you shuffle everything, India makes up nearly the whole of every batch, and the small countries hardly appear. Possible solutions: draw the country first and then the example (perhaps with the root of the size as its weight). But careful: then the 3,000 examples are seen hundreds of times each, and their own part will learn them by heart. So keep that part small, and add weight decay.\n\n**Afterwards, perhaps:** freeze the trunk, and fine-tune only the embedding or the head for a small country.\n\n**Is it better?** Compare *per country*, never only the mean over everything: India would hide it all. For each country: error of the old network, of the new one, and of the simplest rule (\"as many as a week ago\"). Test on the *last* weeks, not on random days (B7.1). With 3,000 examples, chance is large, so train with several seeds and look at the spread.\n\n**What could go against it, even if the numbers are better?** One network for all means: one bug for all. If something changes in one country, everything has to be tested again. And perhaps data from one country aren't allowed to leave it. Ask this *first*, and not after three weeks.\n\nIf you've found the shared trunk, you've understood modules. If you also asked how the loss is distributed among the countries, you've understood training."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "How many numbers does `nn.Linear(100, 30)` learn?",
+              "answer": "3030",
+              "tolerance": 0.001,
+              "hint": "$100 \\cdot 30 + 30$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "And `nn.Linear(100, 30, bias=False)`?",
+              "answer": "3000",
+              "tolerance": 0.001,
+              "hint": "Without the 30 biases."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "`nn.Sequential(nn.Linear(10, 20), nn.ReLU(), nn.Linear(20, 5))`: how many numbers altogether?",
+              "answer": "325",
+              "tolerance": 0.001,
+              "hint": "$220 + 105$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "How many entries does the `state_dict` of this network have?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "Weight and bias for each of the two `Linear`. ReLU has nothing."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "A module has 3 parameters with 50 numbers each and 2 buffers with 10 numbers each. How many numbers does the optimizer change?",
+              "answer": "150",
+              "tolerance": 0.001,
+              "hint": "Buffers aren't learned."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "The scores are $(0, 0, 0, 0)$, and class 2 is right. What does `F.cross_entropy` give? (2 decimals)",
+              "answer": "1.39",
+              "tolerance": 0.006,
+              "hint": "$\\ln 4$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "`nn.Dropout(0.2)` in training: by which factor are the numbers multiplied that are kept?",
+              "answer": "1.25",
+              "tolerance": 0.001,
+              "hint": "$\\frac{1}{1 - 0.2}$: so that the mean stays the same."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "SGD with momentum $0.5$ and rate $0.1$. The loss is $3w$, so the slope is always 3. Start at $w = 1$. Where is $w$ after 2 steps?",
+              "answer": "0.25",
+              "tolerance": 0.001,
+              "hint": "$v = 3$, then $4.5$. $\\; 1 - 0.3 - 0.45$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "`nn.Embedding(5000, 64)`: how many numbers does it learn?",
+              "answer": "320000",
+              "tolerance": 0.001,
+              "hint": "A table with 5,000 rows."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "This one runs here in the browser. Write `names(tree)`: a network is given as a nested dictionary. A number stands for a parameter with that many entries, and a dictionary for a module. Return a dictionary *full name → number*, with points between the names, as `named_parameters` does.",
+              "initialCode": "def names(tree):\n    # TODO\n    pass\n\nprint(names({'first': {'weight': 12, 'bias': 3}, 'scale': 1}))",
+              "solution": "def names(tree, before=''):\n    out = {}\n    for name, value in tree.items():\n        if isinstance(value, dict):\n            out |= names(value, before + name + '.')\n        else:\n            out[before + name] = value\n    return out\n\nprint(names({'first': {'weight': 12, 'bias': 3}, 'scale': 1}))",
+              "expected": "{'first.weight': 12, 'first.bias': 3, 'scale': 1}",
+              "tests": "assert names({'first': {'weight': 12, 'bias': 3}, 'scale': 1}) is not None, 'nothing is returned yet'\nassert names({'first': {'weight': 12, 'bias': 3}, 'scale': 1}) == {'first.weight': 12, 'first.bias': 3, 'scale': 1}\nassert names({}) == {}\nassert names({'blocks': {'0': {'a': {'w': 5}}, '1': {'a': {'w': 6}}}}) == {'blocks.0.a.w': 5, 'blocks.1.a.w': 6}",
+              "hints": [
+                "The function can call itself for a dictionary inside.",
+                "Pass on what stands in front of the name: `before + name + '.'`."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `compare_keys(wanted, given)`: two lists of names. Return a pair of sorted lists, `(missing, unexpected)`, as `load_state_dict` does. If *all* the given names begin with `module.` and none of the wanted ones do, remove this word from the given ones first.",
+              "initialCode": "def compare_keys(wanted, given):\n    # TODO\n    return None, None\n\nprint(compare_keys(['a.weight', 'a.bias'], ['module.a.weight', 'module.b.bias']))",
+              "solution": "def compare_keys(wanted, given):\n    word = 'module.'\n    if given and all(k.startswith(word) for k in given) and not any(k.startswith(word) for k in wanted):\n        given = [k.removeprefix(word) for k in given]\n    return sorted(set(wanted) - set(given)), sorted(set(given) - set(wanted))\n\nprint(compare_keys(['a.weight', 'a.bias'], ['module.a.weight', 'module.b.bias']))",
+              "expected": "(['a.bias'], ['b.bias'])",
+              "tests": "assert compare_keys(['a'], ['a']) != (None, None), 'nothing is calculated yet'\nassert compare_keys(['a.weight', 'a.bias'], ['module.a.weight', 'module.b.bias']) == (['a.bias'], ['b.bias'])\nassert compare_keys(['x', 'y'], ['y', 'z']) == (['x'], ['z'])\nassert compare_keys(['module.x'], ['module.x']) == ([], []), 'here the word belongs to the name'\nassert compare_keys(['x'], ['module.x', 'x']) == ([], ['module.x']), 'not all of them begin with it'\nassert compare_keys(['x'], []) == (['x'], [])",
+              "hints": [
+                "Sets can be subtracted.",
+                "`'module.a'.removeprefix('module.')` gives `'a'`."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `momentum_steps(slope, w, rate, beta, steps)`: what `torch.optim.SGD` does with one weight. `slope` is a function. Each step: $v \\leftarrow \\beta v + \\text{slope}(w)$, then $w \\leftarrow w - \\text{rate} \\cdot v$. Return the list of all the places, without the start.",
+              "initialCode": "def momentum_steps(slope, w, rate, beta, steps):\n    # TODO\n    pass\n\nprint(momentum_steps(lambda w: 2 * w, 3.0, 0.1, 0.9, 3))",
+              "solution": "def momentum_steps(slope, w, rate, beta, steps):\n    v, places = 0.0, []\n    for _ in range(steps):\n        v = beta * v + slope(w)\n        w = w - rate * v\n        places.append(w)\n    return places\n\nprint(momentum_steps(lambda w: 2 * w, 3.0, 0.1, 0.9, 3))",
+              "expected": "[2.4, 1.38, 0.18599999999999994]",
+              "tests": "_p = momentum_steps(lambda w: 2 * w, 3.0, 0.1, 0.9, 3)\nassert _p is not None, 'nothing is returned yet'\nassert len(_p) == 3 and abs(_p[0] - 2.4) < 1e-9 and abs(_p[1] - 1.38) < 1e-9 and abs(_p[2] - 0.186) < 1e-9\nassert momentum_steps(lambda w: 1, 0.0, 1, 0, 3) == [-1, -2, -3], 'without momentum: ordinary steps'\nassert momentum_steps(lambda w: 1, 0.0, 1, 1, 3) == [-1, -3, -6], 'with beta = 1, it gets faster and faster'",
+              "hints": [
+                "Two variables: `v` starts at 0.",
+                "First the new velocity, then the step with the NEW velocity."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 1, *A table of contents for any network*.** Write `contents` there (the button *Open in Colab* is in the Understand stage, the problem is under *Part 2*). When the tests pass, your function examines a layer of a language model. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\n12 tensors, 8544 numbers, 6432 of them learn\nthe largest: self_attn.in_proj_weight with the shape (96, 32)\nfrozen: linear1.weight, linear1.bias\n\"\"\"\nprint(output)",
+              "expected": "\n12 tensors, 8544 numbers, 6432 of them learn\nthe largest: self_attn.in_proj_weight with the shape (96, 32)\nfrozen: linear1.weight, linear1.bias",
+              "tests": "import hashlib\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(_text.encode()).hexdigest()[:16] == '9b610a1cf73a1fd8', 'This is not the output of Practice 1. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "`model.named_parameters()` gives pairs of name and parameter.",
+                "`tuple(p.shape)`, `p.numel()`, `p.requires_grad`."
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 2, *Repair a module*.** It contains three mistakes, and none of them gives an error message. When the tests pass, the module reports what's being saved. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\nsaved: hidden.0.bias, hidden.0.weight, hidden.1.bias, hidden.1.weight, mean, out.bias, out.weight\nlearning: 6 tensors\nafter .to(float64), mean is torch.float64\n\"\"\"\nprint(output)",
+              "expected": "\nsaved: hidden.0.bias, hidden.0.weight, hidden.1.bias, hidden.1.weight, mean, out.bias, out.weight\nlearning: 6 tensors\nafter .to(float64), mean is torch.float64",
+              "tests": "import hashlib\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(_text.encode()).hexdigest()[:16] == 'd1a0de7169b6ac7c', 'This is not the output of Practice 2. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "Go through `__init__` line by line: is this learned? If not: does it belong to the network?",
+                "And what does `F.cross_entropy` expect?"
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "You call `net.eval()`, but not `torch.no_grad()`. What happens when you predict?",
+              "options": [
+                "Wrong predictions",
+                "Right predictions, but it needs more memory, because the graph is recorded",
+                "An error message",
+                "The weights are changed"
+              ],
+              "correctAnswer": 1,
+              "explanation": "`eval()` takes care of the right calculation. `no_grad()` only saves the work of recording."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Where does a fixed table with the distances between 50 cities belong, which the network uses for its calculation?",
+              "options": [
+                "In an nn.Parameter",
+                "In a global variable",
+                "In a buffer",
+                "In the optimizer"
+              ],
+              "correctAnswer": 2,
+              "explanation": "It isn't to be learned, but it has to be saved and to move along to the graphics card."
+            },
+            {
+              "id": "pcon-3",
+              "question": "Why do you create the optimizer after `net.to(device)` and after all changes to the layers?",
+              "options": [
+                "It holds on to exactly the parameters that it gets when it's created",
+                "Otherwise it's slower",
+                "Because it needs the data",
+                "The order doesn't matter"
+              ],
+              "correctAnswer": 0,
+              "explanation": "If a layer is exchanged later, the optimizer goes on changing the old one, and the new one never learns."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which of these does `net.parameters()` find? Select all.",
+          "correctAnswer": [
+            0,
+            3
+          ],
+          "explanation": "Plain lists aren't searched, buffers aren't parameters, and an ordinary tensor is just an attribute.",
+          "options": [
+            "self.a = nn.Linear(3, 2)",
+            "self.b = [nn.Linear(3, 2)]",
+            "self.register_buffer('c', torch.ones(3))",
+            "self.d = nn.Parameter(torch.ones(3))",
+            "self.e = torch.ones(3)"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "How many numbers does `nn.Sequential(nn.Linear(8, 4), nn.ReLU(), nn.Linear(4, 1))` learn?",
+          "correctAnswer": "41",
+          "explanation": "$8 \\cdot 4 + 4 + 4 + 1 = 41$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "`net.eval()` switches off the calculation of slopes.",
+          "correctAnswer": 1,
+          "explanation": "False: it only changes the mode of layers such as dropout. For the slopes, you need `torch.no_grad()`.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "20 classes, and the network is built correctly and hasn't been trained yet. Which loss do you expect from `F.cross_entropy`? (1 decimal)",
+          "correctAnswer": "3.0",
+          "explanation": "$\\ln 20 = 3.0$.",
+          "tolerance": 0.06
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "With 10 classes, the training loss falls to 1.5 and then doesn't move, although the network is large and only has to learn 32 examples by heart. What's the most likely cause?",
+          "correctAnswer": 2,
+          "explanation": "After a softmax, even a perfect answer only reaches a loss of 1.46.",
+          "options": [
+            "The learning rate is too small",
+            "There isn't enough data",
+            "There's a softmax in front of `F.cross_entropy`",
+            "The optimizer has no momentum"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "`nn.Linear(6, 9)`: how many rows does its weight have?",
+          "correctAnswer": "9",
+          "explanation": "The shape is (out, in) = (9, 6).",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "At the end, the network is supposed to get its best weights back. But it always has the last ones. Which line is to blame?",
+          "correctAnswer": 1,
+          "explanation": "`state_dict()` gives views of the weights. The training goes on changing them. `copy.deepcopy(net.state_dict())` is needed.",
+          "code": "if accuracy > best:\n    best, kept = accuracy, net.state_dict()\n# ... after the training:\nnet.load_state_dict(kept)",
+          "options": [
+            "if accuracy > best:",
+            "best, kept = accuracy, net.state_dict()",
+            "net.load_state_dict(kept)",
+            "All of them are right"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "After the first `backward()`, `p.grad is None` holds for the two parameters of `self.norm`. What does this mean?",
+          "correctAnswer": 3,
+          "explanation": "It was created but never used in `forward`, or the thread was cut behind it.",
+          "options": [
+            "Its slopes are exactly 0",
+            "It has already learned everything",
+            "The learning rate is 0",
+            "`forward` doesn't use this layer, or its result doesn't reach the loss"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring these steps into the right order.",
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "First the network, then to the device, then the optimizer, and then the training.",
+          "items": [
+            "Create the optimizer with net.parameters()",
+            "Create the network and exchange layers",
+            "Training loop",
+            "net.to(device)"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"Your PyTorch model trains without errors, but the accuracy is poor. How do you check that the model itself is built correctly?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Count the parameters and compare with a calculation by hand (unregistered layers in a plain list)",
+            "First loss about ln K, and raw scores into cross_entropy (no second softmax)",
+            "After one backward: no parameter with grad None, and the slopes are neither 0 nor nan",
+            "Overfit one small batch: the loss has to go to 0",
+            "Modes: train() and eval() in the right places, and no_grad() for the evaluation"
+          ],
+          "explanation": "Name the order as well: from the cheapest check to the most expensive one. This shows that you've done it before."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Your own small library.** You write everything in the notebook. The tests are waiting there, too, and tell you what's still wrong.\n\nWhen a milestone is right, your code is used for something real, and prints an **output**: the identity card of a network, a report about weight decay, and a house number that your network reads from photographs. Copy the three outputs, paste them into the editor here, and run the tests. (Spaces and line breaks don't matter.)\n\n[Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/c3-2-nn-module.ipynb) (the milestones are under *Part 3: Apply*).\n\n1. `Dense` and `Net`: your own `nn.Linear`, and a network for any list of sizes.\n2. `Block`, `Model` and `groups`: blocks that add something, and two groups for the optimizer.\n3. `train`, `predict` and `best_of`: the training, an honest examination, and the best weights at the end.\n\nBefore you start: what would you check first if milestone 3 didn't learn? Write it into your plan.",
+      "initialCode": "# Solve the milestones in the notebook. When the tests pass, each one prints an output.\n# Paste the three outputs between the quotes, and run the tests.\noutput_1 = \"\"\"\n\"\"\"\n\noutput_2 = \"\"\"\n\"\"\"\n\noutput_3 = \"\"\"\n\"\"\"\n",
+      "tests": "import hashlib\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(_text.encode()).hexdigest()[:16] == 'd5abead2d739b925', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nimport hashlib\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(_text.encode()).hexdigest()[:16] == '4a8e1448a4fb6905', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'\nimport hashlib\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(_text.encode()).hexdigest()[:16] == '03d13568608534d0', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Your own layer",
+          "description": "Parameters, registration, and a network from a list of sizes. Output: its identity card.",
+          "tests": "import hashlib\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(_text.encode()).hexdigest()[:16] == 'd5abead2d739b925', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'"
+        },
+        {
+          "id": "m2",
+          "title": "Blocks and groups",
+          "description": "Shortcuts, dropout, and weight decay only for the weights. Output: a short report.",
+          "tests": "import hashlib\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(_text.encode()).hexdigest()[:16] == '4a8e1448a4fb6905', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'"
+        },
+        {
+          "id": "m3",
+          "title": "Train it, and read",
+          "description": "The training loop, two modes, and the best weights. Output: a house number.",
+          "tests": "import hashlib\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(_text.encode()).hexdigest()[:16] == '03d13568608534d0', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'"
+        }
+      ]
+    }
+  }
+}

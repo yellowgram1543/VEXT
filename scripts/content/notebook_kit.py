@@ -66,6 +66,7 @@ class Notebook:
         assert said.startswith("Not yet:"), (title, "the starter must not pass", said)
         self._run(solution, names)
         said = self._run(cell, names)
+        said = said[said.find("All right!"):]          # the check may print something nice before it
         assert said.startswith("All right!"), (title, said)
         for k, v in names.items():
             if k not in self.names and k != "check":
