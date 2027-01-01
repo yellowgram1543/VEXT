@@ -634,11 +634,11 @@ In Colab, you switch it on under *Runtime → Change runtime type → GPU*. Afte
 
 **Memory full?** *CUDA out of memory* nearly always means: make the batch smaller. Or you've forgotten `no_grad` somewhere."""),
     worked("u-we-debug", "A program that doesn't learn: in which order do you look?", [
-        ("1. Shapes", r"Print `output.shape` and `y.shape` before the loss. $(n, 1)$ against $(n)$? Then you've already found it."),
-        ("2. Is the thread intact?", r"After `backward()`: does each weight have a `.grad`? `None` means that the thread was cut (by `.item()`, `.detach()`, `torch.tensor(...)` around a result, or NumPy in the middle)."),
-        ("3. Are the slopes reasonable?", r"Print `w.grad.abs().mean()`. Exactly 0: dead neurons. `nan`: a root or logarithm of 0. Growing from step to step: not cleared."),
-        ("4. Do the weights change?", r"Remember one value before the step, and compare. Did you perhaps change a *copy*? `w = w - 0.1 * w.grad` makes a new tensor that's no longer a leaf."),
-        ("5. Ten examples", r"Can it learn ten examples by heart (C1.8)? If it can, the program is right, and only then is it worth thinking about the learning rate.")],
+        ("Shapes", r"Print `output.shape` and `y.shape` before the loss. $(n, 1)$ against $(n)$? Then you've already found it."),
+        ("Is the thread intact?", r"After `backward()`: does each weight have a `.grad`? `None` means that the thread was cut (by `.item()`, `.detach()`, `torch.tensor(...)` around a result, or NumPy in the middle)."),
+        ("Are the slopes reasonable?", r"Print `w.grad.abs().mean()`. Exactly 0: dead neurons. `nan`: a root or logarithm of 0. Growing from step to step: not cleared."),
+        ("Do the weights change?", r"Remember one value before the step, and compare. Did you perhaps change a *copy*? `w = w - 0.1 * w.grad` makes a new tensor that's no longer a leaf."),
+        ("Ten examples", r"Can it learn ten examples by heart (C1.8)? If it can, the program is right, and only then is it worth thinking about the learning rate.")],
         "From the cheapest check to the most expensive one. The first four take two minutes."),
     counter("u-counter", "The graphics card isn't always faster",
             "If I move everything to the graphics card, my program will be faster.",
