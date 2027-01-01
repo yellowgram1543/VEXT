@@ -47,7 +47,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "So far, your data have been finished tensors: `X`, `y`, and `X[batch]`. In real life, they're 200,000 photos in folders, a table with gaps, sentences of different lengths, or a file that's larger than your memory. Somebody has to make batches out of this, and fast enough so that the graphics card doesn't have to wait.\n\nPyTorch divides this work between two things. The **Dataset** knows *one* example. The **DataLoader** makes batches out of it. Six parts:\n\n1. **Two questions:** what a dataset has to be able to do.\n2. **The tray:** batches, mixing, and the last small batch.\n3. **Preparing:** numbers from the training data only, and random variations.\n4. **Splitting honestly:** the mistake that makes results look too good.\n5. **When it doesn't fit:** different lengths, rare cases, huge files.\n6. **Speed:** helpers, and two traps that nobody warns you about.\n\nYou need C3.1, C3.2 and B6.2 (validation). A good place for a break is after part 3."
+            "body": "So far, your data have been finished tensors: `X`, `y`, and `X[batch]`. In real life, they're 200,000 photos in folders, a table with gaps, sentences of different lengths, or a file that's larger than your memory. Somebody has to make batches out of this, and fast enough so that the graphics card doesn't have to wait.\n\nPyTorch divides this work between two things. The **Dataset** knows *one* example. The **DataLoader** makes batches out of it. Six parts:\n\n1. **Two questions:** what a dataset has to be able to do.\n2. **The tray:** batches, mixing, and the last small batch.\n3. **Preparing:** numbers from the training data only, and random variations.\n4. **Splitting honestly:** the mistake that makes results look too good.\n5. **When it doesn't fit:** different lengths, rare cases, huge files.\n6. **Speed:** helpers, and two traps that nobody warns you about.\n\nYou need C3.1, C3.2 and B1.2 (validation). A good place for a break is after part 3."
           }
         },
         {
@@ -373,7 +373,7 @@
             },
             {
               "label": "The standard deviation",
-              "content": "$\\sqrt{\\frac{151}{5} - 4.2^2} = \\sqrt{30.2 - 17.64} = 3.54$ (A5.3)."
+              "content": "$\\sqrt{\\frac{151}{5} - 4.2^2} = \\sqrt{30.2 - 17.64} = 3.54$ (A5.5)."
             },
             {
               "label": "The popular mistake",
@@ -385,12 +385,30 @@
           }
         },
         {
+          "id": "u-roll",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "What leaves on the right comes in again on the left",
+            "body": "`torch.roll` moves the picture in a *circle*. With our small digits and a shift of 1, that hardly matters. With real photos, a piece of the sky would suddenly appear at the bottom!\n\nThere, you fill the gap with a background instead:\n\n```\ndef move(x, dy, dx, s, fill=0.0):           # s: the largest possible shift\n    big = F.pad(x, (s, s, s, s), value=fill)\n    return big[..., s - dy:s - dy + x.shape[-2], s - dx:s - dx + x.shape[-1]]\n```\n\nOr you take the finished tool: `torchvision.transforms.v2.RandomAffine(degrees=0, translate=(0.1, 0.1), fill=0)`."
+          }
+        },
+        {
+          "id": "u-three",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Three parts, and not two",
+            "body": "- **Training** (for example 70%): the network learns from it.\n- **Validation** (15%): *you* learn from it: which settings, when to stop.\n- **Test** (15%): used once, at the very end.\n\nThe percentages aren't a law. With a million examples, 1% for the test is plenty.\n\n**If a class is rare,** chance may put nearly all of its examples into one part. Then split *each class separately* in the same ratio. That's called **stratified**: `train_test_split(..., stratify=y)` in scikit-learn.\n\n`torch.utils.data.random_split` only mixes single examples. It knows nothing about classes, and nothing about who belongs together. And that's the next problem."
+          }
+        },
+        {
           "id": "u-leak",
           "type": "callout",
           "data": {
             "variant": "key-idea",
             "label": "Part 4: Splitting honestly",
-            "body": "**Only the training data may help with the preparation.** If you calculate the mean from *all* the data, the test set has already given something away. With a mean, that's usually harmless. With \"choose the 20 best features\" it isn't (B6.2).\n\nMuch worse, and very frequent: **examples that belong together are in both halves.**\n\n- 10 photos of the same patient, 8 in the training and 2 in the test.\n- Neighbouring frames of the same film.\n- The same customer in March and in April.\n- The same text twice in the collection.\n\nThen the network recognises the *patient*, and not the illness. In the test, it looks brilliant. In the next hospital, it fails.\n\n**The rule:** split by what will be *new* later. New patients? Split by patient. New months? Split by time: train on the past, and test on the future."
+            "body": "**Only the training data may help with the preparation.** If you calculate the mean from *all* the data, the test set has already given something away. With a mean, that's usually harmless. With \"choose the 20 best features\" it isn't (B7.2).\n\nMuch worse, and very frequent: **examples that belong together are in both halves.**\n\n- 10 photos of the same patient, 8 in the training and 2 in the test.\n- Neighbouring frames of the same film.\n- The same customer in March and in April.\n- The same text twice in the collection.\n\nThen the network recognises the *patient*, and not the illness. In the test, it looks brilliant. In the next hospital, it fails.\n\n**The rule:** split by what will be *new* later. New patients? Split by patient. New months? Split by time: train on the past, and test on the future."
           }
         },
         {
@@ -552,7 +570,7 @@
           "data": {
             "variant": "note",
             "label": "When something is rare",
-            "body": "Of 10,000 payments, 200 are fraud. In a batch of 32, there's often not a single one. What now?\n\n1. **Draw the rare ones more often:** `WeightedRandomSampler`. Each class gets the same total weight.\n2. **Or** draw normally, and let their mistakes count for more in the loss: `F.cross_entropy(..., weight=...)`.\n3. **Or** do nothing at all, and choose the threshold well at the end (B6.1). Surprisingly often, that's enough.\n\nNever do 1 and 2 at the same time: then it counts twice. And with 1, be careful: the same 200 cases come 25 times per epoch, so they're easily learned by heart. And the network now believes that half of all payments are fraud. So its probabilities are no longer right.\n\n**The test set always stays as it is in real life.**"
+            "body": "Of 10,000 payments, 200 are fraud. In a batch of 32, there's often not a single one. What now?\n\n1. **Draw the rare ones more often:** `WeightedRandomSampler`. Each class gets the same total weight.\n2. **Or** draw normally, and let their mistakes count for more in the loss: `F.cross_entropy(..., weight=...)`.\n3. **Or** do nothing at all, and choose the threshold well at the end (B6.4). Surprisingly often, that's enough.\n\nStart with *one* of them. If you do 1 and 2 together, the rare cases count twice, and that's usually too much. And with 1, be careful: the same 200 cases come 25 times per epoch, so they're easily learned by heart. And the network now believes that half of all payments are fraud. So its probabilities are no longer right, and have to be corrected (B6.4) before anyone uses them.\n\n**The test set always stays as it is in real life.**"
           }
         },
         {
@@ -594,7 +612,7 @@
             },
             {
               "label": "How many of them never appear?",
-              "content": "For each one: $(1 - \\frac{1}{19600})^{10000} \\approx e^{-0.51} = 60\\%$ (A5.4). That's the 0.6 in the output."
+              "content": "For each one: $(1 - \\frac{1}{19600})^{10000} \\approx e^{-0.51} = 60\\%$ (A5.3). That's the 0.6 in the output."
             }
           ],
           "meta": {
@@ -607,7 +625,7 @@
           "data": {
             "variant": "definition",
             "label": "When it's too large",
-            "body": "**A file larger than the memory, with fixed places:** `np.memmap`. It looks like an array, but only reads from the disk what you ask for. This is how many language models are trained: *one* huge file with word numbers, and from it random windows.\n\n**A stream without numbers:** sometimes, there isn't any \"example number 17\", for example if the data arrive over the network, or are packed in large archives. Then you use an **`IterableDataset`**. It only has one function, `__iter__`, which means: *the next one, please.*\n\nWhat you give up with this: no `len`, no real mixing (only the shelf), and no sampler. So the ordinary dataset with numbers is the first choice, for as long as it's possible."
+            "body": "**A file larger than the memory, with fixed places:** `np.memmap`. It looks like an array, but only reads from the disk what you ask for. This is how many language models are trained: *one* huge file with word numbers, and from it random windows.\n\n**A stream without numbers:** sometimes, there isn't any \"example number 17\", for example if the data arrive over the network, or are packed in large archives. Then you use an **`IterableDataset`**. It only has one function, `__iter__`, which means: *the next one, please.*\n\nWhat you give up with this: no numbers, so no sampler, and no complete mixing. You can only mix with a shelf, or mix the source files beforehand. And `len` only exists if you know the length, and write it yourself. So the ordinary dataset with numbers is the first choice, for as long as it's possible."
           }
         },
         {
@@ -662,7 +680,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 6: Helpers",
-            "body": "`DataLoader(data, batch_size=32, num_workers=4)` starts four separate programs that prepare batches *in advance*. While the network is calculating, the next ones are already being made.\n\n**How many?** Calculate: one example takes 10 ms, a batch has 64, so *one* helper needs 640 ms per batch. If the network needs 100 ms per batch, you need at least 7 helpers. But no more than your computer has processor cores. On Colab, that's usually 2.\n\n**Where's the bottleneck?** Look at how busy the graphics card is (`nvidia-smi`). If it jumps back and forth between 100% and 0%, it's waiting for data. Then a faster card won't help at all, but helpers will.\n\nFurther switches: `pin_memory=True` (faster on the way to the graphics card, C3.5), `persistent_workers=True` (don't start the helpers anew in every epoch), `prefetch_factor=2` (how many batches each helper keeps ready).\n\n**Start with `num_workers=0`.** Error messages are much clearer then. And on Windows and macOS, a script with helpers needs `if __name__ == \"__main__\":`."
+            "body": "`DataLoader(data, batch_size=32, num_workers=4)` starts four separate programs that prepare batches *in advance*. While the network is calculating, the next ones are already being made.\n\n**How many?** Calculate: one example takes 10 ms, a batch has 64, so *one* helper needs 640 ms per batch. If the network needs 100 ms per batch, you need *about* 7 helpers. That's only an estimate: helpers get in each other's way, and the disk has its limits. Start with the number of processor cores (on Colab, usually 2). If the helpers mostly *wait* for files, a few more can help. So try 2, 4 and 8, and measure.\n\n**Where's the bottleneck?** Look at how busy the graphics card is (`nvidia-smi`). If it jumps back and forth between 100% and 0%, it's waiting for data. Then a faster card won't help at all, but helpers will.\n\nFurther switches: `pin_memory=True` (faster on the way to the graphics card, C3.5), `persistent_workers=True` (don't start the helpers anew in every epoch), `prefetch_factor=2` (how many batches each helper keeps ready).\n\n**Start with `num_workers=0`.** Error messages are much clearer then. And on Windows and macOS, a script with helpers needs `if __name__ == \"__main__\":`."
           }
         },
         {

@@ -711,7 +711,7 @@ PyTorch divides this work between two things. The **Dataset** knows *one* exampl
 5. **When it doesn't fit:** different lengths, rare cases, huge files.
 6. **Speed:** helpers, and two traps that nobody warns you about.
 
-You need C3.1, C3.2 and B6.2 (validation). A good place for a break is after part 3."""),
+You need C3.1, C3.2 and B1.2 (validation). A good place for a break is after part 3."""),
     callout("u-dataset", "definition", "Part 1: Two questions", r"""
 A **[[dataset]]** is a class that answers two questions:
 
@@ -806,11 +806,33 @@ For photos, there's a finished toolbox: `torchvision.transforms.v2`. But each of
         ("After the second one", r"$4, \; 10, \; 5 + 9 + 16 = 30$."),
         ("After the third one", r"$5, \; 21, \; 30 + 121 = 151$."),
         ("The mean", r"$\frac{21}{5} = 4.2$."),
-        ("The standard deviation", r"$\sqrt{\frac{151}{5} - 4.2^2} = \sqrt{30.2 - 17.64} = 3.54$ (A5.3)."),
+        ("The standard deviation", r"$\sqrt{\frac{151}{5} - 4.2^2} = \sqrt{30.2 - 17.64} = 3.54$ (A5.5)."),
         ("The popular mistake", r"The mean of the batch means: $\frac{1.5 + 3.5 + 11}{3} = 5.33$. The small batch counts far too much.")],
         "You'll need exactly these three numbers in Apply. Use 64-bit numbers for the sums: with millions of values, rounding errors add up."),
+    callout("u-roll", "warning", "What leaves on the right comes in again on the left", r"""
+`torch.roll` moves the picture in a *circle*. With our small digits and a shift of 1, that hardly matters. With real photos, a piece of the sky would suddenly appear at the bottom!
+
+There, you fill the gap with a background instead:
+
+```
+def move(x, dy, dx, s, fill=0.0):           # s: the largest possible shift
+    big = F.pad(x, (s, s, s, s), value=fill)
+    return big[..., s - dy:s - dy + x.shape[-2], s - dx:s - dx + x.shape[-1]]
+```
+
+Or you take the finished tool: `torchvision.transforms.v2.RandomAffine(degrees=0, translate=(0.1, 0.1), fill=0)`."""),
+    callout("u-three", "definition", "Three parts, and not two", r"""
+- **Training** (for example 70%): the network learns from it.
+- **Validation** (15%): *you* learn from it: which settings, when to stop.
+- **Test** (15%): used once, at the very end.
+
+The percentages aren't a law. With a million examples, 1% for the test is plenty.
+
+**If a class is rare,** chance may put nearly all of its examples into one part. Then split *each class separately* in the same ratio. That's called **stratified**: `train_test_split(..., stratify=y)` in scikit-learn.
+
+`torch.utils.data.random_split` only mixes single examples. It knows nothing about classes, and nothing about who belongs together. And that's the next problem."""),
     callout("u-leak", "key-idea", "Part 4: Splitting honestly", r"""
-**Only the training data may help with the preparation.** If you calculate the mean from *all* the data, the test set has already given something away. With a mean, that's usually harmless. With "choose the 20 best features" it isn't (B6.2).
+**Only the training data may help with the preparation.** If you calculate the mean from *all* the data, the test set has already given something away. With a mean, that's usually harmless. With "choose the 20 best features" it isn't (B7.2).
 
 Much worse, and very frequent: **examples that belong together are in both halves.**
 
@@ -855,9 +877,9 @@ Of 10,000 payments, 200 are fraud. In a batch of 32, there's often not a single 
 
 1. **Draw the rare ones more often:** `WeightedRandomSampler`. Each class gets the same total weight.
 2. **Or** draw normally, and let their mistakes count for more in the loss: `F.cross_entropy(..., weight=...)`.
-3. **Or** do nothing at all, and choose the threshold well at the end (B6.1). Surprisingly often, that's enough.
+3. **Or** do nothing at all, and choose the threshold well at the end (B6.4). Surprisingly often, that's enough.
 
-Never do 1 and 2 at the same time: then it counts twice. And with 1, be careful: the same 200 cases come 25 times per epoch, so they're easily learned by heart. And the network now believes that half of all payments are fraud. So its probabilities are no longer right.
+Start with *one* of them. If you do 1 and 2 together, the rare cases count twice, and that's usually too much. And with 1, be careful: the same 200 cases come 25 times per epoch, so they're easily learned by heart. And the network now believes that half of all payments are fraud. So its probabilities are no longer right, and have to be corrected (B6.4) before anyone uses them.
 
 **The test set always stays as it is in real life.**"""),
     C_SAMPLER,
@@ -867,14 +889,14 @@ Never do 1 and 2 at the same time: then it counts twice. And with 1, be careful:
         ("All of them together", r"Normal: $9800 \cdot \frac{1}{9800} = 1$. Fraud: $200 \cdot \frac{1}{200} = 1$. So both classes are equally heavy, and each one makes up half."),
         ("How often does one fraud come?", r"Of $10{,}000$ draws, $5{,}000$ are fraud. Divided among 200: $25$ times each."),
         ("And a normal one?", r"$\frac{5000}{9800} = 0.51$ times on average."),
-        ("How many of them never appear?", r"For each one: $(1 - \frac{1}{19600})^{10000} \approx e^{-0.51} = 60\%$ (A5.4). That's the 0.6 in the output.")],
+        ("How many of them never appear?", r"For each one: $(1 - \frac{1}{19600})^{10000} \approx e^{-0.51} = 60\%$ (A5.3). That's the 0.6 in the output.")],
         "If half and half is too strong for you, take the root of the weights. Then it's something between the two."),
     callout("u-stream", "definition", "When it's too large", r"""
 **A file larger than the memory, with fixed places:** `np.memmap`. It looks like an array, but only reads from the disk what you ask for. This is how many language models are trained: *one* huge file with word numbers, and from it random windows.
 
 **A stream without numbers:** sometimes, there isn't any "example number 17", for example if the data arrive over the network, or are packed in large archives. Then you use an **`IterableDataset`**. It only has one function, `__iter__`, which means: *the next one, please.*
 
-What you give up with this: no `len`, no real mixing (only the shelf), and no sampler. So the ordinary dataset with numbers is the first choice, for as long as it's possible."""),
+What you give up with this: no numbers, so no sampler, and no complete mixing. You can only mix with a shelf, or mix the source files beforehand. And `len` only exists if you know the length, and write it yourself. So the ordinary dataset with numbers is the first choice, for as long as it's possible."""),
     C_MEMMAP,
     worked("u-we-windows", "One file, a million examples", [
         ("The file", r"A text with $1{,}050{,}000$ letters, one byte each. No examples, no labels."),
@@ -887,7 +909,7 @@ What you give up with this: no `len`, no real mixing (only the shelf), and no sa
     callout("u-workers", "key-idea", "Part 6: Helpers", r"""
 `DataLoader(data, batch_size=32, num_workers=4)` starts four separate programs that prepare batches *in advance*. While the network is calculating, the next ones are already being made.
 
-**How many?** Calculate: one example takes 10 ms, a batch has 64, so *one* helper needs 640 ms per batch. If the network needs 100 ms per batch, you need at least 7 helpers. But no more than your computer has processor cores. On Colab, that's usually 2.
+**How many?** Calculate: one example takes 10 ms, a batch has 64, so *one* helper needs 640 ms per batch. If the network needs 100 ms per batch, you need *about* 7 helpers. That's only an estimate: helpers get in each other's way, and the disk has its limits. Start with the number of processor cores (on Colab, usually 2). If the helpers mostly *wait* for files, a few more can help. So try 2, 4 and 8, and measure.
 
 **Where's the bottleneck?** Look at how busy the graphics card is (`nvidia-smi`). If it jumps back and forth between 100% and 0%, it's waiting for data. Then a faster card won't help at all, but helpers will.
 
