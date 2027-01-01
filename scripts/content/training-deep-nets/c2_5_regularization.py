@@ -299,7 +299,7 @@ Each time the network sees a picture, it looks a little different. So there's no
         ("Mixup", r"Mix two examples: $0.7 \cdot \text{picture A} + 0.3 \cdot \text{picture B}$. And the labels as well: 70% *three*, 30% *eight*."),
         ("An example with one number", r"Values $2$ and $10$: $0.7 \cdot 2 + 0.3 \cdot 10 = 4.4$."),
         ("Does this make sense?", r"To a human, the picture looks strange. But the network learns to change its answer *smoothly* between two examples, and not to jump."),
-        ("The share", r"Is drawn anew for each batch, from a beta distribution (A5.6). Usually close to 0 or 1, so that most pictures are hardly changed.")],
+        ("The share", r"Is drawn anew for each batch, from a beta distribution (A5.9). Usually close to 0 or 1, so that most pictures are hardly changed.")],
         "Both say the same thing to the network: don't be too sure."),
     viz("u-viz-beta", "How strongly does mixup mix?", "function-plot", {
         "x": {"min": 0.01, "max": 0.99, "label": "share of the first picture"}, "y": {"min": 0, "max": 4, "label": "how often (not normalised)"},
