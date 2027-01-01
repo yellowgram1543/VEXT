@@ -52,7 +52,7 @@ npm run dev
 - Full lesson map (modules, chapters, subtopics): [`docs/CURRICULUM.md`](docs/CURRICULUM.md).
 - Every teaching component and its JSON format, in build order: [`docs/COMPONENTS.md`](docs/COMPONENTS.md).
 - Fixture chapters with known answers live in `test-lab` (`/chapters/00-pipeline-test` and `/chapters/01-guide-check`, dev only).
-- Numerical quiz and math practice questions support an optional `tolerance` field (defaults to `1e-9`) and accept signed decimals and simple fractions such as `2/3`.
+- Number answers can be exact, have a `tolerance`, or be a **range** such as `"0.85..0.95"`, in every stage. Learners may type `2/3`, `1,200`, `1e-5` or `97%`. Rules: [Number Answers](docs/CONTENT_GUIDE.md#number-answers-ranges-and-rounding).
 - UI reference mockups are stored in [`design/mockups/`](design/mockups/).
 
 ## 🧪 Testing

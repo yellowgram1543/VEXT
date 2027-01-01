@@ -580,10 +580,31 @@ Every chapter must have **at least 1 quiz question**. Every question requires `i
 |---|---|---|---|
 | `mcq`, `true-false`, `debugging`, `interpretation`, `model-selection`, `image-analysis` | `options: string[]` (min 2) | 0-based integer index into `options` | Exact integer equality |
 | `multi-select` | `options: string[]` (min 2) | `number[]` (0-based indices of all correct options) | Exact set equality (order does not matter) |
-| `numerical` | `tolerance?: number` (optional, >= 0) | Number or numeric string (e.g. `"5"`, `"0.67"`) | Parses signed decimals and simple fractions (`2/3`); passes when `|given - expected| <= tolerance` (default `1e-9`) |
+| `numerical` | `tolerance?: number` (optional, >= 0) | Number, numeric string (e.g. `"5"`, `"0.67"`), or a range (`"0.85..0.95"`) | Within `tolerance`, or inside the range. See [Number Answers](#number-answers-ranges-and-rounding) |
 | `matrix` | `rows: int`, `cols: int`, `tolerance?: number` | 2D numeric/string array (`rows × cols`) | Same shape and every entry within `tolerance` (accepts fractions like `1/2`) |
 | `interview`, `scenario` | — | `string[]` (min 2 rubric points) | Self-assessment checklist; passes when learner ticks >= 70% of the rubric points. Sent to browser as `rubric`. |
 | `ordering` | `items: string[]` (min 2) | `number[]` permutation of `0..items.length - 1` | Drag/tap/keyboard reorder UI (displayed shuffled); exact array order match |
+
+### Number Answers: Ranges and Rounding
+
+The same rules hold wherever a learner types a number: quiz, practice (`math-numerical`), quick checks, fill-in steps, code traces, and every cell of a matrix. The code is `compareNumericWithTolerance` in `src/lib/quiz-grading.ts`.
+
+**What the author writes as the expected answer:**
+
+| You write | Accepted |
+|---|---|
+| `"0.85..0.95"` | Everything from 0.85 to 0.95, both ends included. Use this when the result varies from run to run (accuracy, loss, time). |
+| `"0.67"` with `"tolerance": 0.01` | Everything closer to 0.67 than 0.01, such as `0.666` or `0.675`. Don't rely on the exact edge (`0.66`); use a range if it matters |
+| `"0.33"` without a tolerance | Everything that rounds to it, such as `0.333` or `1/3` (only for strings with two or more decimals) |
+| `"5"` or `"0.5"` without a tolerance | Only this number (`1e-9`) |
+
+A `tolerance` next to a range widens it at both ends, so normally leave it out.
+
+**What the learner may type:** `0.9`, `-3`, `2/3`, `1,200`, `1e-5`, and `97%` (counts as 97 and as 0.97).
+
+**In Apply,** the tests are Python, so write the range there: `assert 0.9 <= accuracy <= 1`. For output pasted from a notebook, use `output_test(..., allow={0: (0.9, 1.0)})` from `scripts/content/notebook_kit.py`.
+
+Use a range only for results that really vary. Something that can be calculated by hand keeps its exact answer, and the question says how many decimals to give.
 
 ### Mastery Dimensions (`dimension`)
 
@@ -596,7 +617,7 @@ Set `dimension` to one of: `"Theory"`, `"Numerical"`, `"Coding"`, `"Practical"`,
 ### Practice Tabs (`stages.practice.tabs`)
 
 - **Math** (`tabs.math.questions[]`):
-  - Numerical: `{ id, type: "math-numerical", question, answer, hint?, tolerance? }`.
+  - Numerical: `{ id, type: "math-numerical", question, answer, hint?, tolerance? }`. `answer` may be a range such as `"0.85..0.95"` ([rules](#number-answers-ranges-and-rounding)).
   - Matrix: `{ id, type: "math-matrix", question, rows, cols, answer, hint?, tolerance? }`.
   - Symbolic expression (Q4): `{ id, type: "math-expression", question, answer, variables: ["x"], hint?, tolerance? }` — live KaTeX preview, compared at 5 seeded points (default tolerance `1e-6`), and syntax errors don't mark the learner wrong.
 - **Coding** (`tabs.coding.questions[]`): `{ id, type?, instruction, initialCode, solution, tests, expected?, hints? }`.
@@ -658,7 +679,7 @@ Output ONLY valid JSON matching these exact rules:
    geometry, boundary, graph, grid, simulator, interpreter, pipeline, comparator, playground, sandbox, probability, loss, distribution.
 5. stages.reinforce: at least 1 mental-model block and 1 practice reflection item ({ id, instruction, solution, iconName }).
 6. stages.practice.tabs:
-   - math.questions: at least 1 item ({ id, type: "math-numerical", question, answer, hint, tolerance? }).
+   - math.questions: at least 1 item ({ id, type: "math-numerical", question, answer, hint, tolerance? }). If a result varies from run to run, answer may be a range: "0.85..0.95".
    - coding.questions: at least 1 item ({ id, type: "code-completion", instruction, initialCode, solution, tests, hints }). `tests` must be valid Python assert statements using NumPy that pass when `solution` is run first in the same namespace and fail on `initialCode`.
    - concept.questions: at least 1 item ({ id, question, options (min 2), correctAnswer (0-based int), explanation }).
 7. stages.quiz.questions: 5 questions across varied types (mcq, true-false, numerical with optional tolerance, debugging with `code`, interview with 3-point `correctAnswer` array). Every question requires id, type, question, correctAnswer, explanation, and dimension (Theory | Numerical | Coding | Practical | Intuition | Arch).
