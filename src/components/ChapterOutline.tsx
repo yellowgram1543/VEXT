@@ -58,7 +58,7 @@ export default function ChapterOutline({
             <span>On this page</span>
           </span>
           <span className="flex items-center gap-2 text-slate-600 font-mono">
-            <Clock className="w-3.5 h-3.5" /> ~{minsLeft}m left
+            <Clock className="w-3.5 h-3.5" /> ~{minsLeft} min reading left
             <ChevronDown className={cn('w-4 h-4 transition-transform', open && 'rotate-180')} />
           </span>
         </button>
@@ -105,7 +105,7 @@ export default function ChapterOutline({
           <ListOrdered className="w-3.5 h-3.5 text-[#7B287D]" /> Outline
         </span>
         <span className="text-xs font-mono font-bold text-slate-600 flex items-center gap-1">
-          <Clock className="w-3 h-3" /> ~{minsLeft}m left
+          <Clock className="w-3 h-3" /> ~{minsLeft} min reading left
         </span>
       </div>
 
