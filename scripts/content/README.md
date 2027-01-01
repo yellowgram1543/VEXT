@@ -11,9 +11,11 @@ scripts/content/
   pytorch-practice/
     c3_1_tensors.py                  # generates chapters/01-tensors-and-autograd.json
     c3_2_modules.py                  # generates chapters/02-nn-module.json
+    c3_3_data.py                     # generates chapters/03-datasets-and-dataloaders.json
     solutions/
       01-tensors-and-autograd.apply.py
       02-nn-module.apply.py
+      03-datasets-and-dataloaders.apply.py
   training-deep-nets/
     lab.py                           # torch experiments behind the measured tables of C2
     c2_1_initialization.py           # generates chapters/01-weight-initialization.json

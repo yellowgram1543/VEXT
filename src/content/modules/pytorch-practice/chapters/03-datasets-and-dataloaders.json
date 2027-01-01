@@ -1,0 +1,1485 @@
+{
+  "id": "pt-data",
+  "slug": "03-datasets-and-dataloaders",
+  "title": "Datasets and DataLoaders",
+  "glossary": [
+    {
+      "term": "dataset",
+      "definition": "An object that knows how many examples there are, and what number i looks like."
+    },
+    {
+      "term": "DataLoader",
+      "definition": "Fetches examples from a dataset and makes batches out of them, mixed if you like, and with helpers."
+    },
+    {
+      "term": "sampler",
+      "definition": "Decides in which order the numbers of the examples are drawn."
+    },
+    {
+      "term": "collate function",
+      "definition": "Turns a list of examples into one batch."
+    },
+    {
+      "term": "augmentation",
+      "definition": "Random variations of the training examples that don't change the right answer."
+    },
+    {
+      "term": "padding",
+      "definition": "Filling up short examples so that all of them in a batch have the same length."
+    },
+    {
+      "term": "mask",
+      "definition": "A table of True and False that says which places are real, and which were only filled up."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Man at the Back Door",
+          "content": "On Sundays, Meena cooks for two hundred people. She stands at the stove and doesn't move from it.\n\nNext to her, there's always a tray with exactly eight portions: washed, cut, weighed. When she's used it up, the next one is already there.\n\n\"Where do they come from?\" asks the niece.\n\nMeena points to the back door with her spoon. A man is sitting there, with a list on his knees. He fetches one sack from the cellar, and never the whole cellar. He throws away what's rotten. He cuts everything to the same size. Two boys help him. While Meena is cooking one tray, they're already filling the next.\n\n\"He doesn't know what I'm cooking,\" says Meena, \"and I don't know which sack it came from. We only agreed on the tray.\"\n\n\"And what if he's ill?\"\n\n\"Then I stand here with a hot stove and wait.\" She turns down the flame. \"Most kitchens aren't slow because of the cook.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "So far, your data have been finished tensors: `X`, `y`, and `X[batch]`. In real life, they're 200,000 photos in folders, a table with gaps, sentences of different lengths, or a file that's larger than your memory. Somebody has to make batches out of this, and fast enough so that the graphics card doesn't have to wait.\n\nPyTorch divides this work between two things. The **Dataset** knows *one* example. The **DataLoader** makes batches out of it. Six parts:\n\n1. **Two questions:** what a dataset has to be able to do.\n2. **The tray:** batches, mixing, and the last small batch.\n3. **Preparing:** numbers from the training data only, and random variations.\n4. **Splitting honestly:** the mistake that makes results look too good.\n5. **When it doesn't fit:** different lengths, rare cases, huge files.\n6. **Speed:** helpers, and two traps that nobody warns you about.\n\nYou need C3.1, C3.2 and B6.2 (validation). A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-dataset",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: Two questions",
+            "body": "A **[[dataset]]** is a class that answers two questions:\n\n- `__len__()`: *How many examples are there?*\n- `__getitem__(i)`: *What does example number `i` look like?*\n\nThat's all. Where the examples come from is its own business: from memory, from files, from a database.\n\nIt returns **one** example, without a batch dimension. Usually a pair: input and right answer.\n\nPython has its own names for these functions. `len(data)` calls `__len__`, and `data[3]` calls `__getitem__(3)`. That's why an ordinary list is a perfectly good dataset, too.\n\nIf all your data are already tensors in the memory, you don't have to write anything at all: `TensorDataset(X, y)`."
+          }
+        },
+        {
+          "id": "u-nb-first",
+          "type": "notebook-code",
+          "title": "A dataset is two questions",
+          "data": {
+            "code": "class Orders(Dataset):\n    def __init__(self, rows):\n        self.rows = rows\n\n    def __len__(self):                      # question 1: how many are there?\n        return len(self.rows)\n\n    def __getitem__(self, i):               # question 2: what does number i look like?\n        km, price, late = self.rows[i]\n        return torch.tensor([km, price]), torch.tensor(late)\n\ndata = Orders([(2.5, 120.0, 0), (7.1, 340.0, 1), (1.2, 80.0, 0), (9.8, 210.0, 1), (4.4, 150.0, 0)])\nprint('how many:', len(data))\nx, t = data[1]\nprint('number 1:', [round(v, 1) for v in x.tolist()], '->', t.item())\nprint('shapes  :', tuple(x.shape), tuple(t.shape))",
+            "output": "how many: 5\nnumber 1: [7.1, 340.0] -> 1\nshapes  : (2,) ()",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "1",
+            "ask": "`data[1]` calls `__getitem__(1)`. Does it return a batch, or a single example?"
+          }
+        },
+        {
+          "id": "u-we-where",
+          "type": "worked-example",
+          "title": "What belongs where?",
+          "data": [
+            {
+              "label": "The task",
+              "content": "50,000 photos on the disk, with a table of the right answers."
+            },
+            {
+              "label": "In `__init__`, once",
+              "content": "Read the table. Make the list of *paths*. Throw out broken files. This takes one second, and very little memory."
+            },
+            {
+              "label": "In `__getitem__`, 50,000 times per epoch",
+              "content": "Open *one* photo, make it the right size, turn it into a tensor."
+            },
+            {
+              "label": "What if you opened all the photos in `__init__`?",
+              "content": "$50{,}000 \\cdot 3 \\cdot 224 \\cdot 224$ numbers with 4 bytes each: $30$ GB. The computer would run out of memory."
+            },
+            {
+              "label": "When is it still right to load everything at once?",
+              "content": "If it's small. The digits take up $1{,}797 \\cdot 64 \\cdot 4$ bytes $= 0.5$ MB. Then loading everything is simpler and much faster."
+            },
+            {
+              "label": "The rule",
+              "content": "`__init__` is for the list of contents, and `__getitem__` is for the contents."
+            }
+          ],
+          "meta": {
+            "insight": "Calculate the size in memory before you decide. It's one multiplication."
+          }
+        },
+        {
+          "id": "u-nb-files",
+          "type": "notebook-code",
+          "title": "Files that are only opened when they're needed",
+          "data": {
+            "code": "opened = []\n\nclass Pictures(Dataset):\n    def __init__(self, root):\n        self.paths = sorted(Path(root).glob('writer_*/*.npy'))    # only the NAMES, no picture yet\n        self.paths = [p for p in self.paths if p.stat().st_size > 0]     # leave out the empty files\n\n    def __len__(self):\n        return len(self.paths)\n\n    def __getitem__(self, i):\n        path = self.paths[i]\n        opened.append(path.name)\n        x = torch.from_numpy(np.load(path)).float() / 16          # open it now\n        return x, int(path.stem.split('_')[1])                    # 0123_7 -> 7\n\nroot = make_folder()\ndata = Pictures(root)\nprint('pictures:', len(data), '| files opened so far:', len(opened))\nx, t = data[7]\nprint('number 7:', data.paths[7].name, tuple(x.shape), 'label', t, '| files opened:', len(opened))\nx, t = next(iter(DataLoader(data, batch_size=64)))\nprint('one batch:', tuple(x.shape), t.dtype, '| files opened:', len(opened))",
+            "output": "pictures: 1794 | files opened so far: 0\nnumber 7: 0007_7.npy (8, 8) label 7 | files opened: 1\none batch: (64, 8, 8) torch.int64 | files opened: 65",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "5",
+            "ask": "1,797 files, of which 3 are empty. How many pictures have been opened after creating the dataset? And after one batch of 64?"
+          }
+        },
+        {
+          "id": "u-loader",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: The tray",
+            "body": "The **[[DataLoader]]** asks the dataset for examples, and makes batches out of them:\n\n```\nloader = DataLoader(data, batch_size=32, shuffle=True)\nfor x, y in loader:                 # one epoch\n    ...\n```\n\nFor each batch, three things happen:\n\n1. The **[[sampler]]** decides *which numbers* are next: `[17, 4, 250, ...]`.\n2. The dataset is asked for each of these numbers. The result is a *list* of 32 pairs.\n3. The **[[collate function]]** turns the list into a batch: all the inputs become *one* tensor with the shape $(32, \\dots)$, and all the answers become another one.\n\nOrdinary whole numbers become a tensor by themselves. So `y` has the type `int64`, exactly as `cross_entropy` wants it."
+          }
+        },
+        {
+          "id": "u-nb-loader",
+          "type": "notebook-code",
+          "title": "From single examples to batches",
+          "data": {
+            "code": "X = torch.arange(20.0).reshape(10, 2)\nt = torch.arange(10)\ndata = TensorDataset(X, t)                  # the ready-made dataset for tensors\nfor x, y in DataLoader(data, batch_size=4):\n    print(tuple(x.shape), y.tolist())\nloader = DataLoader(data, batch_size=4, drop_last=True)\nprint('with drop_last:', len(loader), 'batches,', sum(len(y) for _, y in loader), 'examples')",
+            "output": "(4, 2) [0, 1, 2, 3]\n(4, 2) [4, 5, 6, 7]\n(2, 2) [8, 9]\nwith drop_last: 2 batches, 8 examples",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "2",
+            "ask": "Ten examples in batches of four. How many batches are there, and how large is the last one?"
+          }
+        },
+        {
+          "id": "u-we-batch",
+          "type": "worked-example",
+          "title": "How one batch comes into being",
+          "data": [
+            {
+              "label": "The loop asks for the next batch",
+              "content": "`batch_size=3`. The sampler says: $[4, 0, 2]$."
+            },
+            {
+              "label": "Three questions to the dataset",
+              "content": "`data[4]`, `data[0]`, `data[2]`. Each one returns a pair: `(x, y)` with `x` of the shape $(2,)$, and `y` as a number."
+            },
+            {
+              "label": "Now it's a list",
+              "content": "$[(x_4, 1), \\; (x_0, 0), \\; (x_2, 0)]$. That's what the collate function gets."
+            },
+            {
+              "label": "Turn it round",
+              "content": "Three pairs become two groups: all the inputs $(x_4, x_0, x_2)$, and all the answers $(1, 0, 0)$."
+            },
+            {
+              "label": "Stack",
+              "content": "`torch.stack` turns three times $(2,)$ into *one* tensor $(3, 2)$. The new dimension is at the front."
+            },
+            {
+              "label": "And the answers",
+              "content": "Three whole numbers become a tensor of the shape $(3,)$ with the type `int64`."
+            },
+            {
+              "label": "What about dictionaries?",
+              "content": "They work as well: if each example is `{'image': ..., 'age': ...}`, a dictionary of batches comes out."
+            }
+          ],
+          "meta": {
+            "insight": "If a shape isn't right, look at ONE example first: `data[0]`. The mistake is nearly always there, and not in the loader."
+          }
+        },
+        {
+          "id": "u-we-last",
+          "type": "worked-example",
+          "title": "The last small batch",
+          "data": [
+            {
+              "label": "How many steps?",
+              "content": "$1{,}797$ pictures, batches of 64: $28$ full ones and a rest of $5$. `len(loader)` is $29$."
+            },
+            {
+              "label": "Why can a rest of 5 be a problem?",
+              "content": "Its slope is an average over only 5 examples, so it's very noisy. But it changes the weights just as much as a full batch does."
+            },
+            {
+              "label": "And with batch norm?",
+              "content": "With a rest of *one* example, you even get an error message (C2.6)."
+            },
+            {
+              "label": "In training",
+              "content": "`drop_last=True`. Nothing is lost, because in the next epoch, it's a different five."
+            },
+            {
+              "label": "In testing",
+              "content": "**Never** `drop_last`! Otherwise you don't test some of the examples, and nobody tells you."
+            },
+            {
+              "label": "When averaging",
+              "content": "Batches of 4 and 1 with the mean losses 3 and 8. Wrong: $\\frac{3 + 8}{2} = 5.5$. Right: $\\frac{4 \\cdot 3 + 1 \\cdot 8}{5} = 4$."
+            }
+          ],
+          "meta": {
+            "insight": "Whenever you average over batches, multiply each one by its size first."
+          }
+        },
+        {
+          "id": "u-qc-steps",
+          "type": "quick-check",
+          "data": {
+            "question": "50,000 examples, batch size 128, `drop_last=True`. How many steps does one epoch have?",
+            "format": "numeric",
+            "answer": "390",
+            "tolerance": 0.001,
+            "explanation": "$50{,}000 / 128 = 390.6$. Without `drop_last`, it would be 391."
+          }
+        },
+        {
+          "id": "u-nb-shuffle",
+          "type": "notebook-code",
+          "title": "A new order in every epoch",
+          "data": {
+            "code": "data = TensorDataset(torch.arange(8))\nloader = DataLoader(data, batch_size=8, shuffle=True, generator=torch.Generator().manual_seed(0))\nfor epoch in range(3):\n    for (numbers,) in loader:\n        print('epoch', epoch, numbers.tolist(), '| sum', numbers.sum().item())\nagain = DataLoader(data, batch_size=8, shuffle=True, generator=torch.Generator().manual_seed(0))\nfirst = next(iter(again))[0].tolist()\nprint('the same seed gives the same first epoch:', first == next(iter(DataLoader(data, batch_size=8, shuffle=True, generator=torch.Generator().manual_seed(0))))[0].tolist())",
+            "output": "epoch 0 [5, 3, 1, 7, 2, 6, 4, 0] | sum 28\nepoch 1 [2, 3, 4, 7, 1, 0, 6, 5] | sum 28\nepoch 2 [3, 5, 6, 7, 0, 2, 1, 4] | sum 28\nthe same seed gives the same first epoch: True",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "3",
+            "ask": "With `shuffle=True`: is each example drawn exactly once per epoch, or can one come twice?"
+          }
+        },
+        {
+          "id": "u-shuffle",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Why mixing is so important",
+            "body": "A batch is meant to be a small *sample* of all the data. Only then does its slope point roughly in the right direction (A6.3).\n\nBut files are rarely in a random order. First all the cats, and then all the dogs. First January, and then February. If you read them in this order, the network learns cats for an hour, and then forgets them again while it's learning dogs.\n\n- **Training:** `shuffle=True`.\n- **Testing:** `shuffle=False`. Here, nothing is learned, so the order doesn't matter. And it's practical if prediction number 17 belongs to example number 17."
+          }
+        },
+        {
+          "id": "u-nb-sorted",
+          "type": "notebook-code",
+          "title": "What happens if you forget to shuffle",
+          "data": {
+            "code": "X, t = load_digits(return_X_y=True)\nX, t = torch.tensor(X / 16, dtype=torch.float32), torch.tensor(t)\ntrain, test = TensorDataset(X[:1200], t[:1200]), (X[1200:], t[1200:])\norder = t[:1200].argsort()                  # the file is sorted: first all the zeros, then all the ones ...\nby_digit = Subset(train, order.tolist())\n\ndef run(data, shuffle):\n    torch.manual_seed(0)\n    net = nn.Sequential(nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 10))\n    optimizer = torch.optim.SGD(net.parameters(), lr=0.1)\n    for epoch in range(10):\n        for x, y in DataLoader(data, batch_size=32, shuffle=shuffle):\n            loss = F.cross_entropy(net(x), y); optimizer.zero_grad(); loss.backward(); optimizer.step()\n    guess = net(test[0]).argmax(1)\n    return f'{(guess == test[1]).float().mean():.0%} right, says \"9\" {(guess == 9).float().mean():.0%} of the time'\n\nprint('sorted, not shuffled:', run(by_digit, False))\nprint('sorted, but shuffled:', run(by_digit, True))",
+            "output": "sorted, not shuffled: 38% right, says \"9\" 49% of the time\nsorted, but shuffled: 89% right, says \"9\" 12% of the time",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "4",
+            "ask": "The training data are sorted by digit, and the last batches only contain nines. What will the network say at the end?"
+          }
+        },
+        {
+          "id": "u-table-mixed",
+          "type": "comparison",
+          "title": "How well does it have to be mixed? (digits sorted by class, 10 epochs, mean of 5 runs)",
+          "data": {
+            "headers": [
+              "Mixing",
+              "Right on new digits"
+            ],
+            "items": [
+              [
+                "Not at all (sorted by digit)",
+                "44%"
+              ],
+              [
+                "A shelf with 100 examples",
+                "58%"
+              ],
+              [
+                "A shelf with 600 examples",
+                "89%"
+              ],
+              [
+                "Mixed once, and then always the same order",
+                "89%"
+              ],
+              [
+                "Mixed anew in every epoch",
+                "89%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-mixed",
+          "type": "worked-example",
+          "title": "Read the table",
+          "data": [
+            {
+              "label": "Not at all",
+              "content": "Every epoch ends with the nines, so the network has nearly forgotten the small digits."
+            },
+            {
+              "label": "A shelf?",
+              "content": "If the data come as a stream, you can't mix them completely. So you keep a few on a shelf, and hand out a random one each time. This is called a *shuffle buffer*."
+            },
+            {
+              "label": "100 on the shelf",
+              "content": "There are about 120 pictures of each digit. So there are hardly more than two different digits on the shelf at the same time. That helps much less than you'd think."
+            },
+            {
+              "label": "600 on the shelf",
+              "content": "Half of all the data. Now it's just as good as real mixing."
+            },
+            {
+              "label": "Once or in every epoch?",
+              "content": "No difference can be seen here. In long trainings, mixing anew is usually a little better, and it costs nothing."
+            },
+            {
+              "label": "What to do with huge files",
+              "content": "Mix them *once* while writing them to the disk. Then a small shelf is enough."
+            }
+          ],
+          "meta": {
+            "insight": "A shelf has to be much larger than the longest stretch of examples that are alike."
+          }
+        },
+        {
+          "id": "u-prepare",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 3: Preparing and varying",
+            "body": "Two very different things happen to an example before the network sees it:\n\n**Preparing:** the same for *everybody*. Same size, turned into numbers, minus the mean, divided by the standard deviation. Training, testing and later the customer: all exactly the same.\n\n**Varying ([[augmentation]], C2.5):** *only* in the training, and at random. A little shift, a flip, a different brightness. Since `__getitem__` is called anew in every epoch, the network sees a slightly different picture each time. And nothing additional has to be saved.\n\nThe question to ask for each variation: *would a human still give the same answer?* A cat that's flipped is a cat. But a 6 that's turned upside down is a 9, and a flipped X-ray picture has its heart on the wrong side.\n\nFor photos, there's a finished toolbox: `torchvision.transforms.v2`. But each of them is only a function: picture in, picture out."
+          }
+        },
+        {
+          "id": "u-nb-transform",
+          "type": "notebook-code",
+          "title": "Preparing and varying",
+          "data": {
+            "code": "class Prepared(Dataset):\n    def __init__(self, X, t, mean, std, shift=0):\n        self.X, self.t, self.mean, self.std, self.shift = X, t, mean, std, shift\n\n    def __len__(self):\n        return len(self.X)\n\n    def __getitem__(self, i):\n        x = (self.X[i] - self.mean) / self.std                    # the same for everybody\n        if self.shift:                                            # only for the training: a random shift\n            dy, dx = torch.randint(-self.shift, self.shift + 1, (2,)).tolist()\n            x = torch.roll(x, (dy, dx), dims=(0, 1))\n        return x, self.t[i]\n\nX, t = load_digits(return_X_y=True)\nX, t = torch.tensor(X, dtype=torch.float32).reshape(-1, 8, 8), torch.tensor(t)\nmean, std = X[:1200].mean(), X[:1200].std()                       # ONLY from the training data\ntrain, test = Prepared(X[:1200], t[:1200], mean, std, shift=1), Prepared(X[1200:], t[1200:], mean, std)\nprint(f'mean {mean:.2f}, spread {std:.2f}')\nprint('training, 200 times number 0:', len({tuple(train[0][0].flatten().tolist()) for _ in range(200)}), 'different pictures')\nprint('test,     200 times number 0:', len({tuple(test[0][0].flatten().tolist()) for _ in range(200)}), 'picture')",
+            "output": "mean 4.90, spread 6.01\ntraining, 200 times number 0: 9 different pictures\ntest,     200 times number 0: 1 picture",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "6",
+            "ask": "A shift by −1, 0 or 1 in both directions. How many different versions of the same picture can there be?"
+          }
+        },
+        {
+          "id": "u-we-stats",
+          "type": "worked-example",
+          "title": "Mean and standard deviation in one pass",
+          "data": [
+            {
+              "label": "The task",
+              "content": "The data don't fit into the memory. They arrive in batches: $(1, 2)$, $(3, 4)$, and a last one, $(11)$."
+            },
+            {
+              "label": "Keep three numbers",
+              "content": "How many, the sum, and the sum of the squares."
+            },
+            {
+              "label": "After the first batch",
+              "content": "$2, \\; 3, \\; 1 + 4 = 5$."
+            },
+            {
+              "label": "After the second one",
+              "content": "$4, \\; 10, \\; 5 + 9 + 16 = 30$."
+            },
+            {
+              "label": "After the third one",
+              "content": "$5, \\; 21, \\; 30 + 121 = 151$."
+            },
+            {
+              "label": "The mean",
+              "content": "$\\frac{21}{5} = 4.2$."
+            },
+            {
+              "label": "The standard deviation",
+              "content": "$\\sqrt{\\frac{151}{5} - 4.2^2} = \\sqrt{30.2 - 17.64} = 3.54$ (A5.3)."
+            },
+            {
+              "label": "The popular mistake",
+              "content": "The mean of the batch means: $\\frac{1.5 + 3.5 + 11}{3} = 5.33$. The small batch counts far too much."
+            }
+          ],
+          "meta": {
+            "insight": "You'll need exactly these three numbers in Apply. Use 64-bit numbers for the sums: with millions of values, rounding errors add up."
+          }
+        },
+        {
+          "id": "u-leak",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 4: Splitting honestly",
+            "body": "**Only the training data may help with the preparation.** If you calculate the mean from *all* the data, the test set has already given something away. With a mean, that's usually harmless. With \"choose the 20 best features\" it isn't (B6.2).\n\nMuch worse, and very frequent: **examples that belong together are in both halves.**\n\n- 10 photos of the same patient, 8 in the training and 2 in the test.\n- Neighbouring frames of the same film.\n- The same customer in March and in April.\n- The same text twice in the collection.\n\nThen the network recognises the *patient*, and not the illness. In the test, it looks brilliant. In the next hospital, it fails.\n\n**The rule:** split by what will be *new* later. New patients? Split by patient. New months? Split by time: train on the past, and test on the future."
+          }
+        },
+        {
+          "id": "u-nb-leak",
+          "type": "notebook-code",
+          "title": "The same person in both halves",
+          "data": {
+            "code": "torch.manual_seed(0)\npeople, each = 100, 10                      # 100 people, 10 recordings of each\nvoice = torch.randn(people, 20)             # every person has a voice ...\nill = torch.randint(0, 2, (people,))        # ... and is ill or not. Here, the two have NOTHING to do with each other\nX = (voice[:, None] + 0.3 * torch.randn(people, each, 20)).reshape(-1, 20)\nt, person = ill.repeat_interleave(each), torch.arange(people).repeat_interleave(each)\n\ndef score(test):                            # says the same as the most similar recording in the training data\n    near = torch.cdist(X[test], X[~test]).argmin(1)\n    return (t[~test][near] == t[test]).float().mean().item()\n\nby_recording = torch.rand(len(X)) < 0.2\nby_person = torch.isin(person, torch.randperm(people)[:20])\nprint(f'split by recording: {score(by_recording):.0%} right')\nprint(f'split by person   : {score(by_person):.0%} right')",
+            "output": "split by recording: 100% right\nsplit by person   : 49% right",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "7",
+            "ask": "In these data, there's nothing to be found out: the voice says nothing about the illness. Which accuracy should come out?"
+          }
+        },
+        {
+          "id": "u-we-leak",
+          "type": "worked-example",
+          "title": "100% right about nothing",
+          "data": [
+            {
+              "label": "How were the data made?",
+              "content": "Whether someone is ill was rolled with dice, independently of the voice. So nobody in the world can do better than 50%."
+            },
+            {
+              "label": "Split by recording",
+              "content": "100% right! Of ten recordings of a person, about eight are in the training. The most similar recording is from the same person, and so the answer is known."
+            },
+            {
+              "label": "Split by person",
+              "content": "49%. That's the truth."
+            },
+            {
+              "label": "What would have happened?",
+              "content": "A paper, a press release, an app. And then a great disappointment. This has really happened several times, with voices, with X-ray pictures, and with movement data."
+            },
+            {
+              "label": "How do you notice it?",
+              "content": "If a result is surprisingly good, don't celebrate. First ask: *what do the training and the test have in common that they won't have in common later?*"
+            },
+            {
+              "label": "How do you protect yourself?",
+              "content": "Note the origin of each example in the dataset (patient, writer, day). And check before every training: `assert not set(train_patients) & set(test_patients)`."
+            }
+          ],
+          "meta": {
+            "insight": "A leak doesn't give an error message. It gives a prize."
+          }
+        },
+        {
+          "id": "u-collate",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: When it doesn't fit: different lengths",
+            "body": "Three pictures of the same size can be stacked. Three sentences with 3, 1 and 5 words can't.\n\nThe solution is called **[[padding]]**: fill up the short ones at the end with a special number until all of them are as long as the longest one *in this batch*. This is done by your own `collate_fn`, which gets a list of examples and returns a batch.\n\nBut now there are numbers in the table that don't mean anything. So a **[[mask]]** always belongs to it: a table of the same shape with `True` where something real stands. Everything that calculates an average, a maximum or a loss has to look at the mask."
+          }
+        },
+        {
+          "id": "u-nb-collate",
+          "type": "notebook-code",
+          "title": "Sentences of different lengths",
+          "data": {
+            "code": "from torch.nn.utils.rnn import pad_sequence\nwords = {'<pad>': 0, 'one': 1, 'chai': 2, 'please': 3, 'without': 4, 'sugar': 5}\nsentences = ['one chai please', 'chai', 'one chai without sugar please']\ndata = [torch.tensor([words[w] for w in s.split()]) for s in sentences]      # a list is a dataset, too!\ntry:\n    next(iter(DataLoader(data, batch_size=3)))\nexcept RuntimeError as e:\n    print('without help:', str(e)[:52], '...')\n\ndef collate(batch):                         # gets a LIST of examples, and makes one batch out of it\n    lengths = torch.tensor([len(x) for x in batch])\n    ids = pad_sequence(batch, batch_first=True, padding_value=0)\n    mask = torch.arange(ids.shape[1]) < lengths[:, None]\n    return ids, mask\n\nids, mask = next(iter(DataLoader(data, batch_size=3, collate_fn=collate)))\nprint(ids)\nprint('real words:', mask.sum().item(), 'of', mask.numel(), 'places')",
+            "output": "without help: stack expects each tensor to be equal size, but got  ...\ntensor([[1, 2, 3, 0, 0],\n        [2, 0, 0, 0, 0],\n        [1, 2, 4, 5, 3]])\nreal words: 9 of 15 places",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "8",
+            "ask": "Three sentences with 3, 1 and 5 words are to become one table. Which shape does it have, and how many places are empty?"
+          }
+        },
+        {
+          "id": "u-nb-mask",
+          "type": "notebook-code",
+          "title": "Empty places mustn't count",
+          "data": {
+            "code": "ids = torch.tensor([[1, 2, 3, 0, 0], [2, 0, 0, 0, 0]])\nmask = ids != 0\nvalues = torch.tensor([[1.0, 2.0, 3.0, 9.0, 9.0], [4.0, 9.0, 9.0, 9.0, 9.0]])      # the 9s stand in empty places\nprint('ordinary mean:', values.mean(1).tolist())\nprint('with the mask:', ((values * mask).sum(1) / mask.sum(1)).tolist())\nscores, target = torch.zeros(2, 5, 6), ids\nprint('loss over all the places :', round(F.cross_entropy(scores.flatten(0, 1), target.flatten(), reduction='sum').item(), 2))\nprint('loss, without empty ones :', round(F.cross_entropy(scores.flatten(0, 1), target.flatten(), reduction='sum', ignore_index=0).item(), 2))",
+            "output": "ordinary mean: [4.800000190734863, 8.0]\nwith the mask: [2.0, 4.0]\nloss over all the places : 17.92\nloss, without empty ones : 7.17",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "9",
+            "ask": "The second sentence consists of a single word with the value 4. What's its mean, if you take all five places?"
+          }
+        },
+        {
+          "id": "u-we-mask",
+          "type": "worked-example",
+          "title": "Calculate with the mask",
+          "data": [
+            {
+              "label": "The batch",
+              "content": "Two sentences, filled up to 5 places: 3 real words and 1 real word. So 4 of 10 places are real."
+            },
+            {
+              "label": "A network that knows nothing",
+              "content": "6 words to choose from, all equally probable. So each place costs $\\ln 6 = 1.79$."
+            },
+            {
+              "label": "Loss over all the places",
+              "content": "$10 \\cdot 1.79 = 17.92$. In this, 6 places are guesses about *nothing*."
+            },
+            {
+              "label": "Only the real ones",
+              "content": "$4 \\cdot 1.79 = 7.17$ ✓. `ignore_index=0` does exactly this."
+            },
+            {
+              "label": "What happens without it?",
+              "content": "The network quickly learns: *after the end comes an empty place.* That's easy, so the loss falls nicely. 60% of the praise is for nothing."
+            },
+            {
+              "label": "Divide by what?",
+              "content": "By the number of *real* words, 4, and neither by 10 nor by 2. With `reduction='mean'` and `ignore_index`, PyTorch does this by itself."
+            }
+          ],
+          "meta": {
+            "insight": "If a loss looks surprisingly good with texts, first count how many empty places are in it."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "A batch of four sentences with 7, 2, 12 and 3 words",
+          "data": {
+            "explanation": "From 24 empty places to only 6. That's why similar lengths are put into the same batch. More about this in Reinforce.",
+            "steps": [
+              {
+                "blank": true,
+                "prompt": "How many columns does the table have?",
+                "format": "numeric",
+                "answer": "12"
+              },
+              {
+                "blank": true,
+                "prompt": "How many places does it have altogether?",
+                "format": "numeric",
+                "answer": "48"
+              },
+              {
+                "blank": true,
+                "prompt": "How many of them are real words?",
+                "format": "numeric",
+                "answer": "24"
+              },
+              {
+                "blank": true,
+                "prompt": "What share is empty, in per cent?",
+                "format": "numeric",
+                "answer": "50"
+              },
+              {
+                "blank": true,
+                "prompt": "Sorted into two batches, (7, 12) and (2, 3): how many places do the two tables have together?",
+                "format": "numeric",
+                "answer": "30"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-rare",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "When something is rare",
+            "body": "Of 10,000 payments, 200 are fraud. In a batch of 32, there's often not a single one. What now?\n\n1. **Draw the rare ones more often:** `WeightedRandomSampler`. Each class gets the same total weight.\n2. **Or** draw normally, and let their mistakes count for more in the loss: `F.cross_entropy(..., weight=...)`.\n3. **Or** do nothing at all, and choose the threshold well at the end (B6.1). Surprisingly often, that's enough.\n\nNever do 1 and 2 at the same time: then it counts twice. And with 1, be careful: the same 200 cases come 25 times per epoch, so they're easily learned by heart. And the network now believes that half of all payments are fraud. So its probabilities are no longer right.\n\n**The test set always stays as it is in real life.**"
+          }
+        },
+        {
+          "id": "u-nb-sampler",
+          "type": "notebook-code",
+          "title": "Rare things, drawn more often",
+          "data": {
+            "code": "torch.manual_seed(0)\nt = torch.zeros(10_000, dtype=torch.long)\nt[:200] = 1                                 # 2% fraud\ndata = TensorDataset(torch.arange(10_000), t)\nordinary = next(iter(DataLoader(data, batch_size=1000, shuffle=True)))[1]\nweights = 1 / torch.bincount(t)[t].float()  # each class gets the same total weight\nsampler = WeightedRandomSampler(weights, num_samples=10_000, replacement=True)\nseen, frauds = [], 0\nfor i, y in DataLoader(data, batch_size=1000, sampler=sampler):\n    seen += i.tolist(); frauds += y.sum().item()\nprint('ordinary batch: about', round(ordinary.float().mean().item(), 2), 'fraud')\nprint('with sampler  : about', round(frauds / 10_000, 1), 'fraud')\nprint('each fraud was seen about', round(frauds / 200), 'times')\nprint('normal cases that were never seen: about', round(1 - len({i for i in seen if i >= 200}) / 9800, 1))",
+            "output": "ordinary batch: about 0.02 fraud\nwith sampler  : about 0.5 fraud\neach fraud was seen about 25 times\nnormal cases that were never seen: about 0.6",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "10",
+            "ask": "2% of the payments are fraud. The sampler makes half of them out of this. How often does each single case of fraud appear per epoch, then?"
+          }
+        },
+        {
+          "id": "u-we-weights",
+          "type": "worked-example",
+          "title": "Where do the weights come from?",
+          "data": [
+            {
+              "label": "The data",
+              "content": "$9{,}800$ normal payments, and $200$ cases of fraud."
+            },
+            {
+              "label": "One divided by the size of the class",
+              "content": "Each normal one gets the weight $\\frac{1}{9800}$, and each fraud $\\frac{1}{200}$."
+            },
+            {
+              "label": "All of them together",
+              "content": "Normal: $9800 \\cdot \\frac{1}{9800} = 1$. Fraud: $200 \\cdot \\frac{1}{200} = 1$. So both classes are equally heavy, and each one makes up half."
+            },
+            {
+              "label": "How often does one fraud come?",
+              "content": "Of $10{,}000$ draws, $5{,}000$ are fraud. Divided among 200: $25$ times each."
+            },
+            {
+              "label": "And a normal one?",
+              "content": "$\\frac{5000}{9800} = 0.51$ times on average."
+            },
+            {
+              "label": "How many of them never appear?",
+              "content": "For each one: $(1 - \\frac{1}{19600})^{10000} \\approx e^{-0.51} = 60\\%$ (A5.4). That's the 0.6 in the output."
+            }
+          ],
+          "meta": {
+            "insight": "If half and half is too strong for you, take the root of the weights. Then it's something between the two."
+          }
+        },
+        {
+          "id": "u-stream",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "When it's too large",
+            "body": "**A file larger than the memory, with fixed places:** `np.memmap`. It looks like an array, but only reads from the disk what you ask for. This is how many language models are trained: *one* huge file with word numbers, and from it random windows.\n\n**A stream without numbers:** sometimes, there isn't any \"example number 17\", for example if the data arrive over the network, or are packed in large archives. Then you use an **`IterableDataset`**. It only has one function, `__iter__`, which means: *the next one, please.*\n\nWhat you give up with this: no `len`, no real mixing (only the shelf), and no sampler. So the ordinary dataset with numbers is the first choice, for as long as it's possible."
+          }
+        },
+        {
+          "id": "u-nb-memmap",
+          "type": "notebook-code",
+          "title": "A file larger than the memory",
+          "data": {
+            "code": "path = Path(tempfile.mkdtemp()) / 'book.bin'\ntext = ('chai is ready. ' * 70_000).encode()\nnp.frombuffer(text, dtype=np.uint8).tofile(path)                  # one letter = one byte\n\nclass Windows(Dataset):\n    def __init__(self, path, length):\n        self.data, self.length = np.memmap(path, dtype=np.uint8, mode='r'), length     # opens the file, but doesn't read it\n\n    def __len__(self):\n        return len(self.data) - self.length\n\n    def __getitem__(self, i):\n        piece = torch.from_numpy(self.data[i:i + self.length + 1].astype(np.int64))     # only these few bytes are read\n        return piece[:-1], piece[1:]        # the text, and the same text one place further on\n\ndata = Windows(path, 8)\nx, y = data[5]\nshow = lambda v: repr(bytes(v.tolist()).decode())\nprint(f'{len(data):,} windows from a file of {path.stat().st_size / 1e6:.2f} MB')\nprint('read   :', show(x))\nprint('predict:', show(y))\nxs, ys = next(iter(DataLoader(data, batch_size=32, sampler=torch.randint(0, len(data), (1000,)).tolist())))\nprint('one batch:', tuple(xs.shape), tuple(ys.shape))",
+            "output": "1,049,992 windows from a file of 1.05 MB\nread   : 'is ready'\npredict: 's ready.'\none batch: (32, 8) (32, 8)",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "14",
+            "ask": "A language model always has to predict the next letter. The file has 1,050,000 letters. How many windows of length 8 does it contain?"
+          }
+        },
+        {
+          "id": "u-we-windows",
+          "type": "worked-example",
+          "title": "One file, a million examples",
+          "data": [
+            {
+              "label": "The file",
+              "content": "A text with $1{,}050{,}000$ letters, one byte each. No examples, no labels."
+            },
+            {
+              "label": "An example",
+              "content": "Begin anywhere, and take 9 letters: `is ready.`"
+            },
+            {
+              "label": "Input and target",
+              "content": "The first 8 letters are the input. The *last* 8 are the target. So at every place stands the letter that comes next."
+            },
+            {
+              "label": "How many questions are in it?",
+              "content": "Eight! After `i` comes `s`, after `is` comes a space, and so on. One window of length 8 trains 8 predictions at the same time."
+            },
+            {
+              "label": "How many windows?",
+              "content": "$1{,}050{,}000 - 8 = 1{,}049{,}992$. They overlap, and that's fine."
+            },
+            {
+              "label": "And the labels?",
+              "content": "Nobody has written any. The text itself is the answer. That's why language models can be trained with so much text."
+            }
+          ],
+          "meta": {
+            "insight": "You'll meet this dataset again in D3: with longer windows, and with pieces of words instead of letters."
+          }
+        },
+        {
+          "id": "u-workers",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 6: Helpers",
+            "body": "`DataLoader(data, batch_size=32, num_workers=4)` starts four separate programs that prepare batches *in advance*. While the network is calculating, the next ones are already being made.\n\n**How many?** Calculate: one example takes 10 ms, a batch has 64, so *one* helper needs 640 ms per batch. If the network needs 100 ms per batch, you need at least 7 helpers. But no more than your computer has processor cores. On Colab, that's usually 2.\n\n**Where's the bottleneck?** Look at how busy the graphics card is (`nvidia-smi`). If it jumps back and forth between 100% and 0%, it's waiting for data. Then a faster card won't help at all, but helpers will.\n\nFurther switches: `pin_memory=True` (faster on the way to the graphics card, C3.5), `persistent_workers=True` (don't start the helpers anew in every epoch), `prefetch_factor=2` (how many batches each helper keeps ready).\n\n**Start with `num_workers=0`.** Error messages are much clearer then. And on Windows and macOS, a script with helpers needs `if __name__ == \"__main__\":`."
+          }
+        },
+        {
+          "id": "u-nb-workers",
+          "type": "notebook-code",
+          "title": "Helpers in the kitchen",
+          "data": {
+            "code": "class Slow(Dataset):\n    def __len__(self): return 64\n    def __getitem__(self, i):\n        time.sleep(0.02)                    # as if a large photo had to be opened\n        return i\n\ndef seconds(**settings):\n    start = time.perf_counter()\n    order = [i for batch in DataLoader(Slow(), batch_size=8, **settings) for i in batch.tolist()]\n    return time.perf_counter() - start, order == list(range(64))\n\nalone, a = seconds()\nhelped, b = seconds(num_workers=4)\nprint('alone: at least 1.2 seconds?', alone > 1.2)\nprint('with 4 helpers: less than two thirds of the time?', helped < alone * 2 / 3)\nprint('the order is still right:', a and b)",
+            "output": "alone: at least 1.2 seconds? True\nwith 4 helpers: less than two thirds of the time? True\nthe order is still right: True",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "11",
+            "ask": "64 pictures, 0.02 seconds each. How long does it take alone? And does the order get mixed up with four helpers?"
+          }
+        },
+        {
+          "id": "u-we-workers",
+          "type": "worked-example",
+          "title": "Who's waiting for whom?",
+          "data": [
+            {
+              "label": "Measured",
+              "content": "Preparing one batch: $240$ ms. The network needs $60$ ms per batch."
+            },
+            {
+              "label": "Without helpers",
+              "content": "One after the other: $300$ ms per step. The expensive graphics card is working only $\\frac{60}{300} = 20\\%$ of the time."
+            },
+            {
+              "label": "With 2 helpers",
+              "content": "Every $120$ ms, a batch is ready. So a step takes $120$ ms, and the card is $50\\%$ busy."
+            },
+            {
+              "label": "With 4 helpers",
+              "content": "Every $60$ ms. Now they're equally fast: $100\\%$ busy, and $5$ times as fast as at the beginning."
+            },
+            {
+              "label": "With 8 helpers",
+              "content": "Also $60$ ms per step. More helpers don't bring anything more, but need more memory."
+            },
+            {
+              "label": "A different way",
+              "content": "Make the photos smaller *once* and save them. If preparing takes only $30$ ms afterwards, one helper is enough."
+            }
+          ],
+          "meta": {
+            "insight": "The slower one of the two always decides. Measure both before you change anything."
+          }
+        },
+        {
+          "id": "u-copies",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Two traps with helpers",
+            "body": "Each helper gets a **copy** of your dataset. Two unpleasant things follow from this:\n\n**1. With a stream, each helper reads *everything*.** With two helpers, each example arrives twice. The helpers have to share the work: `get_worker_info()` tells each one its own number.\n\n**2. A random generator that you created in `__init__` is copied, too.** Then all the helpers roll *exactly the same* numbers, and your variations repeat themselves. Use `torch.randint` and `torch.rand` in `__getitem__`: PyTorch gives each helper its own start for these.\n\nNeither of the two gives an error message. The training only gets a little worse."
+          }
+        },
+        {
+          "id": "u-nb-stream",
+          "type": "notebook-code",
+          "title": "A stream, and everybody reads all of it",
+          "data": {
+            "code": "class Stream(IterableDataset):              # there's no number i here, only 'the next one, please'\n    def __init__(self, n, share):\n        self.n, self.share = n, share\n\n    def __iter__(self):\n        me = get_worker_info()              # None, if there are no helpers\n        for i in range(self.n):\n            if self.share and me is not None and i % me.num_workers != me.id:\n                continue                    # this one belongs to another helper\n            yield i\n\nfor share in (False, True):\n    got = sorted(i for batch in DataLoader(Stream(6, share), batch_size=2, num_workers=2) for i in batch.tolist())\n    print('shared out   ' if share else 'not shared out', got)",
+            "output": "not shared out [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]\nshared out    [0, 1, 2, 3, 4, 5]",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "12",
+            "ask": "Two helpers read the same stream with six numbers. What arrives if nobody has told them how to share the work?"
+          }
+        },
+        {
+          "id": "u-nb-twins",
+          "type": "notebook-code",
+          "title": "Helpers who roll the same dice",
+          "data": {
+            "code": "class Noisy(Dataset):\n    def __init__(self, own):\n        self.rng, self.own = np.random.default_rng(0), own\n\n    def __len__(self): return 8\n\n    def __getitem__(self, i):\n        if self.own:\n            return torch.randint(0, 1000, ()).item()              # PyTorch's dice: different for each helper\n        return int(self.rng.integers(0, 1000))                    # created once, and then COPIED to each helper\n\ntorch.manual_seed(0)\nfor own in (False, True):\n    numbers = [v for batch in DataLoader(Noisy(own), batch_size=1, num_workers=4) for v in batch.tolist()]\n    print('torch dice ' if own else 'copied dice', '->', len(set(numbers)), 'different numbers among', len(numbers))",
+            "output": "copied dice -> 2 different numbers among 8\ntorch dice  -> 8 different numbers among 8",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "13",
+            "ask": "Four helpers each get a copy of the same random generator. How many different numbers do you expect among the eight?"
+          }
+        },
+        {
+          "id": "u-pitfall-test",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I've built my dataset with random shifts, and use the same one for training and testing.",
+            "correction": "Then your test result is different each time, and usually worse than it should be. Random variations belong in the training only. So you need two objects: one with variation, and one without. Careful with `random_split`: both halves share the *same* dataset underneath, so if you switch the variation off for one, it's off for both. The simplest way: create the dataset twice, once with `shift=1` and once with `shift=0`, and use the same lists of numbers for both as before."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Is more preparation always better?",
+          "meta": {
+            "misconception": "The DataLoader can do everything at the moment when it's needed, so I'll put all the preparation into `__getitem__`.",
+            "correction": "Everything that's *always the same* is done again in each epoch: with 100 epochs, a hundred times. Reading a 12-megapixel photo and making it smaller takes perhaps 50 ms, and the result never changes. So do it once beforehand, and save it. In `__getitem__`, only what's random should remain. On the other hand: if you save too early, you have to start all over again when you change the size. So first experiment with few data and everything in `__getitem__`, and then freeze what has proved itself."
+          }
+        },
+        {
+          "id": "u-table-first",
+          "type": "comparison",
+          "title": "First aid",
+          "data": {
+            "headers": [
+              "What you see",
+              "Look here first"
+            ],
+            "items": [
+              [
+                "*stack expects each tensor to be equal size*",
+                "Different sizes: `collate_fn` with padding, or a fixed size"
+              ],
+              [
+                "*expected scalar type Long but found Float*",
+                "The labels have to be whole numbers (`int64`)"
+              ],
+              [
+                "Very good in the test, bad in real life",
+                "Examples that belong together in both halves"
+              ],
+              [
+                "The graphics card is often at 0%",
+                "`num_workers`, or smaller files"
+              ],
+              [
+                "Test result different each time",
+                "Random variation or dropout in the test"
+              ],
+              [
+                "Error only with helpers, and hard to read",
+                "Set `num_workers=0`, and then look at the message"
+              ],
+              [
+                "The memory fills up with helpers",
+                "Huge Python lists are copied. Use tensors or NumPy arrays"
+              ],
+              [
+                "Loss jumps regularly, once per epoch",
+                "Not mixed, or a tiny last batch"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "How many examples were used? Duplicates, versions, and several graphics cards",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Finding duplicates.** Calculate a *fingerprint* (hash) of each file, and look for the same ones. This takes minutes, and finds exact copies. For nearly the same ones (a photo that was saved twice with different quality), compare the outputs of a finished network. With texts: the share of common groups of words.\n\n**A split that stays.** If new data are added every week, a new random split would mix old test examples into the training. Better: let a fingerprint of the patient number decide. `hash(patient) % 100 < 20` is in the test, and *stays* there for ever. (In Python, use `hashlib` for this. The ordinary `hash` gives different results for texts each time the program is started.)\n\n**Several graphics cards.** Each card runs its own copy of the program, and mustn't see the same examples. `DistributedSampler` shares them out. But you have to call `sampler.set_epoch(epoch)`, or the order is the same in every epoch. This is forgotten extremely often.\n\n**Archives.** 10 million small files are torture for a disk, and even more so for a network drive. So people pack thousands of them into one archive (WebDataset, TFRecord, Parquet) and read them as a stream: mix the archives, and then a shelf within them.\n\n**Which data was it?** Half a year later, somebody asks which data a model was trained with. Save a list of the file names with their fingerprints together with each model. For large collections, there are tools such as DVC.\n\n**Weights and effective number.** If each example is drawn with a weight, fewer different ones are seen. In our fraud example, an epoch has 10,000 draws, and about 60% of the normal payments don't appear at all. That's not bad, as they come in the next epoch."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A dataset answers two questions: how many, and what does number i look like? It returns one example.",
+              "The DataLoader chooses numbers, fetches the examples, and makes a batch out of them.",
+              "Mix in training, and never use drop_last in testing. Weight the last small batch correctly when averaging.",
+              "Numbers for the preparation come only from the training data. Random variations belong only in the training.",
+              "Split by what will be new later: by patient, by writer, by time.",
+              "Different lengths: fill up, and always carry a mask along.",
+              "Helpers save time, but each one has its own copy. Streams have to be shared out, and random numbers should come from torch."
+            ],
+            "formulas": [
+              "\\text{steps} = \\lceil n / B \\rceil",
+              "\\bar x = \\frac{\\sum_b n_b\\,\\bar x_b}{\\sum_b n_b}",
+              "\\sigma = \\sqrt{\\tfrac{1}{n}\\textstyle\\sum x^2 - \\bar x^2}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Plan one epoch",
+          "data": {
+            "code": "n = 1797\nbatch = 64\nfull = n // batch\nrest = n % batch\nbatches = full + 1\nsteps = batches * 10\nnumbers = 64 * 28 * 28\nmegabytes = numbers * 4 / 1000000",
+            "trace": [
+              {
+                "line": 1,
+                "note": "All the digits.",
+                "vars": {
+                  "n": 1797
+                }
+              },
+              {
+                "line": 2,
+                "note": "The batch size.",
+                "vars": {
+                  "n": 1797,
+                  "batch": 64
+                }
+              },
+              {
+                "line": 3,
+                "note": "Full batches.",
+                "vars": {
+                  "n": 1797,
+                  "batch": 64,
+                  "full": 28
+                }
+              },
+              {
+                "line": 4,
+                "note": "And how many are left over?",
+                "vars": {
+                  "n": 1797,
+                  "batch": 64,
+                  "full": 28,
+                  "rest": 5
+                }
+              },
+              {
+                "line": 5,
+                "note": "With the small one at the end.",
+                "vars": {
+                  "n": 1797,
+                  "batch": 64,
+                  "full": 28,
+                  "rest": 5,
+                  "batches": 29
+                }
+              },
+              {
+                "line": 6,
+                "note": "Ten epochs.",
+                "vars": {
+                  "n": 1797,
+                  "batch": 64,
+                  "full": 28,
+                  "rest": 5,
+                  "batches": 29,
+                  "steps": 290
+                }
+              },
+              {
+                "line": 7,
+                "note": "One batch of pictures with 28 · 28 pixels.",
+                "vars": {
+                  "n": 1797,
+                  "batch": 64,
+                  "full": 28,
+                  "rest": 5,
+                  "batches": 29,
+                  "steps": 290,
+                  "numbers": 50176
+                }
+              },
+              {
+                "line": 8,
+                "note": "With 4 bytes per number: 0.2 MB. So it isn't the batches that fill up the memory, but the intermediate results.",
+                "vars": {
+                  "n": 1797,
+                  "batch": 64,
+                  "full": 28,
+                  "rest": 5,
+                  "batches": 29,
+                  "steps": 290,
+                  "numbers": 50176,
+                  "megabytes": 0.200704
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "full",
+                "answer": "28"
+              },
+              {
+                "atStep": 3,
+                "variable": "rest",
+                "answer": "5"
+              },
+              {
+                "atStep": 5,
+                "variable": "steps",
+                "answer": "290"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-shelf",
+          "type": "runnable-code",
+          "title": "Mix a stream with a shelf (runs here)",
+          "data": {
+            "code": "import random\nrandom.seed(0)\nstream = ['zero'] * 300 + ['one'] * 300 + ['two'] * 300        # sorted, and too large to mix completely\n\ndef shelf(stream, size):                                       # keep `size` of them, and hand out a random one each time\n    kept = []\n    for item in stream:\n        kept.append(item)\n        if len(kept) == size:\n            yield kept.pop(random.randrange(size))\n    random.shuffle(kept)\n    yield from kept\n\nfor size in (1, 50, 400, 900):\n    out = list(shelf(stream, size))\n    first = out[:100]\n    print(f'shelf {size:>3}: in the first 100:', {k: first.count(k) for k in ('zero', 'one', 'two')})\nprint('nothing lost:', sorted(out) == sorted(stream))",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "shelf   1: in the first 100: {'zero': 100, 'one': 0, 'two': 0}\nshelf  50: in the first 100: {'zero': 100, 'one': 0, 'two': 0}\nshelf 400: in the first 100: {'zero': 69, 'one': 31, 'two': 0}\nshelf 900: in the first 100: {'zero': 33, 'one': 34, 'two': 33}\nnothing lost: True"
+          }
+        },
+        {
+          "id": "r-nb-work",
+          "type": "notebook-code",
+          "title": "The way you'd do it at work: a check-up before the training",
+          "data": {
+            "code": "def check_up(loader, classes, names=('inputs', 'labels')):\n    seen, count, total, square, low, high, labels = 0, 0, 0.0, 0.0, math.inf, -math.inf, Counter()\n    for x, y in loader:\n        assert not torch.isnan(x).any(), 'there are nans in the data'\n        seen += len(x); count += x.numel()\n        total += x.sum(dtype=torch.float64).item(); square += x.pow(2).sum(dtype=torch.float64).item()\n        low, high = min(low, x.min().item()), max(high, x.max().item())\n        labels.update(y.tolist())\n    mean = total / count\n    print(f'{names[0]}: last batch {tuple(x.shape)}, {x.dtype}, from {low:.1f} to {high:.1f}')\n    print(f'mean {mean:.3f}, spread {math.sqrt(square / count - mean ** 2):.3f}')\n    print(f'{names[1]}: {y.dtype},', dict(sorted(labels.items())))\n    missing = set(range(classes)) - set(labels)\n    strange = set(labels) - set(range(classes))\n    print('examples:', seen, '| missing classes:', missing or 'none', '| unknown classes:', strange or 'none')\n    print('always guessing the most frequent one:', f'{max(labels.values()) / seen:.0%} right')\n\nclass Folder(Dataset):\n    def __init__(self, root):\n        self.paths = [p for p in sorted(root.glob('writer_*/*.npy')) if p.stat().st_size]\n    def __len__(self): return len(self.paths)\n    def __getitem__(self, i):\n        return torch.from_numpy(np.load(self.paths[i])).float(), int(self.paths[i].stem[-1])\n\ndata = Folder(make_folder())\ncheck_up(DataLoader(data, batch_size=256), 10)\nx, y = data[0]\nprint('\\n'.join(''.join(' .+#'[min(3, int(v / 4.1))] for v in row) for row in x), '\\nlabel:', y)",
+            "output": "inputs: last batch (2, 8, 8), torch.float32, from 0.0 to 16.0\nmean 4.884, spread 6.016\nlabels: torch.int64, {0: 178, 1: 181, 2: 175, 3: 183, 4: 181, 5: 182, 6: 181, 7: 179, 8: 174, 9: 180}\nexamples: 1794 | missing classes: none | unknown classes: none\nalways guessing the most frequent one: 10% right\n  .#+   \n  ##+#. \n  #  +. \n  +  .. \n ..  +. \n  +  +. \n  #.++  \n  .#+    \nlabel: 0",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "15",
+            "ask": "Before every training: run through all the data once, and have a look at one example. Which things would you check?"
+          }
+        },
+        {
+          "id": "r-nb-bucket",
+          "type": "notebook-code",
+          "title": "Less emptiness through sorting",
+          "data": {
+            "code": "torch.manual_seed(0)\nlengths = (torch.randn(6400) * 0.8 + 3).exp().clamp(1, 400).long()           # many short texts, and a few very long ones\n\ndef empty(batches):                         # the share of the places that are only filled up\n    places = sum(len(b) * lengths[b].max().item() for b in batches)\n    return 1 - lengths.sum().item() / places\n\nmixed = torch.randperm(6400)\nbuckets = []\nfor part in mixed.split(1600):              # roughly sorted: take 1,600, sort them, and cut them into batches\n    buckets += part[lengths[part].argsort()].split(32)\nbuckets = [buckets[i] for i in torch.randperm(len(buckets))]                 # and mix the batches\nprint(f'completely mixed : {empty(mixed.split(32)):.0%} empty')\nprint(f'roughly sorted   : {empty(buckets):.0%} empty')\nprint('every text exactly once:', torch.cat(buckets).sort().values.equal(torch.arange(6400)))\nloader = DataLoader(TensorDataset(lengths), batch_sampler=[b.tolist() for b in buckets])     # finished lists of numbers\nprint('batches:', len(loader), '| lengths in the first one: from', min(next(iter(loader))[0]).item(), 'to', max(next(iter(loader))[0]).item())",
+            "output": "completely mixed : 77% empty\nroughly sorted   : 18% empty\nevery text exactly once: True\nbatches: 200 | lengths in the first one: from 68 to 81",
+            "notebook": "notebooks/c3-3-datasets-and-dataloaders.ipynb",
+            "cell": "16",
+            "ask": "In each batch, all the texts are filled up to the longest one. What share of the table is empty if short and long ones are mixed at random?"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "A hospital has 4,000 X-ray pictures of 900 patients.",
+              "We calculate mean and spread from the training pictures only.",
+              "We mix all the pictures, and take 800 of them at random for testing.",
+              "We use random brightness in the training, but not in the test."
+            ],
+            "errorLine": 2,
+            "explanation": "With about four pictures per patient, most of the patients in the test also appear in the training. The network can recognise them by their bones. So split the 900 *patients*, and not the 4,000 pictures. The result will look worse, but it will be true."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Who does what?",
+          "data": {
+            "left": [
+              "Opens one file, and returns one example",
+              "Decides which numbers come next",
+              "Makes a batch out of a list of examples",
+              "Prepares batches in advance, in a program of its own",
+              "Says which places in a table are real"
+            ],
+            "right": [
+              "Dataset",
+              "sampler",
+              "collate function",
+              "worker",
+              "mask"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Each of these parts can be exchanged on its own. That's why there's hardly anything you can't load with them."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "Which two functions does a dataset need?",
+                "back": "`__len__` and `__getitem__`."
+              },
+              {
+                "front": "When is a file opened?",
+                "back": "In `__getitem__`, and not in `__init__`."
+              },
+              {
+                "front": "Where do you use drop_last?",
+                "back": "Only in the training."
+              },
+              {
+                "front": "From which data do mean and spread come?",
+                "back": "Only from the training data."
+              },
+              {
+                "front": "How do you split pictures of patients?",
+                "back": "By patient."
+              },
+              {
+                "front": "What belongs to padding?",
+                "back": "A mask."
+              },
+              {
+                "front": "What does each helper have?",
+                "back": "Its own copy of the dataset, including any random generator in it."
+              },
+              {
+                "front": "The first step when a helper reports an error?",
+                "back": "num_workers=0."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why a split by pictures instead of by patients gives results that are too good.",
+            "minChars": 100,
+            "modelAnswer": "If a patient has several pictures, a random split puts some of them into the training and some into the test. The pictures of one person are very similar, for example in their bones. So the network can recognise the person and remember his diagnosis, without having learned anything about the illness. In the test, this looks like an excellent result. But in real life, only new patients come, and then this knowledge is useless. That's why whole patients have to be either in the training or in the test.",
+            "rubric": [
+              "Several pictures of one patient land in both halves",
+              "The network recognises the person, and not the illness",
+              "In real life, the patients are new, so the result is worse there",
+              "Solution: split whole patients"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "100,000 photos, batch size 256, and preparing one photo takes 8 ms. The graphics card needs 200 ms per batch. (a) How many steps does an epoch have, with and without `drop_last`? (b) How long does one helper need for a batch? (c) How many helpers do you need at least so that the card doesn't have to wait? (d) How long does an epoch take then, and how long without any helpers?",
+          "solution": "**(a)** $100{,}000 / 256 = 390.6$. With `drop_last`: $390$. Without: $391$, and the last batch has $160$ photos.\n\n**(b)** $256 \\cdot 8$ ms $= 2{,}048$ ms, so about 2 seconds.\n\n**(c)** $\\frac{2048}{200} = 10.2$, so $11$. If the computer only has 8 cores, that isn't possible. Then the preparation has to become cheaper: save smaller photos beforehand.\n\n**(d)** With 11 helpers: $391 \\cdot 0.2$ s $= 78$ s. Without: $391 \\cdot (2.048 + 0.2)$ s $= 879$ s, nearly 15 minutes. So more than ten times as long, with exactly the same graphics card."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A colleague has written this dataset. It works, but it's slow, it fills up the memory, and the results look suspicious. Find four problems, and say how you'd change each one.\n\n```\nclass Photos(Dataset):\n    def __init__(self, paths, labels):\n        self.pictures = [load(p) for p in paths]\n        self.mean = stack(self.pictures).mean()\n        self.rng = np.random.default_rng(0)\n        self.labels = labels\n    def __getitem__(self, i):\n        x = self.pictures[i] - self.mean\n        if self.rng.random() < 0.5: x = flip(x)\n        return x, self.labels[i]\n\ndata = Photos(all_paths, all_labels)\ntrain, test = random_split(data, [0.8, 0.2])\n```",
+          "solution": "**1. All the photos are loaded in `__init__`.** That fills up the memory, and the start takes ages. With helpers, there may even be a copy per helper. → Only remember the *paths*, and open the photo in `__getitem__`.\n\n**2. The mean comes from all the photos,** including the test ones. → Split first. Then calculate the mean from the training part only, and hand it over as an argument: `Photos(paths, labels, mean, flip=True)`.\n\n**3. The flipping also happens in the test,** because both halves use the same object. So the test result is different each time. → Two objects: one with `flip=True` for the training, and one with `flip=False` for the test.\n\n**4. The random generator is created in `__init__`.** With four helpers, all four get the same copy, and roll the same numbers. → `torch.rand(())` in `__getitem__`.\n\n**And two more that one can find:** `__len__` is missing (the `DataLoader` needs it in order to mix). And `random_split` splits by photos: if several photos show the same person or the same place, that's a leak.\n\n**In which order would I repair them?** First 2, 3 and the question about the leak, because they make the *result* wrong. Then 1 and 4. A slow program that's right is better than a fast one that's wrong."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "You're to predict tomorrow's electricity consumption of a city, from hourly values of the past three years. How do you build the dataset, and how do you split? Why is mixing allowed in the training, although it's a row in time? And why is a random split into training and test particularly wrong here?",
+          "solution": "**The dataset.** One long tensor with $3 \\cdot 365 \\cdot 24 = 26{,}280$ values, plus temperature, weekday and hour. Example `i` is a window: the last 7 days (168 hours) as the input, and the next 24 hours as the target. So there are $26{,}280 - 168 - 24 + 1 = 26{,}089$ examples. They overlap, and that's fine *within* the training. Nothing is copied: `__getitem__` only cuts out a piece.\n\n**The split: by time.** For example, the first 30 months for training, the next 3 for choosing (validation), and the last 3 for the final test. And between the parts, I leave out a gap of 8 days, so that no window reaches from one part into the other.\n\n**Why is mixing allowed?** Because *within* each window, the order is kept. The batch is only a collection of windows, and the network doesn't know or care whether window 500 comes before or after window 20. Without mixing, it would only see winter for weeks, and then only summer.\n\n**Why would a random split be wrong?** Window 1,000 and window 1,001 have 167 of 168 input values in common, and 23 of 24 targets. If one of them is in the training and the other in the test, the network practically already knows the answer. The result would look fantastic. And in real life, it never knows the hour *after* tomorrow. It only has the past.\n\n**One more trap:** the temperature. In the past, I have the *measured* one. But tomorrow, I only have the forecast. If I train with the measured one, the network relies on something that it won't have later. So use the old *forecasts*, if they were saved.\n\n**And a comparison** that costs nothing: *tomorrow will be like the same weekday last week.* Practice 1 in the notebook shows how good this simple rule is. If the network can't beat it, we don't need the network."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** An organisation wants to recognise endangered birds by their calls. It has 30,000 recordings from volunteers: between 2 seconds and 20 minutes long, recorded with hundreds of different telephones, in 14 countries. 60% of the recordings are of the five most frequent birds. Of the rarest ones, there are only 8 each. Some labels are certainly wrong. Design the path from the folder to the batch, and the split. Which three questions would you ask the organisation *before* you write a single line?",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**My three questions:**\n1. **Where will it be used?** On the telephones of volunteers, or with fixed microphones in the forest? This decides what \"new\" means, and with it the split.\n2. **What's worse: overlooking a rare bird, or reporting a false one?** If a person checks every report, I can be generous. If a road is being built or not because of it, I can't.\n3. **How do the labels come about?** Does one person decide, or several? Is there an expert who'd check 500 recordings for us?\n\n**The path:**\n- `__init__`: only a table: path, length, bird, person, place, date, telephone. Recordings that can't be opened are thrown out, *and written to a list*, so that nobody is surprised.\n- Beforehand, once: bring all of them to the same sampling rate and volume, and turn them into a picture of the pitches (spectrogram). This is always the same, so it's saved.\n- `__getitem__`: cut out a random piece of 5 seconds. Shorter ones are filled up, with a mask. So a recording of 20 minutes gives a different piece in each epoch.\n- **Trap:** in 20 minutes, the bird perhaps only calls three times. Then many pieces only contain wind, with the label \"kingfisher\". So look for the loud places first.\n- Variation: mix in other background noise, a little louder or quieter, slightly shifted in time. But change the pitch only very little: that's how birds are told apart!\n\n**The split.** By *person and place*, and not by recording. Otherwise, the network recognises the telephone, or the stream in the background. If the system is to be used in new countries: hold back a whole country.\n\n**The rare ones.** With 8 recordings, perhaps from 2 people, a fair test is hardly possible. I'd say so openly. For these species: draw them more often with a sampler, but with an upper limit, perhaps 5 times, so that they aren't learned by heart. And judge the result *for each species separately*. An average of 95% can mean that all the rare ones are never recognised, and it's about them!\n\n**Wrong labels.** Sort by the loss, and have the worst 300 checked (C2.9). The test set I'd have *completely* checked by two experts. Mistakes in the training are a nuisance, but mistakes in the test make every result doubtful.\n\n**What I'd say at the end of the first week:** not \"the model has 91%\", but a table with the number of recordings, people and countries for each species. It often shows that the next step isn't a better network, but a request to the volunteers: *please record these six species.*\n\nIf you asked before you started building, and split by people and places, you've understood the heart of this chapter."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "1,000 examples, batch size 48. How many steps does an epoch have without `drop_last`?",
+              "answer": "21",
+              "tolerance": 0.001,
+              "hint": "$20.8$, rounded up"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "And how many examples does the last batch have?",
+              "answer": "40",
+              "tolerance": 0.001,
+              "hint": "$1000 - 20 \\cdot 48$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "Three batches with 32, 32 and 16 examples have the mean losses $0.5, \\; 0.7, \\; 1.0$. What's the mean loss of the epoch?",
+              "answer": "0.68",
+              "tolerance": 0.001,
+              "hint": "$\\frac{16 + 22.4 + 16}{80}$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "100 values have the sum 300, and the sum of their squares is 1,300. What's the standard deviation?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "$\\sqrt{13 - 9}$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "A batch contains sentences with 4, 10, 6 and 4 words. How many places in the table are empty?",
+              "answer": "16",
+              "tolerance": 0.001,
+              "hint": "$40 - 24$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "A row in time has 500 values. Windows with 20 in the past, and the target is the next value. How many examples are there?",
+              "answer": "480",
+              "tolerance": 0.001,
+              "hint": "$500 - 20$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "1% of the examples are rare. What's the probability that there's at least one of them in a batch of 32? (2 decimals)",
+              "answer": "0.28",
+              "tolerance": 0.006,
+              "hint": "$1 - 0.99^{32}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A sampler draws 6,000 examples per epoch, and half of them from a class with 150 examples. How often is each of them drawn on average?",
+              "answer": "20",
+              "tolerance": 0.001,
+              "hint": "$\\frac{3000}{150}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Preparing a batch takes 300 ms, and the network needs 50 ms. How many helpers do you need at least so that it doesn't have to wait?",
+              "answer": "6",
+              "tolerance": 0.001,
+              "hint": "$\\frac{300}{50}$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "This one runs here in the browser. Write `split_by_group(groups, held_out)`: `groups` is a list with the patient of each example, and `held_out` is a collection of patients for the test. Return two lists of numbers, `(train, test)`, in ascending order. If a patient in `held_out` doesn't appear in the data at all, raise a `ValueError`.",
+              "initialCode": "def split_by_group(groups, held_out):\n    # TODO\n    return None, None\n\nprint(split_by_group(['a', 'b', 'a', 'c'], {'a'}))",
+              "solution": "def split_by_group(groups, held_out):\n    unknown = set(held_out) - set(groups)\n    if unknown:\n        raise ValueError(f'not in the data: {sorted(unknown)}')\n    train = [i for i, g in enumerate(groups) if g not in held_out]\n    test = [i for i, g in enumerate(groups) if g in held_out]\n    return train, test\n\nprint(split_by_group(['a', 'b', 'a', 'c'], {'a'}))",
+              "expected": "([1, 3], [0, 2])",
+              "tests": "assert split_by_group(['a', 'b'], ['a']) != (None, None), 'nothing is calculated yet'\nassert split_by_group(['a', 'b', 'a', 'c'], {'a'}) == ([1, 3], [0, 2])\nassert split_by_group([3, 3, 4], [4]) == ([0, 1], [2])\nassert split_by_group(['x'], []) == ([0], [])\ntry:\n    split_by_group(['a'], ['z'])\n    _ok = False\nexcept ValueError:\n    _ok = True\nassert _ok, 'an unknown patient should give a ValueError'",
+              "hints": [
+                "`enumerate(groups)` gives the number and the patient.",
+                "Compare the sets first."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `running(batches)`: `batches` is a list of lists of numbers, of different lengths. Return `(mean, standard deviation)` of *all* the numbers, rounded to 4 decimals, without ever putting them all into one list. Divide by n.",
+              "initialCode": "def running(batches):\n    # TODO\n    pass\n\nprint(running([[1, 2], [3, 4], [11]]))",
+              "solution": "def running(batches):\n    n, total, square = 0, 0.0, 0.0\n    for b in batches:\n        n += len(b)\n        total += sum(b)\n        square += sum(v * v for v in b)\n    mean = total / n\n    return round(mean, 4), round(max(0.0, square / n - mean ** 2) ** 0.5, 4)\n\nprint(running([[1, 2], [3, 4], [11]]))",
+              "expected": "(4.2, 3.544)",
+              "tests": "assert running([[1, 2], [3]]) is not None, 'nothing is returned yet'\nassert tuple(running([[1, 2], [3, 4], [11]])) == (4.2, 3.544)\nassert tuple(running([[5, 5], [5]])) == (5.0, 0.0)\nassert tuple(running([[0.0] * 99, [100.0]]))[0] == 1.0, 'the small last batch must not count more than it should'",
+              "hints": [
+                "Three sums: the number, the values, and the squares.",
+                "Mean of the squares minus the square of the mean."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `buckets(lengths, batch_size)`: sort the numbers of the texts by length (for equal lengths, the smaller number first), and cut them into batches. Return the list of batches, and the number of empty places altogether.",
+              "initialCode": "def buckets(lengths, batch_size):\n    # TODO\n    return None, None\n\nprint(buckets([7, 2, 12, 3], 2))",
+              "solution": "def buckets(lengths, batch_size):\n    order = sorted(range(len(lengths)), key=lambda i: lengths[i])\n    out = [order[a:a + batch_size] for a in range(0, len(order), batch_size)]\n    empty = sum(len(b) * max(lengths[i] for i in b) - sum(lengths[i] for i in b) for b in out)\n    return out, empty\n\nprint(buckets([7, 2, 12, 3], 2))",
+              "expected": "([[1, 3], [0, 2]], 6)",
+              "tests": "assert buckets([1], 1) != (None, None), 'nothing is calculated yet'\nassert tuple(buckets([7, 2, 12, 3], 2)) == ([[1, 3], [0, 2]], 6)\nassert tuple(buckets([5, 5, 5], 2)) == ([[0, 1], [2]], 0)\nassert tuple(buckets([1, 9], 2)) == ([[0, 1]], 8)\nassert tuple(buckets([], 4)) == ([], 0)",
+              "hints": [
+                "`sorted(range(n), key=...)` sorts the numbers, and keeps the order for equal ones.",
+                "Places in a batch: number of texts times the longest one."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 1, *Windows over a row of numbers*.** Write the dataset `Days` there (the button *Open in Colab* is in the Understand stage, the problem is under *Part 2*). When the tests pass, it compares two simple forecasts for Meena's shop. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\n133 examples of 7 days each\nlike today: wrong by 34.4 glasses\nlike the same weekday last week: wrong by 1.0 glasses\n\"\"\"\nprint(output)",
+              "expected": "\n133 examples of 7 days each\nlike today: wrong by 34.4 glasses\nlike the same weekday last week: wrong by 1.0 glasses",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'b28fb1109f2a4465', 'This is not the output of Practice 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(34.299, 34.501), (0.899, 1.101)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+              "hints": [
+                "The target lies at `i + past + ahead - 1`.",
+                "For the length: how large may `i` be so that the target still exists?"
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 2, *One batch out of sentences*.** Write `collate` there. When the tests pass, four reviews travel through a loader. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\ntable (2, 21), empty places: 17\ngood: the chai is wonderful\nbad: cold\ntable (2, 21), empty places: 10\nbad: never again\ngood: best cardamom in town\n\"\"\"\nprint(output)",
+              "expected": "\ntable (2, 21), empty places: 17\ngood: the chai is wonderful\nbad: cold\ntable (2, 21), empty places: 10\nbad: never again\ngood: best cardamom in town",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '9aefbfa566245377', 'This is not the output of Practice 2. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "`ids, labels = zip(*batch)` separates the pairs.",
+                "The mask comes from the lengths, and not from the numbers in the table."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why does `__getitem__` return a single example, and not a batch?",
+              "options": [
+                "Because batches are slower",
+                "Because PyTorch can't do it any other way",
+                "Because then mixing, batch size and padding can be changed without touching the dataset",
+                "Because of the memory"
+              ],
+              "correctAnswer": 2,
+              "explanation": "The dataset knows the examples, and the loader makes up the batches. Each of them can be exchanged on its own."
+            },
+            {
+              "id": "pcon-2",
+              "question": "You train with four helpers on an `IterableDataset`, and an epoch suddenly has four times as many steps. Why?",
+              "options": [
+                "Each helper reads the whole stream, so each example comes four times",
+                "The helpers are too slow",
+                "The batch size was divided by four",
+                "That's how it's supposed to be"
+              ],
+              "correctAnswer": 0,
+              "explanation": "Each helper has its own copy, and doesn't know about the others. Share the work out with `get_worker_info()`."
+            },
+            {
+              "id": "pcon-3",
+              "question": "For the test, you've forgotten `shuffle=False`. What follows for the accuracy?",
+              "options": [
+                "It's wrong",
+                "It's always higher",
+                "It's lower",
+                "Nothing: only the order of the predictions changes"
+              ],
+              "correctAnswer": 3,
+              "explanation": "The same examples are judged, only in a different order. It becomes a problem if you want to match the predictions with the files."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "What belongs in `__init__` of a dataset with 500,000 photos? Select all.",
+          "correctAnswer": [
+            0,
+            2
+          ],
+          "explanation": "The photos themselves are only opened when they're needed.",
+          "options": [
+            "The list of the file paths",
+            "Opening all the photos",
+            "Leaving out files that are known to be broken",
+            "The random flipping"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "2,000 examples, batch size 300, `drop_last=True`. How many examples aren't seen in an epoch?",
+          "correctAnswer": "200",
+          "explanation": "$2000 - 6 \\cdot 300$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "You should use `drop_last=True` in the test, so that all the batches have the same size.",
+          "correctAnswer": 1,
+          "explanation": "False: then some of the examples wouldn't be tested, without anybody noticing.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Sentences with 5, 8 and 2 words are made into one batch. How many entries of the mask are `True`?",
+          "correctAnswer": "15",
+          "explanation": "All the real words: $5 + 8 + 2$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "Your model gets 97% in the test, and 71% with the customer. Each customer has sent in about 50 pictures, and you split at random. What's the first suspicion?",
+          "correctAnswer": 1,
+          "explanation": "The pictures of a customer were in both halves. Split by customer.",
+          "options": [
+            "The network is too small",
+            "Pictures of the same customers are in the training and in the test",
+            "The learning rate was too high",
+            "The batch was too large"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "One example takes 5 ms to prepare, and the batch size is 40. The network needs 50 ms per batch. How many helpers do you need at least so that it never waits?",
+          "correctAnswer": "4",
+          "explanation": "$\\frac{40 \\cdot 5}{50}$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "The dataset works, but with four helpers, the random shifts repeat themselves. What's the reason?",
+          "correctAnswer": 0,
+          "explanation": "The generator is created once, and is then copied to each helper together with the dataset. So all four roll the same numbers.",
+          "code": "def __init__(self, X):\n    self.X = X\n    self.rng = np.random.default_rng(0)\n\ndef __getitem__(self, i):\n    d = self.rng.integers(-2, 3)\n    return torch.roll(self.X[i], int(d), 0)",
+          "options": [
+            "The random generator in __init__ is copied to each helper",
+            "torch.roll isn't random",
+            "The labels are missing",
+            "integers(-2, 3) doesn't contain 0"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "During the training, the load on the graphics card jumps back and forth between 100% and 0%. What does that tell you?",
+          "correctAnswer": 2,
+          "explanation": "It works off a batch, and then waits for the next one. Preparing the data is the bottleneck.",
+          "options": [
+            "It's broken",
+            "The model is too large",
+            "It's waiting for data again and again",
+            "The learning rate is jumping"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring these steps into the right order.",
+          "correctAnswer": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "explanation": "First split, then calculate the numbers from the training part, then prepare both, and then make batches.",
+          "items": [
+            "Calculate mean and spread from the training part",
+            "Create the DataLoaders",
+            "Split by patient",
+            "Prepare both parts with the same mean and spread"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"Your GPU utilization is at 30% during training. What do you do?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Measure: how long does a batch take to load, and how long does a step take? (for example, train on one batch that stays in memory)",
+            "More workers, pin_memory, persistent_workers, prefetching",
+            "Do expensive, always identical work once in advance (resize, decode, pack into larger files)",
+            "Check where the data are: a slow network drive, millions of small files",
+            "Keep only random augmentation in __getitem__, or move it to the GPU"
+          ],
+          "explanation": "Start with measuring. Anyone who begins with \"more workers\" has often guessed right, but hasn't shown how they'd know."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**From the folder to the batch, all by yourself.** You write everything in the notebook, without using `DataLoader`. The tests are waiting there, too, and tell you what's still wrong.\n\nWhen a milestone is right, your code is used for something real, and prints an **output**: the inventory of a folder, a picture that was delivered in mixed pieces, and the result of a network that was fed by your pipeline. Copy the three outputs, paste them into the editor here, and run the tests. (Spaces and line breaks don't matter, and the last percentage may be a little different for you.)\n\n[Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/c3-3-datasets-and-dataloaders.ipynb) (the milestones are under *Part 3: Apply*).\n\n1. `DigitFolder`: 1,797 files, three of them empty, and no picture is opened too early.\n2. `Loader`: your own `DataLoader`, which mixes, cuts and collects.\n3. `split_by_writer`, `statistics`, `Prepared`: an honest split, the right numbers, and random shifts.\n\nBefore you start: what could go wrong in this pipeline *without* an error message? Write three things into your plan.",
+      "initialCode": "# Solve the milestones in the notebook. When the tests pass, each one prints an output.\n# Paste the three outputs between the quotes, and run the tests.\noutput_1 = \"\"\"\n\"\"\"\n\noutput_2 = \"\"\"\n\"\"\"\n\noutput_3 = \"\"\"\n\"\"\"\n",
+      "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'c80e7b992c14e178', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nimport hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'a4cf7b9ee2b3477e', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'\nimport hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'a8a580426be9bbf0', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.30399, 0.30601), (0.37499, 0.37701), (80, 100)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "The folder",
+          "description": "A dataset that only opens what's needed. Output: an inventory.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'c80e7b992c14e178', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'"
+        },
+        {
+          "id": "m2",
+          "title": "Your own DataLoader",
+          "description": "Mixing, batches, and the last small one. Output: a picture.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'a4cf7b9ee2b3477e', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'"
+        },
+        {
+          "id": "m3",
+          "title": "The whole pipeline",
+          "description": "Split by writer, mean and spread, and variation. Output: the result on new writers.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'a8a580426be9bbf0', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.30399, 0.30601), (0.37499, 0.37701), (80, 100)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        }
+      ]
+    }
+  }
+}
