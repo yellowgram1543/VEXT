@@ -131,7 +131,7 @@ for _ in range(8):
 guess, y = net(val[0]).argmax(1), val[1]
 table = torch.zeros(10, 10, dtype=torch.long)
 table.index_put_((y, guess), torch.tensor(1), accumulate=True)      # rows: the truth, columns: the answer
-found = table.diagonal() / table.sum(1)                             # recall (B6.1)
+found = table.diagonal() / table.sum(1)                             # recall (B1.6)
 order = found.argsort()
 print('hardest:', NAMES[order[0]], f'{found[order[0]]:.0%} found | easiest:', NAMES[order[-1]], f'{found[order[-1]]:.0%} found')
 print('a shirt is taken for:', {NAMES[k]: n for k, n in enumerate(table[6].tolist()) if n >= 10})
@@ -177,7 +177,9 @@ best, kept, bad = math.inf, None, 0
 for epoch in range(1, 101):
     for j in torch.randperm(500).split(50):
         loss = F.cross_entropy(net(small[0][j]), small[1][j]); optimizer.zero_grad(); loss.backward(); optimizer.step()
+    net.eval()                              # nothing to switch off here, but make it a habit
     with torch.no_grad(): v = F.cross_entropy(net(val[0]), val[1]).item()
+    net.train()
     if v < best:
         best, kept, bad = v, copy.deepcopy(net.state_dict()), 0      # a real copy
     else:
@@ -698,7 +700,7 @@ And from now on, we work with **real data**: photos from the catalogue of an onl
 5. **The diary:** so that you know in a week what you did today.
 6. **Judging honestly:** is it better than something simple?
 
-You need C3.2, C3.3, C2.4 (timetables), C2.5 (early stopping) and B6.1 (recall and precision). A good place for a break is after part 3."""),
+You need C3.2, C3.3, C2.4 (timetables), C2.5 (early stopping) and B1.6 (recall and precision). A good place for a break is after part 3."""),
     C_DATA,
     worked("u-we-baseline", "First of all, something simple", [
         ("Guessing", "Ten classes, all about equally frequent: 10%."),
@@ -732,7 +734,9 @@ A training has two halves that differ in *everything*:
 | Batch size | part of the learning | as large as fits |
 | Weights | change | stay as they are |
 
-So write two functions: `train_epoch` and `evaluate`. Each one sets *its own* mode in its first line. Then nobody can forget it."""),
+So write two functions: `train_epoch` and `evaluate`. Each one sets *its own* mode in its first line. Then nobody can forget it.
+
+**And where's the `DataLoader` from C3.3?** Our 6,000 photos are already in the memory, so `torch.randperm(len(X)).split(64)` is enough: it mixes and cuts. With files on the disk, you'd write `for x, t in loader:` instead. Everything inside the loop stays the same."""),
     C_FUNCTIONS,
     worked("u-we-curve", "Read the output", [
         ("Before the training", r"$2.33$, close to $\ln 10 = 2.30$ ✓ (C2.9)."),
@@ -817,7 +821,7 @@ It's the most important setting of all, and there's a trick to find it in one mi
 - Then it falls steeply: this is where the network likes it.
 - Then it stops falling, and finally it explodes.
 
-Take about a tenth of the value at the lowest point. This is called the *learning rate finder*. It isn't perfect, but it's far better than guessing. Afterwards, create the network *anew*: after the test, it's broken."""),
+*Begin* with about a tenth of the value at the lowest point, and also try a third of it and three times as much. The tenth is only a rule of thumb: the best rate depends on the network, the optimizer, the batch size and the timetable. This is called the *learning rate finder*. It isn't perfect, but it's far better than guessing. Afterwards, create the network *and the optimizer* anew: the network is broken after the test, and the optimizer still remembers the wild slopes."""),
     C_FINDER,
     callout("u-diary", "key-idea", "Part 5: The diary", r"""
 After three days, you have twelve trainings, and a good result. Which settings was that with? Write down for each training, *automatically*:
@@ -849,12 +853,12 @@ Every time you choose something with the help of the validation data, you fit yo
         ("In Apply", "You'll be given exactly this situation: `val` and `more_val`. Take the right one.")],
         "If a result is better than you expected, look for the leak first. Experienced people do this automatically."),
     worked("u-we-noise", "How exact is 84%?", [
-        ("2,000 validation photos", r"The spread due to chance: $\sqrt{\frac{0.85 \cdot 0.15}{2000}} = 0.8$ points (A5.5)."),
+        ("2,000 validation photos", r"The standard error: $\sqrt{\frac{0.85 \cdot 0.15}{2000}} = 0.8$ points (A5.9). The true value lies with about 95% certainty within *twice* this: $85\% \pm 1.6$ points."),
         ("So", r"84% and 85% can't be told apart with these data. For a fair comparison, you'd need a difference of about 2 points."),
         ("10,000 test photos", r"$0.36$ points. Much more exact."),
         ("And the random start?", r"Our network for Apply, with five different starts: between $87.5\%$ and $87.9\%$."),
         ("The simple model", r"Between $83.8\%$ and $84.0\%$. The distance of nearly 4 points is ten times larger than both kinds of chance. *This* is a real improvement.")],
-        "Write a result as 87.6% ± 0.4%, and not as 87.62%. The second number looks more exact, and says less."),
+        "Write a result as 87.6% ± 0.7% (95% range), and not as 87.62%. And remember: this range doesn't know that you may have chosen the best of many attempts."),
     fill("u-fill", "Plan a training", [
         ("20,000 photos, batch size 64. How many steps does one epoch have (the small batch at the end counts)?", "313"), ("15 epochs: how many steps altogether?", "4695"), ("10% of them for the warm-up (round down).", "469"), ("One step takes 2 ms. How many seconds does the whole training take? (1 decimal)", "9.4"), ("You want to try 20 settings with 3 random starts each. How many minutes is that? (round to a whole number)", "9")],
         "Always calculate the last line before you start. With a large network, the 9 minutes become 9 weeks, and then you plan differently."),

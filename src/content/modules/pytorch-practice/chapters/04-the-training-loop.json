@@ -43,7 +43,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "You know all the parts: the network (C3.2), the data (C3.3), the optimizer, the timetable, the norm. This chapter is about the loop that holds them together. It's short, perhaps 30 lines. But nearly every training that goes wrong goes wrong *here*, and nearly always without an error message.\n\nAnd from now on, we work with **real data**: photos from the catalogue of an online shop, called *Fashion-MNIST*. Ten kinds of clothes, 28 · 28 pixels. Six parts:\n\n1. **One step:** four lines, and their order.\n2. **One epoch and one examination:** two functions for life.\n3. **What you measure:** more than one number.\n4. **The additions:** timetable, seat belt, patience.\n5. **The diary:** so that you know in a week what you did today.\n6. **Judging honestly:** is it better than something simple?\n\nYou need C3.2, C3.3, C2.4 (timetables), C2.5 (early stopping) and B6.1 (recall and precision). A good place for a break is after part 3."
+            "body": "You know all the parts: the network (C3.2), the data (C3.3), the optimizer, the timetable, the norm. This chapter is about the loop that holds them together. It's short, perhaps 30 lines. But nearly every training that goes wrong goes wrong *here*, and nearly always without an error message.\n\nAnd from now on, we work with **real data**: photos from the catalogue of an online shop, called *Fashion-MNIST*. Ten kinds of clothes, 28 · 28 pixels. Six parts:\n\n1. **One step:** four lines, and their order.\n2. **One epoch and one examination:** two functions for life.\n3. **What you measure:** more than one number.\n4. **The additions:** timetable, seat belt, patience.\n5. **The diary:** so that you know in a week what you did today.\n6. **Judging honestly:** is it better than something simple?\n\nYou need C3.2, C3.3, C2.4 (timetables), C2.5 (early stopping) and B1.6 (recall and precision). A good place for a break is after part 3."
           }
         },
         {
@@ -119,7 +119,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 2: Two functions for life",
-            "body": "A training has two halves that differ in *everything*:\n\n| | Training | Examination |\n|---|---|---|\n| Mode | `net.train()` | `net.eval()` |\n| Slopes | yes | `torch.no_grad()` |\n| Order | mixed | doesn't matter |\n| Last small batch | may be dropped | never |\n| Batch size | part of the learning | as large as fits |\n| Weights | change | stay as they are |\n\nSo write two functions: `train_epoch` and `evaluate`. Each one sets *its own* mode in its first line. Then nobody can forget it."
+            "body": "A training has two halves that differ in *everything*:\n\n| | Training | Examination |\n|---|---|---|\n| Mode | `net.train()` | `net.eval()` |\n| Slopes | yes | `torch.no_grad()` |\n| Order | mixed | doesn't matter |\n| Last small batch | may be dropped | never |\n| Batch size | part of the learning | as large as fits |\n| Weights | change | stay as they are |\n\nSo write two functions: `train_epoch` and `evaluate`. Each one sets *its own* mode in its first line. Then nobody can forget it.\n\n**And where's the `DataLoader` from C3.3?** Our 6,000 photos are already in the memory, so `torch.randperm(len(X)).split(64)` is enough: it mixes and cuts. With files on the disk, you'd write `for x, t in loader:` instead. Everything inside the loop stays the same."
           }
         },
         {
@@ -314,7 +314,7 @@
           "type": "notebook-code",
           "title": "Who is mistaken for whom?",
           "data": {
-            "code": "torch.manual_seed(0)\nnet = make_net()\noptimizer = torch.optim.AdamW(net.parameters(), lr=0.001)\nfor _ in range(8):\n    for j in torch.randperm(len(train[0])).split(64):\n        loss = F.cross_entropy(net(train[0][j]), train[1][j]); optimizer.zero_grad(); loss.backward(); optimizer.step()\nguess, y = net(val[0]).argmax(1), val[1]\ntable = torch.zeros(10, 10, dtype=torch.long)\ntable.index_put_((y, guess), torch.tensor(1), accumulate=True)      # rows: the truth, columns: the answer\nfound = table.diagonal() / table.sum(1)                             # recall (B6.1)\norder = found.argsort()\nprint('hardest:', NAMES[order[0]], f'{found[order[0]]:.0%} found | easiest:', NAMES[order[-1]], f'{found[order[-1]]:.0%} found')\nprint('a shirt is taken for:', {NAMES[k]: n for k, n in enumerate(table[6].tolist()) if n >= 10})\nprint(f'all together: {table.diagonal().sum() / table.sum():.0%}')",
+            "code": "torch.manual_seed(0)\nnet = make_net()\noptimizer = torch.optim.AdamW(net.parameters(), lr=0.001)\nfor _ in range(8):\n    for j in torch.randperm(len(train[0])).split(64):\n        loss = F.cross_entropy(net(train[0][j]), train[1][j]); optimizer.zero_grad(); loss.backward(); optimizer.step()\nguess, y = net(val[0]).argmax(1), val[1]\ntable = torch.zeros(10, 10, dtype=torch.long)\ntable.index_put_((y, guess), torch.tensor(1), accumulate=True)      # rows: the truth, columns: the answer\nfound = table.diagonal() / table.sum(1)                             # recall (B1.6)\norder = found.argsort()\nprint('hardest:', NAMES[order[0]], f'{found[order[0]]:.0%} found | easiest:', NAMES[order[-1]], f'{found[order[-1]]:.0%} found')\nprint('a shirt is taken for:', {NAMES[k]: n for k, n in enumerate(table[6].tolist()) if n >= 10})\nprint(f'all together: {table.diagonal().sum() / table.sum():.0%}')",
             "output": "hardest: shirt 54% found | easiest: boot 98% found\na shirt is taken for: {'T-shirt': 44, 'pullover': 19, 'coat': 30, 'shirt': 117}\nall together: 84%",
             "notebook": "notebooks/c3-4-the-training-loop.ipynb",
             "cell": "6",
@@ -427,7 +427,7 @@
           "type": "notebook-code",
           "title": "Stop at the right time, and go back to the best",
           "data": {
-            "code": "torch.manual_seed(0)\nsmall = (train[0][:500], train[1][:500])    # very few photos: here, it will learn by heart\nnet = make_net()\noptimizer = torch.optim.AdamW(net.parameters(), lr=0.003)\nbest, kept, bad = math.inf, None, 0\nfor epoch in range(1, 101):\n    for j in torch.randperm(500).split(50):\n        loss = F.cross_entropy(net(small[0][j]), small[1][j]); optimizer.zero_grad(); loss.backward(); optimizer.step()\n    with torch.no_grad(): v = F.cross_entropy(net(val[0]), val[1]).item()\n    if v < best:\n        best, kept, bad = v, copy.deepcopy(net.state_dict()), 0      # a real copy\n    else:\n        bad += 1\n        if bad == 5: break\nlast = v\nnet.load_state_dict(kept)\nwith torch.no_grad(): now = F.cross_entropy(net(val[0]), val[1]).item()\nprint('stopped long before epoch 100:', epoch < 40)\nprint('the last weights were worse than the best ones:', last > best)\nprint('the network has its best weights back:', abs(now - best) < 1e-5)",
+            "code": "torch.manual_seed(0)\nsmall = (train[0][:500], train[1][:500])    # very few photos: here, it will learn by heart\nnet = make_net()\noptimizer = torch.optim.AdamW(net.parameters(), lr=0.003)\nbest, kept, bad = math.inf, None, 0\nfor epoch in range(1, 101):\n    for j in torch.randperm(500).split(50):\n        loss = F.cross_entropy(net(small[0][j]), small[1][j]); optimizer.zero_grad(); loss.backward(); optimizer.step()\n    net.eval()                              # nothing to switch off here, but make it a habit\n    with torch.no_grad(): v = F.cross_entropy(net(val[0]), val[1]).item()\n    net.train()\n    if v < best:\n        best, kept, bad = v, copy.deepcopy(net.state_dict()), 0      # a real copy\n    else:\n        bad += 1\n        if bad == 5: break\nlast = v\nnet.load_state_dict(kept)\nwith torch.no_grad(): now = F.cross_entropy(net(val[0]), val[1]).item()\nprint('stopped long before epoch 100:', epoch < 40)\nprint('the last weights were worse than the best ones:', last > best)\nprint('the network has its best weights back:', abs(now - best) < 1e-5)",
             "output": "stopped long before epoch 100: True\nthe last weights were worse than the best ones: True\nthe network has its best weights back: True",
             "notebook": "notebooks/c3-4-the-training-loop.ipynb",
             "cell": "9",
@@ -474,7 +474,7 @@
           "data": {
             "variant": "note",
             "label": "Which learning rate?",
-            "body": "It's the most important setting of all, and there's a trick to find it in one minute: train for a few hundred steps, and make the rate a little larger *with every step*, from far too small to far too large. Draw the loss.\n\n- At first, nothing happens.\n- Then it falls steeply: this is where the network likes it.\n- Then it stops falling, and finally it explodes.\n\nTake about a tenth of the value at the lowest point. This is called the *learning rate finder*. It isn't perfect, but it's far better than guessing. Afterwards, create the network *anew*: after the test, it's broken."
+            "body": "It's the most important setting of all, and there's a trick to find it in one minute: train for a few hundred steps, and make the rate a little larger *with every step*, from far too small to far too large. Draw the loss.\n\n- At first, nothing happens.\n- Then it falls steeply: this is where the network likes it.\n- Then it stops falling, and finally it explodes.\n\n*Begin* with about a tenth of the value at the lowest point, and also try a third of it and three times as much. The tenth is only a rule of thumb: the best rate depends on the network, the optimizer, the batch size and the timetable. This is called the *learning rate finder*. It isn't perfect, but it's far better than guessing. Afterwards, create the network *and the optimizer* anew: the network is broken after the test, and the optimizer still remembers the wild slopes."
           }
         },
         {
@@ -548,7 +548,7 @@
           "data": [
             {
               "label": "2,000 validation photos",
-              "content": "The spread due to chance: $\\sqrt{\\frac{0.85 \\cdot 0.15}{2000}} = 0.8$ points (A5.5)."
+              "content": "The standard error: $\\sqrt{\\frac{0.85 \\cdot 0.15}{2000}} = 0.8$ points (A5.9). The true value lies with about 95% certainty within *twice* this: $85\\% \\pm 1.6$ points."
             },
             {
               "label": "So",
@@ -568,7 +568,7 @@
             }
           ],
           "meta": {
-            "insight": "Write a result as 87.6% ± 0.4%, and not as 87.62%. The second number looks more exact, and says less."
+            "insight": "Write a result as 87.6% ± 0.7% (95% range), and not as 87.62%. And remember: this range doesn't know that you may have chosen the best of many attempts."
           }
         },
         {
