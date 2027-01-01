@@ -25,6 +25,7 @@ scripts/content/
     c2_7_layernorm.py                # generates chapters/07-layer-norm-and-rmsnorm.json
     c2_8_residual.py                 # generates chapters/08-residual-connections.json
     c2_9_debugging.py                # generates chapters/09-debugging-training.json
+    c2_10_framework.py               # generates chapters/10-build-your-own-framework.json
     solutions/
       01-weight-initialization.apply.py
       02-momentum-and-rmsprop.apply.py
@@ -35,6 +36,7 @@ scripts/content/
       07-layer-norm-and-rmsnorm.apply.py
       08-residual-connections.apply.py
       09-debugging-training.apply.py
+      10-build-your-own-framework.apply.py
   math-for-ai/
     a7_1_tensors.py                  # generates chapters/01-tensors-and-einsum.json
     a7_2_numerics.py                 # generates chapters/02-numerical-stability.json

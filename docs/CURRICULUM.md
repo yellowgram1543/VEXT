@@ -408,7 +408,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | B6 Practical ML | 6 | 6 draft (`01-feature-engineering-scaling`, `02-missing-data`, `03-sklearn-pipelines`, `04-imbalanced-data`, `05-hyperparameter-tuning`, `06-end-to-end-project`), 0 todo |
 | B7 Applied ML | 7 | 7 draft (`01-text-features`, `02-feature-selection`, `03-time-series`, `04-forecasting`, `05-ml-system-design`, `06-monitoring-and-drift`, `07-feature-stores-and-skew`). Module content complete |
 | C1 Neural Networks | 8 | 8 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`, `07-backpropagation-with-matrices`, `08-training-a-network`), 0 todo |
-| C2 Training Deep Nets | 10 | 9 draft (`01-weight-initialization`, `02-momentum-and-rmsprop`, `03-adam-and-adamw`, `04-learning-rate-schedules`, `05-regularization`, `06-batch-normalization`, `07-layer-norm-and-rmsnorm`, `08-residual-connections`, `09-debugging-training`), 1 todo |
+| C2 Training Deep Nets | 10 | 10 draft (`01-weight-initialization`, `02-momentum-and-rmsprop`, `03-adam-and-adamw`, `04-learning-rate-schedules`, `05-regularization`, `06-batch-normalization`, `07-layer-norm-and-rmsnorm`, `08-residual-connections`, `09-debugging-training`, `10-build-your-own-framework`). Module content complete |
 | C3 PyTorch | 8 | 2 draft (`01-tensors-and-autograd`, `02-nn-module`), 6 todo |
 | D1 CNNs | 5 | todo |
 | D2 Sequence Models | 4 | todo |
