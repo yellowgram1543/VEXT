@@ -897,7 +897,7 @@ A small, TensorFlow-Playground-style network.
 - Output decision region, plus train/test loss curves. Play/pause/step epoch.
 - Implemented in TypeScript (plain arrays). No TensorFlow.js needed at this size.
 
-### V19 `conv-stepper` (Tier 5; D1.1–2)
+### V19 `conv-stepper` (Tier 5; D2.1, later computer vision)
 
 ```json
 {
@@ -917,7 +917,7 @@ A small, TensorFlow-Playground-style network.
 - Shows the output-size formula $\lfloor (n + 2p - k)/s \rfloor + 1$ with the current numbers.
 - Optional `"image": "/content/cnns/digit.png"` (grayscale) instead of a numeric `input`.
 
-### V20 `unroll-viewer` (Tier 5; D2)
+### V20 `unroll-viewer` (Tier 5; D2.2–4)
 
 ```json
 {
@@ -933,7 +933,7 @@ A small, TensorFlow-Playground-style network.
 - Shows a recurrent cell folded and unrolled over time (toggle). `cell`: `rnn` | `lstm` | `gru`; LSTM/GRU show their gates.
 - `showGradients`: a backward animation where the arrow thickness shrinks over time steps (vanishing gradient). Optional "clip" toggle.
 
-### V21 `attention-viewer` (Tier 5; D3.2–3)
+### V21 `attention-viewer` (Tier 5; D2.8, E1)
 
 ```json
 {
@@ -951,7 +951,7 @@ A small, TensorFlow-Playground-style network.
 - `heads`: an optional array of weight matrices with head tabs. `causalMask` greys out the upper triangle.
 - **Lesson-writer rule:** weights are computed by a script (a real small model or a hand-designed example), and each row sums to 1 (the validator checks this).
 
-### V22 `tensor-shape` (Tier 5; C3, D1–D3)
+### V22 `tensor-shape` (Tier 5; C3, D2.5, E1, E3)
 
 ```json
 {

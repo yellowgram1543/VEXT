@@ -10,36 +10,72 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 
 ---
 
+## Where we are, and how to go on
+
+*For everybody who continues here: a new chat with Claude, Antigravity, or a person. Keep this section up to date.*
+
+**State on 2 January 2027**
+- Parts **A, B and C are written** (122 chapters). B2.7 and C3.8 are the two models for a project chapter.
+- Parts **D, E and F are planned** below, chapter by chapter. Nothing of them is written yet, and no folder exists.
+- The owner has more plans for Part B. Don't start anything new there before she has shared them.
+
+**What comes next, in this order**
+1. **The setup patch** (small, no content). Everything it needs is in "Setup before D1.1" below.
+2. **D1.1, Cleaning Text.** Then the other chapters of Part D in order. Then Part E, and then Part F.
+
+**What the owner has decided**
+- The order is: language (D), transformers (E), reinforcement learning (F), and then LLMs, LLM engineering and agents. Computer vision, and speech and audio, come later.
+- [aiengineeringfromscratch.com](https://aiengineeringfromscratch.com/) is the yardstick for *coverage*: whatever it teaches, VEXT teaches at least as deeply. Its lessons are open: [github.com/rohitg00/ai-engineering-from-scratch](https://github.com/rohitg00/ai-engineering-from-scratch), folder `phases/`. Read the matching lesson before writing a chapter. Don't copy its text, its template or its kind of problems. VEXT has its own five stages and its own problems.
+- Somebody who finishes the course should be able to do the job. Hard topics get the room they need.
+- One chapter = one patch. The owner applies the patches herself. Nobody pushes or opens a pull request without asking her.
+
+**Read these, in this order:** this file → [`LEARNING_EXPERIENCE.md`](LEARNING_EXPERIENCE.md) (datasets, projects, good problems) → [`CONTENT_GUIDE.md`](CONTENT_GUIDE.md) (the JSON format) → [`scripts/content/README.md`](../scripts/content/README.md) (the generators). Then look at one finished generator: `b2_7_project.py` for a project, `c3_4_loop.py` for a chapter in Colab, and `c2_7_layernorm.py` for one in the browser.
+
+---
+
 ## Overview
 
-| Part | Modules | Chapters | Main sources |
-|------|---------|----------|--------------|
-| **A. Math for ML** | A1–A7 | 52 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
-| **B. Classical ML** | B1–B7 | 44 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
-| **C. Deep Learning Foundations** | C1–C3 | 26 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
-| **D. Advanced Architectures** | D1–D3 | 16 | Later chapters of Géron and Goodfellow, key papers |
-| **Total** | **20 modules** | **138 chapters** | |
+| Part | Modules | Chapters | Status | Main sources |
+|------|---------|----------|--------|--------------|
+| **A. Math for ML** | A1–A7 | 52 | written | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
+| **B. Classical ML** | B1–B7 | 44 | written | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
+| **C. Deep Learning Foundations** | C1–C3 | 26 | written | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
+| **D. Language** | D1–D5 | 40 | planned | *Speech and Language Processing* (Jurafsky, Martin, 3rd edition draft, free online), "SLP3" · key papers |
+| **E. Transformers** | E1–E3 | 22 | planned | The original papers · SLP3 |
+| **F. Reinforcement Learning** | F1–F4 | 20 (3 optional) | planned | *Reinforcement Learning: An Introduction* (Sutton, Barto, 2nd edition, free online), "SB" · key papers |
+| **Total** | **29 modules** | **204 chapters** | | |
 
-**Suggested first release (MVP):** Part A, modules A1–A4 (28 chapters). Ship and test those with real learners before writing Part B.
+After that, not split yet: LLMs from scratch, LLM engineering, agents, computer vision, speech and audio, and electives. See "After Part F".
 
 ### How the parts depend on each other
 
 ```
 A1 Linear Algebra ──► A2 Analytic Geometry ──► A3 Matrix Decompositions ─┐
                                                                           ├──► B5 Unsupervised (PCA)
-A4 Vector Calculus ──► A6 Optimization ──► B2 Linear Models ──► C1 Neural Nets ──► C2 Training ──► D1 CNNs
-A5 Probability ──────► B1 ML Foundations (MLE/MAP) ──► B3, B4, B5            └──► D2 Sequences ──► D3 Transformers
+A4 Vector Calculus ──► A6 Optimization ──► B2 Linear Models ──► C1 Neural Nets ──► C2 Training ──► C3 PyTorch
+A5 Probability ──────► B1 ML Foundations (MLE/MAP) ──► B3, B4, B5                                     │
+                                                                                                      ▼
+B7.1 Text, B3.2 Naive Bayes, A7.8 Markov chains ──► D1 Words ──► D2 Sequences ──► D3 Structure ──► D4 Understanding ──► D5 Conversation
+                                                                  │
+                                                                  ▼
+                               D2.8 Attention ──► E1 The Transformer ──► E2 Model Families ──► E3 Fast and Large
+                                                                                   │
+A7.8 Markov chains, C3 PyTorch ──► F1 Trial and Error ──► F2 Policy Gradients ──► F3 RL for Language Models ──► LLMs, agents
 ```
 
-A5 uses integrals from A4.3 (densities, expected values), so finish at least A4.1–A4.3 before A5.4.
+- A5 uses integrals from A4.3 (densities, expected values), so finish at least A4.1–A4.3 before A5.4.
+- **D4 and D5 use ready-made transformers as a tool.** Chapter D4.1 explains what goes in and what comes out. How they work inside comes in Part E. Nothing in D4 or D5 may depend on details that haven't been taught yet.
+- F1 and F2 need no language. F3 needs E2.3 (GPT).
 
 Inside a module, chapters unlock in order (build task T10). Across modules, the arrows show what a learner should finish first. The app doesn't enforce this between modules yet.
 
 ### Legend for the tables
 
 - **Lens:** a visualizer from `VisualizerRegistry`: `geometry`, `grid`, `graph`, `pipeline`, `comparator`, `boundary`, `loss`, `distribution`, `probability`, `simulator`, `playground`, `sandbox`, `interpreter`. **NEW:** marks a visualizer that has to be built before that chapter.
-- **Apply:** the small project for the Apply stage, graded with Python `tests` in Pyodide.
-- **Src:** book section to extract from.
+- **Apply:** the small project for the Apply stage, graded with Python `tests` in Pyodide, or solved in Colab and checked by its output.
+- **Runs** (from Part D on): *browser* = NumPy and plain Python on the page. *Colab* = a notebook made with `notebook_kit.py`.
+- **Site** (from Part D on): the matching lesson of aiengineeringfromscratch.com, as `phase·lesson`. **New** = the phase has no separate lesson for it.
+- **Src:** where the facts come from. Always write in our own words.
 
 ---
 
@@ -311,50 +347,283 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 
 ---
 
-## Part D: Advanced Architectures
+## Part D: Language
 
-*Goal: specialized intelligence for images, sequences and language.* Same code note as Part C.
+*Goal: everything that computers do with text, from cleaning it to a search engine and an assistant.* It covers phase 5 of aiengineeringfromscratch.com (29 lessons) completely, and goes deeper in many places.
 
-### D1. Convolutional Networks (`cnns`)
+**Code note:** the same as in Part C. If a chapter can be understood with NumPy, it runs in the browser. Training with real texts, and ready-made models, run in Colab. "browser + Colab" means: the idea by hand on the page, and the large version in the notebook.
 
-**Src:** Goodfellow Ch. 9 · Géron Ch. 14.
+**Language note:** the explanations are in simple English. But language isn't only English: wherever it fits, use a second example in Hindi (Devanagari) or mixed Hindi-English, and say what changes.
 
-| # | Chapter | Subtopics | Lens | Apply |
-|---|---------|-----------|------|-------|
-| 1 | `cnn-convolution` / `01-the-convolution-operation` | Kernels/filters · sliding window · edge detection · feature maps | `grid`, NEW: `conv-stepper` | `conv2d` in NumPy |
-| 2 | `cnn-layers` / `02-padding-stride-pooling` | Padding · stride · output-size formula · max/avg pooling | `grid` | Output-shape calculator plus pooling |
-| 3 | `cnn-architectures` / `03-cnn-architectures` | LeNet → AlexNet → VGG → ResNet · skip connections | `graph`, pipeline | Count parameters of a small CNN |
-| 4 | `cnn-transfer` / `04-transfer-learning` | Pretrained features · fine-tuning vs feature extraction | pipeline | Fine-tune plan for a small dataset |
-| 5 | `cnn-augmentation` / `05-data-augmentation` | Flips, crops, color jitter · why it regularizes | `comparator` | Augmentation functions in NumPy |
+### D1. Text and Words (`text-and-words`)
 
-### D2. Sequence Models (`sequence-models`)
+**Src:** SLP3, the chapters on regular expressions and tokens, n-gram models, naive Bayes and sentiment, vector semantics · Mikolov et al. 2013 · Pennington et al. 2014 · Bojanowski et al. 2017 · Sennrich et al. 2016 · Kudo 2018 · Blei et al. 2003.
 
-**Src:** Goodfellow Ch. 10 · Géron Ch. 15–16.
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `tw-cleaning` / `01-cleaning-text` | Characters, Unicode and bytes (why `é` may be one character or two; emoji; Devanagari) · normalising · regular expressions · splitting into words and sentences, and where it fails (`Dr.`, `U.S.A.`, links, hashtags) · stemming (Porter, in steps) vs lemmatising · edit distance by hand with a table · spelling correction · when cleaning *harms* | browser | `grid` (edit-distance table) | Tokenizer that survives nasty test texts, edit distance, a spelling corrector | 5·01 |
+| 2 | `tw-ngrams` / `02-n-gram-language-models` | What a language model is · from Markov chains (A7.8) to trigrams · the zero problem · Laplace, interpolation, backoff, absolute discounting, Kneser–Ney with a pencil · cross-entropy and perplexity, and what makes two perplexities comparable · writing texts, temperature · unknown words | browser | `distribution`, `graph` | Trigram model with Kneser–Ney; judge it by perplexity, and let it write | 5·16 |
+| 3 | `tw-sentiment` / `03-sentiment-and-honest-labels` | Short refresher of TF-IDF and naive Bayes (B7.1, B3.2; don't teach them again) · negation, irony, *good for the price* · sentiment per aspect · labels: two people disagree, Cohen's kappa · writing instructions for labelling · error analysis with a list of error types · slices · a model that learned the wrong thing (shortcut words) | browser | `comparator`, `threshold-slider` | Classifier with negation, kappa, and a report of errors by type | 5·05 (and 5·02) |
+| 4 | `tw-word2vec` / `04-word2vec` | *You shall know a word by the company it keeps* · from counting to predicting · skip-gram and CBOW · why the full softmax is too expensive · negative sampling, its loss and its gradient by hand · frequent words, window size · nearest neighbours, analogies and why they're fragile · word2vec as a hidden matrix factorisation (A3.6) | browser | `geometry`, `distribution` | Skip-gram with negative sampling from scratch, on a small text | 5·03 |
+| 5 | `tw-vectors` / `05-glove-fasttext-and-bias` | GloVe: a weighted least-squares problem on the co-occurrence table · fastText: words from pieces, unknown and misspelled words · which vectors for which task · judging vectors: inside (similarity) and outside (a task) · bias in word vectors: measure it, why removing it is hard · one vector for *bank*: the limit of fixed vectors | browser + Colab | `geometry` | GloVe loss and step; fastText pieces; a bias measurement | 5·04 |
+| 6 | `tw-subword` / `06-subword-tokenizers` | Why words are too many, and characters too few · BPE: learn and apply, by hand · bytes instead of characters · WordPiece · Unigram with Viterbi · SentencePiece · vocabulary size as a trade-off · the price for other languages (Hindi needs more tokens than English) · traps: spaces, numbers, a changed tokenizer, strange tokens | browser + Colab | `tree-viewer` or `grid` | A byte-level BPE tokenizer: learn, encode, decode without loss | 5·19, 5·04 |
+| 7 | `tw-topics` / `07-topic-models` | Grouping documents without labels · LDA as a story of how a text comes into being · Gibbs sampling by hand for a tiny example (A7.3) · NMF · how many topics? coherence, and reading them yourself · the modern way: embed, shrink, cluster, name (B5.4, B5.6) · when topics are only an illusion | browser + Colab | `distribution`, `cluster-animator` | LDA with collapsed Gibbs sampling; compare with NMF | 5·15 |
+| 8 | `tw-project` / `08-project-text-classifier` | **Project** with real texts: question, looking for duplicates and wrong labels, an honest split (same author, same day), the simplest rule, TF-IDF + logistic regression, word vectors, error analysis, costs, report. The simple model is hard to beat: say so | Colab | – | Beat the baseline, and write the report | New |
 
-| # | Chapter | Subtopics | Lens | Apply |
-|---|---------|-----------|------|-------|
-| 1 | `seq-rnn` / `01-recurrent-neural-networks` | Sequences & state · RNN cell · unrolling | `pipeline`, NEW: `unroll-viewer` | RNN forward pass in NumPy |
-| 2 | `seq-bptt` / `02-bptt-and-vanishing-gradients` | Backprop through time · vanishing/exploding gradients · gradient clipping | `loss`, `distribution` | Show gradient shrinkage over time steps |
-| 3 | `seq-lstm-gru` / `03-lstm-and-gru` | Gates · cell state · GRU simplification | `pipeline` | LSTM cell forward pass |
-| 4 | `seq-seq2seq` / `04-sequence-to-sequence` | Encoder–decoder · teacher forcing · the bottleneck problem (motivates attention) | `pipeline` | Toy reverse-a-sequence model design |
+### D2. Networks That Read and Write (`sequence-models`)
 
-### D3. Attention & Transformers (`transformers`)
+**Src:** Goodfellow Ch. 10 · SLP3, the chapters on RNNs and LSTMs, and on machine translation · Kim 2014 · Hochreiter, Schmidhuber 1997 · Cho et al. 2014 · Sutskever et al. 2014 · Bahdanau et al. 2015 · Luong et al. 2015 · Holtzman et al. 2020 · Papineni et al. 2002 · Popović 2015.
 
-**Src:** Géron Ch. 16 · "Attention Is All You Need" (Vaswani et al., 2017) · *The Illustrated Transformer* (as a reference only).
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `sq-textcnn` / `01-convolutions-for-text` | A detector for three words that slides over the sentence · 1-D convolution by hand · several widths · max-over-time pooling · padding, and why it must not count · dropout · what the filters have learned · far apart = not seen. *No images needed: everything about convolution that's necessary is explained here* | browser + Colab | `conv-stepper` (or `grid`) | TextCNN forward pass; then train it in PyTorch | 5·08 |
+| 2 | `sq-rnn` / `02-recurrent-networks` | A network with a memory · the cell with numbers, step by step · the same weights at each step · unrolling · one answer at the end, or one per word · shapes `(time, batch, features)` · a next-character model by hand | browser | `unroll-viewer` | RNN forward pass and a small next-character model | 5·08 |
+| 3 | `sq-bptt` / `03-backpropagation-through-time` | Blame travels back through time, every number by hand · a product of many Jacobians (A4.5, A7.5): vanishing and exploding · measure how far the memory reaches · clipping · truncated BPTT · orthogonal start (C2.1) | browser | `unroll-viewer`, `computation-graph` | BPTT from scratch, checked numerically; a plot of the gradient over time | **New** |
+| 4 | `sq-lstm` / `04-lstm-and-gru` | The cell state as a road without traffic lights (C2.8) · forget, input and output gate by hand · why the gradient survives · bias of the forget gate · GRU · which one when · task: remember something for 50 steps, RNN vs LSTM | browser | `unroll-viewer` | LSTM and GRU cell with forward and backward pass | 5·08 |
+| 5 | `sq-rnn-pytorch` / `05-rnns-in-practice` | `nn.LSTM`, its outputs, and the mistakes everybody makes with them · padding, packing, masks · sorting into buckets · reading in both directions, and when this is cheating · several layers · last state, mean or maximum? · a character model that writes | Colab | `tensor-shape` | Sentiment with a BiLSTM against TextCNN and TF-IDF: same data, honest table | 5·08 |
+| 6 | `sq-seq2seq` / `06-sequence-to-sequence` | Encoder and decoder · start and end signs · teacher forcing · the loss with padding · exposure bias, scheduled sampling · the bottleneck: measure how accuracy falls with length | Colab | `pipeline` | A model that reverses or normalises dates; accuracy by length | 5·09 |
+| 7 | `sq-decoding` / `07-choosing-the-next-word` | Greedy and its mistakes · beam search by hand · length penalty · why the most probable text is boring · temperature, top-k, top-p, min-p (A7.3) · repetition · which one for translation, which one for stories · reproducible results | browser | `tree-viewer`, `distribution` | Beam search and the sampling methods for any model | **New** (parts in 5·09, 7·07) |
+| 8 | `sq-attention` / `08-attention` | Look back instead of remembering · score, softmax, mixture, with numbers · additive (Bahdanau), dot and general (Luong) · shapes · mask the padding · the alignment table · query, key, value as names for what you already have · attention weights aren't an explanation | browser + Colab | `attention-viewer` | Attention with a mask; put it into the model of chapter 6, and show that the bottleneck is gone | 5·10 |
+| 9 | `sq-translation` / `09-machine-translation` | Pairs of sentences, and dirt in them · subwords for two languages · BLEU and chrF by hand, and what they don't see · a comparison with an uncertainty (bootstrap) · what goes wrong: names, numbers, invented sentences, wrong language · rare languages, back-translation · a ready-made model as a comparison | Colab | `comparator` | BLEU and chrF from scratch; find the worst translations in a list | 5·11 |
+| 10 | `sq-project` / `10-project-translator` | **Project:** your own small translator with attention, on real sentence pairs. Split without near-duplicates, baseline (dictionary, word by word), training, decoding, error analysis, comparison with a ready-made model, report | Colab | – | Beat the dictionary in chrF | New |
 
-| # | Chapter | Subtopics | Lens | Apply |
-|---|---------|-----------|------|-------|
-| 1 | `tf-embeddings` / `01-tokens-and-embeddings` | Tokenization · one-hot vs embeddings · semantic similarity | geometry | Cosine-similarity word search |
-| 2 | `tf-attention` / `02-attention-mechanism` | Queries, keys, values · scaled dot-product · attention weights as soft lookup | `grid` (attention heatmap), NEW: `attention-viewer` | Scaled dot-product attention in NumPy |
-| 3 | `tf-self-attention` / `03-self-and-multi-head-attention` | Self-attention · multi-head · masking | `attention-viewer` | Multi-head attention with masking |
-| 4 | `tf-transformer-block` / `04-the-transformer-block` | Positional encoding · residuals + layer norm · feed-forward · full block | pipeline | Transformer block forward pass |
-| 5 | `tf-bert-gpt` / `05-encoders-decoders-bert-gpt` | Encoder-only vs decoder-only · BERT (masked LM) vs GPT (next token) | comparator | Causal mask vs bidirectional mask |
-| 6 | `tf-pretraining` / `06-pretraining-and-fine-tuning` | Pretraining objectives · fine-tuning · scaling (brief) · where LLMs go next | pipeline | Design a fine-tuning plan for a task |
-| 7 | `tf-capstone` / `07-mini-gpt-project` | Character-level tiny transformer, end to end | pipeline | Train on a tiny text; sample output |
+### D3. Structure in Sentences (`sentence-structure`)
+
+**Src:** SLP3, the chapters on sequence labelling, dependency parsing, coreference, and information extraction · Lafferty et al. 2001 · Lample et al. 2016 · Lee et al. 2017 · Chen, Manning 2014.
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `st-pos` / `01-word-classes-and-viterbi` | Noun or verb? · *always the most frequent class* is a strong baseline · hidden Markov models: two tables · Viterbi by hand, and why trying out all the paths is hopeless · forward algorithm · unknown words · other languages: Universal Dependencies | browser | `graph`, `grid` | HMM tagger with Viterbi in log space | 5·07 |
+| 2 | `st-parsing` / `02-dependency-parsing` | Who does what to whom · trees, heads and relations · constituency in short · the stack machine: shift, left, right, by hand · a classifier that chooses the next step · UAS and LAS · sentences with two meanings · what parsing is still used for | browser + Colab | `tree-viewer` | Transition-based parser, with a learned choice | 5·07 |
+| 3 | `st-ner` / `03-finding-names` | People, places, dates · BIO and BILOU, and back to spans · rules and lists first · features of a word · F1 for whole names, and why accuracy lies · partly right · names inside names · a list of names in the training data: does it learn, or remember? | browser | `comparator` | Convert spans ↔ BIO, entity F1, a feature-based tagger | 5·06 |
+| 4 | `st-crf` / `04-conditional-random-fields` | Why *I-PERSON* can't follow *O* · scores for a whole path · the partition function with the forward algorithm, by hand · loss and its gradient · Viterbi again · CRF vs HMM (B3.6: discriminative vs generative) · BiLSTM-CRF in PyTorch | browser + Colab | `graph`, `computation-graph` | CRF loss from scratch, checked against all the paths of a tiny example; then BiLSTM-CRF | 5·06 (there only a sketch) |
+| 5 | `st-coref` / `05-who-is-she` | Mentions and clusters · rules for pronouns · mention pairs, ranking, spans · measures: MUC, B³, CEAF, and their mean · hard cases, and bias with professions (WinoBias) · across long texts | browser + Colab | `graph` | Rule-based resolver and the B³ measure; look at the errors of a ready-made model | 5·24 |
+| 6 | `st-linking` / `06-entity-linking` | Which Paris? · index of names · candidates, and why their recall is the ceiling · frequency and context · vectors for the descriptions · NIL: not in the list · the same person in two databases (duplicates in real company data) | browser | `pipeline` | Candidates + context; measure both halves separately | 5·25 |
+| 7 | `st-relations` / `07-relations-and-knowledge-graphs` | Triples · patterns, classifiers, generated triples · distant supervision and its noise · a fixed list of relations or open · canonical names · where does each fact come from? · a small graph, questions over two edges (A7.7) · contradictions and dates | browser + Colab | `graph` | Extract, clean and query triples, each with its source | 5·26 |
+| 8 | `st-project` / `08-project-knowledge-graph` | **Project:** from real articles to a graph that answers questions. Names → links → relations, the error of the whole chain and not only of its parts, a sample checked by hand, report | Colab | – | Precision on a hand-checked sample, with its range | New |
+
+### D4. Finding and Understanding (`language-understanding`)
+
+**Src:** *Introduction to Information Retrieval* (Manning, Raghavan, Schütze, free online) · SLP3, the chapters on question answering and retrieval · Robertson, Zaragoza 2009 · Reimers, Gurevych 2019 · Karpukhin et al. 2020 · Lewis et al. 2020 · Kusupati et al. 2022 · Conneau et al. 2020.
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `lu-pretrained` / `01-pretrained-models-as-a-tool` | **The bridge.** One vector per word *in its sentence*: two meanings of *bank* · from ELMo to BERT, as a story · what goes in and what comes out: tokenizer, ids, mask, vectors · use it frozen: vectors + logistic regression · mean or first vector? · reading a model card: licence, language, size, date · speed and memory · *How it works inside: Part E* | Colab | `pipeline`, `geometry` | Frozen vectors + logistic regression against TF-IDF on few examples | **New** |
+| 2 | `lu-nli` / `02-does-it-follow` | Entailment, contradiction, neutral · it isn't logic · a model that only reads the second sentence: shortcuts in the data · zero-shot classification with a sentence template, and how much the wording matters · checking claims against a source | Colab | `comparator` | Zero-shot classifier; test the shortcuts | 5·21 |
+| 3 | `lu-search` / `03-search-engines` | Inverted index · from TF-IDF to BM25, each part with a picture · typing errors, synonyms · judging a list: precision@k, recall@k, MRR, nDCG by hand · who decides what's relevant? pooling · speed | browser | `function-plot`, `comparator` | BM25 with an inverted index, and all four measures | 5·14 |
+| 4 | `lu-dense` / `04-search-by-meaning` | Two encoders · nearest neighbours fast (B3.7) · where vectors fail: numbers, names, *not* · combining lists: reciprocal rank fusion by hand · reading pairs again: cross-encoder · a pipeline with a time budget | browser + Colab | `geometry`, `pipeline` | Hybrid search with RRF and reranking; a table of what each step brings | 5·14 |
+| 5 | `lu-embedding-models` / `05-how-embedding-models-are-trained` | Pairs that belong together · contrastive loss (InfoNCE) and temperature, by hand · hard negatives, and false ones · large batches · question and answer aren't alike: asymmetric · shorten vectors (Matryoshka) · sparse and multi-vector models · leaderboards (MTEB), and why you measure on your own data · fine-tuning with a few hundred pairs | browser + Colab | `geometry`, `grid` | InfoNCE with its gradient; fine-tune a small model, and measure before and after | 5·22 |
+| 6 | `lu-summaries` / `06-summaries` | Choose sentences or write new ones · the first three sentences are a strong baseline · TextRank (A7.7) · a ready-made model · ROUGE by hand, and what it doesn't see · invented facts: find them with entailment and names · long texts | browser + Colab | `graph`, `comparator` | TextRank and ROUGE from scratch; a check for invented names and numbers | 5·12 |
+| 7 | `lu-qa` / `07-question-answering` | Find the place in the text: start and end · exact match and F1 · questions without an answer: when should it say *I don't know*? a threshold with costs (B1.6) · first search, then read · where does the error come from? | Colab | `pipeline`, `threshold-slider` | Search + read, with a limit for *I don't know*; split the error between the two halves | 5·13 |
+| 8 | `lu-rag` / `08-chunks-and-a-first-rag` | Cutting documents: fixed, recursive, by meaning, with the whole document behind it, with context added · overlap · tables and headings · a small generating model that only answers from the chunks · sources for each sentence · four questions for judging: was it found, was it used, is it covered, does it answer? · a hand-made test set of 30 questions · instructions hidden in a document (a first look) | Colab | `pipeline` | Compare three ways of cutting on your own test set | 5·23 (and parts of 5·13, 5·27) |
+| 9 | `lu-multilingual` / `09-many-languages` | One model, a hundred languages · a shared space · learn in English, use in Hindi: zero-shot and few-shot · which language to learn from? · scripts, transliteration, mixed *Hinglish* · the price per token (D1.6) · language identification · judge each language on its own · data with no people behind them | Colab | `comparator`, `geometry` | Cross-lingual search English ↔ Hindi; a table per language | 5·18 |
+| 10 | `lu-project` / `10-project-search-engine` | **Project:** search and answers for real documents. Cut, index, hybrid search, answer with sources, *I don't know*, a test set made by yourself, measure each part, costs, report | Colab | – | Beat BM25 on your own test set, or show honestly that you can't | New |
+
+### D5. Conversation (`conversation`)
+
+**Src:** SLP3, the chapter on chatbots and dialogue systems · Budzianowski et al. 2018 (MultiWOZ) · Willard, Louf 2023 (constrained decoding).
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `cv-chatbots` / `01-chatbots` | From ELIZA to today, and what each step could and couldn't do · rules and patterns · intents · ready-made answers, found by search · generated answers · a router: simple things by rule, and the rest with care · handing over to a person · what goes wrong, and prompt injection in short | browser + Colab | `pipeline` | A bot with rules, search, and a polite way out; 40 test conversations | 5·17 |
+| 2 | `cv-state` / `02-what-was-said` | Slots, values, domains · corrections (*no, make it seven*), and hints across turns · rules vs a model · joint goal accuracy, and why it's so strict · a list of allowed values or open · confirm or ask again? costs | browser | `graph`, `comparator` | State tracker with corrections; joint goal accuracy | 5·29 |
+| 3 | `cv-constrained` / `03-outputs-that-are-always-valid` | *Please answer in JSON* isn't enough · forbid the wrong tokens before drawing · from a regular expression to a machine with states · tokens don't fit characters · nested brackets need a stack · the order of the fields matters · when a constraint makes the answer worse · valid isn't right. *Works with the n-gram or character model from D1/D2, so no large model is needed* | browser + Colab | `graph`, `distribution` | A sampler that can only write valid outputs, for any model | 5·20 |
+| 4 | `cv-project` / `04-project-booking-assistant` | **Project:** an assistant that books a table. Understand, remember, ask, confirm, and hand over valid data. Judge it with conversations it has never seen, including rude, unclear and contradictory ones | browser + Colab | – | A share of bookings that are completely right, with its range | New |
+
+### Where each lesson of phase 5 went
+
+| Lesson | Here | Lesson | Here | Lesson | Here |
+|---|---|---|---|---|---|
+| 01 Text processing | D1.1 | 11 Machine translation | D2.9 | 21 Entailment | D4.2 |
+| 02 Bag of words, TF-IDF | already in B7.1, refreshed in D1.3 | 12 Summarization | D4.6 | 22 Embedding models | D4.5 |
+| 03 Word2vec | D1.4 | 13 Question answering | D4.7 | 23 Chunking for RAG | D4.8 |
+| 04 GloVe, fastText, subwords | D1.5, D1.6 | 14 Information retrieval | D4.3, D4.4 | 24 Coreference | D3.5 |
+| 05 Sentiment | D1.3 | 15 Topic models | D1.7 | 25 Entity linking | D3.6 |
+| 06 Names | D3.3, D3.4 | 16 Text generation before transformers | D1.2 | 26 Relations, knowledge graphs | D3.7 |
+| 07 Word classes, parsing | D3.1, D3.2 | 17 Chatbots | D5.1 | 27 LLM evaluation | LLM part (a first look in D4.8) |
+| 08 CNNs and RNNs for text | D2.1 to D2.5 | 18 Multilingual | D4.9 | 28 Long-context evaluation | LLM part |
+| 09 Sequence to sequence | D2.6 | 19 Subword tokenization | D1.6 | 29 Dialogue state | D5.2 |
+| 10 Attention | D2.8 | 20 Structured outputs | D5.3 | | |
 
 ---
 
-## New visualizers to build (in order of first need)
+## Part E: Transformers
+
+*Goal: understand every part of a transformer, train one yourself, and know why the large ones are fast.* It covers phase 7 of the site (16 lessons) except for vision transformers (7·09) and Whisper (7·10), which belong to the later parts on vision and on speech.
+
+**Code note:** small transformers can be calculated in the browser. Training runs in Colab, on the free GPU. Plan each training so that it takes less than about 15 minutes there, and test this before writing the chapter.
+
+### E1. Inside the Transformer (`transformer-core`)
+
+**Src:** Vaswani et al. 2017 · Su et al. 2021 (RoPE) · Press et al. 2022 (ALiBi) · Shazeer 2020 (SwiGLU) · Xiong et al. 2020 (norm before or after) · Olsson et al. 2022 (induction heads) · SLP3, the chapter on transformers.
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `tf-why` / `01-why-no-recurrence` | Step by step or all at once: serial depth · attention within one sentence · what it costs: $n^2$ · what's lost: order and nearness · measure RNN against attention at different lengths · state-space models in short | browser + Colab | `attention-viewer`, `function-plot` | Count and measure operations; find the length at which things change | 7·01 |
+| 2 | `tf-self-attention` / `02-self-attention-by-hand` | Queries, keys, values as three views of the same word · one sentence, all numbers by hand · then as matrices · why divide by $\sqrt{d}$: variance of a dot product (A5.5, C2.1) · gradient through the softmax · the order of the words doesn't matter: prove it | browser | `attention-viewer`, `computation-graph` | Self-attention with forward and backward pass | 7·02 |
+| 3 | `tf-heads` / `03-masks-and-many-heads` | Don't look into the future: the causal mask · mask the padding · several heads: split, attend, join · shapes without tears · what single heads do, induction heads · heads that can be removed | browser | `attention-viewer`, `tensor-shape` | Multi-head attention with both masks, compared with PyTorch | 7·03, 7·07 |
+| 4 | `tf-positions` / `04-positions` | Sines and cosines (A7.5) · learned positions · RoPE: turn by an angle, by hand · why only the distance counts · ALiBi · longer than in training: what breaks, and how scaling helps | browser | `function-plot`, `geometry`, `grid` | Sine positions, RoPE and ALiBi; show the property of the distance | 7·04 |
+| 5 | `tf-block` / `05-the-transformer-block` | The small network after it, and why four times as wide · SwiGLU · residuals, norm before or after (C2.7, C2.8) · RMSNorm · counting parameters and calculations · the modern block, part by part | browser + Colab | `graph`, `tensor-shape` | One block from scratch, and a parameter calculator that fits real models | 7·05 |
+| 6 | `tf-encoder-decoder` / `06-encoder-and-decoder` | The whole model of 2017 · cross-attention: queries from here, keys from there · one pass in training, word by word in use · three kinds of masks · follow one sentence through all the shapes | Colab | `pipeline`, `attention-viewer` | Assemble the whole model; test it with a copying task | 7·05 |
+| 7 | `tf-training` / `07-training-a-transformer` | Warmup, and what happens without it (C2.4) · shared weights for input and output · label smoothing · batches by number of tokens · mixed precision (C3.6) · the ten most frequent mistakes, found in broken code · overfit one batch first (C2.9) | Colab | – | Repair a transformer with five bugs | **New** |
+| 8 | `tf-project` / `08-project-translator-again` | **Project:** the translator of D2.10 once more, now with a transformer. Same data, same test, comparable size. What's better, what does it cost, and is the difference more than chance? | Colab | – | Beat your own model from Part D | New |
+
+### E2. Three Families of Models (`model-families`)
+
+**Src:** Devlin et al. 2019 · Radford et al. 2018, 2019 · Brown et al. 2020 · Raffel et al. 2020 · Lewis et al. 2020 (BART) · Hu et al. 2022 (LoRA) · Kaplan et al. 2020 · Hoffmann et al. 2022 · Schaeffer et al. 2023 · Jain, Wallace 2019.
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `fm-bert` / `01-bert` | Fill in the gaps · which words are hidden, and the 80/10/10 rule · reading in both directions · [CLS] and [SEP] · what was dropped later · modern encoders · when an encoder is still the right choice | Colab | `attention-viewer`, `distribution` | Masking rules with tests; a tiny BERT on a small text | 7·06 |
+| 2 | `fm-fine-tuning` / `02-fine-tuning` | A new head · which layers learn, and how fast · forgetting · few examples, and how much the random start decides · LoRA by hand: two thin matrices (A3.6) · against TF-IDF and frozen vectors: when is it worth it? | Colab | `comparator` | Fine-tune with and without LoRA; a table with five random starts | 7·06 (and a first look at 11·08) |
+| 3 | `fm-gpt` / `03-gpt` | Only the next word · one sentence, many exercises at once · shifting by one · training in parallel, writing one by one · in-context learning, shown with a small model · sampling (D2.7) · what made the recipe so successful | Colab | `attention-viewer`, `distribution` | Causal model with loss and sampling, compared with a ready-made one | 7·07 |
+| 4 | `fm-t5-bart` / `04-t5-and-bart` | Everything is text in, text out · hide spans, hide and shuffle sentences · prefix for the task · encoder, decoder or both: a table for choosing | Colab | `pipeline`, `comparator` | Span corruption and its way back; fine-tune a small T5 | 7·08 |
+| 5 | `fm-scaling` / `05-scaling-laws` | Straight lines on logarithmic paper · parameters, data, compute · fit a power law yourself (B2.1) · the Chinchilla rule, and why many models ignore it · does something appear suddenly, or is it the measure? · what one training costs, in money and energy | browser | `function-plot`, `scatter-fit` | Fit a law to measured losses, predict, and give a range | 7·13 |
+| 6 | `fm-inside` / `06-looking-inside` | What do the layers know? probing, and its traps · attention as an explanation: an experiment against it (D2.8) · switch off a head · read the answer layer by layer (logit lens) · what one may conclude | Colab | `attention-viewer`, `grid` | Find the induction head in a small model, and prove it by switching it off | **New** |
+| 7 | `fm-project` / `07-project-your-own-gpt` | **Project:** your own small GPT, from the tokenizer (D1.6) to the finished text. Data, model, training, validation, sampling, a model card | Colab | – | A validation loss below a limit; texts that can be read | 7·14 |
+
+### E3. Fast and Large (`efficient-transformers`)
+
+**Src:** Dao et al. 2022 (Flash Attention) · Shazeer 2019 (MQA) · Ainslie et al. 2023 (GQA) · Beltagy et al. 2020 · Shazeer et al. 2017 and Fedus et al. 2022 (mixture of experts) · Leviathan et al. 2023 (speculative decoding) · Kwon et al. 2023 (paged attention). This field moves quickly: check the newest state on the day of writing.
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `ef-kv-cache` / `01-the-kv-cache` | Writing word by word repeats the same work · keep keys and values, by hand · reading the prompt and writing are two different things · how much memory: a formula, and real models · the same beginning for many requests | browser + Colab | `attention-viewer`, `function-plot` | A cache that gives exactly the same answers, and a memory calculator | 7·12 |
+| 2 | `ef-shared-keys` / `02-fewer-keys-and-values` | One set for all the heads (MQA), for groups (GQA), squeezed (MLA) · memory against quality · convert one into the other | browser + Colab | `tensor-shape`, `comparator` | GQA with the cases MHA and MQA as its two ends | 7·03, 7·12 |
+| 3 | `ef-attention-variants` / `03-faster-and-sparser-attention` | The same numbers with less traffic: Flash Attention · windows, and how far one still sees after several layers · local + strided · sparse by design · differential attention · the first token as a drain · mixing layer types | browser + Colab | `grid`, `attention-viewer` | Masks for four variants; softmax in tiles, exactly equal | 7·12, 7·15 |
+| 4 | `ef-moe` / `04-mixture-of-experts` | Not every weight works for every word · the router, top-k · some experts are always full: balancing · shared and small experts · active and stored parameters · what it costs in memory | browser + Colab | `graph`, `distribution` | A router with balancing; the load over time | 7·11 |
+| 5 | `ef-speculative` / `05-speculative-decoding` | A small model guesses, and the large one checks · why the result is *exactly* the same distribution: the proof (A7.3: rejection sampling) · acceptance rate and speed-up · guesses without a second model (Medusa, EAGLE) · rolling back the cache | browser + Colab | `distribution`, `function-plot` | Speculative sampling; a statistical test that the distributions are equal (A7.4) | 7·16 |
+| 6 | `ef-serving` / `06-many-users-at-once` | Waiting time for the first word, and speed after that · batches that change all the time · memory in pages · the same beginning only once · smaller numbers: quantisation in short · which setting for which promise? | Colab | `simulator`, `pipeline` | A simulated server: compare three strategies with real arrival times | 7·12 (and a first look at 10·12) |
+| 7 | `ef-project` / `07-project-make-it-fast` | **Project:** make your GPT from E2.7 as fast as possible without changing its answers. Measure, find the bottleneck, change one thing at a time, and report honestly | Colab | – | A speed-up by a given factor with identical outputs | New |
+
+---
+
+## Part F: Reinforcement Learning
+
+*Goal: learning from rewards, far enough to understand how language models are trained with feedback.* It covers phase 9 of the site (12 lessons). The main path leads to F3. The module F4 is **optional**: interesting, but not needed for anything later.
+
+**Code note:** F1 runs almost completely in the browser, because small worlds fit into tables. From F1.6 on: Colab, with Gymnasium.
+
+### F1. Learning by Trial and Error (`rl-foundations`)
+
+**Src:** SB Ch. 2 to 6, and 9 to 11 · Mnih et al. 2015 · van Hasselt et al. 2016.
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `rl-bandits` / `01-bandits` | Ten slot machines: try out or use? · regret · ε-greedy, optimistic start, UCB, Thompson sampling (A5.9) · A/B test against bandit (A5.10) · when the world changes | browser | `simulator`, `distribution` | Four strategies, compared over 1,000 runs | **New** |
+| 2 | `rl-mdp` / `02-decisions-in-sequence` | States, actions, rewards, chances · return and discount, by hand · policy · value of a state, value of an action · what is a state? (the Markov property, A7.8) · writing rewards, and how they're misunderstood | browser | `graph`, `grid` | Your own grid world; value of a policy, exactly | 9·01 |
+| 3 | `rl-dp` / `03-bellman-and-dynamic-programming` | The Bellman equation with a pencil · judge a policy, improve it, repeat · value iteration · why it always arrives: a contraction · the curse of many states | browser | `grid`, `graph` | Policy iteration and value iteration; count the rounds | 9·02 |
+| 4 | `rl-mc` / `04-learning-from-whole-episodes` | Nobody knows the rules: play and take the mean · first visit, every visit · exploration with ε · learn from somebody else's games: importance sampling (A7.3) | browser | `simulator`, `grid` | Monte Carlo control, compared with the exact solution | 9·03 |
+| 5 | `rl-td` / `05-learning-from-every-step` | Learn a guess from a guess · TD error by hand · SARSA and Q-learning · the walk along the cliff · expected SARSA, n steps · why maximising makes too optimistic, and double Q-learning | browser | `grid`, `simulator` | Q-learning and SARSA on the cliff; explain the difference | 9·04 |
+| 6 | `rl-dqn` / `06-q-learning-with-a-network` | Too many states for a table · linear first, then a network · why it explodes: three things that don't get on together · replay memory · a second, slow network · double DQN · pixels are possible, but not here | Colab | `loss`, `simulator` | DQN for CartPole; switch off each trick once | 9·05 |
+| 7 | `rl-project` / `07-project-your-own-game` | **Project:** your own small game or a real decision (a lift, a stock room, a traffic light) as an environment. States, rewards, a simple rule by a person, learn, compare over many random starts, report | browser + Colab | – | Beat the simple rule by more than chance | New |
+
+### F2. Policy Gradients (`policy-gradients`)
+
+**Src:** SB Ch. 13 · Williams 1992 · Schulman et al. 2016 (GAE), 2017 (PPO) · Henderson et al. 2018 (honest experiments).
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `pg-reinforce` / `01-policy-gradients` | Learn the behaviour directly · the logarithm trick, derived slowly (A7.3) · REINFORCE by hand · a baseline takes away noise, and no truth: the proof · only the future counts · entropy · continuous actions | browser + Colab | `computation-graph`, `distribution` | REINFORCE with and without a baseline; measure the noise | 9·06 |
+| 2 | `pg-actor-critic` / `02-actor-and-critic` | One acts, one judges · advantage · one step, n steps, all: bias against noise (B1.3) · GAE by hand · several games at once: A2C, A3C | Colab | `pipeline`, `function-plot` | GAE with tests; actor-critic for CartPole | 9·07 |
+| 3 | `pg-ppo` / `03-ppo` | Why too large a step destroys everything · the ratio of new and old · clipping, with a picture and four cases by hand · several rounds over the same data · KL as a warning light · the details that decide | Colab | `function-plot`, `loss` | PPO from scratch; the same solution as a well-known library | 9·08 |
+| 4 | `pg-honest-rl` / `04-honest-experiments` | The same program, five random starts, five results · curves with ranges · bugs that only make it *a bit worse* · rewards that are outwitted: three real cases · what you write into a report | Colab | `distribution`, `comparator` | Find three bugs in a PPO that seems to work | **New** |
+| 5 | `pg-project` / `05-project-landing` | **Project:** land a spacecraft (LunarLander) with your own PPO. Baseline by hand, several starts, a video, report | Colab | – | A mean return above a limit, over 100 episodes and 3 starts | New |
+
+### F3. Reinforcement Learning for Language Models (`rl-for-language-models`)
+
+**Src:** Christiano et al. 2017 · Ouyang et al. 2022 · Gao et al. 2023 (outwitting the judge) · Rafailov et al. 2023 (DPO) · Shao et al. 2024 (GRPO). **Test first** whether a small model (about 0.5 billion weights) can be trained on a free Colab GPU in reasonable time. If it can't, use your own GPT from E2.7 with tasks that suit it.
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `rh-preferences` / `01-learning-from-preferences` | *A is better than B* · Bradley–Terry by hand, it's logistic regression (B2.5) · a reward model · who are the people who compare? disagreement · a model that rewards long answers | browser + Colab | `function-plot`, `comparator` | Bradley–Terry; a small reward model, and its blind spot | 9·09 |
+| 2 | `rh-rlhf` / `02-rlhf` | Learn from examples, learn the judge, learn with the judge · PPO for texts: what's a state, what's an action? · don't drift away: KL (A5.11) · when the judge is outwitted · the curve: reward up, quality down | Colab | `pipeline`, `function-plot` | The whole chain with a tiny model and a reward that can be checked | 9·09 |
+| 3 | `rh-dpo` / `03-dpo` | The same aim without a judge and without PPO · the derivation, step by step · one line of loss · β · what it can't do · which one when | browser + Colab | `computation-graph`, `comparator` | DPO loss with its gradient; against RLHF on the same data | 10·08 |
+| 4 | `rh-grpo` / `04-grpo-and-checkable-answers` | Tasks whose answer a program can check · several answers, compared with each other: no critic · thinking longer · what goes wrong: shortcuts, one answer for everything · from AlphaZero to reasoning models: the same circle | Colab | `distribution`, `pipeline` | Group advantages by hand; GRPO on sums with a tiny model | 9·12 |
+| 5 | `rh-project` / `05-project-teach-a-small-model` | **Project:** teach a small language model a task that can be checked. Before and after on new tasks, DPO or GRPO, look for shortcuts, report | Colab | – | Better on new tasks by more than chance | New |
+
+### F4. Optional: Games, Groups and Robots (`rl-electives`)
+
+**Src:** Silver et al. 2017, 2018 · Schrittwieser et al. 2020 · Lowe et al. 2017 · Tobin et al. 2017.
+
+| # | Chapter | Subtopics | Runs | Lens | Apply | Site |
+|---|---------|-----------|------|------|-------|------|
+| 1 | `re-games` / `01-search-and-self-play` | A tree of moves · Monte Carlo tree search by hand · AlphaZero: network + search + playing against yourself · MuZero in short | browser + Colab | `tree-viewer` | Connect Four with MCTS | 9·12 |
+| 2 | `re-multi-agent` / `02-several-learners` | The others learn, too · together, against each other, mixed · who earned it? · self-play and a league | browser + Colab | `grid`, `simulator` | Two learners in one grid world | 9·10 |
+| 3 | `re-sim-to-real` / `03-from-simulation-to-the-real-world` | Simulations lie · vary everything at random · measure the real world · learn on with a few real data · being careful | Colab | `simulator`, `comparator` | A policy that survives a different world | 9·11 |
+
+---
+
+## After Part F (not split yet)
+
+The order is decided, and the chapters aren't. Before one of these parts begins, split it as Part D was split: read every lesson of the phase, take out what VEXT already teaches, add what's missing, one project per module, and show the owner the split *before* writing.
+
+| Part | From the site | What to keep in mind |
+|---|---|---|
+| LLMs from scratch | phase 10, and lessons 5·27 and 5·28 | Tokenizers (D1.6), a small GPT (E2.7), speculative decoding (E3.5), preferences, RLHF and DPO (F3) are then already done. Still open: data, distributed training, instruction tuning, evaluation, long contexts, quantisation, and walks through open models |
+| LLM engineering | phase 11 | Constrained decoding (D5.3), embeddings (D4.5) and a first RAG (D4.8) are then already done. Go on from there |
+| Tools and agents | phases 13 to 16 | |
+| Running and safety | phases 17 and 18 | |
+| Generative models, multimodal | phases 8 and 12 | |
+| Computer vision | phase 4, and 7·09 | The old plan for CNNs: convolution · padding, stride, pooling · LeNet to ResNet · transfer learning · augmentation. `conv-stepper` is ready |
+| Speech and audio | phase 6, and 7·10 | Builds on A7.6 (Fourier) |
+| Electives | not on the site | Statistics and experiments for applied scientists: causal inference, uplift, CUPED, MCMC, regression diagnostics (about 12 chapters). In older notes, this was "Part E" |
+
+---
+
+## Setup before D1.1
+
+One small patch without lesson content, title: `chore(curriculum): prepare the site for Parts D to F`.
+
+1. **The website only knows the parts A to D.** Add `E` and `F` in `src/types/index.ts` (`part`), `src/content/validation.ts` (`z.enum`) and `src/lib/curriculum-parts.ts` (type, `CURRICULUM_PARTS`, `PART_ORDER`, the buckets in `groupModulesByPart`, and the regular expression `/^[A-D](\d+)$/`).
+2. **Names and modules.** In `CURRICULUM_PARTS`: D becomes *Language*, E *Transformers*, F *Reinforcement Learning*. In `MODULE_PART_MAP`: remove `cnn-vision`, `sequences-rnns` and `transformers`, and add the modules of this file. Adapt `tests/curriculum-parts.test.ts` (it uses `cnn-vision` as D1).
+3. **Order numbers** in `config.json`: D1 = 18, D2 = 19, D3 = 20, D4 = 21, D5 = 22, E1 to E3 = 23 to 25, F1 to F4 = 26 to 29. Each new `config.json` gets `"part"` and `"code"`. A module's folder is only made together with its first chapter.
+4. **Old pointers.** Finished chapters still point to the *old* Part D (D1 = images, D2 = sequences, D3 = transformers). Change them in the generators in `scripts/content/`, not in the JSON, and generate the chapters again. One patch per chapter, or, if the owner agrees, one patch for all of them, because only numbers change. Find them with `grep -rnE "\bD[1-3](\.[0-9])?\b|Part [DE]\b" src/content/modules` (careful: in several programs, `D1` and `D2` are names of variables!).
+
+| Old pointer is about | New pointer |
+|---|---|
+| images, convolution, CNN, freezing an image network, augmentation ("D1", "D1.5", "Part D") | *the later part on computer vision* (no number yet) |
+| recurrent networks; LSTM, gates ("D2", "Part D") | D2.2; D2.4 |
+| embeddings, word vectors, `nn.Embedding` ("D3", "Part D") | D1.4 |
+| contrastive learning, embeddings for search ("Part D") | D4.5 |
+| drawing the next word with a temperature ("Part D") | D2.7 |
+| attention, the transformer, its block ("D3", "Part D") | E1.2, E1.5 |
+| positions with sines and cosines ("Part D", "Part E") | E1.4 |
+| shared weights for input and output ("D3") | E1.7 |
+| LoRA, fine-tuning ("D3", "D1, D3") | E2.2 |
+| the small GPT with pieces of words, longer windows ("D3") | E2.7 |
+| Flash Attention ("D3") | E3.3 |
+| reinforcement learning, exploration ("Part D") | F1.1 |
+| reinforcement learning from feedback ("Part D") | F3.2 |
+| models that create data, autoencoders ("Part D") | *the later part on generative models* |
+| uplift modelling ("Part E", in C3.8) | *the electives* |
+
+---
+
+## Datasets for Parts D to F
+
+**Candidates only.** The licences are noted from memory. Before using one: check the licence at the source, fix the version, look at the data yourself, and add it to the table in [`LEARNING_EXPERIENCE.md`](LEARNING_EXPERIENCE.md).
+
+| For | Candidate |
+|---|---|
+| D1.2, D1.4 | Books from Project Gutenberg whose copyright has expired |
+| D1.3, D1.8 | SMS Spam Collection (UCI) · 20 Newsgroups (scikit-learn; remove headers and quotes, otherwise it's a leak) · reviews with a clear licence |
+| D1.6, D4.9 | Wikipedia in simple English and in Hindi (CC BY-SA) |
+| D2.9, D2.10, E1.8 | Tatoeba sentence pairs (CC BY) |
+| D3.1, D3.2 | Universal Dependencies, English and Hindi (the licence differs for each language) |
+| D3.3, D3.4, D3.8 | WNUT 2017 (names in tweets) · Wikinews articles |
+| D4.2 | SNLI, MultiNLI |
+| D4.3 to D4.8, D4.10 | SciFact or another small collection from BEIR · SQuAD 2.0 (has questions without an answer) |
+| D5.2, D5.4 | MultiWOZ |
+| F1.6, F2 | The environments of Gymnasium |
+
+**Ready-made models** (D4, D5, E2, F3): small, open, without a login, with a fixed version. They have to run on a free Colab computer.
+
+---
+
+## Visualizers (in order of first need)
+
+All of these are built. Parts D to F are planned so that they work with what's there. Nice to have, but nothing waits for them: a *token splitter* (D1.6), a *beam tree* (D2.7), and a *grid world with arrows and values* (F1.2 to F1.5).
 
 | Visualizer | First needed in | What it shows |
 |------------|-----------------|---------------|
@@ -370,23 +639,24 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 | `tree-viewer` | B3.5 | Decision tree with splits |
 | `cluster-animator` | B5.1 | k-means / EM iterations |
 | `nn-playground` | C1.2 | Small trainable network (TensorFlow-Playground style) |
-| `conv-stepper` | D1.1 | Kernel sliding over an image grid |
-| `unroll-viewer` | D2.1 | RNN unrolled across time |
-| `attention-viewer` | D3.2 | Token-to-token attention heatmap |
+| `conv-stepper` | D2.1 | Kernel sliding over an image grid |
+| `unroll-viewer` | D2.2 | RNN unrolled across time |
+| `attention-viewer` | D2.8 | Token-to-token attention heatmap |
 
-Build each one only when its first chapter is being written, and add its data shape to `docs/CONTENT_GUIDE.md`.
+Build a new one only when its first chapter is being written, and add its data shape to `docs/CONTENT_GUIDE.md`.
 
 ---
 
 ## How to produce each chapter (repeat for every chapter)
 
-1. **Pick the next chapter** from this file, in order.
-2. **Extract** the listed book section (the `plan.txt` workflow: send the table of contents, filter the topics, send the text).
-3. **Check components:** every block and visualizer the chapter needs must be ✅ in `docs/COMPONENTS.md`. If one isn't, use the closest ✅ one and mark the block with `"_upgrade"`.
-4. **Generate** the chapter JSON with the prompt in `docs/CONTENT_GUIDE.md`. Give it this chapter's **id, slug, subtopics, lens and Apply idea** from the table above.
-5. **Run `npm run validate:content`** and fix what it reports.
-6. **Review it yourself** with `UNLOCK_ALL=true`: read everything, then solve it as a learner. AI-written answers and tests are often slightly wrong, and the validator can't check the maths.
-7. **Commit** as `content(A1.5): linear independence`, and mark it done in the tracker below.
+1. **Pick the next chapter** from this file, in order. Read its row, the chapters it builds on, and the matching lesson of the site (column *Site*).
+2. **Measure first, then write.** Try out the experiments with real numbers. If the result is different from what you expected, the chapter tells the truth, and not the expectation.
+3. **Write the generator** `scripts/content/<module>/<code>_<name>.py` with the helpers of `chapter_kit.py`. For Colab chapters, also use `notebook_kit.py`, which writes the page and `notebooks/<code>-<slug>.ipynb` together. Every number in the text is computed or checked with `assert`.
+4. **What belongs in a chapter:** a short story · about 3,400 to 4,400 words in Understand (a project may have 5,000) · 9 to 10 worked examples with numbers · at least one thing to try out · a quick check · a pitfall · a part for the curious · Reinforce with a trace, a program, matching, cards and three open problems · Practice with 9 calculations, 5 programs and 3 questions of understanding · a test with 10 questions · Apply with 3 milestones. Simple English, short sentences.
+5. **Register it:** the module's `config.json`, the tree in `scripts/content/README.md`, the tracker below, and a test file `tests/<prefix>-<slug>.test.ts` like that of the chapter before (it expects: the mistake in *Find the flaw* has index 2, the answer to question 3 is *False*, and there's a quick check in Understand).
+6. **Check it:** `python3 scripts/content/verify_chapter.py <json>`, `npm run validate:content`, the tests, and the notebook from top to bottom, once empty as a learner finds it, and once with the solutions.
+7. **Look at the page** with `UNLOCK_ALL=true`. Tables and quotes in Markdown are *not* shown in callouts: use the `comparison` block or a list.
+8. **Commit** as `content(<module>): add <code> <title>`, one chapter per commit, and give the owner one patch (`git format-patch -1`). Don't push.
 
 ### Progress tracker
 
@@ -411,6 +681,15 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | C1 Neural Networks | 8 | 8 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`, `07-backpropagation-with-matrices`, `08-training-a-network`), 0 todo |
 | C2 Training Deep Nets | 10 | 10 draft (`01-weight-initialization`, `02-momentum-and-rmsprop`, `03-adam-and-adamw`, `04-learning-rate-schedules`, `05-regularization`, `06-batch-normalization`, `07-layer-norm-and-rmsnorm`, `08-residual-connections`, `09-debugging-training`, `10-build-your-own-framework`). Module content complete |
 | C3 PyTorch | 8 | 8 draft (`01-tensors-and-autograd`, `02-nn-module`, `03-datasets-and-dataloaders`, `04-the-training-loop`, `05-gpu-saving-loading`, `06-faster-training`, `07-jax`, `08-final-project`). Module content complete |
-| D1 CNNs | 5 | todo |
-| D2 Sequence Models | 4 | todo |
-| D3 Transformers | 7 | todo |
+| D1 Text and Words | 8 | todo |
+| D2 Networks That Read and Write | 10 | todo |
+| D3 Structure in Sentences | 8 | todo |
+| D4 Finding and Understanding | 10 | todo |
+| D5 Conversation | 4 | todo |
+| E1 Inside the Transformer | 8 | todo |
+| E2 Three Families of Models | 7 | todo |
+| E3 Fast and Large | 7 | todo |
+| F1 Learning by Trial and Error | 7 | todo |
+| F2 Policy Gradients | 5 | todo |
+| F3 RL for Language Models | 5 | todo |
+| F4 Optional: Games, Groups and Robots | 3 | todo |
