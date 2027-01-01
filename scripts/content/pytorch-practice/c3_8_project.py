@@ -57,12 +57,12 @@ TEXT = ['job', 'marital', 'education', 'default', 'housing', 'loan', 'contact', 
 NUMBERS = ['age', 'campaign', 'pdays', 'previous']
 table = raw.drop_duplicates().reset_index(drop=True)        # the first step of cleaning is already done here
 START, BLOCK = 28000, 1000                                  # from call number 28,000 on, we test, 1,000 calls at a time
+WORDS = {c: sorted(table[c][:START].unique()) for c in TEXT}      # only words that were already known in the PAST
 
 
 def simple_features(t):
     \"\"\"An ordinary table of numbers for simple models: one column for each word, and a few numbers.\"\"\"
-    words = {c: sorted(table[c].unique()) for c in TEXT}
-    parts = [np.stack([(t[c] == w).to_numpy(np.float32) for w in words[c]], 1) for c in TEXT]
+    parts = [np.stack([(t[c] == w).to_numpy(np.float32) for w in WORDS[c]], 1) for c in TEXT]
     known = (t.pdays != 999).to_numpy(np.float32)
     parts.append(np.stack([t.age / 50 - 0.8, np.log1p(t.campaign), np.log1p(t.previous), known, known * t.pdays / 10], 1))
     return np.concatenate(parts, 1).astype(np.float32)
@@ -100,7 +100,7 @@ print('999, but contacted in an earlier campaign:', int((never & (raw.previous >
 print('calls with a duration of 0 seconds:', int((raw.duration == 0).sum()), '| of them said yes:', int(raw.y[raw.duration == 0].sum()))""", "Not a single field is empty. Is the table therefore complete?")
 C_LEAK = nb.code("u-nb-leak", "A column that's too good", """for c in ('duration', 'age', 'campaign', 'previous'):
     a = roc_auc_score(raw.y, raw[c])
-    print(f'{c:<9} alone: {max(a, 1 - a):.2f}')              # 0.5 = worthless, 1.0 = perfect (B6.1)
+    print(f'{c:<9} alone: {max(a, 1 - a):.2f}')              # 0.5 = worthless, 1.0 = perfect (B1.6)
 long, short = raw.duration > 600, raw.duration < 60
 print(f'calls longer than 10 minutes: {raw.y[long].mean():.0%} yes | shorter than 1 minute: {raw.y[short].mean():.2%} yes')""", "One single column sorts the calls nearly perfectly. Which one, and why must you not use it?")
 C_TIME = nb.code("u-nb-time", "The world doesn't stand still", """for a in range(0, 41000, 5000):
@@ -626,7 +626,7 @@ There isn't much new theory. What's new is that nobody tells you what the next s
 6. **The judgement:** for whom is it good, and for whom isn't it?
 7. **The report.**
 
-You need B6 (judging models), C3.3 (honest splits), C3.4 (the loop) and C3.5 (saving). Take your time: two or three evenings are normal. A good place for a break is after stage 4."""),
+You need B1 (judging models), C3.3 (honest splits), C3.4 (the loop) and C3.5 (saving). Take your time: two or three evenings are normal. A good place for a break is after stage 4."""),
     callout("u-question", "key-idea", "Stage 1: What is to be decided?", r"""
 *"Predict who says yes"* isn't a question yet. Ask: **who does what differently with the answer?**
 
@@ -664,6 +664,13 @@ Real tables lie. Not out of malice, but because somebody was in a hurry, or beca
         ("How do you notice such a thing?", "Not from the numbers! The model only gets better. You notice it from the question: *when was this known?*"),
         ("And still", "On the internet, you'll find hundreds of solutions to this data set with 0.94. Nearly all of them use the duration. In the description of the data, by the way, there's a warning about it.")],
         "This is called a *leak from the future*. Ask about each column: could I have filled it in this morning?"),
+    compare("u-table-when", "When is each column known?", ["Column", "Known before the call?", "So"], [
+        ["`age`, `job`, `education`, `marital`", "Yes, from the customer file", "Use it"], ["`poutcome`, `previous`, `pdays`", "Yes, from earlier campaigns", "Use it, but turn 999 into *never*"], ["`campaign`", "Yes, if it's counted *before* dialling: this is the third attempt", "Use it. Ask the bank how it's counted"],
+        ["`contact`, `day_of_week`", "Yes, we choose them ourselves", "Use it"], ["`month`, interest rates", "Yes, but the same for everybody on one day", "Doesn't help to choose"], ["`duration`", "**No.** Only after the call", "Throw it out"]]),
+    callout("u-who", "note", "A call isn't a person", r"""
+One line is one *call*. The bank may have called the same person again in another year. We can't check that: for data protection, there are no customer numbers in the table.
+
+With your own data, you'd ask: are there people who appear in the past *and* in the future? For a bank that calls old customers again, that's allowed, and even realistic. But then it has to be in the report."""),
     callout("u-exam", "key-idea", "Stage 3: An examination like real life", r"""
 In real life, the model learns from the *past*, and is used in the *future*. So the examination has to do the same.
 
@@ -676,7 +683,7 @@ If you mix the calls at random, the model learns from calls in October how it ha
         ("Without the duration: 0.73", "Already more honest. But the model still knows the future."),
         ("Past → future: 0.63", "That's what it can really do. 0.5 would be chance."),
         ("Is 0.63 bad?", "It's far less than hoped for, and far more than nothing. Whether it's *enough* depends on what it brings in money. We'll come to that."),
-        ("The name for it", "If the world changes after the training, this is called **[[drift]]** (B6.4).")],
+        ("The name for it", "If the world changes after the training, this is called **[[drift]]** (B7.6).")],
         "Of the three grades, only the last one is a promise that you can keep."),
     callout("u-walk", "definition", "Walking forward", r"""
 A single split into *before* and *after* isn't quite like real life, either. Nobody trains a model once, and then uses it unchanged for a year and a half.
@@ -725,12 +732,21 @@ Then a small network: one hidden layer, dropout, one score at the end. With 40,0
         ("The network or logistic regression?", "1,369 for the linear model, so it's even slightly in front. It needs seconds, and can be explained in one sentence. After a whole course about deep learning, that's the honest result."),
         ("Does that surprise you?", "With tables of ordinary columns, simple models and trees (B4) are often just as good as networks. Networks win with pictures, sound and language. You know that now, and you can prove it.")],
         "The best solution isn't the one with the most layers, but the simplest one that's good enough. And one single run tells you nothing."),
+    worked("u-we-lift", "Three names that you should know", [
+        ("Precision among those called", r"Logistic regression, trained again: $\frac{1369}{3952} = 35\%$ of the calls are successful. With a fixed number of places, this is called *precision at k*."),
+        ("Lift", r"Compared with chance: $\frac{1369}{947} = 1.45$. So each call is worth nearly one and a half. This is the number for the head of the call centre."),
+        ("Recall", r"Of all $3{,}168$ people who would have said yes, we found $\frac{1369}{3168} = 43\%$. With so few calls, at most $2{,}509$ would be possible, so $79\%$."),
+        ("How certain is 1,369?", r"$\sqrt{3952 \cdot 0.35 \cdot 0.65} = 30$. So about $\pm 60$ (95% range)."),
+        ("What follows from this?", r"1,369 and 1,343 can't be told apart. 1,369 and the 947 of chance can, by far. The rule with 1,254 lies about 115 below: that's probably a real difference, but not a huge one.")],
+        "Name the measure that fits the decision, and say how exact it is. Then nobody will argue about 20 yes."),
     callout("u-judge", "key-idea", "Stage 6: Judge it from all sides", r"""
 One number for everything isn't enough. Ask at least three more questions:
 
 1. **Do the probabilities mean anything?** Or only the order?
 2. **For whom does it work worse?** Look at groups: age, job, region.
-3. **What does a mistake cost,** and whom does it hit?"""),
+3. **What does a mistake cost,** and whom does it hit?
+
+The groups differ in size, so their numbers differ in certainty: 868 people over 60 say less than 6,596 between 31 and 45. And different numbers aren't proof of unfairness, just as equal ones aren't proof of fairness. They tell you where to look more closely."""),
     C_CALIBRATION,
     worked("u-we-calibration", "The order is right, and the numbers aren't", [
         ("The old model at the end", "It says 8%, and really it's 51%. It has never seen a time in which every second person says yes."),
@@ -758,7 +774,7 @@ One page. Whoever reads it has five minutes, and then has to decide.
 2. **How it was examined,** and why you can believe it.
 3. **A table** with chance, simple rule, and model.
 4. **What it can't do,** and for what it mustn't be used.
-5. **What has to happen next:** who trains it again, how often, and how do you notice that it's no longer any good?
+5. **What has to happen next:** who trains it again, how often, and how do you notice that it's no longer any good? And a new version only replaces the old one if it does better on the *latest* calls.
 
 And an appendix for the technical people: data, version, settings, finds.
 

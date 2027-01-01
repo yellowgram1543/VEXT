@@ -43,7 +43,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "This is the last chapter of Part C, and it's different from the others: **one single project, from the raw table to the recommendation.** With real data: 41,188 phone calls of a Portuguese bank, in order of time, from 2008 to 2010. In the middle of them lies the financial crisis.\n\nThere isn't much new theory. What's new is that nobody tells you what the next step is. Seven stages, as in every real project:\n\n1. **The question:** what is to be decided?\n2. **Look,** and distrust.\n3. **The examination:** as in real life.\n4. **The simple solution** as a yardstick.\n5. **The model.**\n6. **The judgement:** for whom is it good, and for whom isn't it?\n7. **The report.**\n\nYou need B6 (judging models), C3.3 (honest splits), C3.4 (the loop) and C3.5 (saving). Take your time: two or three evenings are normal. A good place for a break is after stage 4."
+            "body": "This is the last chapter of Part C, and it's different from the others: **one single project, from the raw table to the recommendation.** With real data: 41,188 phone calls of a Portuguese bank, in order of time, from 2008 to 2010. In the middle of them lies the financial crisis.\n\nThere isn't much new theory. What's new is that nobody tells you what the next step is. Seven stages, as in every real project:\n\n1. **The question:** what is to be decided?\n2. **Look,** and distrust.\n3. **The examination:** as in real life.\n4. **The simple solution** as a yardstick.\n5. **The model.**\n6. **The judgement:** for whom is it good, and for whom isn't it?\n7. **The report.**\n\nYou need B1 (judging models), C3.3 (honest splits), C3.4 (the loop) and C3.5 (saving). Take your time: two or three evenings are normal. A good place for a break is after stage 4."
           }
         },
         {
@@ -127,7 +127,7 @@
           "type": "notebook-code",
           "title": "A column that's too good",
           "data": {
-            "code": "for c in ('duration', 'age', 'campaign', 'previous'):\n    a = roc_auc_score(raw.y, raw[c])\n    print(f'{c:<9} alone: {max(a, 1 - a):.2f}')              # 0.5 = worthless, 1.0 = perfect (B6.1)\nlong, short = raw.duration > 600, raw.duration < 60\nprint(f'calls longer than 10 minutes: {raw.y[long].mean():.0%} yes | shorter than 1 minute: {raw.y[short].mean():.2%} yes')",
+            "code": "for c in ('duration', 'age', 'campaign', 'previous'):\n    a = roc_auc_score(raw.y, raw[c])\n    print(f'{c:<9} alone: {max(a, 1 - a):.2f}')              # 0.5 = worthless, 1.0 = perfect (B1.6)\nlong, short = raw.duration > 600, raw.duration < 60\nprint(f'calls longer than 10 minutes: {raw.y[long].mean():.0%} yes | shorter than 1 minute: {raw.y[short].mean():.2%} yes')",
             "output": "duration  alone: 0.82\nage       alone: 0.51\ncampaign  alone: 0.56\nprevious  alone: 0.61\ncalls longer than 10 minutes: 49% yes | shorter than 1 minute: 0.02% yes",
             "notebook": "notebooks/c3-8-final-project.ipynb",
             "cell": "3",
@@ -162,6 +162,59 @@
           ],
           "meta": {
             "insight": "This is called a *leak from the future*. Ask about each column: could I have filled it in this morning?"
+          }
+        },
+        {
+          "id": "u-table-when",
+          "type": "comparison",
+          "title": "When is each column known?",
+          "data": {
+            "headers": [
+              "Column",
+              "Known before the call?",
+              "So"
+            ],
+            "items": [
+              [
+                "`age`, `job`, `education`, `marital`",
+                "Yes, from the customer file",
+                "Use it"
+              ],
+              [
+                "`poutcome`, `previous`, `pdays`",
+                "Yes, from earlier campaigns",
+                "Use it, but turn 999 into *never*"
+              ],
+              [
+                "`campaign`",
+                "Yes, if it's counted *before* dialling: this is the third attempt",
+                "Use it. Ask the bank how it's counted"
+              ],
+              [
+                "`contact`, `day_of_week`",
+                "Yes, we choose them ourselves",
+                "Use it"
+              ],
+              [
+                "`month`, interest rates",
+                "Yes, but the same for everybody on one day",
+                "Doesn't help to choose"
+              ],
+              [
+                "`duration`",
+                "**No.** Only after the call",
+                "Throw it out"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-who",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "A call isn't a person",
+            "body": "One line is one *call*. The bank may have called the same person again in another year. We can't check that: for data protection, there are no customer numbers in the table.\n\nWith your own data, you'd ask: are there people who appear in the past *and* in the future? For a bank that calls old customers again, that's allowed, and even realistic. But then it has to be in the report."
           }
         },
         {
@@ -224,7 +277,7 @@
             },
             {
               "label": "The name for it",
-              "content": "If the world changes after the training, this is called **[[drift]]** (B6.4)."
+              "content": "If the world changes after the training, this is called **[[drift]]** (B7.6)."
             }
           ],
           "meta": {
@@ -471,12 +524,42 @@
           }
         },
         {
+          "id": "u-we-lift",
+          "type": "worked-example",
+          "title": "Three names that you should know",
+          "data": [
+            {
+              "label": "Precision among those called",
+              "content": "Logistic regression, trained again: $\\frac{1369}{3952} = 35\\%$ of the calls are successful. With a fixed number of places, this is called *precision at k*."
+            },
+            {
+              "label": "Lift",
+              "content": "Compared with chance: $\\frac{1369}{947} = 1.45$. So each call is worth nearly one and a half. This is the number for the head of the call centre."
+            },
+            {
+              "label": "Recall",
+              "content": "Of all $3{,}168$ people who would have said yes, we found $\\frac{1369}{3168} = 43\\%$. With so few calls, at most $2{,}509$ would be possible, so $79\\%$."
+            },
+            {
+              "label": "How certain is 1,369?",
+              "content": "$\\sqrt{3952 \\cdot 0.35 \\cdot 0.65} = 30$. So about $\\pm 60$ (95% range)."
+            },
+            {
+              "label": "What follows from this?",
+              "content": "1,369 and 1,343 can't be told apart. 1,369 and the 947 of chance can, by far. The rule with 1,254 lies about 115 below: that's probably a real difference, but not a huge one."
+            }
+          ],
+          "meta": {
+            "insight": "Name the measure that fits the decision, and say how exact it is. Then nobody will argue about 20 yes."
+          }
+        },
+        {
           "id": "u-judge",
           "type": "callout",
           "data": {
             "variant": "key-idea",
             "label": "Stage 6: Judge it from all sides",
-            "body": "One number for everything isn't enough. Ask at least three more questions:\n\n1. **Do the probabilities mean anything?** Or only the order?\n2. **For whom does it work worse?** Look at groups: age, job, region.\n3. **What does a mistake cost,** and whom does it hit?"
+            "body": "One number for everything isn't enough. Ask at least three more questions:\n\n1. **Do the probabilities mean anything?** Or only the order?\n2. **For whom does it work worse?** Look at groups: age, job, region.\n3. **What does a mistake cost,** and whom does it hit?\n\nThe groups differ in size, so their numbers differ in certainty: 868 people over 60 say less than 6,596 between 31 and 45. And different numbers aren't proof of unfairness, just as equal ones aren't proof of fairness. They tell you where to look more closely."
           }
         },
         {
@@ -613,7 +696,7 @@
           "data": {
             "variant": "definition",
             "label": "Stage 7: The report",
-            "body": "One page. Whoever reads it has five minutes, and then has to decide.\n\n1. **The recommendation,** in one sentence, with a number in euros or people.\n2. **How it was examined,** and why you can believe it.\n3. **A table** with chance, simple rule, and model.\n4. **What it can't do,** and for what it mustn't be used.\n5. **What has to happen next:** who trains it again, how often, and how do you notice that it's no longer any good?\n\nAnd an appendix for the technical people: data, version, settings, finds.\n\n**Write the recommendation that you'd give if it were your own money.** Here, that might be: *\"Take the logistic regression, and train it again every week. And if that's too much trouble for you, take the rule. It brings nine tenths of it, and costs nothing.\"*"
+            "body": "One page. Whoever reads it has five minutes, and then has to decide.\n\n1. **The recommendation,** in one sentence, with a number in euros or people.\n2. **How it was examined,** and why you can believe it.\n3. **A table** with chance, simple rule, and model.\n4. **What it can't do,** and for what it mustn't be used.\n5. **What has to happen next:** who trains it again, how often, and how do you notice that it's no longer any good? And a new version only replaces the old one if it does better on the *latest* calls.\n\nAnd an appendix for the technical people: data, version, settings, finds.\n\n**Write the recommendation that you'd give if it were your own money.** Here, that might be: *\"Take the logistic regression, and train it again every week. And if that's too much trouble for you, take the rule. It brings nine tenths of it, and costs nothing.\"*"
           }
         },
         {
