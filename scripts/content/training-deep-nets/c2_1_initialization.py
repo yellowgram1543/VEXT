@@ -97,6 +97,68 @@ for name, sc in KINDS:
     RACE.append([row[0], row[1], row[2], row[3]])
 print(*RACE, sep="\n")
 
+# slopes on the way back: ten hidden layers, one batch of digits
+def slope_sizes(net, X, y):
+    k, out = fwd(X, net), []
+    d = soft(k[-1])
+    d[np.arange(len(X)), y] -= 1
+    d /= len(X)
+    for q in range(len(net) - 1, -1, -1):
+        out.append(np.sqrt(((d.T @ k[q]) ** 2).mean()))
+        d = (d @ net[q][0]) * (k[q] > 0)
+    return out[::-1]
+
+
+SIZES = [64] + [64] * 10 + [10]
+draw = lambda sc, s: [(sc(a, b) * np.random.default_rng([s, i]).normal(size=(b, a)), np.zeros(b)) for i, (a, b) in enumerate(zip(SIZES, SIZES[1:]))]
+BACK = []
+for name, sc in KINDS[1:]:
+    m = np.median([slope_sizes(draw(sc, s), A[:256], C[:256]) for s in range(20)], 0)
+    BACK.append([name] + [short(m[i]) for i in (0, 4, 9, 10)])
+print("slopes", *BACK, sep="\n")
+
+
+def steady(gain, act, n=256, layers=30):
+    return float(np.median(through(gain, act, n=n, layers=layers)[:, 3]))
+
+
+GAIN = [["none", "1", short(steady(1, lambda v: v))], ["ReLU", r"$\sqrt2 \approx 1.41$", short(steady(2 ** 0.5, relu))], ["leaky ReLU (slope 0.2)", r"$\sqrt{\frac{2}{1 + 0.04}} \approx 1.39$", short(steady((2 / 1.04) ** 0.5, lambda v: np.where(v > 0, v, 0.2 * v)))], ["tanh", "1 (Xavier)", short(steady(1, np.tanh))], ["tanh", r"$\frac53 \approx 1.67$", short(steady(5 / 3, np.tanh))]]
+print("gain", *GAIN, sep="\n")
+
+# repairing a broken network, one change at a time. 0 to 255 is how pictures come out of a file
+RAW, RAWB = train_test_split(D / 16 * 255, test_size=0.4, random_state=0, stratify=t)
+REPAIR = []
+for name, scaled, sc, last in (("As found: raw pixels, spread 0.5", False, lambda a, b: 0.5, 1), ("+ inputs standardised", True, lambda a, b: 0.5, 1), ("+ He initialization", True, KINDS[3][1], 1), ("+ last layer 10 times smaller", True, KINDS[3][1], 0.1)):
+    got = []
+    for s in range(3):
+        X, V = (A, B) if scaled else (RAW, RAWB)
+        net = draw(sc, s)
+        net[-1] = (net[-1][0] * last, net[-1][1])
+        S = fwd(X, net)[-1]
+        S = S - S.max(1, keepdims=True)
+        first = float(-(S - np.log(np.exp(S).sum(1, keepdims=True)))[np.arange(len(C)), C].mean())
+        got.append((first, float((fwd(V, train(net, X, C, 5, 0.05, s))[-1].argmax(1) == E).mean())))
+    m = np.mean(got, 0)
+    REPAIR.append([name, f"{m[0]:,.2f}" if m[0] < 1000 else short(m[0]), f"{100 * m[1]:.0f}%"])
+print("repair", *REPAIR, sep="\n")
+
+# three layers by hand
+M = np.array([[0.5, -0.5], [0.5, 0.5]])
+for f in (1, 2):
+    a, seen = np.array([2.0, 1.0]), []
+    for _ in range(3):
+        a = relu(f * M @ a)
+        seen.append(a)
+    assert np.allclose(seen, np.array([[0.5, 1.5], [0, 1], [0, 0.5]]) * np.array([[f], [f ** 2], [f ** 3]]))
+d, path = np.array([1.0, 1.0]), []
+for on in ([0, 1], [0, 1], [1, 1]):
+    path.append(d * on)
+    d = M.T @ (d * on)
+assert np.allclose(path, [[0, 1], [0, 0.5], [0.25, 0.25]]) and np.allclose(np.outer(path[-1], [2, 1]), [[0.5, 0.25], [0.5, 0.25]])
+Z4 = np.array([6.0, -2, 2, -6])
+assert near(Z4.std(), 20 ** 0.5) and np.allclose((Z4 / Z4.std()).round(2), [1.34, -0.45, 0.45, -1.34])
+assert near((2 / 576) ** 0.5, 0.059, 0.0005) and near((2 / 64) ** 0.5, 0.177, 0.0005) and near((1 / 40) ** 0.5, 0.158, 0.0005)
+
 # numbers by hand
 assert near(5 ** 10 / 9765625, 1) and near(6 ** -0.5, 0.408, 0.001) and near(6 ** -5, 0.000129, 1e-6)
 assert near((2 / 500) ** 0.5, 0.0632, 0.0001) and near((6 / 24) ** 0.5, 0.5)
@@ -181,6 +243,27 @@ for name, factor in (('PyTorch default', (1 / 3) ** 0.5), ('He', 2 ** 0.5), ('tw
     print(f'{name:<16} signal: layer 1 {first[0]:.2g}, layer 10 {last[0]:.2g} | active in layer 10: {last[1]:.0%} | first loss {loss:.2f}')
 print(f'what the first loss should be: {np.log(10):.2f}')"""
 
+CODE_BACK = """import numpy as np
+relu = lambda z: np.maximum(0, z)
+
+def slopes(factor, layers=10, n=64):                          # typical slope of each layer's weights
+    rng = np.random.default_rng(0)
+    net = [factor / n ** 0.5 * rng.normal(size=(n, n)) for _ in range(layers)]
+    kept = [rng.normal(size=(500, n))]
+    for W in net:
+        kept.append(relu(kept[-1] @ W.T))
+    blame, sizes = rng.normal(size=(500, n)), []              # what the loss reports at the end
+    for W, a, out in zip(net[::-1], kept[-2::-1], kept[:0:-1]):
+        blame = blame * (out > 0)                             # silent neurons pass nothing on
+        sizes.append(np.sqrt(((blame.T @ a / 500) ** 2).mean()))
+        blame = blame @ W
+    return sizes[::-1]
+
+print('factor          layer 1    layer 5   layer 10')
+for name, f in (('0.58 (PyTorch)', 3 ** -0.5), ('1.00 (Xavier)', 1.0), ('1.41 (He)', 2 ** 0.5), ('2.00', 2.0)):
+    s = slopes(f)
+    print(f'{name:<14} {s[0]:>9.2g}  {s[4]:>9.2g}  {s[9]:>9.2g}')"""
+
 UNDERSTAND = [
     story("The Whisper Along the Row", r"""
 On the day of the festival, the queue is so long that Meena can't see its end. So she has thirty children stand in a row, from the stall to the well. "Water!" is to be passed along from ear to ear.
@@ -228,7 +311,17 @@ A layer calculates $z = w_1 x_1 + w_2 x_2 + \dots + w_n x_n$. If the weights are
 
 After 30 layers, a factor of $1.2$ has turned into $1.2^{30} = 237$, and $0.8$ into $0.001$.
 
-The same thing happens on the way *back*. The blame also goes through all the layers (A4.7), and it, too, is multiplied each time. So with weights that are too small, the first layers never find out what they should do better. This is called a **[[vanishing gradient]]**. With weights that are too large, it's an **[[exploding gradient]]**."""),
+The same thing happens on the way *back*. The blame also goes through all the layers (A4.7), and it, too, is multiplied each time. So with weights that are too small, the blame never reaches the first layers. This is called a **[[vanishing gradient]]**. With weights that are too large, it's an **[[exploding gradient]]**."""),
+    worked("u-we-hand", "Follow one signal through three layers, there and back", [
+        ("The network", r"Three layers with two neurons each, ReLU, no bias. So that you can follow it, all three have the same weights: $W = \begin{pmatrix} 0.5 & -0.5 \\ 0.5 & 0.5 \end{pmatrix}$. The input is $(2, 1)$."),
+        ("Layer 1", r"$0.5 \cdot 2 - 0.5 \cdot 1 = 0.5$ and $0.5 \cdot 2 + 0.5 \cdot 1 = 1.5$. Out come $(0.5, \; 1.5)$."),
+        ("Layer 2", r"$0.25 - 0.75 = -0.5$, and ReLU makes $0$ out of it. $0.25 + 0.75 = 1$. Out come $(0, \; 1)$."),
+        ("Layer 3", r"$-0.5 \to 0$, and $0.5$. Out come $(0, \; 0.5)$. Length of the signal: $2.24 \to 1.58 \to 1 \to 0.5$."),
+        ("Now back: layer 3", r"The loss reports the blame $(1, 1)$. The first neuron was silent, so it passes nothing on: $(0, 1)$."),
+        ("Layer 2", r"Each input collects blame through its column: $(0.5, \; 0.5)$. The first neuron was silent here, too: $(0, \; 0.5)$."),
+        ("Layer 1", r"$(0.25, \; 0.25)$. Both were awake. The slopes for the first weights: blame times input, so $(0.5, \; 0.25)$ in each row."),
+        ("Everything twice as large", r"If all the weights are doubled, each layer doubles the signal *in addition*: at the end, $(0, 4)$ instead of $(0, 0.5)$, so 8 times as much. And the blame in the first layer is $4$ times as large, because it has passed through two layers.")],
+        "Two things shrink the signal: weights that are too small, and the neurons that are silent. He's formula takes both into account."),
     predict("u-prediction", "30 layers with 256 neurons each, and all weights are random numbers with the spread 0.01. How large is the signal after the last layer, if it was 1 at the beginning?", ["About 0.3", "About 0.01", "About a billionth", "Far less than a billionth of a billionth"], 3,
             "Measured: 10⁻²⁸. Each layer divides the signal by about 9, and it does this 30 times. The network's answer no longer has anything to do with the picture that you've put in."),
     compare("u-table-signal", "Size of the signal after ... layers (256 neurons, input 1)", ["Spread of the weights", "1", "5", "15", "30"], SIGNAL),
@@ -238,6 +331,14 @@ The same thing happens on the way *back*. The blame also goes through all the la
         ("The fourth row", r"The signal stays as large as it was. Only the factor $\sqrt2$ is different from the third row, and it decides between *alive* and *dead*!"),
         ("Tanh", r"Tanh squeezes a bit in every layer, even with good weights. So it slowly gets quieter: $0.13$ after 30 layers. That's not beautiful, but it's not dead either. (In the first program below, tanh with the spread 1 keeps a size of $0.97$. That looks perfect, but it's a trap: nearly all the neurons sit at the flat ends of the curve, where the slope is close to 0. So always look at the slopes, too.)")],
         "It isn't enough if the weights are 'about right'. In 30 layers, every small mistake counts 30 times."),
+    compare("u-table-back", "The way back: typical size of the slopes in a network with 10 hidden layers (digits)", ["Start", "Layer 1", "Layer 5", "Layer 10", "Last layer"], BACK),
+    worked("u-we-back", "Read the second table, from right to left", [
+        ("The blame starts at the end", r"The last layer is closest to the loss. From there, the blame walks to the left, and each layer multiplies it again."),
+        ("PyTorch's default", r"The slopes are tiny *everywhere*, also in the last layer! A slope is blame times signal. At the front, the blame has vanished, and at the back, the signal has."),
+        ("Xavier with ReLU", r"The same pattern, only weaker: tens of times too small."),
+        ("He", r"Large enough that a step changes something, in every layer."),
+        ("Twice He", r"Enormous. One step with the rate $0.05$, and the weights are gone.")],
+        "Did you notice that each row is nearly the same in all the layers? In a ReLU network without biases, a small signal at the back and a small blame at the front have the same effect on the product. So don't only compare the layers with each other. Compare the slopes with the size of the weights, too: a healthy step changes a weight by about a thousandth of its size. (With sigmoid, it's different: there, the signal doesn't vanish, only the blame. Then really only the first layers stand still.)"),
     viz("u-viz-row", "Turn the spread until the line is flat", "function-plot", {
         "x": {"min": 0, "max": 30, "label": "layer"}, "y": {"min": -12, "max": 12, "label": "size of the signal, as a power of 10"},
         "params": [{"name": "s", "min": 0.02, "max": 0.3, "step": 0.002, "value": 0.05, "label": "spread of the weights"}, {"name": "n", "min": 16, "max": 512, "step": 16, "value": 256, "label": "neurons per layer"}],
@@ -262,6 +363,23 @@ Without step 3, for tanh or no activation at all, it's $\sigma^2 = \frac1n$.""")
         ("And with ReLU?", r"He takes only $n_{in}$. Why is this enough? On the way back, the factors $\frac{n_{out}}{n_{in}}$ of neighbouring layers cancel out: $\frac{400}{100} \cdot \frac{200}{400} \cdot \dots$. In the end, only the ratio of the last and the first width is left. That's one harmless number, and not a power of 30."),
         ("Normal or uniform?", r"Only the variance counts. A uniform number between $-a$ and $a$ has the variance $\frac{a^2}{3}$. So for He: $a = \sqrt{\frac6n}$. With $n = 24$, that's $\pm 0.5$.")],
         "Remember: tanh or sigmoid → Xavier. ReLU and its relatives → He. In between, the difference is only a factor of about 1.4, but it's raised to the power of the depth."),
+    callout("u-gain", "definition", "One formula for all: the gain", r"""
+Different activations need different factors. Libraries write it like this:
+
+$$\text{spread} = \frac{\text{gain}}{\sqrt{n_{in}}}$$
+
+The **[[gain]]** makes up for what the activation takes away. Without an activation, it's 1. ReLU takes away half of the mean square, so its gain is $\sqrt2$.
+
+Tanh is a special case. Close to 0, it changes nothing, so the gain is 1. But larger values are squeezed, and after 30 layers, you can see that. With a gain of $\frac53$, the squeezing is made up for: the signal settles at a fixed size, and stays there."""),
+    compare("u-table-gain", "The gain, and what's left after 30 layers (256 neurons, input 1)", ["Activation", "Gain", "Signal after 30 layers"], GAIN),
+    worked("u-we-tanh", "Xavier with tanh, worked through", [
+        ("The layer", r"40 inputs, 60 neurons, tanh. Each input has the mean square 1."),
+        ("Only forwards", r"$\sigma^2 = \frac{1}{40} = 0.025$, so the spread is $0.158$. Then $\mathbb E[z^2] = 40 \cdot 0.025 \cdot 1 = 1$ ✓."),
+        ("Only backwards", r"$\sigma^2 = \frac{1}{60} = 0.0167$."),
+        ("Xavier", r"$\sigma^2 = \frac{2}{40 + 60} = 0.02$. Forwards: $40 \cdot 0.02 = 0.8$. Backwards: $60 \cdot 0.02 = 1.2$. A bit too little in one direction, a bit too much in the other."),
+        ("As uniform numbers", r"$a = \sqrt{3 \cdot 0.02} = 0.245$. So between $-0.245$ and $0.245$."),
+        ("Why not simply He?", r"$\frac{2}{40} = 0.05$ gives $\mathbb E[z^2] = 2$ per layer. Tanh would be pushed into its flat ends, where the slopes are close to 0.")],
+        "First ask which activation comes after the layer. Only then choose the formula."),
     fill("u-fill", "Your turn: a layer with 50 inputs and 200 neurons, ReLU", [
         "He looks only at the inputs: $n = 50$.", ("The variance $\\frac2n = \\;?$", "0.04"), ("The spread $\\sqrt{0.04} = \\;?$", "0.2"),
         "A colleague uses $0.4$ instead.", ("The mean square per layer then changes by the factor $\\frac12 \\cdot 50 \\cdot 0.4^2 = \\;?$", "4"), ("So the signal itself, by the factor $\\sqrt4 = \\;?$", "2")],
@@ -275,6 +393,16 @@ Without step 3, for tanh or no activation at all, it's $\sigma^2 = \frac1n$.""")
         ("He against Xavier", r"Both arrive. He gets there sooner: Xavier starts with a signal that's 30 times quieter, and has to make it louder first."),
         ("The surprise", r"PyTorch's default start fails here! It has been chosen for historical reasons, and shrinks a ReLU signal to $\frac{1}{\sqrt6} = 0.41$ per layer. With 2 or 3 layers, nobody notices. For deep networks, set the start yourself.")],
         "In practice, two other tools make deep networks far less sensitive: normalization (C2.6, C2.7) and shortcuts (C2.8). But they don't replace a sensible start."),
+    compare("u-table-repair", "Repairing a broken network, one change at a time (10 hidden layers, after 5 epochs)", ["What's been changed", "First loss", "Right on new digits"], REPAIR),
+    worked("u-we-repair", "How you'd go about it", [
+        ("The report", r"*\"I've built a deep network for the digits. It guesses.\"* You don't look at the learning rate first. You send one batch through."),
+        ("First loss", r"A number with many digits, instead of $\ln 10 = 2.3$. So the signal explodes. Where does it come from?"),
+        ("Look at the input", r"The pixels go from 0 to 255. Standardise them. The first loss becomes much smaller, but it's still absurd, and the network still guesses."),
+        ("Look at the weights", r"Spread $0.5$ with 64 neurons: the factor per layer is $\sqrt{\frac12 \cdot 64 \cdot 0.25} = 2.8$. After ten layers: $2.8^{10} \approx 32{,}000$. He would be $0.177$."),
+        ("With He", r"The first loss is close to $2.3$, and the network learns."),
+        ("The last layer smaller", r"Now the first loss is exactly where it should be, and from now on, you can *see* at once if something's wrong at the start. But look at the accuracy: it's even a bit lower after 5 epochs! Small output weights also pass on less blame at first. So this step makes the run easier to read, and not always faster.")],
+        "One change at a time, and a number for each. If you change three things at once, you never find out which one it was."),
+    quick("u-qc-factor", "ReLU, 200 neurons per layer, spread of the weights 0.2. By which factor does the signal grow in each layer?", "2", r"$\sqrt{\frac12 \cdot 200 \cdot 0.04} = \sqrt4 = 2$."),
     counter("u-counter", "A good start is not a guarantee",
             "With He initialization, the signal is always right, however deep and narrow the network is.",
             f"It's right ON AVERAGE. In narrow layers, chance has a large effect. We've started 100 networks with 30 layers each. With 256 neurons, the signal after the last layer was between {LUCK[2][1]} and {LUCK[2][3]} in 80 of them. With 16 neurons, it was between {LUCK[0][1]} and {LUCK[0][3]}: some of them were practically dead from the start. The rule of thumb: the fluctuations grow with depth divided by width."),
@@ -301,6 +429,21 @@ Now the network says $2\%$ at the start, for everybody. The loss begins at $0.09
         ["Shortcuts with 1 / √(number of blocks)", "Many blocks are added up, so each one starts more quietly", "GPT-2 and its successors"],
         ["Zero for the last layer of a block", "At the start, each block does nothing, and the network is effectively shallow", "Very deep residual networks"],
         ["Weights from a finished model", "The best start of all: don't start from scratch", "Fine-tuning (D1, D3)"]]),
+    worked("u-we-data", "Let the data decide, by hand", [
+        ("The idea", r"No formula. Send a batch through, *measure* the spread of each layer, and correct it. This also works for strange layers that no formula exists for."),
+        ("Measure", r"Four examples, one neuron: $z = 6, \; -2, \; 2, \; -6$. Mean 0, variance $\frac{36 + 4 + 4 + 36}{4} = 20$, spread $4.47$."),
+        ("Correct", r"Divide all the weights of this layer by $4.47$. Now $z = 1.34, \; -0.45, \; 0.45, \; -1.34$. Spread 1 ✓."),
+        ("Then the next layer", r"Only now. It has to be measured with the *corrected* numbers, otherwise you're correcting the wrong thing."),
+        ("What does it cost?", r"One pass through the network. That's as much as half a training step."),
+        ("What can go wrong?", r"If the batch isn't typical (only zeros, only one class), you adjust to the wrong thing. So take a mixed batch.")],
+        "You'll program exactly this in the Apply stage. Together with orthogonal weights, it's known as LSUV."),
+    worked("u-we-special", "Three layers that need some thought", [
+        ("An image layer (D1)", r"64 input channels, a window of $3 \times 3$. Each neuron sees $64 \cdot 9 = 576$ numbers. So $n_{in} = 576$, and not 64. Spread: $\sqrt{\frac{2}{576}} = 0.059$."),
+        ("If you get it wrong", r"With $n = 64$: $0.177$, three times too large. In every layer."),
+        ("Shortcuts (C2.8)", r"Each block *adds* something to the signal: $x + f(x)$. If each of 24 blocks adds the variance 1, the variance at the end is $1 + 24 = 25$. So the signal is 5 times as large."),
+        ("The cure", r"Make the last weights of each block smaller by $\frac{1}{\sqrt{24}}$. Then all the blocks together add $24 \cdot \frac{1}{24} = 1$. At the end: $\sqrt2$ instead of 5."),
+        ("A table of word vectors (D3)", r"Here, nothing is added up. A row is simply looked up. So $n_{in}$ plays no role, and a small fixed spread such as $0.02$ is usual.")],
+        "Always ask the same question: how many numbers are added up here? That's your n."),
     callout("u-check", "note", "The check that takes a second", r"""
 Before each long training run, send *one* batch through and look at three things:
 
@@ -318,13 +461,14 @@ In addition, the sigmoid only gives positive numbers. Its mean is $0.5$, and thi
 
 For tanh, there's a precise theory about this: for a weight variance of $\frac{1}{n}$ exactly, two different inputs neither run together nor drift apart chaotically. This is called the *edge of chaos*. Close to it, researchers have trained networks with thousands of layers, without normalization and without shortcuts (with orthogonal weights). For ReLU, this point is precisely He's $\frac2n$."""),
     summary(["Equal weights stay equal. Only chance breaks the symmetry. The bias may start at 0.", "Each layer multiplies the signal, forwards and backwards. After 30 layers, small mistakes are enormous.",
-             "ReLU: variance 2 / inputs (He). Tanh: 2 / (inputs + outputs) (Xavier).", "The first loss should be ln K. For rare classes, set the last bias to the logarithm of the odds.", "Look at one batch before you train: first loss, spread per layer, share of active neurons."],
+             "ReLU: variance 2 / inputs (He). Tanh: 2 / (inputs + outputs) (Xavier).", "Ask how many numbers are added up: that is n. For an image layer, it is channels times window.", "The first loss should be ln K. For rare classes, set the last bias to the logarithm of the odds.", "Look at one batch before you train: first loss, spread per layer, share of active neurons."],
             [r"\text{He: } \sigma^2 = \frac{2}{n_{in}}", r"\text{Xavier: } \sigma^2 = \frac{2}{n_{in} + n_{out}}", r"b = \ln\frac{p}{1 - p}"]),
 ]
 
 REINFORCE = ([
     trace_block("r-trace", "The right spread, and one that's too large", TRACE, ["200 inputs, ReLU.", "He's variance.", "The spread is the square root.", "And if somebody takes 0.2 instead?", "The signal grows by this factor in each layer: the root of n · variance / 2.", "After ten layers."], [(1, "want"), (4, "per_layer"), (5, "after_10")]),
     runnable("r-code-depth", "Thirty layers, six kinds of starting weights", CODE_DEPTH),
+    runnable("r-code-back", "The same on the way back: the slopes of each layer", CODE_BACK),
     runnable("r-code-bias", "A rare class: with and without the right bias", CODE_BIAS),
     runnable("r-code-work", "The way you'd do it at work: look at one batch before you train", CODE_WORK, ("numpy", "scikit-learn")),
     spot("Find the flaw", [r"A layer has 300 inputs and 100 neurons, with ReLU.", r"He's formula uses the number of inputs, so $n = 300$.", r"So the weights get the spread $\frac{2}{300} \approx 0.0067$.", r"The biases start at 0, and that's fine."], 2,
@@ -333,13 +477,13 @@ REINFORCE = ([
              "You can recognise all five of them within the first minute of a run."),
     cards([("Why not start all weights at 0?", "All neurons of a layer stay equal, and the slopes of the weights are 0."), ("He initialization?", "Variance 2 / number of inputs. For ReLU."), ("Xavier initialization?", "Variance 2 / (inputs + outputs). For tanh and sigmoid."), ("Where does the 2 in He's formula come from?", "ReLU throws away half of the mean square."),
            ("What should the first loss be?", "ln K, for K classes that are equally frequent."), ("Which bias for a rare class?", "ln(p / (1 − p)), in the last layer.")]),
-    explain("In 3–5 sentences, explain to a friend why a deep network needs carefully chosen random starting weights, although all of them are changed during the training anyway.", "The weights must be random because equal neurons would get equal corrections and stay equal forever. The size of the random numbers matters because each layer multiplies the signal by about the same factor, and with 30 layers, even a factor of 0.8 makes it vanish. The same happens to the corrections on the way back, so the first layers would never learn anything. That's why you choose the spread so that the signal keeps its size: variance 2 / n for ReLU. The training can only change what it gets a slope for.",
-            ["Equal weights stay equal (symmetry)", "Each layer multiplies the signal, so errors grow with the depth", "The slopes on the way back vanish or explode in the same way", "The spread is chosen so that the size stays the same"]),
+    explain("In 3–5 sentences, explain to a friend why a deep network needs carefully chosen random starting weights, although all of them are changed during the training anyway.", "The weights must be random because equal neurons would get equal corrections and stay equal forever. The size of the random numbers matters because each layer multiplies the signal by about the same factor, and with 30 layers, even a factor of 0.8 makes it vanish. The same happens to the corrections on the way back, so the network would hardly learn anything. That's why you choose the spread so that the signal keeps its size: variance 2 / n for ReLU. The training can only change what it gets a slope for.",
+            ["Equal weights stay equal (symmetry)", "Each layer multiplies the signal, so errors grow with the depth", "On the way back, the blame vanishes or explodes in the same way", "The spread is chosen so that the size stays the same"]),
 ], practices([
     ("calculator", r"A ReLU network has 20 hidden layers with 128 neurons each. The weights were drawn with the spread $0.1$. (a) By which factor does the signal change per layer? (b) And after 20 layers? (c) Which spread would be right? (d) Somebody suggests: *\"Then let's leave the weights as they are, and use 200 neurons per layer.\"* Is he right?",
      r"""**(a)** The mean square changes by $\frac12 n\sigma^2 = \frac12 \cdot 128 \cdot 0.01 = 0.64$. The signal itself by $\sqrt{0.64} = 0.8$.
 
-**(b)** $0.8^{20} = 0.0115$. So about 1% is left. Not dead yet, but the first layers learn about 100 times more slowly than they should.
+**(b)** $0.8^{20} = 0.0115$. So about 1% is left. Not dead yet, but the slopes are about 100 times smaller than they should be, so the network learns far too slowly.
 
 **(c)** $\sqrt{\frac{2}{128}} = 0.125$.
 
@@ -591,6 +735,7 @@ write_chapter(MODULE, "td-initialization", SLUG, "Weight Initialization", [
     ("vanishing gradient", "On the way back through many layers, the slopes get smaller and smaller, until the first layers no longer learn."),
     ("exploding gradient", "The slopes get larger and larger from layer to layer, and a single step ruins the weights."),
     ("fan-in", "The number of inputs of a neuron, so the number of terms in its sum.", r"n_{in}"),
+    ("gain", "The factor in the spread gain / root of the inputs. It makes up for what the activation takes away.", r"\sigma = \frac{g}{\sqrt{n_{in}}}"),
     ("He initialization", "Random weights with the variance 2 / fan-in. Keeps the size of the signal in ReLU networks.", r"\sigma^2 = \frac{2}{n_{in}}"),
     ("Xavier initialization", "Random weights with the variance 2 / (fan-in + fan-out). For tanh and sigmoid.", r"\sigma^2 = \frac{2}{n_{in} + n_{out}}"),
 ], UNDERSTAND, REINFORCE, PRACTICE, QUIZ, apply_stage(MODULE, SLUG, """

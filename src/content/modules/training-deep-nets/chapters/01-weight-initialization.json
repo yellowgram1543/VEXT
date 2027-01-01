@@ -25,6 +25,11 @@
       "latex": "n_{in}"
     },
     {
+      "term": "gain",
+      "definition": "The factor in the spread gain / root of the inputs. It makes up for what the activation takes away.",
+      "latex": "\\sigma = \\frac{g}{\\sqrt{n_{in}}}"
+    },
+    {
       "term": "He initialization",
       "definition": "Random weights with the variance 2 / fan-in. Keeps the size of the signal in ReLU networks.",
       "latex": "\\sigma^2 = \\frac{2}{n_{in}}"
@@ -113,7 +118,49 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: The row of children",
-            "body": "So: random numbers. But how *large*?\n\nA layer calculates $z = w_1 x_1 + w_2 x_2 + \\dots + w_n x_n$. If the weights are large, $z$ is larger than the $x$. Then the next layer makes it larger again, and the next one again. If they're small, everything shrinks. It's always the same factor, layer after layer.\n\nAfter 30 layers, a factor of $1.2$ has turned into $1.2^{30} = 237$, and $0.8$ into $0.001$.\n\nThe same thing happens on the way *back*. The blame also goes through all the layers (A4.7), and it, too, is multiplied each time. So with weights that are too small, the first layers never find out what they should do better. This is called a **[[vanishing gradient]]**. With weights that are too large, it's an **[[exploding gradient]]**."
+            "body": "So: random numbers. But how *large*?\n\nA layer calculates $z = w_1 x_1 + w_2 x_2 + \\dots + w_n x_n$. If the weights are large, $z$ is larger than the $x$. Then the next layer makes it larger again, and the next one again. If they're small, everything shrinks. It's always the same factor, layer after layer.\n\nAfter 30 layers, a factor of $1.2$ has turned into $1.2^{30} = 237$, and $0.8$ into $0.001$.\n\nThe same thing happens on the way *back*. The blame also goes through all the layers (A4.7), and it, too, is multiplied each time. So with weights that are too small, the blame never reaches the first layers. This is called a **[[vanishing gradient]]**. With weights that are too large, it's an **[[exploding gradient]]**."
+          }
+        },
+        {
+          "id": "u-we-hand",
+          "type": "worked-example",
+          "title": "Follow one signal through three layers, there and back",
+          "data": [
+            {
+              "label": "The network",
+              "content": "Three layers with two neurons each, ReLU, no bias. So that you can follow it, all three have the same weights: $W = \\begin{pmatrix} 0.5 & -0.5 \\\\ 0.5 & 0.5 \\end{pmatrix}$. The input is $(2, 1)$."
+            },
+            {
+              "label": "Layer 1",
+              "content": "$0.5 \\cdot 2 - 0.5 \\cdot 1 = 0.5$ and $0.5 \\cdot 2 + 0.5 \\cdot 1 = 1.5$. Out come $(0.5, \\; 1.5)$."
+            },
+            {
+              "label": "Layer 2",
+              "content": "$0.25 - 0.75 = -0.5$, and ReLU makes $0$ out of it. $0.25 + 0.75 = 1$. Out come $(0, \\; 1)$."
+            },
+            {
+              "label": "Layer 3",
+              "content": "$-0.5 \\to 0$, and $0.5$. Out come $(0, \\; 0.5)$. Length of the signal: $2.24 \\to 1.58 \\to 1 \\to 0.5$."
+            },
+            {
+              "label": "Now back: layer 3",
+              "content": "The loss reports the blame $(1, 1)$. The first neuron was silent, so it passes nothing on: $(0, 1)$."
+            },
+            {
+              "label": "Layer 2",
+              "content": "Each input collects blame through its column: $(0.5, \\; 0.5)$. The first neuron was silent here, too: $(0, \\; 0.5)$."
+            },
+            {
+              "label": "Layer 1",
+              "content": "$(0.25, \\; 0.25)$. Both were awake. The slopes for the first weights: blame times input, so $(0.5, \\; 0.25)$ in each row."
+            },
+            {
+              "label": "Everything twice as large",
+              "content": "If all the weights are doubled, each layer doubles the signal *in addition*: at the end, $(0, 4)$ instead of $(0, 0.5)$, so 8 times as much. And the blame in the first layer is $4$ times as large, because it has passed through two layers."
+            }
+          ],
+          "meta": {
+            "insight": "Two things shrink the signal: weights that are too small, and the neurons that are silent. He's formula takes both into account."
           }
         },
         {
@@ -209,6 +256,80 @@
           }
         },
         {
+          "id": "u-table-back",
+          "type": "comparison",
+          "title": "The way back: typical size of the slopes in a network with 10 hidden layers (digits)",
+          "data": {
+            "headers": [
+              "Start",
+              "Layer 1",
+              "Layer 5",
+              "Layer 10",
+              "Last layer"
+            ],
+            "items": [
+              [
+                "PyTorch's default, $\\frac{1}{\\sqrt{3n}}$",
+                "10⁻⁶",
+                "10⁻⁶",
+                "10⁻⁶",
+                "10⁻⁶"
+              ],
+              [
+                "Xavier",
+                "10⁻³",
+                "10⁻³",
+                "10⁻³",
+                "10⁻³"
+              ],
+              [
+                "He",
+                "0.02",
+                "0.03",
+                "0.03",
+                "0.08"
+              ],
+              [
+                "twice He",
+                "33.50",
+                "50.05",
+                "64.70",
+                "10²"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-back",
+          "type": "worked-example",
+          "title": "Read the second table, from right to left",
+          "data": [
+            {
+              "label": "The blame starts at the end",
+              "content": "The last layer is closest to the loss. From there, the blame walks to the left, and each layer multiplies it again."
+            },
+            {
+              "label": "PyTorch's default",
+              "content": "The slopes are tiny *everywhere*, also in the last layer! A slope is blame times signal. At the front, the blame has vanished, and at the back, the signal has."
+            },
+            {
+              "label": "Xavier with ReLU",
+              "content": "The same pattern, only weaker: tens of times too small."
+            },
+            {
+              "label": "He",
+              "content": "Large enough that a step changes something, in every layer."
+            },
+            {
+              "label": "Twice He",
+              "content": "Enormous. One step with the rate $0.05$, and the weights are gone."
+            }
+          ],
+          "meta": {
+            "insight": "Did you notice that each row is nearly the same in all the layers? In a ReLU network without biases, a small signal at the back and a small blame at the front have the same effect on the product. So don't only compare the layers with each other. Compare the slopes with the size of the weights, too: a healthy step changes a weight by about a thousandth of its size. (With sigmoid, it's different: there, the signal doesn't vanish, only the blame. Then really only the first layers stand still.)"
+          }
+        },
+        {
           "id": "u-viz-row",
           "type": "visualizer",
           "title": "Turn the spread until the line is flat",
@@ -297,6 +418,88 @@
           ],
           "meta": {
             "insight": "Remember: tanh or sigmoid → Xavier. ReLU and its relatives → He. In between, the difference is only a factor of about 1.4, but it's raised to the power of the depth."
+          }
+        },
+        {
+          "id": "u-gain",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "One formula for all: the gain",
+            "body": "Different activations need different factors. Libraries write it like this:\n\n$$\\text{spread} = \\frac{\\text{gain}}{\\sqrt{n_{in}}}$$\n\nThe **[[gain]]** makes up for what the activation takes away. Without an activation, it's 1. ReLU takes away half of the mean square, so its gain is $\\sqrt2$.\n\nTanh is a special case. Close to 0, it changes nothing, so the gain is 1. But larger values are squeezed, and after 30 layers, you can see that. With a gain of $\\frac53$, the squeezing is made up for: the signal settles at a fixed size, and stays there."
+          }
+        },
+        {
+          "id": "u-table-gain",
+          "type": "comparison",
+          "title": "The gain, and what's left after 30 layers (256 neurons, input 1)",
+          "data": {
+            "headers": [
+              "Activation",
+              "Gain",
+              "Signal after 30 layers"
+            ],
+            "items": [
+              [
+                "none",
+                "1",
+                "0.98"
+              ],
+              [
+                "ReLU",
+                "$\\sqrt2 \\approx 1.41$",
+                "0.93"
+              ],
+              [
+                "leaky ReLU (slope 0.2)",
+                "$\\sqrt{\\frac{2}{1 + 0.04}} \\approx 1.39$",
+                "0.97"
+              ],
+              [
+                "tanh",
+                "1 (Xavier)",
+                "0.13"
+              ],
+              [
+                "tanh",
+                "$\\frac53 \\approx 1.67$",
+                "0.65"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-tanh",
+          "type": "worked-example",
+          "title": "Xavier with tanh, worked through",
+          "data": [
+            {
+              "label": "The layer",
+              "content": "40 inputs, 60 neurons, tanh. Each input has the mean square 1."
+            },
+            {
+              "label": "Only forwards",
+              "content": "$\\sigma^2 = \\frac{1}{40} = 0.025$, so the spread is $0.158$. Then $\\mathbb E[z^2] = 40 \\cdot 0.025 \\cdot 1 = 1$ ✓."
+            },
+            {
+              "label": "Only backwards",
+              "content": "$\\sigma^2 = \\frac{1}{60} = 0.0167$."
+            },
+            {
+              "label": "Xavier",
+              "content": "$\\sigma^2 = \\frac{2}{40 + 60} = 0.02$. Forwards: $40 \\cdot 0.02 = 0.8$. Backwards: $60 \\cdot 0.02 = 1.2$. A bit too little in one direction, a bit too much in the other."
+            },
+            {
+              "label": "As uniform numbers",
+              "content": "$a = \\sqrt{3 \\cdot 0.02} = 0.245$. So between $-0.245$ and $0.245$."
+            },
+            {
+              "label": "Why not simply He?",
+              "content": "$\\frac{2}{40} = 0.05$ gives $\\mathbb E[z^2] = 2$ per layer. Tanh would be pushed into its flat ends, where the slopes are close to 0."
+            }
+          ],
+          "meta": {
+            "insight": "First ask which activation comes after the layer. Only then choose the formula."
           }
         },
         {
@@ -423,6 +626,85 @@
           }
         },
         {
+          "id": "u-table-repair",
+          "type": "comparison",
+          "title": "Repairing a broken network, one change at a time (10 hidden layers, after 5 epochs)",
+          "data": {
+            "headers": [
+              "What's been changed",
+              "First loss",
+              "Right on new digits"
+            ],
+            "items": [
+              [
+                "As found: raw pixels, spread 0.5",
+                "10⁷",
+                "10%"
+              ],
+              [
+                "+ inputs standardised",
+                "10⁵",
+                "10%"
+              ],
+              [
+                "+ He initialization",
+                "2.86",
+                "81%"
+              ],
+              [
+                "+ last layer 10 times smaller",
+                "2.30",
+                "75%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-repair",
+          "type": "worked-example",
+          "title": "How you'd go about it",
+          "data": [
+            {
+              "label": "The report",
+              "content": "*\"I've built a deep network for the digits. It guesses.\"* You don't look at the learning rate first. You send one batch through."
+            },
+            {
+              "label": "First loss",
+              "content": "A number with many digits, instead of $\\ln 10 = 2.3$. So the signal explodes. Where does it come from?"
+            },
+            {
+              "label": "Look at the input",
+              "content": "The pixels go from 0 to 255. Standardise them. The first loss becomes much smaller, but it's still absurd, and the network still guesses."
+            },
+            {
+              "label": "Look at the weights",
+              "content": "Spread $0.5$ with 64 neurons: the factor per layer is $\\sqrt{\\frac12 \\cdot 64 \\cdot 0.25} = 2.8$. After ten layers: $2.8^{10} \\approx 32{,}000$. He would be $0.177$."
+            },
+            {
+              "label": "With He",
+              "content": "The first loss is close to $2.3$, and the network learns."
+            },
+            {
+              "label": "The last layer smaller",
+              "content": "Now the first loss is exactly where it should be, and from now on, you can *see* at once if something's wrong at the start. But look at the accuracy: it's even a bit lower after 5 epochs! Small output weights also pass on less blame at first. So this step makes the run easier to read, and not always faster."
+            }
+          ],
+          "meta": {
+            "insight": "One change at a time, and a number for each. If you change three things at once, you never find out which one it was."
+          }
+        },
+        {
+          "id": "u-qc-factor",
+          "type": "quick-check",
+          "data": {
+            "question": "ReLU, 200 neurons per layer, spread of the weights 0.2. By which factor does the signal grow in each layer?",
+            "format": "numeric",
+            "answer": "2",
+            "tolerance": 0.001,
+            "explanation": "$\\sqrt{\\frac12 \\cdot 200 \\cdot 0.04} = \\sqrt4 = 2$."
+          }
+        },
+        {
           "id": "u-counter",
           "type": "counterexample",
           "title": "A good start is not a guarantee",
@@ -537,6 +819,70 @@
           }
         },
         {
+          "id": "u-we-data",
+          "type": "worked-example",
+          "title": "Let the data decide, by hand",
+          "data": [
+            {
+              "label": "The idea",
+              "content": "No formula. Send a batch through, *measure* the spread of each layer, and correct it. This also works for strange layers that no formula exists for."
+            },
+            {
+              "label": "Measure",
+              "content": "Four examples, one neuron: $z = 6, \\; -2, \\; 2, \\; -6$. Mean 0, variance $\\frac{36 + 4 + 4 + 36}{4} = 20$, spread $4.47$."
+            },
+            {
+              "label": "Correct",
+              "content": "Divide all the weights of this layer by $4.47$. Now $z = 1.34, \\; -0.45, \\; 0.45, \\; -1.34$. Spread 1 ✓."
+            },
+            {
+              "label": "Then the next layer",
+              "content": "Only now. It has to be measured with the *corrected* numbers, otherwise you're correcting the wrong thing."
+            },
+            {
+              "label": "What does it cost?",
+              "content": "One pass through the network. That's as much as half a training step."
+            },
+            {
+              "label": "What can go wrong?",
+              "content": "If the batch isn't typical (only zeros, only one class), you adjust to the wrong thing. So take a mixed batch."
+            }
+          ],
+          "meta": {
+            "insight": "You'll program exactly this in the Apply stage. Together with orthogonal weights, it's known as LSUV."
+          }
+        },
+        {
+          "id": "u-we-special",
+          "type": "worked-example",
+          "title": "Three layers that need some thought",
+          "data": [
+            {
+              "label": "An image layer (D1)",
+              "content": "64 input channels, a window of $3 \\times 3$. Each neuron sees $64 \\cdot 9 = 576$ numbers. So $n_{in} = 576$, and not 64. Spread: $\\sqrt{\\frac{2}{576}} = 0.059$."
+            },
+            {
+              "label": "If you get it wrong",
+              "content": "With $n = 64$: $0.177$, three times too large. In every layer."
+            },
+            {
+              "label": "Shortcuts (C2.8)",
+              "content": "Each block *adds* something to the signal: $x + f(x)$. If each of 24 blocks adds the variance 1, the variance at the end is $1 + 24 = 25$. So the signal is 5 times as large."
+            },
+            {
+              "label": "The cure",
+              "content": "Make the last weights of each block smaller by $\\frac{1}{\\sqrt{24}}$. Then all the blocks together add $24 \\cdot \\frac{1}{24} = 1$. At the end: $\\sqrt2$ instead of 5."
+            },
+            {
+              "label": "A table of word vectors (D3)",
+              "content": "Here, nothing is added up. A row is simply looked up. So $n_{in}$ plays no role, and a small fixed spread such as $0.02$ is usual."
+            }
+          ],
+          "meta": {
+            "insight": "Always ask the same question: how many numbers are added up here? That's your n."
+          }
+        },
+        {
           "id": "u-check",
           "type": "callout",
           "data": {
@@ -562,6 +908,7 @@
               "Equal weights stay equal. Only chance breaks the symmetry. The bias may start at 0.",
               "Each layer multiplies the signal, forwards and backwards. After 30 layers, small mistakes are enormous.",
               "ReLU: variance 2 / inputs (He). Tanh: 2 / (inputs + outputs) (Xavier).",
+              "Ask how many numbers are added up: that is n. For an image layer, it is channels times window.",
               "The first loss should be ln K. For rare classes, set the last bias to the logarithm of the odds.",
               "Look at one batch before you train: first loss, spread per layer, share of active neurons."
             ],
@@ -671,6 +1018,19 @@
               "numpy"
             ],
             "expectedOutput": "starting weights          layer 1   layer 10   layer 30\nReLU, spread 0.01            0.11    3.1e-10    6.7e-29\nReLU, 1 / root of n           0.7      0.028      5e-05\nReLU, He                     0.99       0.91        1.6\nReLU, He + 10%                1.1        2.4         29\ntanh, Xavier                 0.63       0.23       0.13\ntanh, spread 1               0.97       0.97       0.97"
+          }
+        },
+        {
+          "id": "r-code-back",
+          "type": "runnable-code",
+          "title": "The same on the way back: the slopes of each layer",
+          "data": {
+            "code": "import numpy as np\nrelu = lambda z: np.maximum(0, z)\n\ndef slopes(factor, layers=10, n=64):                          # typical slope of each layer's weights\n    rng = np.random.default_rng(0)\n    net = [factor / n ** 0.5 * rng.normal(size=(n, n)) for _ in range(layers)]\n    kept = [rng.normal(size=(500, n))]\n    for W in net:\n        kept.append(relu(kept[-1] @ W.T))\n    blame, sizes = rng.normal(size=(500, n)), []              # what the loss reports at the end\n    for W, a, out in zip(net[::-1], kept[-2::-1], kept[:0:-1]):\n        blame = blame * (out > 0)                             # silent neurons pass nothing on\n        sizes.append(np.sqrt(((blame.T @ a / 500) ** 2).mean()))\n        blame = blame @ W\n    return sizes[::-1]\n\nprint('factor          layer 1    layer 5   layer 10')\nfor name, f in (('0.58 (PyTorch)', 3 ** -0.5), ('1.00 (Xavier)', 1.0), ('1.41 (He)', 2 ** 0.5), ('2.00', 2.0)):\n    s = slopes(f)\n    print(f'{name:<14} {s[0]:>9.2g}  {s[4]:>9.2g}  {s[9]:>9.2g}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "factor          layer 1    layer 5   layer 10\n0.58 (PyTorch)   1.3e-05    1.3e-05    1.1e-05\n1.00 (Xavier)     0.0018     0.0018     0.0015\n1.41 (He)           0.04      0.042      0.035\n2.00                0.91       0.94       0.79"
           }
         },
         {
@@ -801,11 +1161,11 @@
           "data": {
             "prompt": "In 3–5 sentences, explain to a friend why a deep network needs carefully chosen random starting weights, although all of them are changed during the training anyway.",
             "minChars": 100,
-            "modelAnswer": "The weights must be random because equal neurons would get equal corrections and stay equal forever. The size of the random numbers matters because each layer multiplies the signal by about the same factor, and with 30 layers, even a factor of 0.8 makes it vanish. The same happens to the corrections on the way back, so the first layers would never learn anything. That's why you choose the spread so that the signal keeps its size: variance 2 / n for ReLU. The training can only change what it gets a slope for.",
+            "modelAnswer": "The weights must be random because equal neurons would get equal corrections and stay equal forever. The size of the random numbers matters because each layer multiplies the signal by about the same factor, and with 30 layers, even a factor of 0.8 makes it vanish. The same happens to the corrections on the way back, so the network would hardly learn anything. That's why you choose the spread so that the signal keeps its size: variance 2 / n for ReLU. The training can only change what it gets a slope for.",
             "rubric": [
               "Equal weights stay equal (symmetry)",
               "Each layer multiplies the signal, so errors grow with the depth",
-              "The slopes on the way back vanish or explode in the same way",
+              "On the way back, the blame vanishes or explodes in the same way",
               "The spread is chosen so that the size stays the same"
             ]
           }
@@ -816,7 +1176,7 @@
           "id": "r-p1",
           "iconName": "calculator",
           "instruction": "A ReLU network has 20 hidden layers with 128 neurons each. The weights were drawn with the spread $0.1$. (a) By which factor does the signal change per layer? (b) And after 20 layers? (c) Which spread would be right? (d) Somebody suggests: *\"Then let's leave the weights as they are, and use 200 neurons per layer.\"* Is he right?",
-          "solution": "**(a)** The mean square changes by $\\frac12 n\\sigma^2 = \\frac12 \\cdot 128 \\cdot 0.01 = 0.64$. The signal itself by $\\sqrt{0.64} = 0.8$.\n\n**(b)** $0.8^{20} = 0.0115$. So about 1% is left. Not dead yet, but the first layers learn about 100 times more slowly than they should.\n\n**(c)** $\\sqrt{\\frac{2}{128}} = 0.125$.\n\n**(d)** Yes! $\\frac12 \\cdot 200 \\cdot 0.01 = 1$. With 200 neurons, $0.1$ is exactly right. The spread and the width belong together. That's also the reason why a start that worked well can suddenly fail when somebody only changes the width of the layers."
+          "solution": "**(a)** The mean square changes by $\\frac12 n\\sigma^2 = \\frac12 \\cdot 128 \\cdot 0.01 = 0.64$. The signal itself by $\\sqrt{0.64} = 0.8$.\n\n**(b)** $0.8^{20} = 0.0115$. So about 1% is left. Not dead yet, but the slopes are about 100 times smaller than they should be, so the network learns far too slowly.\n\n**(c)** $\\sqrt{\\frac{2}{128}} = 0.125$.\n\n**(d)** Yes! $\\frac12 \\cdot 200 \\cdot 0.01 = 1$. With 200 neurons, $0.1$ is exactly right. The spread and the width belong together. That's also the reason why a start that worked well can suddenly fail when somebody only changes the width of the layers."
         },
         {
           "id": "r-p2",
