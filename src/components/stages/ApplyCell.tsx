@@ -52,8 +52,7 @@ export default function ApplyCell({
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0); // 0: Design, 1: Code, 2: Gauntlet, 3: Postmortem
   const [designDoc, setDesignDoc] = useState({
     strategy: '',
-    metric: 'Accuracy',
-    cleaning: '',
+    metric: '',
   });
   const [code, setCode] = useState(initialCode || DEFAULT_STARTER_CODE);
   const [reflection, setReflection] = useState('');
@@ -265,7 +264,7 @@ export default function ApplyCell({
             <div className="space-y-8 animate-in fade-in duration-500">
               <div className="space-y-4">
                 <h3 className="text-3xl font-black text-brand-dark uppercase tracking-tighter">
-                  Architecture Design
+                  Plan your solution
                 </h3>
                 <div className="text-lg font-bold text-brand-dark/70 leading-relaxed max-w-2xl">
                   <RichText text={instruction} />
@@ -279,13 +278,13 @@ export default function ApplyCell({
                       htmlFor="apply-strategy"
                       className="text-xs font-black uppercase tracking-widest text-brand-dark/40"
                     >
-                      Model Strategy
+                      Your approach
                     </label>
                     <textarea
                       id="apply-strategy"
                       value={designDoc.strategy}
                       onChange={(e) => setDesignDoc({ ...designDoc, strategy: e.target.value })}
-                      placeholder="Describe your algorithm, data structures, and edge-case handling..."
+                      placeholder="Which steps will you take? Which special cases could go wrong?"
                       className="w-full p-4 h-32 bg-slate-50 border-3 border-brand-dark rounded-neo focus:outline-none focus:bg-white transition-colors font-bold text-sm"
                     />
                   </div>
@@ -294,25 +293,22 @@ export default function ApplyCell({
                       htmlFor="apply-metric"
                       className="text-xs font-black uppercase tracking-widest text-brand-dark/40"
                     >
-                      Evaluation Metric
+                      How will you check that it&apos;s right? (optional)
                     </label>
-                    <select
+                    <input
                       id="apply-metric"
+                      type="text"
                       value={designDoc.metric}
                       onChange={(e) => setDesignDoc({ ...designDoc, metric: e.target.value })}
-                      className="w-full p-4 bg-slate-50 border-3 border-brand-dark rounded-neo font-black uppercase text-xs"
-                    >
-                      <option>Accuracy</option>
-                      <option>Precision/Recall (F1)</option>
-                      <option>Mean Squared Error</option>
-                      <option>Log-Loss</option>
-                    </select>
+                      placeholder="e.g. Q.T @ Q is the identity, or: better than always guessing the mean"
+                      className="w-full p-4 bg-slate-50 border-3 border-brand-dark rounded-neo focus:outline-none focus:bg-white transition-colors font-bold text-sm"
+                    />
                   </div>
                 </div>
                 <div className="bg-[#FFC8DD] p-6 rounded-neo border-3 border-brand-dark shadow-[4px_4px_0px_0px_] flex flex-col gap-4">
                   <div className="flex items-center gap-2">
                     <Lightbulb className="w-5 h-5 text-brand-dark" />
-                    <span className="font-black uppercase text-xs tracking-widest">Architect Tip</span>
+                    <span className="font-black uppercase text-xs tracking-widest">Tip</span>
                   </div>
                   <p className="text-sm font-bold text-brand-dark/80 leading-relaxed italic">
                     &quot;A robust design starts with identifying edge cases and invariants before
