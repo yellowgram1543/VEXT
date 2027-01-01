@@ -1,0 +1,72 @@
+# Learning Experience Plan
+
+For everybody who writes content or builds components for VEXT: people, Claude, Antigravity, or any other AI.
+It says what makes VEXT more than a text with quizzes, what already works, and what is only planned.
+
+**The goal:** somebody who finishes the course can do the job. So learners work on real, messy data, and get useful feedback.
+
+| # | Idea | Status | Who |
+|---|---|---|---|
+| 1 | Number answers with a range | **Works** in every stage | content |
+| 2 | Check text outputs, in Practice and in Apply | **Works** | content |
+| 3 | Real open datasets | **In use from C3.4**; older chapters: to do | content |
+| 4 | Data detective problems | **Can be written now** | content |
+| 5 | Beat the baseline | **Can be written now** | content |
+| 6 | Helpful messages for wrong answers | **Works** in tests; choice questions: to do | content, later a component |
+| 7 | One project at the end of each module | C3.8 is the model; A, B, C1, C2: to do | content |
+| 8 | Hidden test data and a score | **Not built.** Don't use it in chapters yet | component first |
+
+Order: real data in C3, then one project for each module of Part B, then the rest.
+
+## 1. Ranges
+`"0.85..0.95"`. See "Number Answers: Ranges and Rounding" in [`CONTENT_GUIDE.md`](CONTENT_GUIDE.md).
+
+## 2. Text outputs
+The learner solves a problem in the notebook. When the tests pass, it prints an **output** (a sentence, a small picture, a report), and the learner pastes it on the page. Use `output_question` for Practice and `output_apply` for Apply, from `scripts/content/notebook_kit.py`. Spaces, line breaks and capital letters don't matter. Numbers with decimals may differ by one in the last place, or lie in a range (`allow=`).
+
+Prefer a readable output over a check number. In browser chapters, the Python tests can compare texts directly.
+
+## 3. Real datasets
+
+| Where the code runs | Source |
+|---|---|
+| In the browser (A, B, C1, C2) | Datasets inside scikit-learn (`load_breast_cancer`, `load_diabetes`, `load_wine`, ...). No downloads |
+| In Colab (C3, D) | Files with a fixed version, scikit-learn downloads, Hugging Face, Kaggle (only datasets that need no login) |
+
+Rules:
+- **Fix the version.** For GitHub, use the commit in the address and never `master`. Otherwise the answers change one day.
+- **Check the licence,** and name the source and the licence in the notebook.
+- **Look at the data yourself** before you write about them. Say honestly what's wrong with them.
+- Load a small part if it's enough. A cell shouldn't take longer than about a minute on a free Colab computer.
+- Made-up data are still right if the learner has to *know* the truth (example: the leak in C3.3).
+- `load_digits` is used in very many chapters. Choose something else where possible.
+
+In use:
+
+| Dataset | Address (fixed version) | Licence | Chapters |
+|---|---|---|---|
+| Fashion-MNIST, 70,000 product photos | `raw.githubusercontent.com/zalandoresearch/fashion-mnist/b2617bb6d3ffa2e429640350f613e3291e10b141/data/fashion/` | MIT | C3.4 to C3.7 |
+| Bank Marketing, 41,188 phone calls in order of time (Moro, Cortez, Rita 2014, UCI) | `raw.githubusercontent.com/selva86/datasets/c943fa8851270387c44d26efb0f9c0aac1559e11/bank-additional-full.csv` | CC BY 4.0 (UCI) | C3.8 |
+
+## 4. Data detective problems
+The learner gets a real table and has to *find* what's wrong: missing values (also hidden ones such as `999` or `"unknown"`), duplicates, wrong labels, columns that nobody can know in advance (leaks), a split that isn't honest. Don't say how many mistakes there are if that gives the answer away. The output is a short report.
+
+## 5. Beat the baseline
+Always measure a simple model first and show its result: *"Logistic regression gets 78%. Can you get more than 82%?"* Check it with a range. The goal has to be reachable: solve it yourself with at least 3 random starts, and set the limit below your worst result. If the large model is not better, say so.
+
+## 6. Helpful messages
+A test shouldn't only say that something is wrong, but what it looks like: `"the mean of 1, 2, 3, 4, 11, 15 is 6. Is the small last batch counted correctly?"`. For each problem, think of the three most frequent mistakes, and write a message for each. Don't give away the solution.
+
+To do (component): an optional explanation for each wrong option in choice questions.
+
+## 7. Projects
+One at the end of each module, as its own chapter: a real dataset, an open question, a baseline, an honest split, and a short report that the learner can show to others. Parts: look at the data, clean them, baseline, own model, judge it, write down what it can't do.
+
+## 8. Hidden test data (not built yet)
+Learners get examples *without* the answers, and hand in a file with their predictions. The server compares them, and shows a score. What the component has to take care of: the answers never reach the browser, a limited number of attempts per day, and a second hidden half that's only used at the end.
+
+## How work is delivered
+- One chapter = one commit = one patch. Never combine chapters.
+- Nobody pushes or opens a pull request without asking the owner.
+- The Python scripts in `scripts/content/` write the JSON. Change the script, and not the JSON.
+- Hard topics get the room they need: about 3,400 to 4,400 words in Understand, and 9 to 10 worked examples.
