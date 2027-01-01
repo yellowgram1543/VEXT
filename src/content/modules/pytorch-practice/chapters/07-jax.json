@@ -1,0 +1,1442 @@
+{
+  "id": "pt-jax",
+  "slug": "07-jax",
+  "title": "JAX",
+  "glossary": [
+    {
+      "term": "pure function",
+      "definition": "The result depends only on the inputs, and nothing outside is changed."
+    },
+    {
+      "term": "tracer",
+      "definition": "A placeholder with a shape and a type, but without a value. With it, JAX finds out what your function does."
+    },
+    {
+      "term": "key",
+      "definition": "The state of the random numbers in JAX. You hand it over, and split it for each new purpose."
+    },
+    {
+      "term": "vmap",
+      "definition": "Turns a function for one example into a function for a whole batch."
+    },
+    {
+      "term": "pytree",
+      "definition": "A nested collection of dictionaries, lists and arrays, such as the weights of a network."
+    },
+    {
+      "term": "XLA",
+      "definition": "The translator that turns the plan of JAX into fast code for processors, graphics cards and TPUs."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Recipe That Forgets Nothing, Because It Remembers Nothing",
+          "content": "Meena's cousin has a sweet shop in the next town. The niece is allowed to help there for a day.\n\nEverything is different. At Meena's, there's one big pot, and everybody adds something to it. Here, nobody ever touches a pot that somebody else has worked with. Whoever adds sugar takes the bowl, and puts a *new* bowl on the table, with a label. The old one stays there until nobody needs it any more.\n\n\"Isn't that a waste?\" asks the niece.\n\n\"Ask me what was in bowl seven,\" says the cousin.\n\nShe asks. He reads it from the label.\n\n\"And now ask me what will come out if somebody else does the same with the same bowl tomorrow.\"\n\n\"The same thing?\"\n\n\"Exactly the same. Always. That's why I can give ten people ten bowls at once, and nobody gets in anyone's way.\" He slides a tray over to her. \"With your aunt, you have to know who was at the pot before you. With us, it says everything on the label.\"\n\nIn the evening, she tells Meena about it. Meena thinks it over.\n\n\"More to wash up,\" she says. \"But I'd like to have his labels.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "PyTorch isn't the only tool. **JAX** comes from Google, and is used for some of the largest models in the world and a lot in science: physics, chemistry, biology. It looks like NumPy, but it *thinks* differently: there are no objects that remember something, only **functions**.\n\nYou don't have to switch. But whoever has seen the same thing in two languages understands it better. And some things that are hard in PyTorch are one word in JAX. Six parts:\n\n1. **Nothing is changed:** arrays and pure functions.\n2. **`grad`:** a function that makes functions.\n3. **`jit`:** translating, and what gets lost in the process.\n4. **Dice:** randomness without a memory.\n5. **`vmap` and trees:** written for one, applied to many.\n6. **A whole training:** and when you should choose which tool.\n\nYou need C3.1 (autograd), C3.4 (the loop) and C3.6 (`torch.compile`). A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-pure",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: Nothing is changed",
+            "body": "`jax.numpy` (usually `jnp`) has nearly the same commands as NumPy. But arrays are **unchangeable**. `x[0] = 5` is forbidden. Instead: `y = x.at[0].set(5)` makes a *new* array.\n\nBehind this is the most important idea of JAX, the **[[pure function]]**:\n\n1. The result depends *only* on the inputs.\n2. The function changes *nothing* outside: no list, no variable, no screen.\n\nSame input, same output. Always. What do you gain from this? JAX may do anything with such a function: take its derivative, translate it, calculate it a thousand times at the same time, divide it among eight cards. It knows that nothing surprising will happen."
+          }
+        },
+        {
+          "id": "u-nb-array",
+          "type": "notebook-code",
+          "title": "Like NumPy, but nothing is ever changed",
+          "data": {
+            "code": "x = jnp.arange(6.0).reshape(2, 3)\nprint((x @ x.T).tolist(), '|', x.mean(axis=0).tolist())\ntry:\n    x[0, 0] = 99\nexcept TypeError as e:\n    print('error:', str(e)[:54], '...')\ny = x.at[0, 0].set(99)                      # a NEW array\nprint('old:', x[0].tolist(), '| new:', y[0].tolist())\nprint('add up in places:', jnp.zeros(3).at[jnp.array([0, 2, 2])].add(1).tolist())",
+            "output": "[[5.0, 14.0], [14.0, 50.0]] | [1.5, 2.5, 3.5]\nerror: JAX arrays are immutable and do not support in-place i ...\nold: [0.0, 1.0, 2.0] | new: [99.0, 1.0, 2.0]\nadd up in places: [1.0, 0.0, 2.0]",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "1",
+            "ask": "JAX has nearly the same commands as NumPy. But what happens with `x[0, 0] = 99`?"
+          }
+        },
+        {
+          "id": "u-we-pure",
+          "type": "worked-example",
+          "title": "Pure or not?",
+          "data": [
+            {
+              "label": "`def f(x): return x ** 2 + 1`",
+              "content": "Pure."
+            },
+            {
+              "label": "`def f(x): print(x); return x`",
+              "content": "Not pure: it does something outside. (The printing would only happen while it's being translated.)"
+            },
+            {
+              "label": "`def f(x): return x * factor`, with `factor` from outside",
+              "content": "Pure only for as long as `factor` never changes. Dangerous! Better: `f(x, factor)`."
+            },
+            {
+              "label": "`def f(x): x = x.at[0].set(0); return x`",
+              "content": "Pure. The name `x` is only used again inside. The array outside stays as it was."
+            },
+            {
+              "label": "`net(x)` in PyTorch",
+              "content": "Not pure: the result depends on the weights in the object, on `train()` or `eval()`, and on the dice."
+            },
+            {
+              "label": "How do you make it pure?",
+              "content": "Everything that it needs becomes an *input*: `forward(params, x, key)`. Everything that changes becomes an *output*."
+            }
+          ],
+          "meta": {
+            "insight": "The question is always: if I know the inputs, do I know the result?"
+          }
+        },
+        {
+          "id": "u-grad",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: A function that makes functions",
+            "body": "In PyTorch, you calculate a loss, call `loss.backward()`, and find the slopes in `.grad` of the weights.\n\nIn JAX, you take the **function** of the loss, and turn it into a new one:\n\n```\nslope = jax.grad(loss)                  # a new function with the same inputs\ng = slope(params, x, t)                 # the slopes, in the same nesting as params\n```\n\n- The slope is taken with respect to the **first** argument. Others with `argnums`.\n- `jax.value_and_grad(loss)` returns both: the loss and the slopes. You nearly always want this one.\n- There's nothing to clear: no `zero_grad`. The slopes aren't stored anywhere, they're simply the *result*.\n- `jax.grad(jax.grad(f))` is the second derivative. It's that simple."
+          }
+        },
+        {
+          "id": "u-nb-grad",
+          "type": "notebook-code",
+          "title": "A function that makes functions",
+          "data": {
+            "code": "f = lambda w: (w - 3) ** 2\nslope = jax.grad(f)                         # not a number, but a new FUNCTION\nprint('slope at 5:', slope(5.0), '| at 3:', slope(3.0))\nprint('slope of the slope:', jax.grad(jax.grad(f))(5.0))\n\ndef loss(params, x, t):\n    return ((params['w'] * x + params['b'] - t) ** 2).mean()\nparams = {'w': jnp.array(1.0), 'b': jnp.array(0.0)}\nx, t = jnp.array([1.0, 2.0]), jnp.array([3.0, 5.0])\nvalue, slopes = jax.value_and_grad(loss)(params, x, t)      # with respect to the FIRST argument\nprint('loss:', value, '| slopes:', {k: float(v) for k, v in slopes.items()})",
+            "output": "slope at 5: 4.0 | at 3: 0.0\nslope of the slope: 2.0\nloss: 6.5 | slopes: {'b': -5.0, 'w': -8.0}",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "2",
+            "ask": "`jax.grad(f)` returns a function. And what comes out if the first argument is a dictionary with two weights?"
+          }
+        },
+        {
+          "id": "u-we-grad",
+          "type": "worked-example",
+          "title": "Check by hand",
+          "data": [
+            {
+              "label": "The model",
+              "content": "$w \\cdot x + b$ with $w = 1, b = 0$. Two examples: $x = (1, 2)$, targets $(3, 5)$."
+            },
+            {
+              "label": "The errors",
+              "content": "$1 - 3 = -2$ and $2 - 5 = -3$."
+            },
+            {
+              "label": "The loss",
+              "content": "$\\frac{4 + 9}{2} = 6.5$ ✓."
+            },
+            {
+              "label": "The slope for $w$",
+              "content": "$\\frac{2 \\cdot (-2) \\cdot 1 + 2 \\cdot (-3) \\cdot 2}{2} = \\frac{-4 - 12}{2} = -8$ ✓."
+            },
+            {
+              "label": "The slope for $b$",
+              "content": "$\\frac{-4 - 6}{2} = -5$ ✓."
+            },
+            {
+              "label": "What came back?",
+              "content": "`{'w': -8, 'b': -5}`: a dictionary like the one that went in. So the next step is easy: go through both at the same time."
+            }
+          ],
+          "meta": {
+            "insight": "Whatever shape the weights have, their slopes have the same one. This makes everything that follows very short."
+          }
+        },
+        {
+          "id": "u-qc-grad",
+          "type": "quick-check",
+          "data": {
+            "question": "`f = lambda x: x ** 3`. What does `jax.grad(jax.grad(f))(2.0)` return?",
+            "format": "numeric",
+            "answer": "12",
+            "tolerance": 0.001,
+            "explanation": "$3x^2$, and then $6x$. At $2$: $12$."
+          }
+        },
+        {
+          "id": "u-jit",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Translating",
+            "body": "`jax.jit(f)` returns a fast version of `f`. At the *first* call, the following happens:\n\n1. JAX calls your function with **[[tracer]]s**: placeholders that have a shape and a type, but no value.\n2. It writes down what you do with them. That's called *tracing*.\n3. The translator (**XLA**) turns this plan into fast code for your processor or your card.\n4. This code is remembered, for *this shape*.\n\nWith the second call, your Python isn't run at all any more. Only the finished code.\n\nThis is like `torch.compile` (C3.6), only stricter: in JAX, `jit` is the normal case, and *everything* has to fit into the plan."
+          }
+        },
+        {
+          "id": "u-nb-jit",
+          "type": "notebook-code",
+          "title": "Translated once, used often",
+          "data": {
+            "code": "visits = []\n@jax.jit\ndef f(x):\n    visits.append(x.shape)                  # ordinary Python: only runs while it's being TRANSLATED\n    return jnp.sin(x).sum() * 2\n\nfor _ in range(5): f(jnp.ones(3))\nprint('called 5 times, Python ran', len(visits), 'time(s)')\nf(jnp.ones(4))\nprint('with a new shape:', len(visits), 'time(s)')\nf(jnp.ones(3))\nprint('the old shape again:', len(visits), 'time(s)')\n\n@jax.jit\ndef g(x):\n    print('   x is', type(x).__name__.replace('DynamicJaxprTracer', 'JitTracer'), 'with the shape', x.shape)\n    return x + 1\nprint('result:', g(jnp.ones(2)).tolist())",
+            "output": "called 5 times, Python ran 1 time(s)\nwith a new shape: 2 time(s)\nthe old shape again: 2 time(s)\n   x is JitTracer with the shape (2,)\nresult: [2.0, 2.0]",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "3",
+            "ask": "Inside the function, something is written into a list. After five calls, how many entries does the list have?"
+          }
+        },
+        {
+          "id": "u-nb-trap",
+          "type": "notebook-code",
+          "title": "What the translator can't see",
+          "data": {
+            "code": "factor = 2.0\n@jax.jit\ndef f(x): return x * factor                 # takes a look at a value from OUTSIDE\nprint('factor 2:', f(1.0))\nfactor = 10.0\nprint('factor 10:', f(1.0), '(!)')\n\n@jax.jit\ndef relu(x):\n    if x > 0: return x                      # a question to Python about a value\n    return 0.0\ntry:\n    relu(1.0)\nexcept jax.errors.TracerBoolConversionError as e:\n    print('error:', type(e).__name__)\ngood = jax.jit(lambda x: jnp.where(x > 0, x, 0.0))          # calculate both, and choose\nprint('with jnp.where:', good(-1.0), good(2.0))",
+            "output": "factor 2: 2.0\nfactor 10: 2.0 (!)\nerror: TracerBoolConversionError\nwith jnp.where: 0.0 2.0",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "4",
+            "ask": "`factor` is changed after the first call. What does the translated function return the second time?"
+          }
+        },
+        {
+          "id": "u-we-trap",
+          "type": "worked-example",
+          "title": "Three surprises, one cause",
+          "data": [
+            {
+              "label": "`factor` was changed, and nothing happened",
+              "content": "While tracing, `factor` was $2.0$. This number has gone into the plan as a fixed value. Nobody looks at the variable any more."
+            },
+            {
+              "label": "The list only got one entry",
+              "content": "`append` is Python, and not a calculation with tracers. It's not in the plan."
+            },
+            {
+              "label": "`if x > 0` is an error",
+              "content": "A tracer has no value. Python asks *yes or no?*, and nobody can answer."
+            },
+            {
+              "label": "The common cause",
+              "content": "Your function is run *once*, without values. What counts is only what happens to the tracers."
+            },
+            {
+              "label": "The ways out",
+              "content": "Values from outside: as an argument. Cases: `jnp.where` (calculate both, and choose) or `jax.lax.cond`. Loops: `jax.lax.scan`. Printing: `jax.debug.print`."
+            },
+            {
+              "label": "And if a value really is a fixed setting?",
+              "content": "`static_argnums`: then JAX makes a plan of its own for each value. Good for *number of layers*, and bad for *learning rate*."
+            }
+          ],
+          "meta": {
+            "insight": "Read a function with jit as if it was being read aloud to somebody who only knows the shapes."
+          }
+        },
+        {
+          "id": "u-table-times",
+          "type": "comparison",
+          "title": "What does translating bring? (one epoch with 93 steps, small network, measured on a computer with two processor cores)",
+          "data": {
+            "headers": [
+              "How",
+              "First epoch",
+              "Every further one"
+            ],
+            "items": [
+              [
+                "Without a translation",
+                "1.43 s",
+                "0.61 s"
+              ],
+              [
+                "`jax.jit` around one step",
+                "0.18 s",
+                "0.070 s"
+              ],
+              [
+                "`jax.jit` around the whole epoch, with `lax.scan`",
+                "0.16 s",
+                "0.024 s"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-times",
+          "type": "worked-example",
+          "title": "Read the table",
+          "data": [
+            {
+              "label": "Without a translation",
+              "content": "0.61 seconds. Each of the 93 steps consists of dozens of small orders from Python."
+            },
+            {
+              "label": "`jit` around one step",
+              "content": "9 times as fast. Now it's only 93 orders."
+            },
+            {
+              "label": "`jit` around the whole epoch",
+              "content": "26 times as fast. *One* order. Python isn't involved any more at all."
+            },
+            {
+              "label": "The first epoch",
+              "content": "It contains the translation. Here, that's 0.1 seconds. With large networks, it can be several minutes."
+            },
+            {
+              "label": "Is JAX faster than PyTorch, then?",
+              "content": "You can't tell that from this table. For a few large matrix products, both are about the same. JAX is good when there are many small operations, or on TPUs, Google's own cards."
+            }
+          ],
+          "meta": {
+            "insight": "Put the jit as far outside as possible. It can only put together what it sees."
+          }
+        },
+        {
+          "id": "u-keys",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: Dice without a memory",
+            "body": "`torch.randn(3)` gives something different each time. So it's not a pure function: somewhere, there's a hidden state.\n\nIn JAX, this state is visible. It's called a **[[key]]**, and you have to hand it over: `jax.random.normal(key, (3,))`. Same key, same numbers. Always.\n\nSo for each new purpose, you need a *new* key. You get it by splitting:\n\n```\nkey, sub = jax.random.split(key)        # one to keep, one to use\nkeys = jax.random.split(key, 100)       # a hundred at once\nk = jax.random.fold_in(key, step)       # one that belongs to this step\n```\n\n**The rule: never use a key twice.** It's a nuisance, and it has a great advantage: every training can be repeated exactly, even when it's divided among a thousand cards."
+          }
+        },
+        {
+          "id": "u-nb-keys",
+          "type": "notebook-code",
+          "title": "Dice without a memory",
+          "data": {
+            "code": "key = jax.random.key(0)\na, b = jax.random.normal(key, (3,)), jax.random.normal(key, (3,))\nprint('the same key twice:', 'the same numbers' if (a == b).all() else 'different numbers')\nkey, sub = jax.random.split(key)            # makes two new keys out of one. One to use, one to keep\nc = jax.random.normal(sub, (3,))\nkey, sub = jax.random.split(key)\nd = jax.random.normal(sub, (3,))\nprint('a fresh key each time:', 'the same numbers' if (c == d).all() else 'different numbers')\nmany = jax.random.split(key, 4)             # four independent ones\nprint('four dice at once:', len({float(jax.random.uniform(k)) for k in many}), 'different numbers')",
+            "output": "the same key twice: the same numbers\na fresh key each time: different numbers\nfour dice at once: 4 different numbers",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "5",
+            "ask": "In PyTorch, two calls of `randn` give different numbers. And here, with the same key?"
+          }
+        },
+        {
+          "id": "u-we-keys",
+          "type": "worked-example",
+          "title": "Dropout in a training with 1,000 steps",
+          "data": [
+            {
+              "label": "Wrong",
+              "content": "One key for the whole training, `key = jax.random.key(0)`, and `bernoulli(key, ...)` in every step. The *same* units are deleted a thousand times. Half of the network never learns."
+            },
+            {
+              "label": "Also wrong",
+              "content": "`key = jax.random.key(step)` for the dropout, **and** the same one for mixing the data. Now the two depend on each other. You'd never notice it, but it isn't random any more."
+            },
+            {
+              "label": "Right",
+              "content": "At the start: `order, drop = jax.random.split(key)`. One for each *purpose*."
+            },
+            {
+              "label": "And in each step",
+              "content": "`jax.random.fold_in(drop, step)`. One for each *step*."
+            },
+            {
+              "label": "And in each layer",
+              "content": "`jax.random.fold_in(k, i)`. One for each *layer*."
+            },
+            {
+              "label": "The reward",
+              "content": "If something strange happens in step 731, you can repeat exactly *this* step, without the 730 before it. In PyTorch, you'd have to have saved the state of the dice."
+            }
+          ],
+          "meta": {
+            "insight": "Think of keys like paths: training / dropout / step 731 / layer 2. Each place has one of its own."
+          }
+        },
+        {
+          "id": "u-vmap",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: Written for one, applied to many",
+            "body": "In C3.6, you thought hard about shapes: where does a dimension have to be added so that the batch fits? In JAX, you write the function for **one** example, and **`jax.vmap`** does the rest.\n\n`jax.vmap(f, in_axes=(None, 0))` means: the first argument is the *same* for everybody, and the second one has a batch in dimension 0. Out comes a function for the whole batch. No loop is run inside: JAX rebuilds the calculation into one with large matrices.\n\nAnd now the best thing: these tools can be **combined**. `jax.jit(jax.vmap(jax.grad(loss), (None, 0, 0)))` is a fast function that gives one slope *for each single example*. In PyTorch, `backward()` only gives you the sum."
+          }
+        },
+        {
+          "id": "u-nb-vmap",
+          "type": "notebook-code",
+          "title": "Write it for one, and apply it to many",
+          "data": {
+            "code": "def similarity(a, b):                        # for TWO vectors. No batch anywhere\n    return a @ b / jnp.sqrt((a @ a) * (b @ b))\n\nphotos, others = train[0][:5], train[0][5:9]\npairs = jax.vmap(similarity)(photos[:4], others)            # first with first, second with second, ...\ntable = jax.vmap(jax.vmap(similarity, (None, 0)), (0, None))(photos, others)       # each with each\nprint('pairs:', pairs.shape, '| table:', table.shape)\nprint('the same as with a loop:', bool(jnp.allclose(table[2, 3], similarity(photos[2], others[3]))))\n\nloss = lambda w, x, t: (w @ x - t) ** 2     # the loss of ONE example\nw, X, t = jnp.ones(3), jnp.arange(12.0).reshape(4, 3), jnp.zeros(4)\neach = jax.vmap(jax.grad(loss), (None, 0, 0))(w, X, t)\nprint('one slope for each example:', each.shape)",
+            "output": "pairs: (4,) | table: (5, 4)\nthe same as with a loop: True\none slope for each example: (4, 3)",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "6",
+            "ask": "`similarity` only knows two vectors. How do you get a table of 5 · 4 comparisons out of it, without a loop?"
+          }
+        },
+        {
+          "id": "u-we-vmap",
+          "type": "worked-example",
+          "title": "Read the combination from the inside to the outside",
+          "data": [
+            {
+              "label": "`loss(w, x, t)`",
+              "content": "One example. A number comes out."
+            },
+            {
+              "label": "`jax.grad(loss)`",
+              "content": "One example. A slope comes out, as large as `w`: $(3,)$."
+            },
+            {
+              "label": "`jax.vmap(..., (None, 0, 0))`",
+              "content": "`w` for everybody, `x` and `t` one by one. Four examples: $(4, 3)$."
+            },
+            {
+              "label": "`jax.jit(...)`",
+              "content": "The same, translated."
+            },
+            {
+              "label": "And the other way round, `jax.grad(jax.vmap(loss))`?",
+              "content": "Error: `grad` only works if *one number* comes out, and here there are four. First take the mean: `lambda ...: jax.vmap(loss, ...)(...).mean()`."
+            },
+            {
+              "label": "What are single slopes good for?",
+              "content": "To find strange examples (Apply), to protect private data (no single person may have too much influence), and to see whether the examples of a batch agree."
+            }
+          ],
+          "meta": {
+            "insight": "Say aloud what goes in and what comes out at each stage. Then even four tools inside each other are easy."
+          }
+        },
+        {
+          "id": "u-tree",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Trees",
+            "body": "Weights are a *nested collection* of dictionaries, lists and arrays. JAX calls this a **[[pytree]]**. Nearly all functions can handle it: `grad` returns one, `jit` and `vmap` take them.\n\n`jax.tree.map(f, a, b)` goes through two trees with the same nesting at the same time, and applies `f` to each pair of leaves. So *one step of gradient descent for any network in the world* is a single line:\n\n`jax.tree.map(lambda p, g: p - rate * g, params, slopes)`"
+          }
+        },
+        {
+          "id": "u-nb-tree",
+          "type": "notebook-code",
+          "title": "Weights are only a nested collection",
+          "data": {
+            "code": "params = {'first': {'W': jnp.ones((3, 2)), 'b': jnp.zeros(2)}, 'layers': [jnp.ones(4), jnp.ones(1)]}\nprint('shapes:', jax.tree.map(lambda p: p.shape, params))\nprint('numbers altogether:', sum(p.size for p in jax.tree.leaves(params)))\nslopes = jax.tree.map(lambda p: jnp.full_like(p, 0.5), params)\nnew = jax.tree.map(lambda p, g: p - 0.1 * g, params, slopes)        # one step of gradient descent, for ANY network\nprint('new bias:', [round(float(v), 3) for v in new['first']['b']], '| old one:', params['first']['b'].tolist())",
+            "output": "shapes: {'first': {'W': (3, 2), 'b': (2,)}, 'layers': [(4,), (1,)]}\nnumbers altogether: 13\nnew bias: [-0.05, -0.05] | old one: [0.0, 0.0]",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "7",
+            "ask": "The weights are in a dictionary with lists inside. How do you write a step that works for every nesting?"
+          }
+        },
+        {
+          "id": "u-training",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 6: A whole training",
+            "body": "Put together, this gives a pattern that you'll see in every JAX program:\n\n```\n@jax.jit\ndef step(state, batch, key):\n    params, opt = state\n    value, slopes = jax.value_and_grad(loss)(params, batch, key)\n    updates, opt = optimizer.update(slopes, opt, params)\n    return (optax.apply_updates(params, updates), opt), value\n\nfor batch in ...:\n    state, value = step(state, batch, key)\n```\n\n**State in, state out.** The weights, the averages of Adam, the counter: everything is in `state`, and everything is visible. That's why a checkpoint (C3.5) in JAX is so simple: save `state` and the key. There *is* nothing else."
+          }
+        },
+        {
+          "id": "u-nb-net",
+          "type": "notebook-code",
+          "title": "A whole network, only with functions",
+          "data": {
+            "code": "def init(key, sizes):\n    params = []\n    for a, b in zip(sizes, sizes[1:]):\n        key, sub = jax.random.split(key)\n        params.append({'W': jax.random.normal(sub, (a, b)) * math.sqrt(2 / a), 'b': jnp.zeros(b)})\n    return params\n\ndef forward(params, x):\n    for p in params[:-1]: x = jax.nn.relu(x @ p['W'] + p['b'])\n    return x @ params[-1]['W'] + params[-1]['b']\n\ndef loss(params, x, t):\n    return optax.softmax_cross_entropy_with_integer_labels(forward(params, x), t).mean()\n\n@jax.jit\ndef step(params, x, t):\n    value, slopes = jax.value_and_grad(loss)(params, x, t)\n    return jax.tree.map(lambda p, g: p - 0.1 * g, params, slopes), value\n\nparams, key = init(jax.random.key(0), [784, 128, 10]), jax.random.key(1)\nX, y = train\nfor epoch in range(6):\n    key, sub = jax.random.split(key)\n    for j in np.asarray(jax.random.permutation(sub, len(X)))[:5952].reshape(-1, 64):\n        params, value = step(params, X[j], y[j])            # the new weights come OUT. Nothing is changed\nright = (forward(params, val[0]).argmax(1) == val[1]).mean()\nprint(f'{right:.0%} right on validation photos')\nprint('what is the network?', type(params).__name__, 'with', len(params), 'dictionaries')",
+            "output": "83% right on validation photos\nwhat is the network? list with 2 dictionaries",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "8",
+            "ask": "No class, no `self`, no `zero_grad`. Where are the weights, and how does the next step get the new ones?"
+          }
+        },
+        {
+          "id": "u-we-state",
+          "type": "worked-example",
+          "title": "Where has everything gone?",
+          "data": [
+            {
+              "label": "The weights",
+              "content": "In PyTorch: inside `net`. Here: in `params`, an ordinary list of dictionaries. You can print it, save it, or send it by e-mail."
+            },
+            {
+              "label": "The slopes",
+              "content": "In PyTorch: in `p.grad`. Here: in the variable `slopes`, and after the step, they're gone."
+            },
+            {
+              "label": "The step",
+              "content": "In PyTorch, `optimizer.step()` changes the weights, wherever they are. Here, `step` returns *new* ones. If you forget `params =`, nothing happens."
+            },
+            {
+              "label": "The mode",
+              "content": "In PyTorch: `net.train()`. Here: the function gets a key, or it doesn't (see Reinforce)."
+            },
+            {
+              "label": "Isn't it wasteful to make new weights every time?",
+              "content": "While translating, XLA notices that nobody needs the old ones any more, and uses their memory again. With `donate_argnums`, you can promise this explicitly."
+            },
+            {
+              "label": "Comparing two networks",
+              "content": "`params_a` and `params_b`, and the same `forward`. Nothing has to be copied, and nothing can be mixed up."
+            }
+          ],
+          "meta": {
+            "insight": "You have to carry more in your hands. In return, nothing ever happens behind your back."
+          }
+        },
+        {
+          "id": "u-nb-optax",
+          "type": "notebook-code",
+          "title": "An optimizer without a memory of its own",
+          "data": {
+            "code": "params = {'w': jnp.array([1.0, 2.0])}\noptimizer = optax.chain(optax.clip_by_global_norm(1.0), optax.adamw(learning_rate=0.1))       # put together from parts\nstate = optimizer.init(params)              # the averages lie OUTSIDE, in our hands\nslopes = {'w': jnp.array([30.0, 40.0])}\nupdates, state = optimizer.update(slopes, state, params)    # the old state goes in, and a new one comes out\nparams = optax.apply_updates(params, updates)\nprint('new weights:', [round(float(v), 3) for v in params['w']])\nprint('steps so far:', int(state[1][0].count), '| average of the slopes:', [round(float(v), 3) for v in state[1][0].mu['w']])",
+            "output": "new weights: [0.9, 1.9]\nsteps so far: 1 | average of the slopes: [0.06, 0.08]",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "9",
+            "ask": "Where does Adam keep its averages, if a function isn't allowed to remember anything?"
+          }
+        },
+        {
+          "id": "u-nb-scan",
+          "type": "notebook-code",
+          "title": "A loop inside the translation",
+          "data": {
+            "code": "def one(w, x):                               # (state, next input) -> (new state, what's to be noted)\n    w = w - 0.1 * 2 * (w - x)\n    return w, w\nend, path = jax.lax.scan(one, 0.0, jnp.array([1.0, 1.0, 1.0, 5.0]))\nprint('end:', round(float(end), 4), '| path:', [round(float(v), 4) for v in path])\n\n@jax.jit\ndef many(w):                                # 10,000 steps, a single order to the computer\n    return jax.lax.scan(lambda w, _: (w - 0.001 * 2 * (w - 3.0), None), w, None, length=10_000)[0]\nprint('after 10,000 steps:', round(float(many(0.0)), 4))",
+            "output": "end: 1.3904 | path: [0.2, 0.36, 0.488, 1.3904]\nafter 10,000 steps: 2.9999",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "10",
+            "ask": "`scan` carries a state along, as in a loop. Where does the state arrive after the inputs 1, 1, 1, 5?"
+          }
+        },
+        {
+          "id": "u-we-scan",
+          "type": "worked-example",
+          "title": "Calculate a scan",
+          "data": [
+            {
+              "label": "The rule",
+              "content": "$w \\leftarrow w - 0.2\\,(w - x)$, so $w \\leftarrow 0.8\\,w + 0.2\\,x$. The start: $0$."
+            },
+            {
+              "label": "Input 1",
+              "content": "$0.2$."
+            },
+            {
+              "label": "Input 1",
+              "content": "$0.16 + 0.2 = 0.36$."
+            },
+            {
+              "label": "Input 1",
+              "content": "$0.288 + 0.2 = 0.488$."
+            },
+            {
+              "label": "Input 5",
+              "content": "$0.3904 + 1 = 1.3904$ ✓."
+            },
+            {
+              "label": "Why not simply a `for` loop?",
+              "content": "It works, too! But while tracing, it's *rolled out*: 10,000 steps become 10,000 pieces of plan, and the translation takes for ever. `scan` stays one piece."
+            },
+            {
+              "label": "What else is that?",
+              "content": "A state that's carried along from word to word: exactly this is a recurrent network (D2)."
+            }
+          ],
+          "meta": {
+            "insight": "scan: state in, state out, and a note along the way. It's the same pattern as the whole training."
+          }
+        },
+        {
+          "id": "u-nb-same",
+          "type": "notebook-code",
+          "title": "JAX and PyTorch: the same slopes",
+          "data": {
+            "code": "import torch\nrng = np.random.default_rng(0)\nW, b = rng.normal(size=(784, 10)).astype(np.float32) * 0.03, np.zeros(10, np.float32)\nx, t = np.asarray(train[0][:32]), np.asarray(train[1][:32])\n\ndef loss(params, x, t):\n    return optax.softmax_cross_entropy_with_integer_labels(x @ params[0] + params[1], t).mean()\nvalue, (gW, gb) = jax.value_and_grad(loss)((jnp.asarray(W), jnp.asarray(b)), x, t)\n\nWt, bt = torch.tensor(W, requires_grad=True), torch.tensor(b, requires_grad=True)\nother = torch.nn.functional.cross_entropy(torch.tensor(x) @ Wt + bt, torch.tensor(t).long())\nother.backward()\nprint('the same loss  :', abs(float(value) - other.item()) < 1e-5)\nprint('the same slopes:', np.allclose(gW, Wt.grad.numpy(), atol=1e-5) and np.allclose(gb, bt.grad.numpy(), atol=1e-5))",
+            "output": "the same loss  : True\nthe same slopes: True",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "11",
+            "ask": "The same weights, the same photos, two libraries. Do the same slopes come out?"
+          }
+        },
+        {
+          "id": "u-func",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "You can have both: torch.func",
+            "body": "PyTorch has taken over the best ideas. In `torch.func`, you'll find `grad`, `vmap`, `jacfwd` and `functional_call`:\n\n```\nfrom torch.func import functional_call, grad, vmap\nparams = dict(net.named_parameters())\ndef loss(params, x, t):\n    return F.cross_entropy(functional_call(net, params, (x[None],)), t[None])\neach = vmap(grad(loss), in_dims=(None, 0, 0))(params, X, t)     # one slope for each photo\n```\n\nSo the way of thinking from this chapter also helps you if you never write a line of JAX."
+          }
+        },
+        {
+          "id": "u-we-sum",
+          "type": "worked-example",
+          "title": "Why can't backward() give you single slopes?",
+          "data": [
+            {
+              "label": "What PyTorch does",
+              "content": "It carries the blame of all 64 photos back *together*. In each layer, it calculates $X^\\top D$: a matrix product that adds up over the photos at the same time (C1.7)."
+            },
+            {
+              "label": "The single parts",
+              "content": "$x_i^\\top d_i$ for each photo $i$ would be 64 matrices. They're never written down, because that would need 64 times the memory."
+            },
+            {
+              "label": "The clumsy way",
+              "content": "Call `backward()` 64 times, with one photo each."
+            },
+            {
+              "label": "With `vmap`",
+              "content": "The same 64 matrices, but calculated in one go. Measured with 256 photos on our computer: 31 ms instead of 74 ms. On a graphics card, the difference is far larger."
+            },
+            {
+              "label": "The price",
+              "content": "The memory. For a network with 100 million weights, 64 single slopes would be 26 GB. So it's for small networks, for parts of a network, or for small portions."
+            }
+          ],
+          "meta": {
+            "insight": "Nobody forbids you to have single slopes. They're just expensive, and that's why PyTorch doesn't show them by itself."
+          }
+        },
+        {
+          "id": "u-table-words",
+          "type": "comparison",
+          "title": "The same idea in two languages",
+          "data": {
+            "headers": [
+              "PyTorch",
+              "JAX",
+              "The difference"
+            ],
+            "items": [
+              [
+                "`x[0] = 5`",
+                "`x = x.at[0].set(5)`",
+                "Changing or making a new one"
+              ],
+              [
+                "`loss.backward()`, `p.grad`",
+                "`jax.grad(loss)(params)`",
+                "Slopes are stored, or returned"
+              ],
+              [
+                "`optimizer.zero_grad()`",
+                "not needed",
+                "There's nothing to clear"
+              ],
+              [
+                "`nn.Module` with weights inside",
+                "a function, and the weights next to it",
+                "With Flax (`nnx`), objects also exist in JAX"
+              ],
+              [
+                "`net.train()`, `net.eval()`",
+                "an argument of the function",
+                "Visible instead of hidden"
+              ],
+              [
+                "`torch.manual_seed(0)`",
+                "`key = jax.random.key(0)`, and split",
+                "One state for everything, or one key for each purpose"
+              ],
+              [
+                "`torch.compile`",
+                "`jax.jit`",
+                "Optional, or the normal case"
+              ],
+              [
+                "`torch.func.vmap`",
+                "`jax.vmap`",
+                "The same idea: PyTorch has adopted it"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "What comes out?",
+          "data": {
+            "explanation": "If all five were easy for you, you can already read most JAX programs.",
+            "steps": [
+              {
+                "blank": true,
+                "prompt": "`jax.grad(lambda x: x ** 2)(5.0)`",
+                "format": "numeric",
+                "answer": "10"
+              },
+              {
+                "blank": true,
+                "prompt": "`f = jax.jit(...)` is called with the shapes (3,), (3,), (4,), (3,). How many translations are there?",
+                "format": "numeric",
+                "answer": "2"
+              },
+              {
+                "blank": true,
+                "prompt": "`jax.vmap(f)` with an input of the shape (20, 7): which shape does `f` see? Give the one number.",
+                "format": "numeric",
+                "answer": "7"
+              },
+              {
+                "blank": true,
+                "prompt": "`jax.random.split(key, 5)`: how many new keys are there?",
+                "format": "numeric",
+                "answer": "5"
+              },
+              {
+                "blank": true,
+                "prompt": "`jnp.zeros(2).at[jnp.array([1, 1, 1])].add(2)`: what's in place 1?",
+                "format": "numeric",
+                "answer": "6"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-pitfall-time",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I've measured: `jit` makes my function slower!",
+            "correction": "Two popular mistakes. First: the first call contains the translation. So measure from the second one on. Secondly: JAX works like a graphics card (C3.5): the order comes back at once, and the calculation goes on in the background. So write `f(x).block_until_ready()` before you look at the clock. And then there's a real case: if the shape is different in every call, it's translated every time. Then `jit` really is slower. Pad to a few fixed lengths."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Which one should you learn?",
+          "meta": {
+            "misconception": "JAX is more elegant and faster, so I'll forget about PyTorch.",
+            "correction": "PyTorch is used in most companies and in most published papers. Nearly every finished model exists there first, and when you look for an error message, a thousand people have had it before you. For a job, PyTorch is the safe choice. JAX is worth it if you calculate something *unusual*: second derivatives, physics, thousands of small simulations at once, TPUs, or research at certain labs. What really stays with you are the ideas: pure functions, visible state, writing for one and applying it to many. They make your PyTorch programs better as well. And `torch.func` offers `grad` and `vmap` there, too."
+          }
+        },
+        {
+          "id": "u-table-first",
+          "type": "comparison",
+          "title": "First aid",
+          "data": {
+            "headers": [
+              "What you see",
+              "Look here first"
+            ],
+            "items": [
+              [
+                "*TracerBoolConversionError*",
+                "An `if` or `while` about a value: `jnp.where`, `lax.cond`, `lax.while_loop`"
+              ],
+              [
+                "*ConcretizationTypeError*",
+                "`float(x)`, `int(x)`, or a shape that depends on a value"
+              ],
+              [
+                "*JAX arrays are immutable*",
+                "`x.at[i].set(v)`"
+              ],
+              [
+                "Always the same dropout",
+                "The same key in every step"
+              ],
+              [
+                "A change has no effect",
+                "A variable from outside has become fixed in the plan"
+              ],
+              [
+                "*Gradient only defined for scalar-output functions*",
+                "Take the mean or the sum"
+              ],
+              [
+                "Translating takes for ever",
+                "A Python loop with many passes: `lax.scan`"
+              ],
+              [
+                "Every call is slow",
+                "New shapes each time"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Forwards and backwards, sharp curves, many cards, and the plan itself",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Forwards or backwards.** `jax.grad` goes backwards: good for many inputs and *one* output. `jax.jacfwd` goes forwards: good for few inputs and many outputs. The complete second derivative is calculated best with both: `jax.jacfwd(jax.grad(f))`. And curvature *in one direction*, $Hv$, costs only about as much as two slopes: `jax.jvp(jax.grad(f), (x,), (v,))`. You don't need the giant matrix for it (A4.5).\n\n**Look at the plan.** `jax.make_jaxpr(f)(x)` shows you what the tracing has written down, operation by operation. It's the best way to understand what `jit`, `grad` and `vmap` really do.\n\n**Many cards.** You say how an array is to be divided among the cards (`jax.sharding`), and `jit` divides up the calculation by itself, including the messages between the cards. The same program runs on one card and on a thousand.\n\n**Your own derivative.** With `jax.custom_vjp`, you write the way back yourself, for example if the automatic one is unstable with numbers (A7).\n\n**Libraries.** *Optax* for optimizers, *Flax* or *Equinox* for networks, *Orbax* for saving, *Diffrax* for differential equations, *NumPyro* for Bayesian statistics. Unlike PyTorch, there isn't *one* large package, but many small ones.\n\n**Why science likes it.** A simulation written in JAX can be derived with respect to its *settings*. Instead of trying out a thousand shapes of a wing, you let the slope tell you how to change it. This is called *differentiable programming*. The network is then only one part among many."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "JAX calculates with pure functions: everything that's needed goes in, and everything that changes comes out.",
+              "jax.grad turns a function into the function of its slope. There's nothing to clear.",
+              "jax.jit runs your Python once with placeholders. Values from outside become fixed, and an if about values is an error.",
+              "Random numbers need a key. Never use the same one twice.",
+              "With vmap, you write for one example, and apply it to many. It can be combined with grad and jit.",
+              "Weights are a tree, and jax.tree.map works for every nesting.",
+              "For most jobs: PyTorch. For unusual derivatives, science and TPUs: JAX."
+            ],
+            "formulas": [
+              "f \\;\\mapsto\\; \\nabla f",
+              "(s, x) \\;\\mapsto\\; (s', y)"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "What value_and_grad calculates, by hand",
+          "data": {
+            "code": "w = 1.0\nb = 0.0\ne1 = w * 1.0 + b - 3.0\ne2 = w * 2.0 + b - 5.0\nloss = (e1 * e1 + e2 * e2) / 2\nslope_w = (2 * e1 * 1.0 + 2 * e2 * 2.0) / 2\nslope_b = (2 * e1 + 2 * e2) / 2\nnew_w = w - 0.1 * slope_w\nnew_b = b - 0.1 * slope_b",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The weight.",
+                "vars": {
+                  "w": 1.0
+                }
+              },
+              {
+                "line": 2,
+                "note": "The bias.",
+                "vars": {
+                  "w": 1.0,
+                  "b": 0.0
+                }
+              },
+              {
+                "line": 3,
+                "note": "The error of the first example: x = 1, target 3.",
+                "vars": {
+                  "w": 1.0,
+                  "b": 0.0,
+                  "e1": -2.0
+                }
+              },
+              {
+                "line": 4,
+                "note": "The second one: x = 2, target 5.",
+                "vars": {
+                  "w": 1.0,
+                  "b": 0.0,
+                  "e1": -2.0,
+                  "e2": -3.0
+                }
+              },
+              {
+                "line": 5,
+                "note": "The mean of the squares.",
+                "vars": {
+                  "w": 1.0,
+                  "b": 0.0,
+                  "e1": -2.0,
+                  "e2": -3.0,
+                  "loss": 6.5
+                }
+              },
+              {
+                "line": 6,
+                "note": "The slope for w.",
+                "vars": {
+                  "w": 1.0,
+                  "b": 0.0,
+                  "e1": -2.0,
+                  "e2": -3.0,
+                  "loss": 6.5,
+                  "slope_w": -8.0
+                }
+              },
+              {
+                "line": 7,
+                "note": "The slope for b.",
+                "vars": {
+                  "w": 1.0,
+                  "b": 0.0,
+                  "e1": -2.0,
+                  "e2": -3.0,
+                  "loss": 6.5,
+                  "slope_w": -8.0,
+                  "slope_b": -5.0
+                }
+              },
+              {
+                "line": 8,
+                "note": "One step with the rate 0.1.",
+                "vars": {
+                  "w": 1.0,
+                  "b": 0.0,
+                  "e1": -2.0,
+                  "e2": -3.0,
+                  "loss": 6.5,
+                  "slope_w": -8.0,
+                  "slope_b": -5.0,
+                  "new_w": 1.8
+                }
+              },
+              {
+                "line": 9,
+                "note": "New values. The old ones still exist.",
+                "vars": {
+                  "w": 1.0,
+                  "b": 0.0,
+                  "e1": -2.0,
+                  "e2": -3.0,
+                  "loss": 6.5,
+                  "slope_w": -8.0,
+                  "slope_b": -5.0,
+                  "new_w": 1.8,
+                  "new_b": 0.5
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 4,
+                "variable": "loss",
+                "answer": "6.5"
+              },
+              {
+                "atStep": 5,
+                "variable": "slope_w",
+                "answer": "-8.0"
+              },
+              {
+                "atStep": 7,
+                "variable": "new_w",
+                "answer": "1.8"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-mini",
+          "type": "runnable-code",
+          "title": "The ideas of JAX in a few lines of NumPy (runs here)",
+          "data": {
+            "code": "import numpy as np\n# The ideas of JAX in 25 lines of NumPy. Runs here in the browser\n\ndef grad(f, h=1e-6):                          # takes a function, and returns a function\n    return lambda x, *rest: (f(x + h, *rest) - f(x - h, *rest)) / (2 * h)\n\ndef vmap(f):                                  # written for one, applied to many\n    return lambda X, *rest: np.array([f(x, *rest) for x in X])\n\ndef jit(f):                                   # looks at the function ONCE per shape, and remembers what it saw\n    seen = {}\n    def fast(x):\n        shape = np.shape(x)\n        if shape not in seen:\n            print('   translating for the shape', shape)\n            seen[shape] = f\n        return seen[shape](x)\n    return fast\n\ndef tree_map(f, *trees):                      # the same for every nesting\n    first = trees[0]\n    if isinstance(first, dict): return {k: tree_map(f, *(t[k] for t in trees)) for k in first}\n    if isinstance(first, list): return [tree_map(f, *parts) for parts in zip(*trees)]\n    return f(*trees)\n\nsquare = lambda x: x ** 2\nprint('slope at 3          :', round(grad(square)(3.0), 4))\nprint('for a whole list    :', vmap(grad(square))([1.0, 2.0, 3.0]).round(4).tolist())\nfast = jit(lambda x: np.sum(x * 2))\nprint(fast(np.ones(3)), fast(np.ones(3)), fast(np.ones(5)))\nparams, slopes = {'a': 1.0, 'rest': [2.0, 3.0]}, {'a': 10.0, 'rest': [10.0, 20.0]}\nprint('one step for any nesting:', tree_map(lambda p, g: p - 0.1 * g, params, slopes))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "slope at 3          : 6.0\nfor a whole list    : [2.0, 4.0, 6.0]\n   translating for the shape (3,)\n   translating for the shape (5,)\n6.0 6.0 10.0\none step for any nesting: {'a': 0.0, 'rest': [1.0, 1.0]}"
+          }
+        },
+        {
+          "id": "r-nb-work",
+          "type": "notebook-code",
+          "title": "The way you'd do it at work: a whole epoch as one order",
+          "data": {
+            "code": "def init(key, sizes):\n    keys = jax.random.split(key, len(sizes) - 1)\n    return [{'W': jax.random.normal(k, (a, b)) * math.sqrt(2 / a), 'b': jnp.zeros(b)} for k, a, b in zip(keys, sizes, sizes[1:])]\n\ndef forward(params, x, key=None, drop=0.2):                 # with a key: training. Without one: examination\n    for i, p in enumerate(params[:-1]):\n        x = jax.nn.relu(x @ p['W'] + p['b'])\n        if key is not None:\n            x = x * jax.random.bernoulli(jax.random.fold_in(key, i), 1 - drop, x.shape) / (1 - drop)\n    return x @ params[-1]['W'] + params[-1]['b']\n\ndef loss(params, x, t, key):\n    return optax.softmax_cross_entropy_with_integer_labels(forward(params, x, key), t).mean()\n\nepochs, steps = 10, len(train[0]) // 64\nplan = optax.warmup_cosine_decay_schedule(0.0, 0.003, warmup_steps=steps, decay_steps=epochs * steps)\nonly_matrices = lambda params: jax.tree.map(lambda p: p.ndim == 2, params)\noptimizer = optax.chain(optax.clip_by_global_norm(1.0), optax.adamw(plan, weight_decay=0.01, mask=only_matrices))\n\n@jax.jit\ndef epoch(state, key):\n    order, dice = jax.random.split(key)\n    batches = jax.random.permutation(order, len(train[0]))[:steps * 64].reshape(steps, 64)\n    def step(state, inputs):\n        (params, opt), (j, k) = state, inputs\n        value, slopes = jax.value_and_grad(loss)(params, train[0][j], train[1][j], k)\n        updates, opt = optimizer.update(slopes, opt, params)\n        return (optax.apply_updates(params, updates), opt), value\n    state, losses = jax.lax.scan(step, state, (batches, jax.random.split(dice, steps)))\n    return state, losses.mean()\n\nparams = init(jax.random.key(0), [784, 256, 128, 10])\nstate = (params, optimizer.init(params))\nfor i in range(epochs):\n    state, value = epoch(state, jax.random.fold_in(jax.random.key(1), i))\n    if i in (0, 4, 9): print(f'epoch {i + 1}: loss {value:.1f}, {(forward(state[0], val[0]).argmax(1) == val[1]).mean():.0%} right')\nnp.savez(Path(tempfile.gettempdir()) / 'net.npz', **{jax.tree_util.keystr(k): v for k, v in jax.tree_util.tree_leaves_with_path(state[0])})\nprint('saved:', sorted(np.load(Path(tempfile.gettempdir()) / 'net.npz').files)[:2], '...')",
+            "output": "epoch 1: loss 1.2, 77% right\nepoch 5: loss 0.4, 83% right\nepoch 10: loss 0.2, 86% right\nsaved: [\"[0]['W']\", \"[0]['b']\"] ...",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "12",
+            "ask": "Mixing, dropout, a timetable, AdamW, 93 steps: all in one translated function. What goes in, and what comes out?"
+          }
+        },
+        {
+          "id": "r-nb-fool",
+          "type": "notebook-code",
+          "title": "Slopes with respect to the photo",
+          "data": {
+            "code": "key, params = jax.random.key(1), [{'W': jax.random.normal(jax.random.key(i), (a, b)) * math.sqrt(2 / a), 'b': jnp.zeros(b)} for i, (a, b) in enumerate(((784, 128), (128, 10)))]\nforward = lambda p, x: jax.nn.relu(x @ p[0]['W'] + p[0]['b']) @ p[1]['W'] + p[1]['b']\nloss = lambda p, x, t: optax.softmax_cross_entropy_with_integer_labels(forward(p, x), t).mean()\nstep = jax.jit(lambda p, x, t: jax.tree.map(lambda a, g: a - 0.1 * g, p, jax.grad(loss)(p, x, t)))\nfor i in range(800):\n    j = jax.random.randint(jax.random.fold_in(key, i), (64,), 0, 6000)\n    params = step(params, train[0][j], train[1][j])\n\nright = forward(params, val[0]).argmax(1) == val[1]\nX, t = val[0][right][:500], val[1][right][:500]             # only photos that the network reads correctly\nby_photo = jax.grad(loss, argnums=1)(params, X, t)          # which pixels would have to change so that the loss RISES?\nfor size in (0.02, 0.1, 0.3):\n    fooled = X + size * jnp.sign(by_photo)                  # change each pixel by only this much\n    noise = X + size * jnp.sign(jax.random.normal(key, X.shape))\n    hit = lambda P: (forward(params, P).argmax(1) == t).mean()\n    print(f'each pixel changed by {size}: aimed {hit(fooled):.0%} right | at random {hit(noise):.0%} right')",
+            "output": "each pixel changed by 0.02: aimed 90% right | at random 100% right\neach pixel changed by 0.1: aimed 34% right | at random 99% right\neach pixel changed by 0.3: aimed 2% right | at random 97% right",
+            "notebook": "notebooks/c3-7-jax.ipynb",
+            "cell": "13",
+            "ask": "Each pixel may only be changed by a tiny amount. What does more harm: random changes, or changes along the slope?"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "Our function `step(params, x, t, key)` is pure, and we translate it with jax.jit.",
+              "We call it in a Python loop over the batches, and always take the new params with us.",
+              "For the dropout, we hand over the same key in every step, so that the training can be repeated.",
+              "At the end, we measure the accuracy without dropout."
+            ],
+            "errorLine": 2,
+            "explanation": "With the same key, the same units are deleted in every step. So part of the network never learns, and dropout doesn't have its effect. The training can also be repeated if each step gets its *own* key: `jax.random.fold_in(key, step)`."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Who does what?",
+          "data": {
+            "left": [
+              "jax.grad",
+              "jax.jit",
+              "jax.vmap",
+              "jax.lax.scan",
+              "jax.tree.map"
+            ],
+            "right": [
+              "makes a function for the slope",
+              "translates a function into fast code",
+              "applies a function for one example to a whole batch",
+              "a loop that stays one piece in the plan",
+              "applies something to each array in a nested collection"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "These five words make up nearly the whole of JAX. Everything else is NumPy."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What's a pure function?",
+                "back": "The result depends only on the inputs, and nothing outside is changed."
+              },
+              {
+                "front": "x[0] = 5 in JAX?",
+                "back": "x = x.at[0].set(5)"
+              },
+              {
+                "front": "With respect to which argument does jax.grad take the slope?",
+                "back": "The first one."
+              },
+              {
+                "front": "How often does Python run inside a function with jit?",
+                "back": "Once per shape, while it's being translated."
+              },
+              {
+                "front": "What do you take instead of an if about values?",
+                "back": "jnp.where or lax.cond."
+              },
+              {
+                "front": "What happens if a key is used twice?",
+                "back": "The same random numbers come out."
+              },
+              {
+                "front": "What does in_axes=(None, 0) mean?",
+                "back": "The first argument is the same for everybody, and the second one has a batch."
+              },
+              {
+                "front": "Where are the averages of Adam in Optax?",
+                "back": "In a state that you hand over, and get back."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why JAX wants you to hand over a key for random numbers.",
+            "minChars": 100,
+            "modelAnswer": "A pure function always gives the same result for the same inputs. Ordinary dice have a hidden state that changes with every throw, so they aren't pure. In JAX, this state is called a key, and you hand it over as an input. The same key gives the same numbers, so for each new purpose, you split off a fresh one. This means a little more writing, but every calculation can be repeated exactly, even if it's translated or divided among many cards.",
+            "rubric": [
+              "Pure functions have no hidden state",
+              "The key is the state of the dice, and is an ordinary input",
+              "Same key, same numbers, so split for each purpose",
+              "Advantage: exactly repeatable, also when translated or calculated in parallel"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "`f(w, x) = (w * x - 1) ** 2`. (a) What does `jax.grad(f)(2.0, 3.0)` return? (b) And `jax.grad(f, argnums=1)(2.0, 3.0)`? (c) What does `jax.vmap(jax.grad(f), (None, 0))(2.0, jnp.array([0.0, 1.0, 3.0]))` return? (d) `f` is translated with `jit`, and then called with `x` as a number, as an array with 3 entries, as an array with 3 other entries, and as an array with 4 entries. How many translations are there?",
+          "solution": "**(a)** $2(wx - 1)x = 2 \\cdot 5 \\cdot 3 = 30$.\n\n**(b)** $2(wx - 1)w = 2 \\cdot 5 \\cdot 2 = 20$.\n\n**(c)** For $x = 0$: $0$. For $x = 1$: $2 \\cdot 1 \\cdot 1 = 2$. For $x = 3$: $30$. So `[0, 2, 30]`.\n\n**(d)** Three: for the shapes `()`, `(3,)` and `(4,)`. The values of the entries don't matter."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A friend switches from PyTorch to JAX. His program: a class `Net` with `self.W`; in `step`, he writes `self.W = self.W - 0.1 * g`, and `step` is translated with `jax.jit`. The program runs, but the network doesn't learn. He's desperate: *\"But I can see that g isn't zero!\"* Explain what happens, and rewrite his idea in the way of JAX. Why doesn't he get an error message?",
+          "solution": "**What happens:** at the first call, JAX runs his `step` with tracers. `self.W` is a real array from outside. So its *values at this moment* go into the plan as fixed numbers. Then `self.W - 0.1 * g` produces a tracer, and this one is stored in `self.W`.\n\nFrom the second call on, his Python isn't run at all any more. The finished code calculates with the *old, fixed* weights every time. And the line `self.W = ...` is never run again. So all the steps do the same thing.\n\n**Why there's no error message:** from the point of view of JAX, nothing is wrong. It has translated a function that returns nothing useful. Only if he uses `self.W` somewhere else afterwards does an error come: *UnexpectedTracerError*, a \"leaked tracer\". Perhaps he only looked at the loss, which `step` returned.\n\n**In the way of JAX:** the weights go in, and come out.\n\n```\ndef loss(params, x, t):\n    return ((x @ params[\"W\"] - t) ** 2).mean()\n\n@jax.jit\ndef step(params, x, t):\n    value, g = jax.value_and_grad(loss)(params, x, t)\n    return jax.tree.map(lambda p, g: p - 0.1 * g, params, g), value\n\nparams = {\"W\": jnp.zeros((3, 1))}\nfor x, t in batches:\n    params, value = step(params, x, t)\n```\n\n**A test** that he can use for every function: call it twice with exactly the same inputs. Is anything different the second time, outside or in the result? Then it isn't pure.\n\n**What I'd tell him:** if he likes objects, he should take a look at Flax (`nnx`) or Equinox. There are classes there, and the library takes care that the state is carried in and out. But he should have done it by hand once."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "In Reinforce, you saw that a network can be deceived: each pixel changed by only 0.1, and two thirds of the answers are wrong, although a human hardly sees any difference. Random changes of the same size do practically no harm. Explain why the slope is so much more dangerous than chance. What does this mean for a network that recognises road signs? And what would you do about it?",
+          "solution": "**Why the slope is so dangerous:** the photo has 784 pixels. A small change $\\delta$ changes the loss by about $\\sum_i \\frac{\\partial L}{\\partial x_i}\\,\\delta_i$.\n\n- *At random:* some parts of the sum are positive and some are negative. They nearly cancel each other out. The sum grows only with $\\sqrt{784} = 28$.\n- *Along the slope:* each $\\delta_i$ has exactly the sign that makes the loss larger. *Nothing* cancels out. The sum grows with $784$.\n\nSo the aimed change is about 28 times as strong. And with larger photos ($224 \\cdot 224 \\cdot 3 = 150{,}000$ numbers), the ratio is nearly 400! That's why it works there with changes that nobody can see at all.\n\n**For road signs:** somebody could put a few small stickers on a stop sign. To humans, it looks like an old sign with dirt on it, and to the network, like *speed limit 80*. This has been shown in experiments. An accident would be possible, without anybody having to break into a computer.\n\n**What can be done:**\n1. **Train with it:** calculate the worst small change for each batch, and learn with it (*adversarial training*). That's the best-known protection. It costs a lot of time, and a little accuracy on ordinary photos.\n2. **Don't rely on one network alone:** the map knows that there's a stop sign at this crossing. Several pictures from different distances. A second, differently built network.\n3. **Plan for uncertainty:** if the sources contradict each other, the car slows down.\n4. **Keep the slopes secret?** That hardly helps: changes made for one network often deceive another one, too.\n\n**And what I'd say honestly:** there's no complete protection at the moment. So the question isn't only *\"How do we make the network safe?\"*, but also *\"What happens when it's wrong?\"* A system in which a single photo decides about life and death is badly designed, however good the network is."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A hydropower station with 12 turbines wants to produce as much electricity as possible. There's a simulation: river level, valves, weather, 24 hours. It's written in NumPy, one run takes 2 seconds, and today an engineer tries out about 30 settings by hand per day. How could the ideas from this chapter help? What would you rewrite, in which order, and what could go wrong if you let an optimizer loose on a simulation?",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**The idea:** the simulation is a function: settings in, amount of electricity out. If it's written in JAX, `jax.grad` tells us for *each of the settings at once* in which direction it should be turned. With 12 turbines and 24 hours, that's 288 numbers. By hand, the engineer sees one point in this space, and a slope sees 288 directions.\n\n**What I'd rewrite, in this order:**\n1. **First a test:** 20 runs of the old simulation with their results. Each new version has to reproduce them.\n2. NumPy → `jnp`. Most of it stays the same. Places with `x[i] = ...` → `.at[i].set`.\n3. The loop over the hours → `lax.scan`: the state is the river level, the input is the weather of the hour.\n4. `if level > limit: open the gate` → `jnp.where`. And here it gets interesting: a hard switch has *no slope*. So for learning, I'd use a soft transition (a sigmoid), and check at the end with the hard one.\n5. Then `jit`. Perhaps 2 seconds become 5 milliseconds.\n6. Then `vmap` over the weather: 500 different days at once. Because we don't want a setting that's only best for *one* particular day.\n\n**What could go wrong, and this is the most important part:**\n\n- **The optimizer finds the mistakes in the simulation.** If a pump produces energy at −1 litre per second because nobody thought of this case, it will find exactly that. It doesn't know what's possible. It only knows what's rewarded. So: fixed limits for every number, and every result is looked at by the engineer.\n- **The goal is incomplete.** \"As much electricity as possible\" empties the lake, kills the fish, and wears out the turbines. So the minimum flow for the river, number of switching operations, and level at the end of the day belong in the goal, or as limits.\n- **The simulation isn't the river.** A setting that's 5% better on paper, but lies far away from everything that has ever been tried, is a guess. I'd only allow small steps away from what's known, and measure after each one.\n- **A dam is dangerous.** The program never turns a valve itself. It suggests. The engineer decides, and the old safety systems stay, completely independent of it.\n\n**The first week:** *not* optimising, but only translating the simulation, and testing it against 20 old days *as they really were*. If it's off by 10% there, every optimisation of 3% is meaningless.\n\n**What I'd tell the engineer:** *\"You won't be replaced. At the moment, you try out 30 settings a day. Soon, you'll get 5 suggestions in the morning that come from a million attempts, and you'll be able to say at one glance which of them are nonsense.\"* He knows things that are in no simulation.\n\nIf you thought about what the optimizer would exploit before you let it loose, you've understood something that's just as true for large language models."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "`f = lambda x: 3 * x ** 2 + x`. What does `jax.grad(f)(2.0)` return?",
+              "answer": "13",
+              "tolerance": 0.001,
+              "hint": "$6x + 1$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "And `jax.grad(jax.grad(f))(2.0)`?",
+              "answer": "6",
+              "tolerance": 0.001,
+              "hint": "$6$, everywhere"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "A function with `jit` is called with the shapes (8,), (16,), (8,), (32,), (16,). How many times is it translated?",
+              "answer": "3",
+              "tolerance": 0.001,
+              "hint": "Three different shapes."
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "`jax.vmap(jax.grad(loss), (None, 0, 0))`: the weights have 50 entries, and the batch has 20 examples. How many numbers come out?",
+              "answer": "1000",
+              "tolerance": 0.001,
+              "hint": "$20 \\cdot 50$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "`jax.lax.scan` with $w \\leftarrow w + x$, start 10, inputs 1, 2, 3. Where does the state end?",
+              "answer": "16",
+              "tolerance": 0.001,
+              "hint": "$10 + 6$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "And what's in the second place of the path that's noted (the state *after* each step)?",
+              "answer": "13",
+              "tolerance": 0.001,
+              "hint": "$11, 13, 16$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "`params = [{'W': (784, 20), 'b': (20,)}, {'W': (20, 10), 'b': (10,)}]` (shapes). How many leaves does this tree have?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "Each array is a leaf."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "How many numbers are in it altogether?",
+              "answer": "15910",
+              "tolerance": 0.001,
+              "hint": "$15{,}680 + 20 + 200 + 10$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A call takes 0.5 s without a translation, and 0.02 s with one. Translating takes 12 s. From how many calls on is it worth it?",
+              "answer": "25",
+              "tolerance": 0.001,
+              "hint": "$12 + 0.02n = 0.5n$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "This one runs here in the browser, without JAX. Write `tree_map(f, *trees)`: the trees are nested dictionaries and lists with the same structure. Apply `f` to the leaves in the same place, and return a new tree. The old ones must not be changed.",
+              "initialCode": "def tree_map(f, *trees):\n    # TODO\n    pass\n\nprint(tree_map(lambda p, g: p - g, {'a': 5, 'b': [1, 2]}, {'a': 1, 'b': [1, 1]}))",
+              "solution": "def tree_map(f, *trees):\n    first = trees[0]\n    if isinstance(first, dict):\n        return {k: tree_map(f, *(t[k] for t in trees)) for k in first}\n    if isinstance(first, list):\n        return [tree_map(f, *parts) for parts in zip(*trees)]\n    return f(*trees)\n\nprint(tree_map(lambda p, g: p - g, {'a': 5, 'b': [1, 2]}, {'a': 1, 'b': [1, 1]}))",
+              "expected": "{'a': 4, 'b': [0, 1]}",
+              "tests": "assert tree_map(abs, -3) is not None, 'nothing is returned yet'\nassert tree_map(abs, -3) == 3, 'a single leaf is also a tree'\nassert tree_map(lambda p, g: p - g, {'a': 5, 'b': [1, 2]}, {'a': 1, 'b': [1, 1]}) == {'a': 4, 'b': [0, 1]}\n_t = {'x': [{'y': 2}, 3]}\nassert tree_map(lambda v: v * 10, _t) == {'x': [{'y': 20}, 30]} and _t == {'x': [{'y': 2}, 3]}, 'the old tree must not be changed'\nassert tree_map(lambda a, b, c: a + b + c, [1], [2], [3]) == [6]",
+              "hints": [
+                "Three cases: dictionary, list, and everything else.",
+                "For a list: `zip(*trees)` gives the entries in the same place."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `scan(step, state, inputs)`: like `jax.lax.scan`. `step(state, x)` returns `(new state, note)`. Return `(last state, list of all the notes)`.",
+              "initialCode": "def scan(step, state, inputs):\n    # TODO\n    return None, None\n\nprint(scan(lambda s, x: (s + x, s), 0, [1, 2, 3]))",
+              "solution": "def scan(step, state, inputs):\n    notes = []\n    for x in inputs:\n        state, note = step(state, x)\n        notes.append(note)\n    return state, notes\n\nprint(scan(lambda s, x: (s + x, s), 0, [1, 2, 3]))",
+              "expected": "(6, [0, 1, 3])",
+              "tests": "assert scan(lambda s, x: (s + x, s), 0, [1, 2, 3]) != (None, None), 'nothing is calculated yet'\nassert tuple(scan(lambda s, x: (s + x, s), 0, [1, 2, 3])) == (6, [0, 1, 3])\nassert tuple(scan(lambda s, x: (s * x, x), 1, [])) == (1, []), 'without any inputs, the state stays as it is'\nassert scan(lambda s, x: ((s[1], s[0] + s[1]), s[0]), (0, 1), range(7))[1] == [0, 1, 1, 2, 3, 5, 8]",
+              "hints": [
+                "Carry the state along, and collect the notes in a list."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `split(key, n)`: pretend keys. A key is a whole number. Return a list with `n` new keys: key number `i` is `(key * 1000003 + i * 7919 + 1) % 2**31`. Then write `first_use(log)`: `log` is a list of keys in the order in which they were used. Return the first key that's used a second time, or `None`.",
+              "initialCode": "def split(key, n):\n    # TODO\n    pass\n\ndef first_use(log):\n    # TODO\n    return -1\n\nprint(split(0, 3), first_use([5, 6, 5]))",
+              "solution": "def split(key, n):\n    return [(key * 1000003 + i * 7919 + 1) % 2**31 for i in range(n)]\n\ndef first_use(log):\n    seen = set()\n    for k in log:\n        if k in seen:\n            return k\n        seen.add(k)\n    return None\n\nprint(split(0, 3), first_use([5, 6, 5]))",
+              "expected": "[1, 7920, 15839] 5",
+              "tests": "assert split(0, 3) is not None, 'split returns nothing yet'\nassert split(0, 3) == [1, 7920, 15839]\nassert split(7, 2) == split(7, 2) and split(7, 2) != split(8, 2), 'the same key, the same children'\nassert first_use([5, 6, 7, 6, 5]) == 6, 'the first one that comes AGAIN'\nassert first_use([1, 2, 3]) is None",
+              "hints": [
+                "A list with a loop over `range(n)`.",
+                "Remember what you've already seen in a set."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 1, *Adam, for any nesting*.** Write `adam_init` and `adam_update` there (the button *Open in Colab* is in the Understand stage, the problem is under *Part 2*). When the tests pass, your Adam looks for the lowest point of a narrow valley. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\nafter 10 steps: x = -1.0, y = 0.9\nafter 300 steps: x = 0.9, y = 0.8\nafter 3000 steps: x = 1.0, y = 1.0\n\"\"\"\nprint(output)",
+              "expected": "\nafter 10 steps: x = -1.0, y = 0.9\nafter 300 steps: x = 0.9, y = 0.8\nafter 3000 steps: x = 1.0, y = 1.0",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '8263bb62faa558bd', 'This is not the output of Practice 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(-1.101, -0.899), (0.799, 1.001), (0.799, 1.001), (0.699, 0.901), (0.899, 1.101), (0.899, 1.101)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+              "hints": [
+                "One `jax.tree.map` each for `m`, `v` and the new weights.",
+                "The correction: divide by `1 - b1 ** t`, with the NEW `t`."
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 2, *Code that thinks in PyTorch*.** Rewrite the function so that it can be translated and calculates correctly. When the tests pass, 50 trainings run at the same time. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\n50 trainings at once, shape of the result: (50, 3)\nmean weights: 1.0, -2.0, 0.5\nsmall spread between the runs: True\n\"\"\"\nprint(output)",
+              "expected": "\n50 trainings at once, shape of the result: (50, 3)\nmean weights: 1.0, -2.0, 0.5\nsmall spread between the runs: True",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '19664ed93a22a19d', 'This is not the output of Practice 2. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.899, 1.101), (-2.101, -1.899), (0.399, 0.601)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+              "hints": [
+                "`jax.lax.scan(step, w, jax.random.split(key, steps))`: each step gets its own key.",
+                "`jnp.where(size > 1, g / size, g)`. And where does the noise belong, if the original data are to stay as they are?"
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why is there no `zero_grad` in JAX?",
+              "options": [
+                "It's done automatically",
+                "The slopes are the return value of a function, and aren't stored anywhere",
+                "JAX doesn't add slopes up",
+                "It's called clear_grad"
+              ],
+              "correctAnswer": 1,
+              "explanation": "In PyTorch, `.grad` is a place in which something accumulates. In JAX, each call returns fresh slopes."
+            },
+            {
+              "id": "pcon-2",
+              "question": "A function with `jit` contains `rate = settings['rate']` from outside. You change `settings['rate']` during the training. What happens?",
+              "options": [
+                "The new rate applies immediately",
+                "An error message",
+                "The rate becomes 0",
+                "Nothing: the old rate has become fixed in the plan"
+              ],
+              "correctAnswer": 3,
+              "explanation": "Hand the rate over as an argument. Then it's a tracer, and can have a different value each time."
+            },
+            {
+              "id": "pcon-3",
+              "question": "When would you choose JAX rather than PyTorch?",
+              "options": [
+                "For a simulation whose settings are to be improved with the help of slopes",
+                "For a finished language model from the internet",
+                "For a first job in a small company",
+                "If the team only knows PyTorch"
+              ],
+              "correctAnswer": 0,
+              "explanation": "Derivatives of any function, vmap over thousands of cases, and translation of the whole: that's its strength."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which of these functions are pure? Select all.",
+          "correctAnswer": [
+            0,
+            3
+          ],
+          "explanation": "The second one changes a list outside, and the third one rolls hidden dice.",
+          "options": [
+            "def f(x): return x * 2",
+            "def f(x): log.append(x); return x",
+            "def f(x): return x + np.random.rand()",
+            "def f(x, key): return x + jax.random.normal(key)"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "`jax.grad(lambda x: x ** 2 + 4 * x)(3.0)` returns?",
+          "correctAnswer": "10",
+          "explanation": "$2x + 4$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "`jax.random.normal(key, (3,))` gives new numbers with each call.",
+          "correctAnswer": 1,
+          "explanation": "False: the same key gives the same numbers. For new ones, you need a new key.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "`f` takes a vector with 5 numbers and returns 3. `jax.vmap(f)` gets an input of the shape (100, 5). How many numbers come out?",
+          "correctAnswer": "300",
+          "explanation": "$100 \\cdot 3$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Coding",
+          "question": "Inside a function with `jit`, you write `if x.mean() > 0:`. What happens?",
+          "correctAnswer": 2,
+          "explanation": "While tracing, x has no value. `jnp.where` or `lax.cond` helps.",
+          "options": [
+            "It works normally",
+            "Always the first case is taken",
+            "An error: x only is a placeholder without a value",
+            "It's translated twice"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "A scan with the rule $s \\leftarrow 2s + x$, start 1, inputs 1, 0, 1. Where does the state end?",
+          "correctAnswer": "13",
+          "explanation": "$3, \\; 6, \\; 13$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "The loss doesn't fall. What's the mistake?",
+          "correctAnswer": 1,
+          "explanation": "`step` returns new weights, but nobody takes them. In JAX, nothing is changed in place.",
+          "code": "@jax.jit\ndef step(params, x, t):\n    g = jax.grad(loss)(params, x, t)\n    return jax.tree.map(lambda p, g: p - 0.1 * g, params, g)\n\nfor x, t in batches:\n    step(params, x, t)",
+          "options": [
+            "zero_grad is missing",
+            "The result isn't assigned: params = step(...)",
+            "jit has to stand in front of loss",
+            "tree.map needs three trees"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "The first call of a function takes 40 seconds, and all further ones 0.1 seconds, except for every 20th, which again takes 40. What's the reason?",
+          "correctAnswer": 0,
+          "explanation": "For instance the last, smaller batch, or a text with a new length. Pad it, or leave it out.",
+          "options": [
+            "Now and then, a new shape comes, and it's translated again",
+            "The computer gets too hot",
+            "The key has been used up",
+            "The loss becomes nan"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Coding",
+          "question": "`jax.jit(jax.vmap(jax.grad(loss), (None, 0, 0)))`: bring the explanation into the order from the inside to the outside.",
+          "correctAnswer": [
+            3,
+            1,
+            0,
+            2
+          ],
+          "explanation": "From the inside to the outside: loss, slope, many, fast.",
+          "items": [
+            "Apply it to all the examples of a batch",
+            "Make the function of the slope out of it",
+            "Translate the whole",
+            "The loss of one single example"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Theory",
+          "question": "An interviewer asks: *\"You know PyTorch. What's different in JAX, and when would you use it?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Pure functions and explicit state instead of modules with hidden state",
+            "Composable transformations: grad, jit, vmap (per-example gradients, higher derivatives)",
+            "Tracing: no Python control flow on values, closed-over values are frozen, recompilation for new shapes",
+            "Explicit random keys, reproducible and parallel",
+            "Use: science, unusual derivatives, TPUs, large-scale sharding; PyTorch for ecosystem and most jobs"
+          ],
+          "explanation": "You don't have to claim to be an expert. Name one thing that JAX makes easy, and one thing that it makes hard."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**A network without a single object.** You write everything in the notebook, only with functions. The tests are waiting there, too, and tell you what's still wrong.\n\nWhen a milestone is right, your code is used for something real, and prints an **output**: the identity card of a network, a search for wrong labels with the help of 400 single slopes, and the duel against the simple model. Copy the three outputs, paste them into the editor here, and run the tests. (Spaces and line breaks don't matter, and the percentages may be a little different for you.)\n\n[Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/c3-7-jax.ipynb) (the milestones are under *Part 3: Apply*).\n\n1. `init`, `forward`, `loss`: the network as three pure functions.\n2. `each_slope`, `sizes`, `protected_mean`: what PyTorch's `backward()` doesn't tell you.\n3. `train_net`: a whole epoch as one translated function, and **your own settings** have to get at least 86%.\n\nBefore you start: which things does a training with PyTorch remember for you without your noticing it? You'll have to carry all of them in your hands here.",
+      "initialCode": "# Solve the milestones in the notebook. When the tests pass, each one prints an output.\n# Paste the three outputs between the quotes, and run the tests.\noutput_1 = \"\"\"\n\"\"\"\n\noutput_2 = \"\"\"\n\"\"\"\n\noutput_3 = \"\"\"\n\"\"\"\n",
+      "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '8219bc1e0bce6454', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(2.199, 2.401)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'\nimport hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '7a689faf7aef28e8', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'\nimport hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '36ad11b8505c3e4c', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(81, 86), (86, 100)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "The network as a function",
+          "description": "Weights next to it, and not in it. Output: its identity card.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '8219bc1e0bce6454', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(2.199, 2.401)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        },
+        {
+          "id": "m2",
+          "title": "One slope for each photo",
+          "description": "vmap over grad. Output: the search for wrong labels.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '7a689faf7aef28e8', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'"
+        },
+        {
+          "id": "m3",
+          "title": "Train, and beat the simple model",
+          "description": "jit, scan and your own settings. Output: the duel.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '36ad11b8505c3e4c', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(81, 86), (86, 100)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        }
+      ]
+    }
+  }
+}
