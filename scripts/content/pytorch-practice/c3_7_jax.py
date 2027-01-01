@@ -187,7 +187,8 @@ slopes = {'w': jnp.array([30.0, 40.0])}
 updates, state = optimizer.update(slopes, state, params)    # the old state goes in, and a new one comes out
 params = optax.apply_updates(params, updates)
 print('new weights:', [round(float(v), 3) for v in params['w']])
-print('steps so far:', int(state[1][0].count), '| average of the slopes:', [round(float(v), 3) for v in state[1][0].mu['w']])""", "Where does Adam keep its averages, if a function isn't allowed to remember anything?")
+look = optax.tree_utils.tree_get            # finds something in the state by its name, however deeply it's nested
+print('steps so far:', int(look(state, 'count')), '| average of the slopes:', [round(float(v), 3) for v in look(state, 'mu')['w']])""", "Where does Adam keep its averages, if a function isn't allowed to remember anything?")
 C_SCAN = nb.code("u-nb-scan", "A loop inside the translation", """def one(w, x):                               # (state, next input) -> (new state, what's to be noted)
     w = w - 0.1 * 2 * (w - x)
     return w, w
@@ -728,7 +729,9 @@ keys = jax.random.split(key, 100)       # a hundred at once
 k = jax.random.fold_in(key, step)       # one that belongs to this step
 ```
 
-**The rule: never use a key twice.** It's a nuisance, and it has a great advantage: every training can be repeated exactly, even when it's divided among a thousand cards."""),
+**The rule: never use a key twice.** It's a nuisance, and it has a great advantage: you know exactly which random numbers came where, even when the work is divided among a thousand cards. So a training can be repeated: on the same computer with the same version, usually exactly, and elsewhere with tiny rounding differences.
+
+JAX doesn't stop you from using a key twice. But it can warn you: `jax.config.update('jax_debug_key_reuse', True)` turns it into an error."""),
     C_KEYS,
     worked("u-we-keys", "Dropout in a training with 1,000 steps", [
         ("Wrong", "One key for the whole training, `key = jax.random.key(0)`, and `bernoulli(key, ...)` in every step. The *same* units are deleted a thousand times. Half of the network never learns."),
@@ -741,9 +744,9 @@ k = jax.random.fold_in(key, step)       # one that belongs to this step
     callout("u-vmap", "key-idea", "Part 5: Written for one, applied to many", r"""
 In C3.6, you thought hard about shapes: where does a dimension have to be added so that the batch fits? In JAX, you write the function for **one** example, and **`jax.vmap`** does the rest.
 
-`jax.vmap(f, in_axes=(None, 0))` means: the first argument is the *same* for everybody, and the second one has a batch in dimension 0. Out comes a function for the whole batch. No loop is run inside: JAX rebuilds the calculation into one with large matrices.
+`jax.vmap(f, in_axes=(None, 0))` means: the first argument is the *same* for everybody, and the second one has a batch in dimension 0. Out comes a function for the whole batch. No Python loop is run inside: JAX knows for each operation how to do it for a whole batch at once, and rewrites your function accordingly. Often, a large matrix product comes out of it.
 
-And now the best thing: these tools can be **combined**. `jax.jit(jax.vmap(jax.grad(loss), (None, 0, 0)))` is a fast function that gives one slope *for each single example*. In PyTorch, `backward()` only gives you the sum."""),
+And now the best thing: these tools can be **combined**. `jax.jit(jax.vmap(jax.grad(loss), (None, 0, 0)))` is a fast function that gives one slope *for each single example*. In PyTorch, `backward()` only gives you the slope of the *whole batch's* loss: with a mean, their mean."""),
     C_VMAP,
     worked("u-we-vmap", "Read the combination from the inside to the outside", [
         ("`loss(w, x, t)`", "One example. A number comes out."),
@@ -765,17 +768,19 @@ Put together, this gives a pattern that you'll see in every JAX program:
 
 ```
 @jax.jit
-def step(state, batch, key):
-    params, opt = state
-    value, slopes = jax.value_and_grad(loss)(params, batch, key)
+def step(state, batch):
+    params, opt, key = state
+    key, now = jax.random.split(key)            # a fresh key for THIS step
+    value, slopes = jax.value_and_grad(loss)(params, batch, now)
     updates, opt = optimizer.update(slopes, opt, params)
-    return (optax.apply_updates(params, updates), opt), value
+    return (optax.apply_updates(params, updates), opt, key), value
 
+state = (params, optimizer.init(params), key)
 for batch in ...:
-    state, value = step(state, batch, key)
+    state, value = step(state, batch)
 ```
 
-**State in, state out.** The weights, the averages of Adam, the counter: everything is in `state`, and everything is visible. That's why a checkpoint (C3.5) in JAX is so simple: save `state` and the key. There *is* nothing else."""),
+**State in, state out.** The weights, the averages of Adam, the counter, the key: everything is in `state`, and everything is visible. If the key stayed outside and never changed, every step would have the same dropout. That's why a checkpoint (C3.5) is easier here: save `state`, plus your own notes (the epoch, the place in the data, the settings). If a network has further state, such as the averages of batch norm, it belongs in there, too."""),
     C_NET,
     worked("u-we-state", "Where has everything gone?", [
         ("The weights", "In PyTorch: inside `net`. Here: in `params`, an ordinary list of dictionaries. You can print it, save it, or send it by e-mail."),
@@ -836,7 +841,7 @@ So the way of thinking from this chapter also helps you if you never write a lin
 
 **Many cards.** You say how an array is to be divided among the cards (`jax.sharding`), and `jit` divides up the calculation by itself, including the messages between the cards. The same program runs on one card and on a thousand.
 
-**Your own derivative.** With `jax.custom_vjp`, you write the way back yourself, for example if the automatic one is unstable with numbers (A7).
+**Your own derivative.** With `jax.custom_vjp`, you write the way back yourself, for example if the automatic one is unstable with numbers (A7.2).
 
 **Libraries.** *Optax* for optimizers, *Flax* or *Equinox* for networks, *Orbax* for saving, *Diffrax* for differential equations, *NumPyro* for Bayesian statistics. Unlike PyTorch, there isn't *one* large package, but many small ones.
 
