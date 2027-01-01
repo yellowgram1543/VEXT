@@ -1,0 +1,1301 @@
+{
+  "id": "td-residual",
+  "slug": "08-residual-connections",
+  "title": "Residual Connections",
+  "glossary": [
+    {
+      "term": "residual block",
+      "definition": "A part of a network that adds something to its input instead of replacing it.",
+      "latex": "x + f(x)"
+    },
+    {
+      "term": "skip connection",
+      "definition": "The path on which x passes by the block unchanged. Also called a shortcut."
+    },
+    {
+      "term": "degradation problem",
+      "definition": "Deeper networks without skip connections become worse, even on the training data."
+    },
+    {
+      "term": "zero initialization",
+      "definition": "The last matrix of each side street starts at 0, so that a block does nothing at the beginning."
+    },
+    {
+      "term": "projection",
+      "definition": "A matrix on the skip connection, for when input and output have different sizes."
+    },
+    {
+      "term": "stochastic depth",
+      "definition": "Leaving out whole blocks at random during the training."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Recipe With the Notes in the Margin",
+          "content": "Meena's recipe book is older than she is. It has passed through seven hands.\n\nThe niece compares it with the book of a neighbour, which is just as old. There, each owner has copied out the whole recipe anew. Each one has left something out or misread something. In the seventh copy, it says: *boil the salt for two hours*.\n\n\"How did that happen?\" she asks.\n\n\"Each one only knew what the last one had written,\" says Meena. \"If one of them was tired, it was lost for ever.\"\n\nIn *her* book, it's different. The first recipe is still there, in faded ink, in the middle of the page. Around it, there are notes in seven different handwritings. *A little less sugar. Add cardamom. In winter, longer.*\n\n\"Nobody has copied it out,\" says the niece. \"Everybody has only written down what they'd do *differently*.\"\n\n\"And if someone had nothing to say, he wrote nothing,\" says Meena. \"That's all right, too. The recipe was still there.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Good starting weights, normalization, clever optimizers: with all of this, you can train 10 layers, or perhaps 20. Today's networks have 50, 100, or even 1,000. The last thing that was missing is astonishingly simple: **don't copy out the recipe, only write down the changes.** Five parts:\n\n1. **The riddle:** why does a deeper network become *worse*?\n2. **The road:** $x + f(x)$, and what it does on the way back.\n3. **Many short networks:** a second way of seeing it, with a strange experiment.\n4. **How to build it:** the start, different sizes, and the order within a block.\n5. **Beyond that:** where you'll find this everywhere.\n\nYou need C2.1, C2.7 and A4.7. A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-riddle",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 1: The riddle",
+            "body": "In 2015, Kaiming He and his team trained two networks for images, one with 20 layers and one with 56. The deeper one was worse. That alone wouldn't be surprising: more weights, so more learning by heart (C2.5).\n\nBut it was worse *on the training data as well*.\n\nThat mustn't be! The deeper network could do everything that the shallower one can: take the 20 good layers, and let the other 36 simply **pass their input on, unchanged**. Then both would be equally good. So the good solution *exists*. Gradient descent just doesn't find it.\n\nAnd it wasn't due to vanishing slopes, either: they'd used batch norm.\n\nThe conclusion: it's difficult for layers with random weights to *do nothing*. \"Output = input\" is a very special solution for a matrix and a ReLU, and it's far away from every normal start. This is called the **[[degradation problem]]**."
+          }
+        },
+        {
+          "id": "u-table-depth",
+          "type": "comparison",
+          "title": "The riddle, with digits: training loss · right on new digits (Adam, best of three rates, 8 epochs, mean of 3 runs)",
+          "data": {
+            "headers": [
+              "Blocks (layers)",
+              "No road",
+              "With a road",
+              "Road + layer norm"
+            ],
+            "items": [
+              [
+                "1 (4)",
+                "0.012 · 97%",
+                "0.009 · 97%",
+                "0.007 · 97%"
+              ],
+              [
+                "5 (12)",
+                "0.048 · 95%",
+                "0.013 · 97%",
+                "0.006 · 97%"
+              ],
+              [
+                "15 (32)",
+                "0.447 · 81%",
+                "0.017 · 97%",
+                "0.005 · 98%"
+              ],
+              [
+                "30 (62)",
+                "1.250 · 45%",
+                "0.007 · 97%",
+                "0.008 · 97%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-depth",
+          "type": "worked-example",
+          "title": "Read the table",
+          "data": [
+            {
+              "label": "The column 'no road'",
+              "content": "The deeper, the worse, and the *training loss* as well. With 30 blocks, the network gets not even half of the digits right. The riddle of 2015, on your own computer."
+            },
+            {
+              "label": "The column 'with a road'",
+              "content": "The depth does no harm any more. Each network is at least about as good as the shallow one."
+            },
+            {
+              "label": "Is it better with more depth?",
+              "content": "Hardly, here. For these tiny pictures, one block is enough. That's honest: depth helps if the task is difficult enough."
+            },
+            {
+              "label": "Road + layer norm",
+              "content": "Another little bit more stable."
+            },
+            {
+              "label": "What has been changed?",
+              "content": "One single character in the program: `x = f(x)` became `x = x + f(x)`."
+            }
+          ],
+          "meta": {
+            "insight": "Seldom has so small a change had such a large effect."
+          }
+        },
+        {
+          "id": "u-road",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: The road",
+            "body": "A **[[residual block]]** calculates\n\n$$\\text{out} = x + f(x).$$\n\n$f$ is a small network, for example `Linear → ReLU → Linear`. The $x$ next to it, which passes by $f$, is called the **[[skip connection]]**, or *shortcut*, or (as in our C2.7) the *road*.\n\n**Why \"residual\"?** Suppose the block should deliver $h(x)$. Then $f$ only has to learn the *rest*: $f(x) = h(x) - x$. What's to be *different*.\n\n**And doing nothing has become easy.** $f(x) = 0$: simply all the weights small. That's the state in which the network starts anyway, and to which weight decay pulls it back. From \"I have to rebuild the whole signal\" it has become \"I may add something if I have something to say\"."
+          }
+        },
+        {
+          "id": "u-we-block",
+          "type": "worked-example",
+          "title": "A block, there and back, by hand",
+          "data": [
+            {
+              "label": "The block",
+              "content": "$x = (1, 2)$, $W_1 = \\begin{pmatrix} 1 & -1 \\\\ 0 & 1 \\end{pmatrix}$, ReLU, $W_2 = \\begin{pmatrix} 0.5 & 0 \\\\ 0 & 1 \\end{pmatrix}$."
+            },
+            {
+              "label": "The side street",
+              "content": "$xW_1 = (1, \\; 1)$, ReLU changes nothing. Times $W_2$: $f(x) = (0.5, \\; 1)$."
+            },
+            {
+              "label": "Add",
+              "content": "$x + f(x) = (1.5, \\; 3)$."
+            },
+            {
+              "label": "Now back",
+              "content": "The blame $(1, 0)$ arrives. At the plus sign, it's **copied**: once onto the road, and once into the side street."
+            },
+            {
+              "label": "The side street",
+              "content": "$(1, 0)W_2^\\top = (0.5, \\; 0)$. Through the ReLU: the same. Times $W_1^\\top$: $(0.5, \\; 0)$."
+            },
+            {
+              "label": "Together",
+              "content": "$(1, 0) + (0.5, 0) = (1.5, \\; 0)$. The road has delivered the blame *unchanged*, and the side street has added something."
+            }
+          ],
+          "meta": {
+            "insight": "Forwards, the plus adds up. Backwards, it copies. That's the whole secret."
+          }
+        },
+        {
+          "id": "u-we-nothing",
+          "type": "worked-example",
+          "title": "How hard is it to do nothing?",
+          "data": [
+            {
+              "label": "The task",
+              "content": "A layer is to pass on $x = (2, -1)$ unchanged."
+            },
+            {
+              "label": "Without a road: one matrix",
+              "content": "It has to become exactly $W = \\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}$. With 512 features, those are 262,144 numbers, each of which has to have the right value."
+            },
+            {
+              "label": "And then the ReLU",
+              "content": "$\\text{ReLU}(2, -1) = (2, 0)$. The second number is lost anyway!"
+            },
+            {
+              "label": "A way out with two matrices",
+              "content": "Store $x$ and $-x$: $\\text{ReLU}(2, -1, -2, 1) = (2, 0, 0, 1)$. The second matrix then calculates $2 - 0$ and $0 - 1$. It's possible, but the network has to come up with this by itself."
+            },
+            {
+              "label": "With a road",
+              "content": "$f(x) = 0$. It's enough if *one* of the two matrices is zero."
+            },
+            {
+              "label": "Nearly nothing",
+              "content": "If $W_2$ isn't exactly 0 but only small, the output is *nearly* $x$. Without a road, small weights mean: nearly nothing gets through."
+            }
+          ],
+          "meta": {
+            "insight": "The same small weights mean 'I destroy everything' without a road, and 'I don't interfere' with one."
+          }
+        },
+        {
+          "id": "u-plus",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Why the plus changes everything",
+            "body": "**Without a road**, the blame after $L$ blocks is a *product*: $f_L' \\cdot f_{L-1}' \\cdots f_1'$. If each factor is $0.5$, $0.001$ is left after 10 blocks.\n\n**With a road**, it's $(1 + f_L') \\cdot (1 + f_{L-1}') \\cdots (1 + f_1')$. Multiply it out, and the very first term is\n\n$$1.$$\n\n*Whatever the blocks do, one part of the blame reaches the first block completely unchanged.* It no longer has to pass through any matrix or any ReLU.\n\nCould it explode instead? If each $f'$ is $0.1$: $1.1^{10} = 2.6$. Harmless. If each is $1$: $2^{10} = 1{,}024$. So the blocks have to start *small*. More about this in part 4."
+          }
+        },
+        {
+          "id": "u-viz-chain",
+          "type": "visualizer",
+          "title": "What's left of the blame after many blocks?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 50,
+                "label": "number of blocks"
+              },
+              "y": {
+                "min": -8,
+                "max": 8,
+                "label": "blame at the front, as a power of 10"
+              },
+              "params": [
+                {
+                  "name": "s",
+                  "min": -0.5,
+                  "max": 1,
+                  "step": 0.02,
+                  "value": 0.1,
+                  "label": "slope of one side street"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "x*log10(abs(s)+0.000001)",
+                  "label": "without a road",
+                  "color": "#E07A5F"
+                },
+                {
+                  "expr": "x*log10(abs(1+s))",
+                  "label": "with a road",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "0",
+                  "label": "unchanged",
+                  "color": "#94A3B8",
+                  "dashed": true
+                }
+              ],
+              "instructions": "Without a road, the line is only flat if the slope is exactly 1. With a road, it's flat if the side street does nearly nothing, and that's easy to achieve. What happens with a road at s = 1?"
+            }
+          }
+        },
+        {
+          "id": "u-qc-slope",
+          "type": "quick-check",
+          "data": {
+            "question": "Three blocks with a road. The slopes of the side streets are 0.5, 0 and −0.5. By which factor is the blame multiplied altogether?",
+            "format": "numeric",
+            "answer": "0.75",
+            "tolerance": 0.001,
+            "explanation": "$1.5 \\cdot 1 \\cdot 0.5$. Without a road, it would be 0: the middle block alone would have cut the connection."
+          }
+        },
+        {
+          "id": "u-many",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Many short networks",
+            "body": "Multiply out the *forward* direction too, with two blocks:\n\n$$x + f_1(x) + f_2\\big(x + f_1(x)\\big)$$\n\nThere are 4 paths from the input to the output: through no block, only through the first, only through the second, or through both. With $L$ blocks, there are $2^L$ paths. A residual network with 54 blocks is like a *crowd of 18 quadrillion* networks of different lengths that share their weights (Andreas Veit and others, 2016).\n\nMost of them pass through about half of the blocks. But the long ones hardly pass on any blame, because each side street makes it smaller. **So what really learns are mostly the short paths**, in the original network with 10 to 34 layers.\n\nSeen this way, the trick isn't \"now one can train very deep networks\", but \"a very deep network now contains many shallow ones\"."
+          }
+        },
+        {
+          "id": "u-table-leave",
+          "type": "comparison",
+          "title": "A strange experiment: after the training, remove one block (15 blocks, digits)",
+          "data": {
+            "headers": [
+              "Network",
+              "Complete",
+              "Worst case without one block",
+              "Best case without one block"
+            ],
+            "items": [
+              [
+                "without a road",
+                "77%",
+                "4%",
+                "37%"
+              ],
+              [
+                "with a road",
+                "97%",
+                "96%",
+                "97%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-leave",
+          "type": "worked-example",
+          "title": "What the experiment shows",
+          "data": [
+            {
+              "label": "Without a road",
+              "content": "Remove any block, and the network is broken. Of course: block 8 expects exactly what block 7 delivers."
+            },
+            {
+              "label": "With a road",
+              "content": "Hardly any effect, *whichever* block is missing. No block is indispensable."
+            },
+            {
+              "label": "Why?",
+              "content": "If one of 15 blocks is removed, half of the paths are left: $\\frac{2^{14}}{2^{15}}$. Without a road, there was only *one* path, and it's cut."
+            },
+            {
+              "label": "The recipe book again",
+              "content": "Tear out one note in the margin, and the recipe is still usable. Tear out a page from a chain of copies, and it's over."
+            },
+            {
+              "label": "People make use of this",
+              "content": "In *stochastic depth*, blocks are left out at random in the training, as in dropout. And large language models are made smaller by throwing out whole blocks."
+            }
+          ],
+          "meta": {
+            "insight": "A chain is as strong as its weakest link. A road with side streets isn't a chain."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Count the paths through 4 blocks",
+          "data": {
+            "explanation": "1, 4, 6, 4, 1: that's Pascal's triangle. Most of the paths are of medium length.",
+            "steps": [
+              {
+                "blank": true,
+                "prompt": "How many paths are there altogether? $2^4 = \\;?$",
+                "format": "numeric",
+                "answer": "16"
+              },
+              {
+                "blank": true,
+                "prompt": "How many of them pass through no block at all?",
+                "format": "numeric",
+                "answer": "1"
+              },
+              {
+                "blank": true,
+                "prompt": "How many through exactly one?",
+                "format": "numeric",
+                "answer": "4"
+              },
+              {
+                "blank": true,
+                "prompt": "How many through exactly two? $\\binom42 = \\;?$",
+                "format": "numeric",
+                "answer": "6"
+              },
+              {
+                "blank": true,
+                "prompt": "If one block is removed: how many of the 16 are left?",
+                "format": "numeric",
+                "answer": "8"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-start",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: How do you start?",
+            "body": "With a road, a new question arises. Each block *adds* something. If $f(x)$ is as large as $x$, the variance doubles in each block: after 10 blocks, the signal is $\\sqrt{2^{10}} = 32$ times as loud. Three cures:\n\n1. **Zero at the end of the side street.** The last weights of each block (or the last $\\gamma$ of its normalization) start at 0. Then each block does *nothing* at the beginning, and the network is effectively shallow. It gets deeper by itself during the training.\n2. **$\\frac{1}{\\sqrt L}$.** Make the last weights of each of the $L$ blocks smaller by this factor. Then all of them together add the variance 1 (C2.1).\n3. **Normalization before the block** (C2.7). Then $f$ gets an input of size 1 each time, and the signal only grows with $\\sqrt L$.\n\nIn practice, usually the third one together with one of the first two.\n\n**Doesn't the zero cause the twins from C2.1?** No. $W_2 = 0$, but $W_1$ is random. The slope for $W_2$ is (input of $W_2$) times blame, so it's different for each weight. Only $W_1$ has to wait for one step."
+          }
+        },
+        {
+          "id": "u-we-zero",
+          "type": "worked-example",
+          "title": "Zero start: the first two steps",
+          "data": [
+            {
+              "label": "Step 1, forwards",
+              "content": "$W_2 = 0$, so $f(x) = 0$, and out comes $x$."
+            },
+            {
+              "label": "Step 1, backwards",
+              "content": "The slope for $W_2$: $h^\\top \\cdot \\text{blame}$. $h$ isn't 0, so there's a slope ✓. The slope for $W_1$: the blame passes through $W_2 = 0$, so it's 0."
+            },
+            {
+              "label": "After step 1",
+              "content": "$W_2$ has changed a little. $W_1$ is still as it was."
+            },
+            {
+              "label": "Step 2",
+              "content": "Now $W_2 \\ne 0$, and the blame reaches $W_1$. From here on, everything learns."
+            },
+            {
+              "label": "And if BOTH were 0?",
+              "content": "Then $h = 0$ and $W_2 = 0$: no slope for anybody, for ever. So never both!"
+            }
+          ],
+          "meta": {
+            "insight": "The last one zero, and the rest random. In the order of the side street: the last matrix before the plus."
+          }
+        },
+        {
+          "id": "u-we-size",
+          "type": "worked-example",
+          "title": "If the sizes don't match",
+          "data": [
+            {
+              "label": "The problem",
+              "content": "$x$ has 64 features, and $f(x)$ has 128. You can't add them."
+            },
+            {
+              "label": "Solution 1: fill up with zeros",
+              "content": "$x$ gets 64 zeros. Costs nothing, but half of the road is empty."
+            },
+            {
+              "label": "Solution 2: a matrix on the road",
+              "content": "$xP + f(x)$ with $P$ of the shape $(64, 128)$. Called a *projection*. It's learned."
+            },
+            {
+              "label": "But that's a toll station!",
+              "content": "Yes. So only use it where the size changes. In an image network with 50 layers, that's 4 places, and not 50."
+            },
+            {
+              "label": "With pictures",
+              "content": "If the height and width are halved as well, the road has to do the same: a $1 \\times 1$ filter with step size 2 (D1)."
+            },
+            {
+              "label": "In transformers",
+              "content": "This question doesn't arise. All the blocks have the same width from the first to the last. That's one reason for it."
+            }
+          ],
+          "meta": {
+            "insight": "Keep the width the same for as long as possible. Every change costs a piece of the free road."
+          }
+        },
+        {
+          "id": "u-we-loud",
+          "type": "worked-example",
+          "title": "How loud does it get on the road?",
+          "data": [
+            {
+              "label": "The start",
+              "content": "The signal has the variance 1. There are 24 blocks, and each one adds a part that has nothing to do with the signal so far."
+            },
+            {
+              "label": "Parts as large as the signal itself",
+              "content": "Each part has the same variance as what's on the road: $1, 2, 4, 8, \\dots$ After 24 blocks: $2^{24} \\approx 16.8$ million. The signal is 4,096 times as loud."
+            },
+            {
+              "label": "With a norm before each block",
+              "content": "Now each part has the variance 1, no matter how loud it is on the road: $1 + 24 = 25$. The signal is 5 times as loud."
+            },
+            {
+              "label": "With a factor as well",
+              "content": "Multiplied by $\\frac{1}{\\sqrt{24}} = 0.204$: each part has the variance $\\frac{1}{24}$. Together: $1 + 1 = 2$, so 1.41 times as loud."
+            },
+            {
+              "label": "A side effect of the norm",
+              "content": "In the last block, the road is 5 times as loud as a new part. So late blocks change the *direction* less than early ones."
+            }
+          ],
+          "meta": {
+            "insight": "Doubling 24 times or adding 24 times: that's the difference between an explosion and a gentle growth."
+          }
+        },
+        {
+          "id": "u-order",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "What belongs in the side street?",
+            "body": "The original form (2015) had a ReLU *after* the plus: $\\text{ReLU}(x + f(x))$. A year later, the same team showed: it's better to keep the road completely free. Today, a block looks like this:\n\n`x + Linear(ReLU(Linear(Norm(x))))`\n\n- **Norm at the front** (pre-norm, C2.7).\n- **No activation at the end of the side street.** Otherwise the block could only *add* something positive, and never take anything away. The signal would grow and grow.\n- **Dropout,** if at all, in the side street, and not on the road.\n- **At the very end of the network** one last norm.\n\nAnd the side street should have at least *two* layers with an activation in between. With only one matrix, $x + xW = x(I + W)$ would be an ordinary layer with a different start."
+          }
+        },
+        {
+          "id": "u-we-rate",
+          "type": "worked-example",
+          "title": "What the road doesn't protect you from",
+          "data": [
+            {
+              "label": "The experiment",
+              "content": "20 blocks with a road and a zero start, without any normalization, trained with plain SGD on the digits. You'll build exactly this in Apply."
+            },
+            {
+              "label": "Learning rate 0.02",
+              "content": "Runs calmly, and gets about 92% of the new digits right. One block alone: 89%."
+            },
+            {
+              "label": "Blocks left out",
+              "content": "With 12 blocks, every second one was removed after the training. Still 90%! For digits, a few blocks are enough. Don't expect this from a large language model."
+            },
+            {
+              "label": "Learning rate 0.05",
+              "content": "After a few steps, the numbers explode."
+            },
+            {
+              "label": "Why?",
+              "content": "In each step, *all* 20 blocks change, and their changes add up. So the deeper the network, the smaller the rate has to be."
+            },
+            {
+              "label": "With a random start",
+              "content": "Here, 12 blocks already explode, even with a rate of 0.003."
+            },
+            {
+              "label": "The way out",
+              "content": "Layer norm before each block, and a warm-up (C2.4). This is why a modern block has both: the road *and* the norm."
+            }
+          ],
+          "meta": {
+            "insight": "The road solves the problem of the vanishing blame. It doesn't solve the problem of a step that's too large."
+          }
+        },
+        {
+          "id": "u-pitfall-inplace",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I write `x += f(x)`. That's the same as `x = x + f(x)`, only shorter.",
+            "correction": "For the result, yes. But `+=` overwrites the old x in the memory (C3.1). If the way back still needs the old values, PyTorch reports an error, and your own NumPy program doesn't: it silently calculates wrong slopes. And if the caller passed you this x, his data have changed as well. So with the road, always write `x = x + f(x)`."
+          }
+        },
+        {
+          "id": "u-table-where",
+          "type": "comparison",
+          "title": "Part 5: You'll meet the road everywhere",
+          "data": {
+            "headers": [
+              "Where",
+              "In what form"
+            ],
+            "items": [
+              [
+                "Image networks (ResNet, ConvNeXt)",
+                "A plus every two to three layers"
+              ],
+              [
+                "Transformers",
+                "Two per block: one around the attention, and one around the small network (D3)"
+              ],
+              [
+                "U-Net, for cutting out objects and for image generators",
+                "Long roads from the front to the back. There, the parts are often put next to each other, and not added"
+              ],
+              [
+                "DenseNet",
+                "Each layer gets the outputs of *all* the ones before it"
+              ],
+              [
+                "LSTM (D2)",
+                "A road through *time*: the cell state. Invented as early as 1997"
+              ],
+              [
+                "Gradient boosting (B4.4)",
+                "Each tree only learns the residual of those before it. The same idea, without slopes"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-transformer",
+          "type": "worked-example",
+          "title": "Count the roads in a language model",
+          "data": [
+            {
+              "label": "One block",
+              "content": "`x = x + attention(norm1(x))` and then `x = x + mlp(norm2(x))`. So two side streets, and two plus signs."
+            },
+            {
+              "label": "A small model with 12 blocks",
+              "content": "$12 \\cdot 2 = 24$ side streets in a row on *one* road."
+            },
+            {
+              "label": "The factor at the start",
+              "content": "The last matrix of each side street is made smaller by $\\frac{1}{\\sqrt{24}} = 0.204$. GPT-2 did exactly this: $\\frac{1}{\\sqrt{2 \\cdot \\text{blocks}}}$."
+            },
+            {
+              "label": "What's on the road?",
+              "content": "768 numbers for each word. At the very front, they only say which word it is and where it stands."
+            },
+            {
+              "label": "And at the very end?",
+              "content": "The same 768 places, but now they say which word comes *next*. Each of the 24 side streets has added its share."
+            },
+            {
+              "label": "How many paths?",
+              "content": "$2^{24}$, about 17 million."
+            }
+          ],
+          "meta": {
+            "insight": "If somebody draws a transformer for you, look for the line that runs through from the bottom to the top. That's the road."
+          }
+        },
+        {
+          "id": "u-we-time",
+          "type": "worked-example",
+          "title": "A road is also a journey in small steps",
+          "data": [
+            {
+              "label": "Look at it once more",
+              "content": "$x_{t+1} = x_t + f_t(x_t)$."
+            },
+            {
+              "label": "Where have you seen this?",
+              "content": "Gradient descent: $w \\leftarrow w - \\alpha\\nabla L$. A position, plus a small change. Each block is *one step*."
+            },
+            {
+              "label": "Many small steps",
+              "content": "Make the steps smaller and smaller and their number larger and larger. Then you get a *curve*: $\\frac{dx}{dt} = f(x, t)$, a differential equation."
+            },
+            {
+              "label": "What's that good for?",
+              "content": "Image generators (diffusion, E3) take random noise and move it step by step along such a curve until it's a picture."
+            },
+            {
+              "label": "And for understanding",
+              "content": "A network with a road doesn't turn a picture into an answer in one jump. It *shifts* it a little in each block, until at the end, the classes lie far apart."
+            }
+          ],
+          "meta": {
+            "insight": "You can look at the signal after every block, and try to read an answer from it. In language models, you can watch the answer slowly emerging."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Deeper isn't automatically better",
+          "meta": {
+            "misconception": "With residual connections, I can use any depth. So I'll take 100 blocks instead of 5, and it can only get better.",
+            "correction": "It no longer gets WORSE in training, and that's the achievement. But whether it gets better depends on the task. In our table, one block is as good as thirty, and thirty cost thirty times the time. More depth pays off if there's something to be put together step by step: edges into shapes, shapes into objects, letters into words into meaning. If you have 1,000 rows of a table, two layers are enough. First increase the width and the depth a little, and measure."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Shattered slopes, reversible networks, and how much a road forgets",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Shattered slopes.** In deep networks without a road, the slopes of two nearly identical inputs have practically nothing to do with each other: with 50 layers, they look like *white noise*. Then a step that's right for one picture tells you nothing about a neighbouring one. With a road, neighbouring inputs also have similar slopes. This explains the riddle better than vanishing slopes do: the blame does arrive, but it's contradictory.\n\n**The landscape.** If you draw a cross-section through the loss of a deep network without a road, you see a wild mountain range. With a road, you see a smooth bowl. These pictures (Hao Li and others, 2018) are famous, but they only show two of several million directions.\n\n**Reversible networks.** Divide $x$ into two halves: $a' = a + f(b)$, $b' = b + g(a')$. From $(a', b')$, you can calculate $(a, b)$ back exactly. So you don't have to store any intermediate values for the way back: memory doesn't grow with the depth any more (compare the checkpoints in A4.7).\n\n**A gate on the road.** *Highway networks* (2015, a few months before ResNet) had $x(1 - t) + f(x)t$ with a learned gate $t$. The simpler version without a gate won. Recently, more refined roads have been tried out, such as several parallel ones that exchange with each other.\n\n**The road as a shared notebook.** In a language model, the road is often seen as a notebook of fixed width: each block reads from it and writes something into it. There's only room for about as many independent notes as the width allows. Part of the research into *what goes on inside* a language model consists in deciphering these notes."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "Without a road, deeper networks become worse, even on the training data. Doing nothing is hard for a layer to learn.",
+              "With x + f(x), a block only has to learn the change. Doing nothing now means: f = 0.",
+              "The plus copies the blame. So one part always reaches the front unchanged.",
+              "A network with a road is like many networks of different lengths. No single block is indispensable.",
+              "Start the last matrix of each side street at 0 (or small). The norm comes first, and nothing belongs on the road.",
+              "Depth does no harm any more. Whether it helps depends on the task."
+            ],
+            "formulas": [
+              "\\text{out} = x + f(x)",
+              "\\frac{\\partial\\,\\text{out}}{\\partial x} = 1 + f'(x)",
+              "2^L \\text{ paths}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Two blocks with a road, there and back",
+          "data": {
+            "code": "x = 2.0\nf1 = 0.5 * x\nx = x + f1\nf2 = -0.2 * x\nx = x + f2\nslope_f2 = 1 + -0.2\nslope_f1 = 1 + 0.5\nslope = slope_f2 * slope_f1\nplain = -0.2 * 0.5",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The input.",
+                "vars": {
+                  "x": 2.0
+                }
+              },
+              {
+                "line": 2,
+                "note": "The side street of the first block: half of x.",
+                "vars": {
+                  "x": 2.0,
+                  "f1": 1.0
+                }
+              },
+              {
+                "line": 3,
+                "note": "2 + 1",
+                "vars": {
+                  "x": 3.0,
+                  "f1": 1.0
+                }
+              },
+              {
+                "line": 4,
+                "note": "The side street of the second block takes something away.",
+                "vars": {
+                  "x": 3.0,
+                  "f1": 1.0,
+                  "f2": -0.6000000000000001
+                }
+              },
+              {
+                "line": 5,
+                "note": "3 − 0.6",
+                "vars": {
+                  "x": 2.4,
+                  "f1": 1.0,
+                  "f2": -0.6000000000000001
+                }
+              },
+              {
+                "line": 6,
+                "note": "Blame through block 2: the road, plus the side street.",
+                "vars": {
+                  "x": 2.4,
+                  "f1": 1.0,
+                  "f2": -0.6000000000000001,
+                  "slope_f2": 0.8
+                }
+              },
+              {
+                "line": 7,
+                "note": "Blame through block 1.",
+                "vars": {
+                  "x": 2.4,
+                  "f1": 1.0,
+                  "f2": -0.6000000000000001,
+                  "slope_f2": 0.8,
+                  "slope_f1": 1.5
+                }
+              },
+              {
+                "line": 8,
+                "note": "All together: 1.2. Check: 2.4 / 2 = 1.2 ✓",
+                "vars": {
+                  "x": 2.4,
+                  "f1": 1.0,
+                  "f2": -0.6000000000000001,
+                  "slope_f2": 0.8,
+                  "slope_f1": 1.5,
+                  "slope": 1.2000000000000002
+                }
+              },
+              {
+                "line": 9,
+                "note": "Without a road, only this would be left.",
+                "vars": {
+                  "x": 2.4,
+                  "f1": 1.0,
+                  "f2": -0.6000000000000001,
+                  "slope_f2": 0.8,
+                  "slope_f1": 1.5,
+                  "slope": 1.2000000000000002,
+                  "plain": -0.1
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "x",
+                "answer": "3.0"
+              },
+              {
+                "atStep": 4,
+                "variable": "x",
+                "answer": "2.4"
+              },
+              {
+                "atStep": 7,
+                "variable": "slope",
+                "answer": "1.2000000000000002"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-back",
+          "type": "runnable-code",
+          "title": "How much of the blame reaches the front?",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nn = 64\ndef blame_at_front(depth, road):                              # how much of the blame gets through to the first block?\n    W = [((2 / n) ** 0.5 * rng.normal(size=(n, n)), (1 / n) ** 0.5 * rng.normal(size=(n, n)) * 0.3) for _ in range(depth)]\n    X, on = rng.normal(size=(50, n)), []\n    for A, B in W:\n        H = X @ A\n        on.append(H > 0)\n        X = (X if road else 0) + np.maximum(0, H) @ B\n    D = rng.normal(size=(50, n))\n    first = np.sqrt((D ** 2).mean())\n    for (A, B), o in zip(W[::-1], on[::-1]):\n        D = (D if road else 0) + ((D @ B.T) * o) @ A.T\n    return np.sqrt((D ** 2).mean()) / first\n\nprint('blocks   without a road   with a road')\nfor depth in (1, 5, 20, 50):\n    print(f'{depth:>6} {blame_at_front(depth, False):>14.1e} {blame_at_front(depth, True):>13.2f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "blocks   without a road   with a road\n     1        2.9e-01          1.05\n     5        2.7e-03          1.22\n    20        2.6e-11          2.33\n    50        2.5e-27          8.19"
+          }
+        },
+        {
+          "id": "r-code-paths",
+          "type": "runnable-code",
+          "title": "18 quadrillion paths",
+          "data": {
+            "code": "from math import comb\ndepth = 54\ntotal = 2 ** depth\nprint(f'{depth} blocks give {total:.1e} different paths through the network')\nshares = [comb(depth, k) / total for k in range(depth + 1)]\nprint('most paths have a length of', shares.index(max(shares)), 'blocks')\nprint(f'paths with 20 to 34 blocks: {sum(shares[20:35]):.0%}')\n\nstrength = 0.3                                                # each block passes on 0.3 of the blame, the road all of it\ncarried = [comb(depth, k) * strength ** k for k in range(depth + 1)]\ncarried = [c / sum(carried) for c in carried]\nmean = sum(k * c for k, c in enumerate(carried))\nprint(f'but the blame mostly comes through paths with about {mean:.0f} blocks')\n\nprint('if one block is removed, this share of the paths is left:', 2 ** (depth - 1) / total)\nprint('in a network without a road, it is:', 0)",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "54 blocks give 1.8e+16 different paths through the network\nmost paths have a length of 27 blocks\npaths with 20 to 34 blocks: 96%\nbut the blame mostly comes through paths with about 12 blocks\nif one block is removed, this share of the paths is left: 0.5\nin a network without a road, it is: 0"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: no road, a road, and a road with a zero start",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\n\ndef train(depth, road, zero, rate=0.02, n=48, steps=250):\n    rng = np.random.default_rng(0)\n    W0, E = (2 / 64) ** 0.5 * rng.normal(size=(64, n)), 0.1 * (1 / n) ** 0.5 * rng.normal(size=(n, 10))\n    B = [[(2 / n) ** 0.5 * rng.normal(size=(n, n)), np.zeros((n, n)) if zero else (2 / n) ** 0.5 * rng.normal(size=(n, n))] for _ in range(depth)]\n    for _ in range(steps):\n        j = rng.integers(0, 1200, 64)\n        A, kept = X[j] @ W0, []\n        for W1, W2 in B:\n            H = np.maximum(0, A @ W1)\n            kept.append((A, H))\n            A = (A if road else 0) + H @ W2\n        S = A @ E\n        P = np.exp(S - S.max(axis=1, keepdims=True)); P /= P.sum(axis=1, keepdims=True)\n        D = (P - np.eye(10)[y[j]]) / 64\n        size = np.sqrt((A ** 2).mean())\n        if not np.isfinite(size) or size > 1e6: return 'explodes'\n        E, D = E - rate * A.T @ D, D @ E.T\n        for i in range(depth - 1, -1, -1):\n            (W1, W2), (A, H) = B[i], kept[i]\n            inner = (D @ W2.T) * (H > 0)\n            B[i] = [W1 - rate * A.T @ inner, W2 - rate * H.T @ D]\n            D = (D if road else 0) + inner @ W1.T\n        W0 = W0 - rate * X[j].T @ D\n    A = X[1200:] @ W0\n    for W1, W2 in B: A = (A if road else 0) + np.maximum(0, A @ W1) @ W2\n    return f'{((A @ E).argmax(axis=1) == y[1200:]).mean():.0%}'\n\nwith np.errstate(all='ignore'):\n    print('blocks   no road   road   road, blocks start at 0')\n    for depth in (2, 8, 20):\n        print(f'{depth:>6} {train(depth, False, False):>9} {train(depth, True, False):>9} {train(depth, True, True):>9}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "blocks   no road   road   road, blocks start at 0\n     2       88%       90%       87%\n     8       89%  explodes       89%\n    20  explodes  explodes       91%"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "A residual block calculates $x + f(x)$, with $f(x) = W_2\\,\\text{ReLU}(W_1x)$.",
+              "So that it does nothing at the beginning, $W_2$ is started at 0.",
+              "To be on the safe side, $W_1$ is also started at 0.",
+              "On the way back, the blame passes the block on the road."
+            ],
+            "errorLine": 2,
+            "explanation": "If both are 0, then $\\text{ReLU}(W_1x) = 0$, so the slope for $W_2$ is 0. And the blame for $W_1$ passes through $W_2 = 0$, so that's 0 as well. The block stays dead for ever. The network still learns (thanks to the road!), but as if this block didn't exist. That's why nobody notices it."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What belongs together?",
+          "data": {
+            "left": [
+              "x + f(x)",
+              "The x that passes by f",
+              "Deeper, and worse even on the training data",
+              "A matrix on the road because the sizes differ",
+              "Leave out blocks at random in the training"
+            ],
+            "right": [
+              "residual block",
+              "skip connection",
+              "degradation problem",
+              "projection",
+              "stochastic depth"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "The first two are the solution, the third is the problem, and the last two come up when building."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What does a residual block have to learn?",
+                "back": "Only what's to be different: f(x) = h(x) − x."
+              },
+              {
+                "front": "What does the plus do on the way back?",
+                "back": "It copies the blame: once onto the road, once into the side street."
+              },
+              {
+                "front": "How does a block do nothing?",
+                "back": "f(x) = 0. So: small weights."
+              },
+              {
+                "front": "How many paths do L blocks have?",
+                "back": "2 to the power of L."
+              },
+              {
+                "front": "Which matrix starts at 0?",
+                "back": "The last one in the side street. Never both."
+              },
+              {
+                "front": "What belongs on the road?",
+                "back": "Nothing. No norm, no activation, no dropout."
+              },
+              {
+                "front": "What happens if you remove one block after the training?",
+                "back": "With a road: hardly anything. Without one: the network is broken."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why `x + f(x)` instead of `f(x)` makes very deep networks trainable.",
+            "minChars": 100,
+            "modelAnswer": "Without the x, each layer has to rebuild the whole signal, and if only one of them does it badly, everything behind it gets rubbish. With x + f(x), the signal always passes through unchanged, and each block only adds a correction. A block that has nothing to contribute simply leaves its weights close to 0. On the way back, the plus copies the blame, so one part of it reaches the first layers without passing through any matrix. So nothing vanishes, and additional layers do no harm.",
+            "rubric": [
+              "Each block only learns a correction",
+              "Doing nothing is easy: f = 0",
+              "On the way back, the blame is passed on unchanged along the road",
+              "So the depth does no harm any more"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "Four blocks, and the slopes of the side streets are $0.2, \\; -0.4, \\; 0.1, \\; 0.5$. (a) By which factor does the blame arrive at the front, with a road and without? (b) The third block dies: its slope becomes 0. What changes in both cases? (c) How many of the 16 paths pass through the second block? (d) Each side street adds a part with the variance 1 to the signal, which starts with the variance 1. How loud is the signal after 99 blocks? And if each of them starts smaller by the factor $\\frac{1}{\\sqrt{99}}$?",
+          "solution": "**(a)** With a road: $1.2 \\cdot 0.6 \\cdot 1.1 \\cdot 1.5 = 1.188$. Without: $0.2 \\cdot (-0.4) \\cdot 0.1 \\cdot 0.5 = -0.004$.\n\n**(b)** With a road: $1.2 \\cdot 0.6 \\cdot 1 \\cdot 1.5 = 1.08$. Hardly any change. Without: $0$. The first two blocks never learn anything again.\n\n**(c)** Half of them: 8. For each path, the block is either in it or not.\n\n**(d)** Variance $1 + 99 = 100$, so the signal is 10 times as loud. With $\\frac{1}{\\sqrt{99}}$: each block adds the variance $\\frac{1}{99}$, together 1. So the variance is 2, and the signal $1.41$ times as loud. That's harmless, and it's so *independently of the depth*."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A student has rebuilt a network with 40 layers, *with* skip connections. But it learns just as badly as the one without. His block: `h = relu(bn(linear1(x))); h = relu(bn(linear2(h))); return relu(bn(x + h))`. What's unfavourable about it? Rewrite the block, and give a reason for each change. How would you check within one minute whether the road is really free?",
+          "solution": "**What's unfavourable:**\n\n1. **`bn(x + h)` on the road.** After each block, the whole signal is normalised, so the road has a toll station (C2.7). With 20 blocks, 20 divisions.\n2. **`relu(...)` on the road.** Everything negative is cut off after each block. On the way back, the blame for these places is 0. Half of the road is closed!\n3. **`relu` at the end of the side street.** $h$ is never negative. So a block can only *add* something, and never correct anything downwards. The signal grows from block to block.\n\nAll in all: in fact, there isn't any road here. It's called a skip connection, but every block goes over the whole signal again.\n\n**Rewritten:**\n\n```\ndef forward(x):\n    h = linear1(relu(bn1(x)))\n    h = linear2(relu(bn2(h)))\n    return x + h\n```\n\n- Normalization and activation *before* the matrices, in the side street.\n- After `linear2`, nothing more: positive and negative corrections are possible.\n- On the road: only the plus.\n- In addition: `linear2` starts at 0, and there's one last `relu(bn(x))` after all the blocks.\n\n**The check in one minute:** set all the `linear2` to 0. Then *exactly the input* of the first block has to come out at the last one: `torch.equal(x_in, x_out)`. With the old block, this is not the case. With the new one, it is.\n\nAnd backwards: the slope at the input of the first block has to be exactly equal to the one at the output of the last block."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "A company has a language model with 32 blocks, which is too slow for a phone. Somebody proposes: *\"Thanks to the skip connections, no block is indispensable. Let's just throw out every second one.\"* What's right about that, and what isn't? How would you proceed if you were to make it faster by a third?",
+          "solution": "**What's right:** if you remove *one* block, the others still get a sensible signal. Half of the paths remain. That's the experiment from part 3.\n\n**What isn't:** *one* is not *sixteen*. If you remove 16 of 32 blocks, only $\\frac{1}{2^{16}}$ of the paths are left: one in 65,000. And these are the shortest ones. In experiments, the error grows steadily with each block that's removed, and at some point rapidly. In addition, the blocks aren't equally important: in language models, the first few and the very last are often much more important than those in between.\n\n**How I'd proceed:**\n\n1. **Measure which ones hardly matter.** For each block $k$: how much does $x$ change through it? (Size of $f_k$, divided by the size of $x$.) And: how does the loss on 1,000 texts change if I skip *only it*? That's 32 short measurements.\n2. **Remove the least important ones,** not every second one, until a third is gone. I expect that many of them lie in the rear half, but not at the very end.\n3. **Measure again after each one or two blocks.** The importance changes when neighbours are missing.\n4. **Then train a little further.** The remaining blocks have to get used to the gaps. This usually brings back a large part of the loss, and is *much* cheaper than training a new model.\n5. **Compare with the alternatives:** half the precision (numbers with 4 or 8 bits), which often makes a model 2 to 4 times smaller with hardly any loss, and no block has to go. Or train a small model with the large one as a teacher. I'd actually try the precision *first*.\n\n**And measure the right thing:** not only the loss, but the tasks for which it's used. It often happens that the average hardly changes, but a certain ability (calculating, a rare language) disappears completely."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** You're to design a network that improves old photographs of a city archive: remove scratches, sharpen faces, and refresh faded colours. Input and output are pictures of the same size. Where would you use the idea from this chapter, in the large and in the small? What should your network do with a photo that's already perfect? Which dangers do you see with pictures of real people, and how would you recognise them?",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**1. In the large: the whole network is *one* residual block.** Output = input + network(input). The network doesn't have to paint the whole photo, but only the *change*: here a scratch away, there a bit more contrast. For 95% of the pixels, the right answer is \"nothing\". That's far easier than drawing a face from scratch. If the last layer starts at 0, the network returns the original photo on the first day, and can only improve it from there.\n\n**2. In the small:** blocks with a road inside. And long roads from the front to the back (as in a U-Net): in the middle, the network looks at the picture in a reduced size, in order to understand *what* it is. For the fine details, it needs the original size. These details travel along a long road past the middle.\n\n**3. A perfect photo** has to come out unchanged. That's a wonderful test! And with a road, the network can really do it. So: put perfect photos into the training, with themselves as the target. If it *always* improves something, it's learned a style, and not a repair.\n\n**4. The training data.** Pairs are needed: damaged and whole. Nobody has those for old photos. So take good photos, and damage them artificially: scratches, fading, blur, paper structure. The more similar these are to the real damage, the better. I'd look at 200 real photos with the archivist, and make a list of the kinds of damage.\n\n**5. The danger: it invents things.** When sharpening a blurred face, the network doesn't know who it is. It puts in what was *typical* in the training data. What comes out may be a convincing face of a person who never existed. In an archive, that's a falsification of history. If most of the training faces had a light skin, it might make people lighter. Text on a shop sign becomes other text.\n\n**How do I recognise it?**\n- *Show the difference picture* (output − input). Here, the architecture helps: it's simply $f(x)$! Where the correction is large, a human has to look.\n- Limit the size of the correction. Scratches may be replaced, and faces only changed a little.\n- Take photos of known people, damage them, restore them, and ask people who know them: *\\\"Is that her?\\\"* Separately by age, sex, skin colour.\n\n**6. My rules for the archive:** the original is always kept, and always shown next to it. The restored version carries a visible note. Faces are only sharpened if somebody has explicitly asked for it. And the archivist has a slider: from 0 (original) to 1 (all corrections), $x + s \\cdot f(x)$.\n\nThis slider is free, by the way. With a road, you simply multiply the side street.\n\nIf you had the idea that the whole network is a correction, you've understood the chapter. If you drew the boundary at the faces, you've understood your responsibility."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "$x = 3$ and $f(x) = -0.5x$. What does the residual block deliver?",
+              "answer": "1.5",
+              "tolerance": 0.001,
+              "hint": "$3 - 1.5$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "And by which factor is the blame multiplied in this block?",
+              "answer": "0.5",
+              "tolerance": 0.001,
+              "hint": "$1 - 0.5$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "10 blocks, and each side street has the slope $0.05$. By which factor does the blame arrive at the front? (2 decimals)",
+              "answer": "1.63",
+              "tolerance": 0.006,
+              "hint": "$1.05^{10}$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "How many paths does a network with 10 blocks have?",
+              "answer": "1024",
+              "tolerance": 0.001,
+              "hint": "$2^{10}$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "How many of them pass through exactly 3 blocks?",
+              "answer": "120",
+              "tolerance": 0.001,
+              "hint": "$\\binom{10}{3}$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "A network has 12 blocks, each with two matrices, and one layer each at the beginning and the end. How many layers with weights does it have?",
+              "answer": "26",
+              "tolerance": 0.001,
+              "hint": "$24 + 2$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "You have 64 blocks. By which factor do you make the last weights of each one smaller, so that all of them together add the variance 1?",
+              "answer": "0.125",
+              "tolerance": 0.0001,
+              "hint": "$\\frac{1}{\\sqrt{64}}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A block goes from width 100 to width 300, with a matrix on the road (no bias). How many additional numbers does this cost?",
+              "answer": "30000",
+              "tolerance": 0.001,
+              "hint": "$100 \\cdot 300$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "The block should deliver $h(x) = 1.1x$. What does $f$ have to learn for $x = 20$?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "$22 - 20$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `residual(x, blocks, skip=())`: `blocks` is a list of functions. Each block adds its result to `x`. Blocks whose number is in `skip` are left out. `x` is a list of numbers, and mustn't be changed.",
+              "initialCode": "def residual(x, blocks, skip=()):\n    # TODO\n    pass\n\ndouble = lambda x: [2 * v for v in x]\nprint(residual([1, 2], [double, double]))",
+              "solution": "def residual(x, blocks, skip=()):\n    x = list(x)\n    for i, f in enumerate(blocks):\n        if i not in skip:\n            x = [a + b for a, b in zip(x, f(x))]\n    return x\n\ndouble = lambda x: [2 * v for v in x]\nprint(residual([1, 2], [double, double]))",
+              "expected": "[9, 18]",
+              "tests": "_d = lambda x: [2 * v for v in x]\n_z = lambda x: [0 for v in x]\nassert residual([1, 2], [_d, _d]) is not None, 'nothing is returned yet'\nassert residual([1, 2], [_d, _d]) == [9, 18]\nassert residual([5, 7], [_z] * 50) == [5, 7], '50 blocks that do nothing: the input comes through'\nassert residual([1, 2], [_d, _z, _d], skip={0, 2}) == [1, 2]\n_x = [1, 2]; residual(_x, [_d]); assert _x == [1, 2], 'the input must not be changed'",
+              "hints": [
+                "Add element by element with `zip`.",
+                "Work with a new list in each step."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `path_lengths(depth)`: a list with the number of paths through 0, 1, 2, ... blocks. Then `mean_length(depth, strength)`: if each side street passes on the share `strength` of the blame, how many blocks does the blame pass through on average? (Weight each path with `strength` to the power of its length.) Round to 2 decimals.",
+              "initialCode": "def path_lengths(depth):\n    # TODO\n    pass\n\ndef mean_length(depth, strength):\n    # TODO\n    pass\n\nprint(path_lengths(4), mean_length(4, 1))",
+              "solution": "def path_lengths(depth):\n    row = [1]\n    for _ in range(depth):\n        row = [a + b for a, b in zip([0] + row, row + [0])]\n    return row\n\ndef mean_length(depth, strength):\n    weights = [n * strength ** k for k, n in enumerate(path_lengths(depth))]\n    return round(sum(k * w for k, w in enumerate(weights)) / sum(weights), 2)\n\nprint(path_lengths(4), mean_length(4, 1))",
+              "expected": "[1, 4, 6, 4, 1] 2.0",
+              "tests": "assert path_lengths(4) is not None and mean_length(4, 1) is not None, 'nothing is returned yet'\nassert path_lengths(4) == [1, 4, 6, 4, 1] and path_lengths(0) == [1]\nassert mean_length(4, 1) == 2.0, 'without a loss, on average half of the blocks'\nassert mean_length(50, 0.25) == 10.0, 'the long paths hardly count'",
+              "hints": [
+                "Pascal's triangle: each row comes from the one before it.",
+                "Weighted mean: the sum of k times weight, divided by the sum of the weights."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `blame(slopes, road)`: the list of the slopes of all the side streets. Return a list: how large is the blame *in front of* each block (starting with the first block), if it's 1 at the end? With `road=True`, the road is there. Round to 4 decimals.",
+              "initialCode": "def blame(slopes, road):\n    # TODO\n    pass\n\nprint(blame([0.5, 0.0, -0.5], True))",
+              "solution": "def blame(slopes, road):\n    out, d = [], 1.0\n    for s in reversed(slopes):\n        d = d * s + (d if road else 0)\n        out.append(round(d, 4))\n    return out[::-1]\n\nprint(blame([0.5, 0.0, -0.5], True))",
+              "expected": "[0.75, 0.5, 0.5]",
+              "tests": "assert blame([0.5, 0.0, -0.5], True) is not None, 'nothing is returned yet'\nassert blame([0.5, 0.0, -0.5], True) == [0.75, 0.5, 0.5]\nassert blame([0.5, 0.0, 0.5], False) == [0.0, 0.0, 0.5], 'without a road, a dead block cuts everything in front of it off'\nassert blame([], True) == []\nassert blame([0.1] * 10, True)[0] == 2.5937",
+              "hints": [
+                "Go from back to front.",
+                "With a road: `d * s + d`. Turn the list round at the end."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "What was surprising about the experiment with 20 and 56 layers?",
+              "options": [
+                "The deeper one was slower",
+                "The deeper one needed more memory",
+                "The deeper one was worse even on the training data, although it could do everything that the shallower one can",
+                "Both were equally good"
+              ],
+              "correctAnswer": 2,
+              "explanation": "So it isn't learning by heart. The good solution exists, but it isn't found."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Why shouldn't there be a ReLU at the end of the side street?",
+              "options": [
+                "Because it would be too slow",
+                "Because then the block could only ever add something positive",
+                "Because the slope would explode",
+                "Because ReLU doesn't work with a plus"
+              ],
+              "correctAnswer": 1,
+              "explanation": "Corrections have to be possible in both directions. Otherwise the signal grows with each block."
+            },
+            {
+              "id": "pcon-3",
+              "question": "After the training, you remove one of 15 residual blocks, and the accuracy falls from 97% to 96%. Why so little?",
+              "options": [
+                "Half of all the paths are still there, and the other blocks still get a similar signal",
+                "The block was broken",
+                "The network has learned by heart",
+                "Because of the normalization"
+              ],
+              "correctAnswer": 0,
+              "explanation": "Without a road, there's only one single path, and it would be interrupted."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "What does a residual connection achieve? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            3
+          ],
+          "explanation": "It doesn't reduce the number of weights.",
+          "options": [
+            "A block only has to learn the change",
+            "The network has fewer weights",
+            "One part of the blame reaches the front without passing through a matrix",
+            "A block can easily do nothing",
+            "There's no need for a learning rate"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$x = 10$, $f(x) = -3$. What comes out of the block?",
+          "correctAnswer": "7",
+          "explanation": "$10 - 3$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "With residual connections, a network with 100 blocks is always better than one with 10.",
+          "correctAnswer": 1,
+          "explanation": "False: it just doesn't get worse in training any more. Whether the depth helps depends on the task.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "The slopes of three side streets are $1, \\; 1, \\; 1$. By which factor does the blame grow with a road?",
+          "correctAnswer": "8",
+          "explanation": "$2^3$. That's why the blocks should start small.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "How do you start the weights of a residual block `x + W2·relu(W1·x)`?",
+          "correctAnswer": 1,
+          "explanation": "Then the block does nothing at the beginning, but $W_2$ gets a slope at once.",
+          "options": [
+            "Both at 0",
+            "W1 random (He), W2 at 0",
+            "W1 at 0, W2 random",
+            "Both at 1"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "6 blocks with a road. How many paths pass through block 4?",
+          "correctAnswer": "32",
+          "explanation": "Half of $2^6 = 64$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "In this network, the depth still does harm. What's wrong?",
+          "correctAnswer": 3,
+          "explanation": "The ReLU stands on the road. It cuts off everything negative after each block, in both directions.",
+          "code": "def block(x):\n    h = W2 @ relu(W1 @ norm(x))\n    return relu(x + h)",
+          "options": [
+            "The norm is in the wrong place",
+            "W1 and W2 are the wrong way round",
+            "The x has to be normalised as well",
+            "The relu after the addition"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "In a trained network with 40 residual blocks, the side streets of blocks 28 to 38 change the signal by less than 0.1%. What does this tell you?",
+          "correctAnswer": 2,
+          "explanation": "They've learned to do nothing. That's allowed, and it's a hint for making the network smaller.",
+          "options": [
+            "The network is broken",
+            "The training has to be repeated",
+            "These blocks contribute hardly anything, and could be tried without",
+            "The learning rate was too high"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Coding",
+          "question": "Bring the parts of a modern block into the right order.",
+          "correctAnswer": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "explanation": "Norm, two matrices with an activation in between, and at the end, the plus.",
+          "items": [
+            "First matrix and ReLU",
+            "Add to the unchanged x",
+            "Normalise (a copy of x)",
+            "Second matrix, no activation afterwards"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"Why do residual connections help, and how would you implement a residual block?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Degradation problem: deeper plain networks have a higher TRAINING error, so it isn't overfitting",
+            "The block learns a residual; the identity is easy to represent (f = 0)",
+            "Gradient: 1 + f', so an unobstructed path to the early layers",
+            "Implementation: pre-norm, no activation on the path, last layer of the branch initialised to zero or scaled by 1/√L, projection when shapes change",
+            "Ensemble view: many paths of different lengths; removing a block hardly hurts"
+          ],
+          "explanation": "If you can also name where it appears in a transformer (twice per block), you've linked it to what most teams work with today."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**A network with 20 blocks, built by hand,** and it learns. Without normalization and without a clever optimizer, only with the road and the right start.\n\n1. `Block`: there and back. Remember: the plus copies the blame.\n2. `ResNet`: many blocks, and one step of training. The tests check every kind of weight with tiny steps.\n3. `paths`: how many ways lead through your network? And then it has to learn with 30 blocks.\n\nThen read the output. What does the start at zero bring? And what happens if you pull out one block, or six? Then build in a ReLU after the plus, and watch what becomes of the 20 blocks.",
+      "initialCode": "import numpy as np\n\n\nclass Block:\n    \"\"\"X + relu(X @ W1) @ W2\"\"\"\n    def __init__(self, rng, n, zero=True):\n        # TODO: self.W1: normal random numbers with the variance 2 / n, shape (n, n)\n        #       self.W2: zeros, or (if zero is False) random with the variance 1 / n\n        pass\n\n    def forward(self, X):\n        # TODO: keep what backward needs. X itself must not be changed\n        pass\n\n    def backward(self, blame):\n        # TODO: calculate the slopes self.d1 and self.d2 (for W1 and W2), and return the blame for X.\n        # The plus COPIES the blame: once onto the road, and once into the side street\n        pass\n\n\nclass ResNet:\n    def __init__(self, rng, inputs, n, depth, classes, zero=True):\n        self.start = (2 / inputs) ** 0.5 * rng.normal(size=(inputs, n))\n        self.blocks = [Block(rng, n, zero) for _ in range(depth)]\n        self.end = 0.1 * (1 / n) ** 0.5 * rng.normal(size=(n, classes))\n\n    def forward(self, X, skip=()):\n        # TODO: X @ start, then all the blocks (except those whose number is in skip), then @ end. Return the scores\n        pass\n\n    def step(self, X, y, rate):\n        # TODO: one step of gradient descent with softmax and cross-entropy for ALL the weights. Return the loss before the step\n        pass\n\n\ndef paths(depth):\n    # TODO: a list: how many paths pass through 0, 1, 2, ..., depth blocks?\n    pass\n\n\n# ---- the demo ----\nfrom sklearn.datasets import load_digits\n\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\n\n\ndef train(depth, zero=True, steps=250, rate=0.02):\n    net, rng = ResNet(np.random.default_rng(0), 64, 48, depth, 10, zero), np.random.default_rng(1)\n    with np.errstate(all=\"ignore\"):\n        for _ in range(steps):\n            j = rng.integers(0, 1200, 64)\n            loss = net.step(X[j], y[j], rate)\n            if loss is None or not np.isfinite(loss):\n                return net, None\n    return net, loss\n\n\nright = lambda net, skip=(): (net.forward(X[1200:], skip).argmax(axis=1) == y[1200:]).mean()\n_net, _loss = train(1, steps=1)\nif _loss is not None:\n    for depth in (1, 5, 20):\n        cells = []\n        for zero in (False, True):\n            net, loss = train(depth, zero)\n            cells.append(\"explodes\" if loss is None else f\"{right(net):.0%}\")\n        print(f\"{depth:>2} blocks:  random start {cells[0]:>8}   zero start {cells[1]:>5}\")\n    net, _ = train(12)\n    print(f\"12 blocks, complete: {right(net):.0%}\")\n    print(\"one block left out  :\", \" \".join(f\"{right(net, {k}):.0%}\" for k in range(12)))\n    print(f\"six left out        : {right(net, set(range(0, 12, 2))):.0%}\")\n",
+      "tests": "import numpy as np\n_g = np.random.default_rng(0)\n_b = Block(_g, 200)\nassert hasattr(_b, 'W1') and hasattr(_b, 'W2'), 'Block needs W1 and W2'\nassert abs(_b.W1.std() / 0.1 - 1) < 0.03 and not _b.W2.any(), 'W1 with the variance 2 / n, and W2 all zeros'\nassert abs(Block(_g, 200, zero=False).W2.std() / (1 / 200) ** 0.5 - 1) < 0.03\n_X = _g.normal(size=(3, 200))\n_o = _b.forward(_X)\nassert _o is not None, 'forward returns nothing yet'\nassert np.array_equal(_o, _X), 'with a zero start, the block does nothing'\n_b = Block(_g, 2)\n_b.W1, _b.W2 = np.array([[1.0, -1], [0, 1]]), np.array([[0.5, 0], [0, 1.0]])\n_x = np.array([[1.0, 2.0]])\nassert np.allclose(_b.forward(_x), [[1.5, 3.0]]) and np.allclose(_x, [[1, 2]]), 'the example from the chapter'\n_r = _b.backward(np.array([[1.0, 0.0]]))\nassert _r is not None, 'backward returns nothing yet'\nassert np.allclose(_r, [[1.5, 0.0]]), 'the road passes the blame on unchanged, and the side street adds its part'\nassert np.allclose(_b.d2, [[1, 0], [1, 0]]) and np.allclose(_b.d1, [[0.5, 0], [1.0, 0]]), 'the slopes of W2 and W1'\nimport numpy as np\n_g = np.random.default_rng(3)\n_X, _y = _g.normal(size=(6, 5)), np.array([0, 1, 2, 0, 1, 2])\ndef _loss(n):\n    S = n.forward(_X); S = S - S.max(axis=1, keepdims=True)\n    return float((np.log(np.exp(S).sum(axis=1)) - S[np.arange(6), _y]).mean())\n_n = ResNet(np.random.default_rng(0), 5, 7, 3, 3, zero=False)\n_s = _n.forward(_X)\nassert _s is not None, 'forward returns nothing yet'\nassert _s.shape == (6, 3)\n_m = ResNet(np.random.default_rng(0), 5, 7, 3, 3, zero=False)\n_m.blocks = [_m.blocks[1]]\nassert np.allclose(_n.forward(_X, skip={0, 2}), _m.forward(_X)), 'skip: these blocks are left out'\n_before = _loss(_n)\n_old = [_n.start.copy(), _n.end.copy()] + [w.copy() for b in _n.blocks for w in (b.W1, b.W2)]\n_r = _n.step(_X, _y, 1e-3)\nassert _r is not None, 'step returns nothing yet'\nassert abs(_r - _before) < 1e-6, 'step returns the loss BEFORE the step'\n_new = [_n.start, _n.end] + [w for b in _n.blocks for w in (b.W1, b.W2)]\ndef _put(n, ws):\n    n.start, n.end = ws[0], ws[1]\n    for k, b in enumerate(n.blocks): b.W1, b.W2 = ws[2 + 2 * k], ws[3 + 2 * k]\n_h = 1e-5\nfor _k, _name in enumerate(['start', 'end'] + [f'block {b}, W{w}' for b in range(3) for w in (1, 2)]):\n    _c = [w.copy() for w in _old]; _c[_k][1, 1] += _h; _put(_m2 := ResNet(np.random.default_rng(0), 5, 7, 3, 3, zero=False), _c); _p = _loss(_m2)\n    _c[_k][1, 1] -= 2 * _h; _q = _loss(_m2)\n    assert abs((_old[_k][1, 1] - _new[_k][1, 1]) / 1e-3 - (_p - _q) / (2 * _h)) < 1e-4, f'the slope for {_name} is not right'\nimport numpy as np\nassert paths(4) is not None, 'paths returns nothing yet'\nassert list(paths(4)) == [1, 4, 6, 4, 1] and list(paths(0)) == [1]\nassert sum(paths(20)) == 2 ** 20\n_g = np.random.default_rng(1)\n_X = _g.normal(size=(90, 8)); _y = (_X[:, 0] > 0).astype(int) + (_X[:, 1] > 0).astype(int)\n_n = ResNet(np.random.default_rng(0), 8, 32, 30, 3)\n_l = [_n.step(_X, _y, 0.02) for _ in range(150)]\nassert abs(_l[0] - np.log(3)) < 0.15, 'with a zero start, the first loss should be close to ln 3'\nassert _l[-1] < 0.35 * _l[0], 'a network with 30 blocks should learn this task without any trouble'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Only the change",
+          "description": "One block, forwards and backwards.",
+          "tests": "import numpy as np\n_g = np.random.default_rng(0)\n_b = Block(_g, 200)\nassert hasattr(_b, 'W1') and hasattr(_b, 'W2'), 'Block needs W1 and W2'\nassert abs(_b.W1.std() / 0.1 - 1) < 0.03 and not _b.W2.any(), 'W1 with the variance 2 / n, and W2 all zeros'\nassert abs(Block(_g, 200, zero=False).W2.std() / (1 / 200) ** 0.5 - 1) < 0.03\n_X = _g.normal(size=(3, 200))\n_o = _b.forward(_X)\nassert _o is not None, 'forward returns nothing yet'\nassert np.array_equal(_o, _X), 'with a zero start, the block does nothing'\n_b = Block(_g, 2)\n_b.W1, _b.W2 = np.array([[1.0, -1], [0, 1]]), np.array([[0.5, 0], [0, 1.0]])\n_x = np.array([[1.0, 2.0]])\nassert np.allclose(_b.forward(_x), [[1.5, 3.0]]) and np.allclose(_x, [[1, 2]]), 'the example from the chapter'\n_r = _b.backward(np.array([[1.0, 0.0]]))\nassert _r is not None, 'backward returns nothing yet'\nassert np.allclose(_r, [[1.5, 0.0]]), 'the road passes the blame on unchanged, and the side street adds its part'\nassert np.allclose(_b.d2, [[1, 0], [1, 0]]) and np.allclose(_b.d1, [[0.5, 0], [1.0, 0]]), 'the slopes of W2 and W1'"
+        },
+        {
+          "id": "m2",
+          "title": "Twenty of them",
+          "description": "The whole network, and a training step.",
+          "tests": "import numpy as np\n_g = np.random.default_rng(3)\n_X, _y = _g.normal(size=(6, 5)), np.array([0, 1, 2, 0, 1, 2])\ndef _loss(n):\n    S = n.forward(_X); S = S - S.max(axis=1, keepdims=True)\n    return float((np.log(np.exp(S).sum(axis=1)) - S[np.arange(6), _y]).mean())\n_n = ResNet(np.random.default_rng(0), 5, 7, 3, 3, zero=False)\n_s = _n.forward(_X)\nassert _s is not None, 'forward returns nothing yet'\nassert _s.shape == (6, 3)\n_m = ResNet(np.random.default_rng(0), 5, 7, 3, 3, zero=False)\n_m.blocks = [_m.blocks[1]]\nassert np.allclose(_n.forward(_X, skip={0, 2}), _m.forward(_X)), 'skip: these blocks are left out'\n_before = _loss(_n)\n_old = [_n.start.copy(), _n.end.copy()] + [w.copy() for b in _n.blocks for w in (b.W1, b.W2)]\n_r = _n.step(_X, _y, 1e-3)\nassert _r is not None, 'step returns nothing yet'\nassert abs(_r - _before) < 1e-6, 'step returns the loss BEFORE the step'\n_new = [_n.start, _n.end] + [w for b in _n.blocks for w in (b.W1, b.W2)]\ndef _put(n, ws):\n    n.start, n.end = ws[0], ws[1]\n    for k, b in enumerate(n.blocks): b.W1, b.W2 = ws[2 + 2 * k], ws[3 + 2 * k]\n_h = 1e-5\nfor _k, _name in enumerate(['start', 'end'] + [f'block {b}, W{w}' for b in range(3) for w in (1, 2)]):\n    _c = [w.copy() for w in _old]; _c[_k][1, 1] += _h; _put(_m2 := ResNet(np.random.default_rng(0), 5, 7, 3, 3, zero=False), _c); _p = _loss(_m2)\n    _c[_k][1, 1] -= 2 * _h; _q = _loss(_m2)\n    assert abs((_old[_k][1, 1] - _new[_k][1, 1]) / 1e-3 - (_p - _q) / (2 * _h)) < 1e-4, f'the slope for {_name} is not right'"
+        },
+        {
+          "id": "m3",
+          "title": "Many paths",
+          "description": "Count the paths, and train 30 blocks.",
+          "tests": "import numpy as np\nassert paths(4) is not None, 'paths returns nothing yet'\nassert list(paths(4)) == [1, 4, 6, 4, 1] and list(paths(0)) == [1]\nassert sum(paths(20)) == 2 ** 20\n_g = np.random.default_rng(1)\n_X = _g.normal(size=(90, 8)); _y = (_X[:, 0] > 0).astype(int) + (_X[:, 1] > 0).astype(int)\n_n = ResNet(np.random.default_rng(0), 8, 32, 30, 3)\n_l = [_n.step(_X, _y, 0.02) for _ in range(150)]\nassert abs(_l[0] - np.log(3)) < 0.15, 'with a zero start, the first loss should be close to ln 3'\nassert _l[-1] < 0.35 * _l[0], 'a network with 30 blocks should learn this task without any trouble'"
+        }
+      ]
+    }
+  }
+}
