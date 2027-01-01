@@ -1,0 +1,1345 @@
+{
+  "id": "td-layer-norm",
+  "slug": "07-layer-norm-and-rmsnorm",
+  "title": "Layer Norm and RMSNorm",
+  "glossary": [
+    {
+      "term": "layer normalization",
+      "definition": "For each example, subtract the mean over its features and divide by their spread. Needs no batch.",
+      "latex": "\\gamma\\frac{x - \\mu}{\\sqrt{\\sigma^2 + \\varepsilon}} + \\beta"
+    },
+    {
+      "term": "RMSNorm",
+      "definition": "Divide each example by the root of the mean square of its features. No mean is subtracted.",
+      "latex": "\\gamma\\frac{x}{\\sqrt{\\overline{x^2} + \\varepsilon}}"
+    },
+    {
+      "term": "group normalization",
+      "definition": "Layer norm over groups of channels. For image layers with small batches."
+    },
+    {
+      "term": "pre-norm",
+      "definition": "The normalization sits before the block, in the side street: the road stays free.",
+      "latex": "x + f(\\text{norm}(x))"
+    },
+    {
+      "term": "post-norm",
+      "definition": "The normalization sits after the addition, so on the road itself.",
+      "latex": "\\text{norm}(x + f(x))"
+    },
+    {
+      "term": "residual path",
+      "definition": "The road on which x runs through the whole network, while each block only adds something to it."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "Every Musician for Himself",
+          "content": "The orchestra is back. This time, they're playing in six different courtyards, and each musician is alone.\n\n\"My boxes don't work any more,\" says the sound technician. \"They listen to how loud the *others* are. But there aren't any others.\"\n\n\"Then let each one listen to himself,\" says the niece.\n\n\"Listen to himself? For what?\"\n\n\"The flute player has six holes, and the drummer has five drums. Within *one* player, something's always louder and something's quieter. He can see to it himself that altogether, he plays at a medium volume. He doesn't need anybody for that.\"\n\nThe technician thinks about it. \"Then it doesn't matter how many are playing.\"\n\n\"And it doesn't matter whether it's the rehearsal or the performance.\"\n\nHe turns one of his boxes around, so that the microphone no longer points to the neighbour but at the player himself. \"The same box,\" he murmurs. \"Only turned by ninety degrees.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Batch normalization needs a batch. Language models often have only one sentence, and when writing, even only *one word*. So the box is turned: it averages over the neurons of a single example. That's **layer normalization** (Jimmy Ba and others, 2016). Every large language model uses it or its slimmer sister **RMSNorm**. Five parts:\n\n1. **Turned by ninety degrees:** who's averaged with whom?\n2. **Layer norm,** by hand, and what it can't do.\n3. **RMSNorm:** leave out half, and hardly lose anything.\n4. **Where does it belong?** Before or after the block. This question decides whether 100 layers can be trained.\n5. **Which one when,** and the traps at work.\n\nYou need C2.6. The shortcuts ($x + f(x)$) appear in part 4, and C2.8 is devoted to them. A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-axes",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: Turned by ninety degrees",
+            "body": "Imagine the table of a layer: a row for each example, and a column for each feature (neuron).\n\n- **Batch norm** goes *down the column*: one feature, all the examples.\n- **Layer norm** goes *along the row*: one example, all its features.\n\nThe formula is exactly the same: subtract the mean, divide by the spread, then $\\gamma$ and $\\beta$. Only *what the mean is taken over* is different.\n\n$$\\mu_i = \\frac1n\\sum_{k=1}^{n} x_{ik}, \\qquad \\sigma_i^2 = \\frac1n\\sum_{k=1}^{n}(x_{ik} - \\mu_i)^2, \\qquad \\text{out}_{ik} = \\gamma_k\\frac{x_{ik} - \\mu_i}{\\sqrt{\\sigma_i^2 + \\varepsilon}} + \\beta_k$$\n\nNotice: one mean per *example* $i$, but still one pair of knobs per *feature* $k$."
+          }
+        },
+        {
+          "id": "u-we-axes",
+          "type": "worked-example",
+          "title": "One table, two directions",
+          "data": [
+            {
+              "label": "The table",
+              "content": "Two examples, three features: $\\begin{pmatrix} 1 & 2 & 3 \\\\ 10 & 20 & 30 \\end{pmatrix}$."
+            },
+            {
+              "label": "Batch norm, down the columns",
+              "content": "Column 1: mean $5.5$, spread $4.5$: $-1$ and $1$. The other columns: also $-1$ and $1$. Result: $\\begin{pmatrix} -1 & -1 & -1 \\\\ 1 & 1 & 1 \\end{pmatrix}$."
+            },
+            {
+              "label": "What's visible now?",
+              "content": "*The second example is louder than the first one.* That the features within an example differ has disappeared."
+            },
+            {
+              "label": "Layer norm, along the rows",
+              "content": "Row 1: mean $2$, spread $0.816$. Row 2: mean $20$, spread $8.16$. Result: $\\begin{pmatrix} -1.22 & 0 & 1.22 \\\\ -1.22 & 0 & 1.22 \\end{pmatrix}$."
+            },
+            {
+              "label": "What's visible now?",
+              "content": "*Within each example, the third feature is the largest.* That the second example is ten times as loud has disappeared."
+            },
+            {
+              "label": "So which one is right?",
+              "content": "Neither. They throw away different things. Ask: what may be lost in my task?"
+            }
+          ],
+          "meta": {
+            "insight": "Batch norm compares examples with each other. Layer norm compares the features of one example with each other."
+          }
+        },
+        {
+          "id": "u-layer",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: What you gain",
+            "body": "**No other examples.** The result for one sentence only depends on that sentence. So:\n\n- It works with a batch of 1.\n- **Training and examination are exactly the same.** No stored means, no `eval()` that you could forget. Half of the previous chapter disappears!\n- With texts, each *word* is normalised by itself. Different lengths don't matter.\n- When writing word by word, the same thing comes out as when reading the whole text at once.\n\n**What you lose:**\n\n- The overall volume of an example is gone. If this is important (brightness of a picture, total amount of an invoice), the network has to get it in another way.\n- It assumes that the features are *comparable* with each other. In the hidden layers, that's the case. For raw columns of a table, such as age, income and postcode, a common mean is nonsense.\n- The slight regularization by the noise of the batches is missing."
+          }
+        },
+        {
+          "id": "u-we-layer",
+          "type": "worked-example",
+          "title": "Layer norm, by hand",
+          "data": [
+            {
+              "label": "One word with four features",
+              "content": "$(1, \\; 3, \\; 5, \\; 7)$."
+            },
+            {
+              "label": "Mean and variance",
+              "content": "$4$ and $5$. (You've seen these numbers in C2.6. But there, they were *four examples*. Here they're *four features of one*.)"
+            },
+            {
+              "label": "Normalised",
+              "content": "$-1.34, \\; -0.45, \\; 0.45, \\; 1.34$."
+            },
+            {
+              "label": "The knobs",
+              "content": "Each feature has its own: $\\gamma = (1, 1, 2, 1)$, $\\beta = (0, 0, 0, 3)$ gives $-1.34, \\; -0.45, \\; 0.89, \\; 4.34$."
+            },
+            {
+              "label": "The way back",
+              "content": "The same formula as for batch norm, only that the bars now mean: average over the *features*."
+            }
+          ],
+          "meta": {
+            "insight": "You don't have to learn anything new. You only have to exchange axis=0 for axis=-1."
+          }
+        },
+        {
+          "id": "u-we-write",
+          "type": "worked-example",
+          "title": "Reading a text and writing a text: why both have to agree",
+          "data": [
+            {
+              "label": "In the training",
+              "content": "The network sees the whole sentence *\"Meena pours the chai\"* at once: 4 words, each with 512 features."
+            },
+            {
+              "label": "When writing",
+              "content": "It gets *Meena* first, alone. Then *pours*. And so on. At the second word, the third one doesn't exist yet."
+            },
+            {
+              "label": "Layer norm",
+              "content": "*pours* is normalised with its own 512 features. Whether *the chai* stands behind it or not makes no difference. So: exactly the same numbers as in the training ✓."
+            },
+            {
+              "label": "If one had averaged over the words",
+              "content": "In the training, the mean would also have contained *the chai*, so something about the future! The network would learn to rely on it. When writing, this information is missing."
+            },
+            {
+              "label": "How do you notice this?",
+              "content": "Not by an error message, and not by the training loss, which would even look *better*. Only the written texts are strange."
+            },
+            {
+              "label": "The test",
+              "content": "Calculate a sentence once as a whole, and once word by word. All the numbers have to be the same."
+            }
+          ],
+          "meta": {
+            "insight": "Every layer in a language model has to pass this test. Layer norm passes it without any effort."
+          }
+        },
+        {
+          "id": "u-qc-layer",
+          "type": "quick-check",
+          "data": {
+            "question": "A text model: 8 sentences, 100 words each, 512 features per word. How many means does layer norm calculate?",
+            "format": "numeric",
+            "answer": "800",
+            "tolerance": 0.001,
+            "explanation": "One per word: $8 \\cdot 100$."
+          }
+        },
+        {
+          "id": "u-table-who",
+          "type": "comparison",
+          "title": "Four relatives. The shape is (batch, channels, height, width)",
+          "data": {
+            "headers": [
+              "Name",
+              "Averages over",
+              "Typical use"
+            ],
+            "items": [
+              [
+                "Batch norm",
+                "batch, height, width",
+                "Image networks with batches of 16 or more"
+              ],
+              [
+                "Layer norm",
+                "everything in one example, or only the last dimension",
+                "Texts, transformers, recurrent networks"
+              ],
+              [
+                "Group norm",
+                "height, width, and a group of channels",
+                "Images with small batches: detection, medicine, image generators"
+              ],
+              [
+                "Instance norm",
+                "height, width (each channel by itself)",
+                "Style of pictures: removes the contrast"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-group",
+          "type": "worked-example",
+          "title": "Group norm: the middle way",
+          "data": [
+            {
+              "label": "The idea",
+              "content": "Some channels belong together (edges, for example), and others don't (colours). So neither all in one pot, nor each one alone."
+            },
+            {
+              "label": "With numbers",
+              "content": "8 features, 2 groups of 4 each: $(1, 3, 5, 7 \\mid 100, 300, 500, 700)$."
+            },
+            {
+              "label": "Layer norm",
+              "content": "One mean for all 8: $202$. The first four would all be at about $-0.8$, practically without any difference."
+            },
+            {
+              "label": "Group norm",
+              "content": "Each group by itself: twice $(-1.34, -0.45, 0.45, 1.34)$."
+            },
+            {
+              "label": "The two extremes",
+              "content": "One group: layer norm. As many groups as channels: instance norm."
+            },
+            {
+              "label": "In practice",
+              "content": "32 groups are usual. No batch is needed, and no stored means."
+            }
+          ],
+          "meta": {
+            "insight": "If batch norm fails for image layers because the batches are too small, take group norm."
+          }
+        },
+        {
+          "id": "u-rms",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: RMSNorm",
+            "body": "Biao Zhang and Rico Sennrich asked in 2019: do we need to subtract the mean at all? Their answer: hardly ever.\n\n$$\\text{out}_k = \\gamma_k\\,\\frac{x_k}{\\sqrt{\\frac1n\\sum_j x_j^2 + \\varepsilon}}$$\n\n**[[RMSNorm]]** only divides by the *root of the mean square*. No mean, no $\\beta$. Every example is brought to the same *length* $\\sqrt n$, and its direction stays exactly the same.\n\n**Advantages:** fewer calculations, half as many knobs, and a simpler way back. On large machines with special programs, this saves a noticeable amount of time.\n\nLlama, Mistral, Qwen, Gemma and most of the other open language models use it."
+          }
+        },
+        {
+          "id": "u-we-rms",
+          "type": "worked-example",
+          "title": "RMSNorm, by hand",
+          "data": [
+            {
+              "label": "The same word",
+              "content": "$(1, \\; 3, \\; 5, \\; 7)$."
+            },
+            {
+              "label": "Mean square",
+              "content": "$\\frac{1 + 9 + 25 + 49}{4} = 21$. Root: $4.58$."
+            },
+            {
+              "label": "Divide",
+              "content": "$0.22, \\; 0.65, \\; 1.09, \\; 1.53$."
+            },
+            {
+              "label": "Compare with layer norm",
+              "content": "There, the mean was 0, and two features were negative. Here, everything stays positive. *The sign and the zero are kept.*"
+            },
+            {
+              "label": "If the mean is close to 0 anyway",
+              "content": "Then both give nearly the same. In wide layers, this is usually so."
+            },
+            {
+              "label": "The length",
+              "content": "$\\sqrt{0.22^2 + 0.65^2 + 1.09^2 + 1.53^2} = 2 = \\sqrt4$ ✓. All the words now lie on a sphere with the radius $\\sqrt n$."
+            }
+          ],
+          "meta": {
+            "insight": "RMSNorm removes the volume and leaves everything else. Layer norm removes the volume and the average."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: RMSNorm for (6, 8)",
+          "data": {
+            "explanation": "A hundred times as loud, and the same result. Only the direction counts.",
+            "steps": [
+              {
+                "blank": true,
+                "prompt": "Mean square: $\\frac{36 + 64}{2} = \\;?$",
+                "format": "numeric",
+                "answer": "50"
+              },
+              {
+                "blank": true,
+                "prompt": "Its root (2 decimals): $\\;?$",
+                "format": "numeric",
+                "answer": "7.07"
+              },
+              {
+                "blank": true,
+                "prompt": "First entry: $\\frac{6}{7.07} = \\;?$ (2 decimals)",
+                "format": "numeric",
+                "answer": "0.85"
+              },
+              {
+                "blank": true,
+                "prompt": "And for (600, 800)? The first entry again (2 decimals):",
+                "format": "numeric",
+                "answer": "0.85"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-we-sphere",
+          "type": "worked-example",
+          "title": "Two words on a sphere",
+          "data": [
+            {
+              "label": "Two words with two features",
+              "content": "$\\mathbf a = (3, 4)$ and $\\mathbf b = (30, 40)$. Ten times as loud, but the same direction."
+            },
+            {
+              "label": "After RMSNorm",
+              "content": "Both: $\\frac{(3, 4)}{3.54} = (0.85, \\; 1.13)$. Exactly the same point."
+            },
+            {
+              "label": "A third one",
+              "content": "$\\mathbf c = (4, 3)$: $(1.13, \\; 0.85)$. Close by, but different."
+            },
+            {
+              "label": "And layer norm?",
+              "content": "$\\mathbf a \\to (-1, 1)$, and $\\mathbf c \\to (1, -1)$. Exactly opposite!"
+            },
+            {
+              "label": "Why so extreme?",
+              "content": "With only *two* features, hardly anything is left after subtracting the mean and dividing: only $(-1, 1)$ or $(1, -1)$ is possible. With 512 features, 510 free directions remain."
+            },
+            {
+              "label": "So",
+              "content": "These methods are for *wide* layers. In a layer with 2 or 4 features, they destroy more than they help."
+            }
+          ],
+          "meta": {
+            "insight": "Small examples are good for calculating, but they exaggerate. Always ask what it looks like with 512 features."
+          }
+        },
+        {
+          "id": "u-we-back",
+          "type": "worked-example",
+          "title": "The way back through RMSNorm",
+          "data": [
+            {
+              "label": "The question",
+              "content": "$\\text{out} = \\frac{\\mathbf x}{r}$ with $r = \\sqrt{\\overline{x^2}}$. The blame $\\mathbf D$ arrives at the output."
+            },
+            {
+              "label": "The direct path",
+              "content": "$\\frac{D_k}{r}$."
+            },
+            {
+              "label": "Through the root",
+              "content": "$\\frac{\\partial r}{\\partial x_k} = \\frac{x_k}{n r}$, and $r$ acts on every output with $-\\frac{x_j}{r^2}$. Together: $-\\frac{x_k}{r^3} \\cdot \\frac1n\\sum_j x_j D_j$."
+            },
+            {
+              "label": "Together",
+              "content": "$\\frac1r\\left(D_k - x_k\\,\\frac{\\overline{xD}}{r^2}\\right)$."
+            },
+            {
+              "label": "With numbers",
+              "content": "$\\mathbf x = (3, 4)$, $r = 3.54$, $\\mathbf D = (1, 0)$: $\\overline{xD} = 1.5$. Result: $(0.181, \\; -0.136)$."
+            },
+            {
+              "label": "Check",
+              "content": "Multiplied by $\\mathbf x$: $3 \\cdot 0.181 - 4 \\cdot 0.136 = 0$ ✓. The blame is at right angles to $\\mathbf x$."
+            }
+          ],
+          "meta": {
+            "insight": "Once again: 'getting louder brings you nothing' means that the way back has no part in the direction of x."
+          }
+        },
+        {
+          "id": "u-place",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 4: Before or after?",
+            "body": "In modern networks, a block doesn't *replace* its input. It *adds* something to it: $x + f(x)$ (C2.8). Then there are two places for the normalization:\n\n**Afterwards ([[post-norm]]):** $x \\leftarrow \\text{norm}(x + f(x))$. That's how the first transformer did it in 2017.\n\n**Before ([[pre-norm]]):** $x \\leftarrow x + f(\\text{norm}(x))$. That's how nearly all of them do it today.\n\nThe difference looks small, and it's enormous. With *before*, there's an **open road** from the first to the last layer: $x$ is only ever added to, and nothing divides it. On the way back, the blame flows along this road without any obstacle.\n\nWith *afterwards*, there's a toll station on the road after each block. With 60 blocks, the blame has to pass through 60 divisions.\n\nThe price of *before*: $x$ grows from block to block. So you need **one last norm** at the very end, in front of the output layer. People like to forget this one."
+          }
+        },
+        {
+          "id": "u-table-place",
+          "type": "comparison",
+          "title": "20 blocks with shortcuts, Adam, 5 epochs: right on new digits (mean of 3 runs)",
+          "data": {
+            "headers": [
+              "Normalization",
+              "0.001",
+              "0.003",
+              "0.01",
+              "0.03"
+            ],
+            "items": [
+              [
+                "nothing",
+                "96%",
+                "93%",
+                "92%",
+                "10%"
+              ],
+              [
+                "layer norm afterwards (post)",
+                "97%",
+                "91%",
+                "12%",
+                "10%"
+              ],
+              [
+                "layer norm before (pre)",
+                "96%",
+                "95%",
+                "94%",
+                "91%"
+              ],
+              [
+                "RMSNorm before (pre)",
+                "96%",
+                "93%",
+                "93%",
+                "91%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-place",
+          "type": "worked-example",
+          "title": "Read the table",
+          "data": [
+            {
+              "label": "With a small rate",
+              "content": "All of them work. With shortcuts and 20 blocks, even without any normalization."
+            },
+            {
+              "label": "With a higher rate",
+              "content": "*Afterwards* is the first one to collapse, even earlier than no normalization at all."
+            },
+            {
+              "label": "*Before*",
+              "content": "Works everywhere, up to the highest rate. Layer norm and RMSNorm hardly differ."
+            },
+            {
+              "label": "Why is there anybody who still uses it afterwards?",
+              "content": "Because it can be slightly better at the end, if the training succeeds. For that, it needs a long and careful warmup (C2.4). That's exactly why the famous transformer formula had one!"
+            },
+            {
+              "label": "Newer variants",
+              "content": "Some models put one norm before *and* one after $f$, but never on the road itself."
+            }
+          ],
+          "meta": {
+            "insight": "Rule: never put anything on the road. Everything that divides or cuts off belongs in the side street f."
+          }
+        },
+        {
+          "id": "u-we-toll",
+          "type": "worked-example",
+          "title": "Why a toll station costs so much",
+          "data": [
+            {
+              "label": "The road with post-norm",
+              "content": "After each block: divide by $r$, the size of $x + f(x)$."
+            },
+            {
+              "label": "How large is r?",
+              "content": "If $x$ has the size 1 and $f(x)$ as well: $r = \\sqrt{1 + 1} = 1.41$."
+            },
+            {
+              "label": "What's left of the input after one block?",
+              "content": "$\\frac{1}{1.41} = 71\\%$."
+            },
+            {
+              "label": "After 12 blocks",
+              "content": "$0.71^{12} = 1.6\\%$. The input has practically been forgotten."
+            },
+            {
+              "label": "With pre-norm",
+              "content": "The input is still there *completely* after 12 blocks. It's only joined by 12 additions. Its share of the whole: $\\frac{1}{\\sqrt{13}} = 28\\%$."
+            },
+            {
+              "label": "And the blame?",
+              "content": "Runs along the same road backwards. What the signal loses, the blame loses too."
+            }
+          ],
+          "meta": {
+            "insight": "71% sounds like a lot. But whatever is multiplied 12 times in a row has to be very close to 1."
+          }
+        },
+        {
+          "id": "u-viz-road",
+          "type": "visualizer",
+          "title": "How loud does the road get?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 100,
+                "label": "block"
+              },
+              "y": {
+                "min": 0,
+                "max": 12,
+                "label": "size of x"
+              },
+              "params": [
+                {
+                  "name": "s",
+                  "min": 0.1,
+                  "max": 1.5,
+                  "step": 0.05,
+                  "value": 1,
+                  "label": "size of what each block adds"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "sqrt(1+s^2*x)",
+                  "label": "norm before (pre)",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "1",
+                  "label": "norm afterwards (post)",
+                  "color": "#E07A5F"
+                }
+              ],
+              "instructions": "With the norm before, each block adds a part of about the same size. The variances add up, so the signal grows with the root of the depth: slowly, but steadily. What happens if each block starts with 1/10? That's why the last weights of a block are made smaller (C2.1)."
+            }
+          }
+        },
+        {
+          "id": "u-table-stack",
+          "type": "comparison",
+          "title": "An honest comparison: 10 simple layers WITHOUT shortcuts (momentum, 5 epochs)",
+          "data": {
+            "headers": [
+              "Normalization",
+              "0.01",
+              "0.03",
+              "0.1"
+            ],
+            "items": [
+              [
+                "nothing",
+                "92%",
+                "73%",
+                "16%"
+              ],
+              [
+                "batch norm",
+                "94%",
+                "94%",
+                "94%"
+              ],
+              [
+                "layer norm",
+                "92%",
+                "88%",
+                "10%"
+              ],
+              [
+                "RMSNorm",
+                "92%",
+                "83%",
+                "23%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-stack",
+          "type": "worked-example",
+          "title": "So layer norm isn't always the better one",
+          "data": [
+            {
+              "label": "In this old type of network",
+              "content": "Batch norm is clearly ahead. Layer norm and RMSNorm only help a little against high rates."
+            },
+            {
+              "label": "Why?",
+              "content": "Layer norm fixes the volume of each *example*. But single *neurons* may still be always on or always off. Batch norm sees to it that each neuron is active for about half of the examples."
+            },
+            {
+              "label": "Why doesn't this matter in transformers?",
+              "content": "There are shortcuts there, other activations without a hard zero, and large batches of very different words."
+            },
+            {
+              "label": "What you should take from this",
+              "content": "A method belongs to an architecture. 'Language models use RMSNorm' doesn't mean: 'RMSNorm is the best for everything'."
+            }
+          ],
+          "meta": {
+            "insight": "If you read somewhere that A is better than B, ask: in which network?"
+          }
+        },
+        {
+          "id": "u-which",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: Which one do you take?",
+            "body": "- **Image network with layers of filters, batch ≥ 16:** batch norm.\n- **Image network, small batch:** group norm.\n- **Transformer, whether text, pictures or sound:** RMSNorm or layer norm, *before* the block, and one at the end.\n- **Recurrent networks:** layer norm.\n- **Small network with 2 or 3 layers, standardised inputs:** none at all. Don't make it complicated.\n- **Fine-tuning:** whatever's in there already. Never exchange it!"
+          }
+        },
+        {
+          "id": "u-pytorch",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "In PyTorch",
+            "body": "- `nn.LayerNorm(512)` normalises over the last dimension. `nn.LayerNorm(512, bias=False)` leaves $\\beta$ out.\n- `nn.RMSNorm(512)` has been part of PyTorch since version 2.4. Before that, everybody wrote these five lines themselves.\n- `nn.GroupNorm(32, channels)`: first the number of groups, and then the channels.\n- `nn.TransformerEncoderLayer(..., norm_first=True)`: pre-norm. **The default is `False`, so post-norm!** This is a trap that has cost many people days.\n\nNone of these layers has a buffer. Their `state_dict` only contains $\\gamma$ and $\\beta$."
+          }
+        },
+        {
+          "id": "u-traps",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Traps at work",
+            "body": "**The wrong axis.** `nn.LayerNorm(512)` normalises over the *last* dimension. If your data have the shape (batch, 512, words), it averages over the words, and if there happen to be 512 of them, without an error message.\n\n**$\\varepsilon$ with half precision (C3.6).** In `float16`, $10^{-8}$ is rounded to 0. Then you're dividing by 0 if all the features are 0. So use $10^{-5}$ or $10^{-6}$, or calculate the normalization with `float32`.\n\n**When loading foreign weights, $\\varepsilon$ has to be right, too.** $10^{-5}$ or $10^{-6}$: a tiny difference that adds up over 80 layers.\n\n**Weight decay:** not for $\\gamma$ and $\\beta$ (C2.3).\n\n**Empty places** in filled-up sentences are normalised as well: $(0, 0, \\dots)$ becomes $\\beta$, and not 0. So they have to be masked out separately later on (C3.1, Practice 1)."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Normalising doesn't make everything equal",
+          "meta": {
+            "misconception": "After layer norm, all the examples have the same mean and the same spread. So they can't be told apart any more, and information gets lost.",
+            "correction": "Only two of 512 numbers are lost per example: its mean and its volume. The DIRECTION in a space with 512 dimensions remains, and that's where practically all of the information is. Two words with completely different meanings point in different directions, even if they're equally long. That's why cosine similarity (A2.2) works so well for comparing texts: it also only looks at the direction."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Spheres, attention, and networks without normalization",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Geometry.** Layer norm is two projections, one after the other: first onto the plane on which the sum is 0 (that removes the mean), and then onto a sphere. RMSNorm only does the second one. So the hidden states of a language model live on a sphere with the radius $\\sqrt n$, stretched by $\\gamma$.\n\n**In attention** (D3), some new models also normalise the queries and keys before the dot products (*QK-norm*). Otherwise, single products can become so large that the softmax only looks at a single word.\n\n**DeepNorm** makes post-norm usable for 1,000 layers by scaling up the road by a fixed factor, and starting the side streets smaller.\n\n**Is it possible without any?** With a carefully chosen start (*Fixup*, *ReZero*: a learned factor in front of each block that starts at 0) even deep transformers can be trained without normalization. In 2025, it was shown that a simple $\\tanh(\\alpha x)$ per feature with a learned $\\alpha$ can replace the norm in some transformers (*Dynamic Tanh*). So normalization is a means to an end. The end is: keep the signal at a sensible size.\n\n**What does the norm do in use?** In an already trained network, you can sometimes replace the divisor by a fixed number with hardly any loss. That makes the network easier to analyse, because then the road is completely linear."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "Layer norm averages over the features of one example, and batch norm over the examples for one feature.",
+              "So it needs no batch and no stored means, and training and examination are the same.",
+              "RMSNorm only divides by the root of the mean square. Simpler, and for transformers about equally good.",
+              "Put the norm BEFORE the block, and never on the road. And one at the very end.",
+              "In simple networks without shortcuts, batch norm is often better. The method belongs to the architecture.",
+              "Watch the axis, and the ε with half precision."
+            ],
+            "formulas": [
+              "\\text{layer: } \\gamma\\frac{x - \\mu}{\\sqrt{\\sigma^2 + \\varepsilon}} + \\beta",
+              "\\text{RMS: } \\gamma\\frac{x}{\\sqrt{\\overline{x^2} + \\varepsilon}}",
+              "x \\leftarrow x + f(\\text{norm}(x))"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "One word with four features: layer norm and RMSNorm",
+          "data": {
+            "code": "x = [3.0, 4.0, 0.0, 0.0]\nmean = sum(x) / 4\nvariance = sum((v - mean) ** 2 for v in x) / 4\nlayer = round((x[1] - mean) / variance ** 0.5, 3)\nmean_square = sum(v * v for v in x) / 4\nrms = round(x[1] / mean_square ** 0.5, 3)\nzero_layer = round((x[2] - mean) / variance ** 0.5, 3)\nzero_rms = x[2] / mean_square ** 0.5",
+            "trace": [
+              {
+                "line": 1,
+                "note": "Two features are exactly 0.",
+                "vars": {
+                  "x": [
+                    3.0,
+                    4.0,
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              {
+                "line": 2,
+                "note": "7 / 4",
+                "vars": {
+                  "x": [
+                    3.0,
+                    4.0,
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 1.75
+                }
+              },
+              {
+                "line": 3,
+                "note": "The mean squared distance from it.",
+                "vars": {
+                  "x": [
+                    3.0,
+                    4.0,
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 1.75,
+                  "variance": 3.1875
+                }
+              },
+              {
+                "line": 4,
+                "note": "The second feature after layer norm.",
+                "vars": {
+                  "x": [
+                    3.0,
+                    4.0,
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 1.75,
+                  "variance": 3.1875,
+                  "layer": 1.26
+                }
+              },
+              {
+                "line": 5,
+                "note": "(9 + 16) / 4",
+                "vars": {
+                  "x": [
+                    3.0,
+                    4.0,
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 1.75,
+                  "variance": 3.1875,
+                  "layer": 1.26,
+                  "mean_square": 6.25
+                }
+              },
+              {
+                "line": 6,
+                "note": "The second feature after RMSNorm: 4 / 2.5",
+                "vars": {
+                  "x": [
+                    3.0,
+                    4.0,
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 1.75,
+                  "variance": 3.1875,
+                  "layer": 1.26,
+                  "mean_square": 6.25,
+                  "rms": 1.6
+                }
+              },
+              {
+                "line": 7,
+                "note": "A 0 doesn't stay 0 with layer norm!",
+                "vars": {
+                  "x": [
+                    3.0,
+                    4.0,
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 1.75,
+                  "variance": 3.1875,
+                  "layer": 1.26,
+                  "mean_square": 6.25,
+                  "rms": 1.6,
+                  "zero_layer": -0.98
+                }
+              },
+              {
+                "line": 8,
+                "note": "With RMSNorm, it does.",
+                "vars": {
+                  "x": [
+                    3.0,
+                    4.0,
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 1.75,
+                  "variance": 3.1875,
+                  "layer": 1.26,
+                  "mean_square": 6.25,
+                  "rms": 1.6,
+                  "zero_layer": -0.98,
+                  "zero_rms": 0.0
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 1,
+                "variable": "mean",
+                "answer": "1.75"
+              },
+              {
+                "atStep": 4,
+                "variable": "mean_square",
+                "answer": "6.25"
+              },
+              {
+                "atStep": 7,
+                "variable": "zero_rms",
+                "answer": "0.0"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-axes",
+          "type": "runnable-code",
+          "title": "Who influences whom?",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nX = rng.normal(size=(4, 6)) * np.array([[1], [1], [1], [100]]) + 5          # 4 examples, 6 features. The last one is very loud\nnorm = lambda X, axis: (X - X.mean(axis=axis, keepdims=True)) / np.sqrt(X.var(axis=axis, keepdims=True) + 1e-5)\n\nprint('spread per example, before    :', X.std(axis=1).round(1))\nprint('batch norm, per example       :', norm(X, 0).std(axis=1).round(1))\nprint('layer norm, per example       :', norm(X, 1).std(axis=1).round(1))\n\nprint('remove the loud example. Do the others change?')\nprint('   batch norm:', not np.allclose(norm(X, 0)[:3], norm(X[:3], 0)), '  layer norm:', not np.allclose(norm(X, 1)[:3], norm(X[:3], 1)))\n\nT = rng.normal(size=(2, 3, 8))                                # 2 sentences, 3 words, 8 features\nfor name, axis, meant in (('batch norm', (0, 1), 'one mean per feature'), ('layer norm', -1, 'one mean per WORD'), ('wrong      ', (1, 2), 'one mean per sentence: words influence each other')):\n    print(f'{name:<11} over axis {str(axis):<7} -> {T.mean(axis=axis).size:>2} means: {meant}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "spread per example, before    : [ 0.4  0.9  0.7 67.9]\nbatch norm, per example       : [0.6 0.5 0.5 1.6]\nlayer norm, per example       : [1. 1. 1. 1.]\nremove the loud example. Do the others change?\n   batch norm: True   layer norm: False\nbatch norm  over axis (0, 1)  ->  8 means: one mean per feature\nlayer norm  over axis -1      ->  6 means: one mean per WORD\nwrong       over axis (1, 2)  ->  2 means: one mean per sentence: words influence each other"
+          }
+        },
+        {
+          "id": "r-code-road",
+          "type": "runnable-code",
+          "title": "60 blocks: the open road and the toll stations",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nn, depth = 64, 60\nblocks = [(rng.normal(size=(n, n)) * (2 / n) ** 0.5, rng.normal(size=(n, n)) * (1 / n) ** 0.5) for _ in range(depth)]\nrms = lambda X: X / np.sqrt((X ** 2).mean(axis=1, keepdims=True) + 1e-6)\nsize = lambda X: np.sqrt((X ** 2).mean())\n\ndef go(place):                                                # the signal there, and the blame back\n    X, kept = rng.normal(size=(200, n)), []\n    sizes = [size(X)]\n    for W1, W2 in blocks:\n        Z = rms(X) if place == 'pre' else X\n        H = Z @ W1\n        out = X + np.maximum(0, H) @ W2\n        kept.append((X, Z, H > 0, out))\n        X = rms(out) if place == 'post' else out\n        sizes.append(size(X))\n    D = rng.normal(size=(200, n))\n    first = size(D)\n    def back(D, A):                                           # back through rms: remove the part along A, divide by its size\n        r = np.sqrt((A ** 2).mean(axis=1, keepdims=True) + 1e-6)\n        return (D - A * (A * D).mean(axis=1, keepdims=True) / r ** 2) / r\n    for (X, Z, on, out), (W1, W2) in zip(kept[::-1], blocks[::-1]):\n        if place == 'post': D = back(D, out)\n        inner = ((D @ W2.T) * on) @ W1.T\n        D = D + (back(inner, X) if place == 'pre' else inner)\n    return sizes, size(D) / first\n\nprint('60 blocks           signal after block 1, 20, 60          blame at the front / at the end')\nfor place in ('none', 'post', 'pre'):\n    s, b = go(place)\n    print(f'{place:<16} {s[1]:>10.2g} {s[20]:>10.2g} {s[60]:>10.2g} {b:>24.2g}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "60 blocks           signal after block 1, 20, 60          blame at the front / at the end\nnone                    1.4    8.9e+02    8.8e+08                  9.4e+08\npost                      1          1          1                     0.84\npre                     1.4        4.3        7.9                        9"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: empty places, single words, half precision",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\n# sentences of different lengths, filled up with zeros. Each word has 8 features\nlengths = [7, 3, 5]\nX = np.zeros((3, 7, 8))\nfor i, n in enumerate(lengths): X[i, :n] = rng.normal(2, 1, size=(n, 8))\n\nlayer = lambda X: (X - X.mean(-1, keepdims=True)) / np.sqrt(X.var(-1, keepdims=True) + 1e-5)\nbatch = lambda X: (X - X.mean((0, 1))) / np.sqrt(X.var((0, 1)) + 1e-5)\n\nlonger = np.concatenate([X, np.zeros((3, 20, 8))], axis=1)    # the same sentences, filled up to 27 places\nfor name, f in (('layer norm', layer), ('batch norm', batch)):\n    print(f'{name}: does the first word change if more empty places are added?', not np.allclose(f(X)[0, 0], f(longer)[0, 0]))\n\nprint('one word at a time, as when writing a text: same result with layer norm?', np.allclose(layer(X)[0, 2], layer(X[0:1, 2:3])[0, 0]))\n\nhalf = np.float16\nx = np.array([0.0003, -0.0002, 0.0001, 0.0002], dtype=half)   # small numbers with half precision\nprint('squares with float16:', (x * x)[:3], '-> rounded to 0 or nearly so')\nfor eps in (1e-5, 1e-8):\n    print(f'eps {eps}: as float16 it is {half(eps)}', '-> division by nearly 0!' if half(eps) == 0 else '')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "layer norm: does the first word change if more empty places are added? False\nbatch norm: does the first word change if more empty places are added? True\none word at a time, as when writing a text: same result with layer norm? True\nsquares with float16: [1.e-07 6.e-08 0.e+00] -> rounded to 0 or nearly so\neps 1e-05: as float16 it is 1.0013580322265625e-05 \neps 1e-08: as float16 it is 0.0 -> division by nearly 0!"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "In a transformer, $X$ has the shape (sentences, words, features), for example $(4, 100, 512)$.",
+              "Layer norm normalises each word by itself, so over the last dimension.",
+              "So there's one mean per feature, which makes 512 means altogether.",
+              "$\\gamma$ and $\\beta$ have 512 entries each."
+            ],
+            "errorLine": 2,
+            "explanation": "If it averages over the 512 features, *one* mean is left per word: $4 \\cdot 100 = 400$ means. One mean per feature would be batch norm. The last line is right, though: the knobs belong to the features, and they're the same for all the words."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Which normalization is it?",
+          "data": {
+            "left": [
+              "Needs stored means for the examination",
+              "One mean per example, over all the features",
+              "Doesn't subtract a mean",
+              "32 groups of channels",
+              "Removes the contrast of each channel in a single picture"
+            ],
+            "right": [
+              "Batch norm",
+              "Layer norm",
+              "RMSNorm",
+              "Group norm",
+              "Instance norm"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Only the first one needs other examples."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "Over what does layer norm average?",
+                "back": "Over the features of one single example (or one single word)."
+              },
+              {
+                "front": "Why is there no difference between training and examination?",
+                "back": "No other examples are involved, so nothing has to be stored."
+              },
+              {
+                "front": "What does RMSNorm leave out?",
+                "back": "Subtracting the mean, and the shift β."
+              },
+              {
+                "front": "Pre-norm or post-norm?",
+                "back": "Pre: x + f(norm(x)). The road stays free. Plus a last norm at the end."
+              },
+              {
+                "front": "When do you take group norm?",
+                "back": "For image layers with small batches."
+              },
+              {
+                "front": "What's lost with layer norm?",
+                "back": "The overall volume and the mean of an example."
+              },
+              {
+                "front": "What do you have to watch with float16?",
+                "back": "ε must not be rounded to 0."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why language models use layer norm or RMSNorm instead of batch norm.",
+            "minChars": 100,
+            "modelAnswer": "Batch norm needs the mean over many examples, and it has to store this mean for the examination. With texts, that's difficult: sentences have different lengths, batches are often small, and when writing, there's only one single word at a time. Layer norm averages over the features of one word, so the other words and sentences don't matter. That's why it gives the same result in training, when reading, and when writing. RMSNorm leaves out subtracting the mean, which is simpler and practically just as good.",
+            "rubric": [
+              "Batch norm depends on other examples and on stored means",
+              "Texts: different lengths, small batches, one word at a time",
+              "Layer norm only uses the features of one word",
+              "The same in training and in use"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "A word has the features $(2, \\; -2, \\; 4, \\; 0)$. (a) Calculate layer norm and RMSNorm (with $\\varepsilon = 0$, $\\gamma = 1$, $\\beta = 0$). (b) Now all the features are $+10$. What changes in which of the two? (c) Now they're all multiplied by $-3$ instead. (d) In a network with post-norm, a block has added $(0.1, 0, 0, 0)$ to the normalised $x$, and in one with pre-norm to an $x$ of size 20. Where does the block have more influence? What follows from this for the last blocks of a deep pre-norm network?",
+          "solution": "**(a)** Mean $1$. Deviations $1, -3, 3, -1$. Variance $\\frac{1 + 9 + 9 + 1}{4} = 5$, root $2.236$. Layer norm: $0.45, \\; -1.34, \\; 1.34, \\; -0.45$.\n\nMean square $\\frac{4 + 4 + 16 + 0}{4} = 6$, root $2.449$. RMSNorm: $0.82, \\; -0.82, \\; 1.63, \\; 0$.\n\n**(b)** Layer norm: *nothing*. The mean is subtracted. RMSNorm: a lot. $(12, 8, 14, 10)$, mean square $126$, root $11.2$: $1.07, \\; 0.71, \\; 1.25, \\; 0.89$. All positive, and quite similar to each other. So RMSNorm is sensitive to a common shift.\n\n**(c)** Both only change their signs. The factor 3 disappears.\n\n**(d)** With post-norm, $x$ has the size 1, and $0.1$ is 10% of it. With pre-norm, it's only 0.5%. The later a block comes in a pre-norm network, the louder the road already is, and the less it can change. People have found that in some deep language models, the last third of the blocks can be left out with hardly any loss. That's the price of the open road."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A colleague has built a transformer with 48 blocks, with *post-norm* as in the famous paper. The training explodes after 200 steps. He asks you: *\"Shall I halve the learning rate?\"* What do you advise, in which order? And what does he have to change *in addition* if he switches over to pre-norm?",
+          "solution": "**Halving the rate** may prevent the explosion, but it doesn't solve the problem, and it makes the training more expensive. With 48 blocks and post-norm, there are 48 divisions on the road. That's the construction that's known to be difficult.\n\n**My order:**\n1. *Is there a warmup?* The original paper had 4,000 steps of it. If it's missing, the explosion after 200 steps is no surprise. This is the cheapest attempt.\n2. *Switch over to pre-norm.* With 48 blocks, I'd do it in any case. The training becomes much less sensitive, and the warmup may be short.\n3. Only then look at the rate.\n\n**What has to be changed in addition with pre-norm:**\n- *One last norm* after the 48th block, in front of the output layer. Otherwise the output layer gets a signal that's about $\\sqrt{48} \\approx 7$ times as loud as intended. The first loss is then far above $\\ln(\\text{vocabulary})$ (C2.1).\n- *Start the last weights of each side street smaller,* by $\\frac{1}{\\sqrt{2 \\cdot 48}}$ (each block has two side streets, attention and the small network), so that the road doesn't get so loud.\n- *Old saved weights no longer fit.* A network that was trained with post-norm can't simply be continued with pre-norm, although all the shapes are the same and no error message appears!\n\n**A test before the next long run:** one batch through, and print the size of $x$ after each block. It should grow slowly. And then the slopes: the first block and the last one should be of a similar size."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "You're given a table with data about customers: age, income in rupees, number of purchases, days since the last purchase. Somebody has put `nn.LayerNorm(4)` at the very front of the network, *\"so that the inputs are normalised\"*. The network learns badly. Explain why with a small example. What belongs there instead? Is layer norm fine in the second layer?",
+          "solution": "**An example.** Customer A: $(30, \\; 50{,}000, \\; 5, \\; 10)$. Customer B: $(60, \\; 55{,}000, \\; 50, \\; 300)$.\n\nLayer norm calculates the mean over the four columns: for A, $12{,}511$. That's the average of an age, an income, a number and a number of days. It doesn't mean anything!\n\nAfter the normalization, A is about $(-0.58, \\; 1.73, \\; -0.58, \\; -0.58)$, and B is *practically the same*: $(-0.58, \\; 1.73, \\; -0.58, \\; -0.57)$. The income drowns out everything. The age, the purchases, the days: all gone. And even the income itself is gone, because it always comes out as $1.73$. Two completely different customers look the same.\n\n**What belongs there:** standardise *per column*: mean and spread over the *training data*, fixed once, and stored in the network as a buffer (B6.1, C3.2). That's the direction of batch norm, but with the values of the whole training set. Perhaps take the logarithm of the income before that.\n\n**In the second layer, layer norm is fine.** There, the features are no longer age and income, but mixtures that the network has made itself, all of a similar kind and size. There, a mean over them makes sense.\n\n**The rule:** layer norm presupposes that the features are *comparable*. At the input of a table, they never are."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** You're to design a network that recognises from a patient's sleep data (heart rate, breathing, movement, oxygen; one value per second, 8 hours) whether there are pauses in breathing. The recordings have different lengths, the devices come from three manufacturers with different scales, the batches are small because the recordings are long, and in the end, the network is to run *live* at the bedside, second by second. Decide for each place in the network which normalization belongs there, and explain why. Which ones would be downright dangerous? How would you test this?",
+          "solution": "There isn't only one right answer. A good one goes through the requirements:\n\n**1. The requirements decide.** *Small batches* and *different lengths* speak against batch norm. *Live* means: at second $t$, the network mustn't know anything about the seconds after $t$. That's the strictest condition, and the one that's most easily overlooked.\n\n**2. The input.** Four signals with different units, and three manufacturers. Layer norm over the four would be nonsense (breathing and oxygen aren't comparable). So per signal. But how?\n- *With fixed values per manufacturer*, measured from the training data. Works live, and is easy to test. But you have to know the device, and a fourth manufacturer would need new values.\n- *Per patient, over the whole night*: would be ideal, because people differ. But live, the night isn't over yet!\n- *Per patient, over the past*: a sliding mean over the last 10 minutes, say. Works live. But **dangerous**: if the oxygen falls slowly over an hour, the sliding mean falls with it, and the decline becomes invisible. Precisely what you're looking for!\n\nSo: fixed values per manufacturer, and in addition a feature *\"deviation from this patient's first quarter of an hour\"*. And for the oxygen, the *absolute* value must be kept in any case: 85% is dangerous, whatever the patient's average is.\n\n**3. Inside the network.** Layer norm or RMSNorm over the features *of one second*. No batch, no future, no stored values. If there are blocks with shortcuts: before the block, and one at the end.\n\n**4. Downright dangerous:**\n- Normalising over *time* (instance norm over the whole recording, or group norm over the time axis). In training, it works wonderfully. But it uses the future. Live, something completely different comes out, and nobody notices, because there's no error message.\n- Batch norm in training mode at the bedside: a batch of one.\n- Everything that normalises the height of the oxygen away.\n\n**5. The test.** First: the same recording once as a whole and once second by second. The outputs have to be *the same* to several decimals. This test finds every cheating with the future. Second: cut off the end of a recording. The results before it mustn't change. Third: the same night with the scales of manufacturer A and B. Fourth: train with two manufacturers, and test with the third one.\n\n**6. And the most important number** isn't the accuracy, but: how many dangerous pauses are missed, and how many false alarms are there per night? After the tenth false alarm, the nurse switches the device off.\n\nIf you chose layer norm over the features, you've understood the chapter. If you noticed that a normalization can secretly look into the future, you've understood something that many projects fail because of."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "RMSNorm for $(3, \\; 4, \\; 0, \\; 0)$, $\\varepsilon = 0$. What's the first entry?",
+              "answer": "1.2",
+              "tolerance": 0.001,
+              "hint": "Root of $\\frac{25}{4}$ is $2.5$."
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "Layer norm for $(0, \\; 10)$, $\\varepsilon = 0$. What's the second entry?",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "Mean $5$, spread $5$."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "A text model with 6 sentences of 50 words with 256 features. How many numbers does `nn.LayerNorm(256)` learn?",
+              "answer": "512",
+              "tolerance": 0.001,
+              "hint": "$\\gamma$ and $\\beta$ for each feature. Sentences and words play no role."
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "And an RMSNorm of the same width?",
+              "answer": "256",
+              "tolerance": 0.001,
+              "hint": "Only $\\gamma$."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "A word has 64 features. How long is the vector after RMSNorm (with $\\gamma = 1$)?",
+              "answer": "8",
+              "tolerance": 0.001,
+              "hint": "$\\sqrt{64}$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Group norm with 32 groups for 256 channels. How many channels are in a group?",
+              "answer": "8",
+              "tolerance": 0.001,
+              "hint": "$\\frac{256}{32}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Pre-norm, and each block adds something with the variance 1. At the start, the variance is 1. How large is the signal (root of the variance) after 24 blocks?",
+              "answer": "5",
+              "tolerance": 0.001,
+              "hint": "$\\sqrt{1 + 24}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "All the features of a word are increased by 5. By how much does the result of layer norm change?",
+              "answer": "0",
+              "tolerance": 0.001,
+              "hint": "The mean is subtracted."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "RMSNorm for $(1, 7)$: the first entry? (1 decimal)",
+              "answer": "0.2",
+              "tolerance": 0.001,
+              "hint": "$\\frac{1}{\\sqrt{25}}$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `layer_norm(x)` and `rms_norm(x)` for a list of numbers, without NumPy, with $\\varepsilon = 0$. Round to 3 decimals. If you'd have to divide by 0, return a list of zeros.",
+              "initialCode": "def layer_norm(x):\n    # TODO\n    pass\n\ndef rms_norm(x):\n    # TODO\n    pass\n\nprint(layer_norm([1, 3, 5, 7]), rms_norm([3, 4, 0, 0]))",
+              "solution": "def scale(x):\n    r = (sum(v * v for v in x) / len(x)) ** 0.5\n    return [round(v / r, 3) if r else 0.0 for v in x]\n\ndef layer_norm(x):\n    mean = sum(x) / len(x)\n    return scale([v - mean for v in x])\n\ndef rms_norm(x):\n    return scale(x)\n\nprint(layer_norm([1, 3, 5, 7]), rms_norm([3, 4, 0, 0]))",
+              "expected": "[-1.342, -0.447, 0.447, 1.342] [1.2, 1.6, 0.0, 0.0]",
+              "tests": "assert layer_norm([1, 3, 5, 7]) is not None and rms_norm([3, 4, 0, 0]) is not None, 'nothing is returned yet'\nassert layer_norm([1, 3, 5, 7]) == [-1.342, -0.447, 0.447, 1.342]\nassert rms_norm([3, 4, 0, 0]) == [1.2, 1.6, 0.0, 0.0]\nassert layer_norm([5, 5]) == [0.0, 0.0] and rms_norm([5, 5]) == [1.0, 1.0], 'all equal: layer norm leaves nothing, RMSNorm does'\nassert rms_norm([0, 0]) == [0.0, 0.0]\nassert layer_norm([101, 103, 105, 107]) == layer_norm([1, 3, 5, 7])",
+              "hints": [
+                "Layer norm is: subtract the mean, and then RMSNorm.",
+                "So one helper function is enough for both."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `who_matters(kind)`: for an entry with the position (example `i`, word `t`, feature `k`), return the set of the letters whose *other* values influence its result. `kind` is `'batch'` (batch norm over examples and words), `'layer'` or `'time'` (normalising over the words of one sentence). Then `is_causal(kind)`: may it be used when writing, where later words aren't known yet?",
+              "initialCode": "def who_matters(kind):\n    # TODO: for example {'i', 't'}\n    pass\n\ndef is_causal(kind):\n    # TODO\n    pass\n\nprint(who_matters('layer'), is_causal('layer'))",
+              "solution": "def who_matters(kind):\n    return {'batch': {'i', 't'}, 'layer': {'k'}, 'time': {'t'}}[kind]\n\ndef is_causal(kind):\n    return 't' not in who_matters(kind)\n\nprint(who_matters('layer'), is_causal('layer'))",
+              "expected": "{'k'} True",
+              "tests": "assert who_matters('layer') is not None and is_causal('layer') is not None, 'nothing is returned yet'\nassert who_matters('batch') == {'i', 't'}\nassert who_matters('layer') == {'k'}, 'only the other features of the same word'\nassert who_matters('time') == {'t'}\nassert is_causal('layer') is True and is_causal('time') is False and is_causal('batch') is False",
+              "hints": [
+                "Over what is the mean taken? These values influence the result.",
+                "As soon as other words matter, later ones are among them."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `road(start, added, place)`: how large is the signal after each block? `added` is a list with the size of what each block adds (independent, so the *squares* add up). With `'pre'`, the signal is never divided, and with `'post'`, it's brought back to 1 after each block. Return the list, rounded to 3 decimals.",
+              "initialCode": "def road(start, added, place):\n    # TODO\n    pass\n\nprint(road(1.0, [1, 1, 1], 'pre'))",
+              "solution": "def road(start, added, place):\n    sizes, x = [], start\n    for a in added:\n        x = (x * x + a * a) ** 0.5\n        if place == 'post':\n            x = 1.0\n        sizes.append(round(x, 3))\n    return sizes\n\nprint(road(1.0, [1, 1, 1], 'pre'))",
+              "expected": "[1.414, 1.732, 2.0]",
+              "tests": "assert road(1.0, [1, 1, 1], 'pre') is not None, 'nothing is returned yet'\nassert road(1.0, [1, 1, 1], 'pre') == [1.414, 1.732, 2.0]\nassert road(3.0, [4, 0], 'pre') == [5.0, 5.0]\nassert road(3.0, [4, 12], 'post') == [1.0, 1.0]",
+              "hints": [
+                "New size: the root of (old² + added²).",
+                "With `'post'`, it's simply 1 afterwards."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Why doesn't layer norm need a `net.eval()`?",
+              "options": [
+                "Because it has no knobs",
+                "Because it only uses numbers of the example itself, so it does the same thing in training and in use",
+                "Because it's faster",
+                "Because it stores the means"
+              ],
+              "correctAnswer": 1,
+              "explanation": "There's no batch whose mean would have to be replaced by a stored one."
+            },
+            {
+              "id": "pcon-2",
+              "question": "You see `x = norm(x + f(x))` in a network with 60 blocks. What do you think?",
+              "options": [
+                "That's the modern way",
+                "The bias is missing",
+                "Post-norm: it needs a long warmup and is sensitive. Pre-norm would be easier",
+                "It can't work at all"
+              ],
+              "correctAnswer": 2,
+              "explanation": "On the road, there are 60 divisions. It can be done, but it's difficult."
+            },
+            {
+              "id": "pcon-3",
+              "question": "A table with age and income goes into a network. What do you put at the front?",
+              "options": [
+                "Standardising per column, with values from the training data",
+                "Layer norm",
+                "RMSNorm",
+                "Nothing"
+              ],
+              "correctAnswer": 0,
+              "explanation": "The mean of an age and an income doesn't mean anything. So per column, and not per customer."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements about layer norm are true? Select all.",
+          "correctAnswer": [
+            0,
+            1,
+            3
+          ],
+          "explanation": "It has no stored means, and the features of an example influence each other.",
+          "options": [
+            "It works with a batch of 1",
+            "It does the same in training and examination",
+            "It stores a running mean",
+            "γ and β are learned per feature",
+            "Each feature is normalised independently of the others"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "RMSNorm for $(5, \\; 5, \\; 5, \\; 5)$ with $\\gamma = 1$, $\\varepsilon = 0$. What's each entry?",
+          "correctAnswer": "1",
+          "explanation": "The mean square is $25$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If you multiply all the features of a word by 10, the result of RMSNorm is also multiplied by 10.",
+          "correctAnswer": 1,
+          "explanation": "False: the root of the mean square also grows by the factor 10, and it cancels out.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "A tensor (16 sentences, 20 words, 128 features). How many means does layer norm calculate?",
+          "correctAnswer": "320",
+          "explanation": "$16 \\cdot 20$: one per word.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "An image network has to be trained with batches of 2. Which normalization do you choose for the image layers?",
+          "correctAnswer": 2,
+          "explanation": "It doesn't need a batch, and it suits channels.",
+          "options": [
+            "Batch norm",
+            "Batch norm with a smaller ε",
+            "Group norm",
+            "None, and a higher rate"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Layer norm for $(2, \\; 6)$, $\\gamma = (3, 3)$, $\\beta = (1, 1)$, $\\varepsilon = 0$. What's the second entry?",
+          "correctAnswer": "4",
+          "explanation": "$\\hat x = 1$, so $3 + 1$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "This transformer with pre-norm has a first loss that's far too high. What's missing?",
+          "correctAnswer": 1,
+          "explanation": "After 24 blocks without a division on the road, x is too loud for the output layer.",
+          "code": "for block in self.blocks:      # 24 of them\n    x = x + block(self.norms[i](x))\nreturn self.out(x)",
+          "options": [
+            "The norm has to come after the addition",
+            "A last norm before self.out",
+            "The bias in self.out",
+            "A ReLU after each block"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "A model for live data gives excellent results when tested with whole recordings, and bad ones live. It contains a normalization over the time axis. What's the matter?",
+          "correctAnswer": 3,
+          "explanation": "In the test, it used the mean over the whole recording, and so the future as well.",
+          "options": [
+            "The learning rate",
+            "ε is too small",
+            "The live data are broken",
+            "In the test, the normalization could look into the future"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring one pre-norm block and the end of the network into the right order.",
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "Normalise, calculate in the side street, add to the road, and a last norm at the very end.",
+          "items": [
+            "Add the result to the unchanged x",
+            "Normalise a copy of x",
+            "After the last block: normalise once more, then the output layer",
+            "Send the normalised copy through f"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"Batch norm versus layer norm: what's the difference, and why do transformers use layer norm or RMSNorm?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Batch norm: statistics per feature across the batch. Layer norm: per example across features",
+            "Layer norm has no dependence on batch size and no train/inference gap",
+            "Variable-length sequences and autoregressive decoding make batch statistics impractical",
+            "RMSNorm drops mean subtraction and bias: cheaper, with similar quality",
+            "Pre-norm keeps the residual path free, which makes deep models trainable, with a final norm at the end"
+          ],
+          "explanation": "Draw the table with rows and columns while you explain. Nobody mixes up the axes then."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Turn the box by ninety degrees,** and then put it in the right place. At the end, you'll send a signal through 48 blocks.\n\n1. `layer_norm` and `group_norm`: everybody listens to himself.\n2. `RMSNorm`, there and back. The tests compare with tiny steps.\n3. `stack`: before, after, or not at all.\n\nThen read the output. How loud does the road get? And what happens if you leave out a whole block, at the front or at the back? Think about what this tells you about the last blocks of a very deep network.",
+      "initialCode": "import numpy as np\n\n\ndef layer_norm(X, gamma, beta, eps=1e-5):\n    # TODO: normalise over the LAST dimension (X may have any number of dimensions), eps under the root\n    pass\n\n\ndef group_norm(X, groups, gamma, beta, eps=1e-5):\n    # X has the shape (examples, features). TODO: divide the features into `groups` neighbouring groups of equal size,\n    # normalise each group of each example by itself, and then apply gamma and beta per feature\n    pass\n\n\nclass RMSNorm:\n    def __init__(self, n, eps=1e-6):\n        self.gamma, self.eps = np.ones(n), eps\n\n    def forward(self, X):\n        # TODO: gamma * X / root of (mean square over the last dimension + eps). Keep what backward needs\n        pass\n\n    def backward(self, blame):\n        # TODO: return (blame for X, slope for gamma).   With D = blame * gamma and r = the root:\n        # (D - X * mean of (X * D) / r^2) / r,  the mean over the last dimension\n        # The slope for gamma adds up over ALL the examples (and words)\n        pass\n\n\ndef stack(X, blocks, place):\n    # blocks is a list of pairs (W1, W2), and f(Z) = max(0, Z @ W1) @ W2.   norm(Z) = Z / root of (mean square per row + 1e-6)\n    # TODO: \"pre\":  X = X + f(norm(X)),  and one last norm at the very end\n    #       \"post\": X = norm(X + f(X))\n    #       \"none\": X = X + f(X)\n    # Return (the result, a list with the size of X after each block, before the last norm). Size: root of the mean square\n    pass\n\n\n# ---- the demo ----\nrng = np.random.default_rng(0)\nn = 64\ndeep = [(rng.normal(size=(n, n)) * (2 / n) ** 0.5, rng.normal(size=(n, n)) * (1 / n) ** 0.5) for _ in range(48)]\nX = rng.normal(size=(100, n))\nif stack(X, deep[:1], \"pre\") is not None:\n    print(\"48 blocks   size of the signal after block 1, 12, 48\")\n    for place in (\"none\", \"post\", \"pre\"):\n        _, s = stack(X, deep, place)\n        print(f\"{place:<8} {s[0]:>12.2f} {s[11]:>12.2f} {s[47]:>12.4g}\")\n    print(\"leave out one block: how much does the result change?\")\n    for place in (\"post\", \"pre\"):\n        whole, _ = stack(X, deep, place)\n        change = [np.sqrt(((stack(X, deep[:k] + deep[k + 1:], place)[0] - whole) ** 2).mean()) for k in (0, 46)]\n        print(f\"{place:<8} without block 1: {change[0]:.2f}   without block 47: {change[1]:.2f}\")\nif layer_norm(X, 1, 0) is not None and group_norm(X, 4, 1, 0) is not None:\n    x = np.concatenate([rng.normal(size=32), 100 * rng.normal(size=32)])[None]\n    print(\"a quiet and a loud half. Size of the quiet half after layer norm:\", round(float(layer_norm(x, 1, 0)[0, :32].std()), 3),\n          \" after group norm with 2 groups:\", round(float(group_norm(x, 2, 1, 0)[0, :32].std()), 3))\n",
+      "tests": "import numpy as np\n_X = np.array([[1.0, 3, 5, 7], [10, 30, 50, 70]])\n_r = layer_norm(_X, np.array([1.0, 1, 2, 1]), np.array([0.0, 0, 0, 3]), 0.0)\nassert _r is not None, 'layer_norm returns nothing yet'\nassert np.allclose(_r, [[-1.34164, -0.44721, 0.89443, 4.34164]] * 2, atol=1e-4), 'over the features of each example, and both rows give the same'\n_T = np.random.default_rng(0).normal(size=(2, 5, 8))\nassert np.allclose(layer_norm(_T, 1, 0)[1, 3], layer_norm(_T[1, 3][None], 1, 0)[0]), 'with 3 dimensions: each word by itself'\n_G = np.array([[1.0, 3, 5, 7, 100, 300, 500, 700]])\n_r = group_norm(_G, 2, 1, 0, 0.0)\nassert _r is not None, 'group_norm returns nothing yet'\nassert np.allclose(_r, [[-1.34164, -0.44721, 0.44721, 1.34164] * 2], atol=1e-4)\nassert np.allclose(group_norm(_X, 1, 1, 0), layer_norm(_X, 1, 0)), 'one group is layer norm'\nassert np.allclose(group_norm(_G, 2, np.arange(8.0), 1.0, 0.0)[0, 7], 7 * 1.34164 + 1, atol=1e-3), 'gamma and beta belong to the single features'\nimport numpy as np\n_g = np.random.default_rng(0)\n_n = RMSNorm(4)\n_r = _n.forward(np.array([[3.0, 4, 0, 0]]))\nassert _r is not None, 'forward returns nothing yet'\nassert np.allclose(_r, [[1.2, 1.6, 0, 0]], atol=1e-5)\n_n.gamma = _g.normal(size=4)\n_X, _d = _g.normal(size=(2, 3, 4)), _g.normal(size=(2, 3, 4))\n_n.forward(_X)\n_b = _n.backward(_d)\nassert _b is not None, 'backward returns nothing yet'\ndef _loss(X, gamma):\n    m = RMSNorm(4); m.gamma = gamma\n    return (m.forward(X) * _d).sum()\n_h, _slow = 1e-6, np.zeros_like(_X)\nfor _i in np.ndindex(_X.shape):\n    _p, _q = _X.copy(), _X.copy(); _p[_i] += _h; _q[_i] -= _h\n    _slow[_i] = (_loss(_p, _n.gamma) - _loss(_q, _n.gamma)) / (2 * _h)\nassert np.allclose(_b[0], _slow, atol=1e-5), 'the blame for X does not agree with tiny steps'\nassert _b[1].shape == (4,) and np.allclose(_b[1], [(_loss(_X, _n.gamma + _h * e) - _loss(_X, _n.gamma - _h * e)) / (2 * _h) for e in np.eye(4)], atol=1e-5), 'the slope for gamma: one number per feature'\nassert np.allclose((_b[0] * _X).sum(axis=-1), 0, atol=1e-5), 'the blame has to be at right angles to X'\nimport numpy as np\n_g = np.random.default_rng(2)\n_B = [(_g.normal(size=(6, 6)) * 0.5, _g.normal(size=(6, 6)) * 0.5) for _ in range(3)]\n_X = _g.normal(size=(5, 6)) * 3\n_nrm = lambda Z: Z / np.sqrt((Z ** 2).mean(axis=1, keepdims=True) + 1e-6)\n_f = lambda Z, k: np.maximum(0, Z @ _B[k][0]) @ _B[k][1]\n_keep = _X.copy()\n_r = stack(_X, _B[:1], 'pre')\nassert _r is not None, 'stack returns nothing yet'\n_y = _X + _f(_nrm(_X), 0)\nassert np.allclose(_r[0], _nrm(_y)), 'pre: X + f(norm(X)), and a last norm at the very end'\nassert np.allclose(_r[1], [np.sqrt((_y ** 2).mean())]), 'the size is measured before the last norm'\n_o, _s = stack(_X, _B, 'post')\n_y = _X\nfor _k in range(3):\n    _y = _nrm(_y + _f(_y, _k))\nassert np.allclose(_o, _y) and len(_s) == 3 and np.allclose(_s, 1, atol=1e-5), 'post: norm(X + f(X)), so the size is always 1'\n_y = _X\nfor _k in range(3):\n    _y = _y + _f(_y, _k)\nassert np.allclose(stack(_X, _B, 'none')[0], _y), 'none: no norm anywhere'\nassert np.array_equal(_X, _keep), 'X itself must not change'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Everybody for himself",
+          "description": "Layer norm and group norm.",
+          "tests": "import numpy as np\n_X = np.array([[1.0, 3, 5, 7], [10, 30, 50, 70]])\n_r = layer_norm(_X, np.array([1.0, 1, 2, 1]), np.array([0.0, 0, 0, 3]), 0.0)\nassert _r is not None, 'layer_norm returns nothing yet'\nassert np.allclose(_r, [[-1.34164, -0.44721, 0.89443, 4.34164]] * 2, atol=1e-4), 'over the features of each example, and both rows give the same'\n_T = np.random.default_rng(0).normal(size=(2, 5, 8))\nassert np.allclose(layer_norm(_T, 1, 0)[1, 3], layer_norm(_T[1, 3][None], 1, 0)[0]), 'with 3 dimensions: each word by itself'\n_G = np.array([[1.0, 3, 5, 7, 100, 300, 500, 700]])\n_r = group_norm(_G, 2, 1, 0, 0.0)\nassert _r is not None, 'group_norm returns nothing yet'\nassert np.allclose(_r, [[-1.34164, -0.44721, 0.44721, 1.34164] * 2], atol=1e-4)\nassert np.allclose(group_norm(_X, 1, 1, 0), layer_norm(_X, 1, 0)), 'one group is layer norm'\nassert np.allclose(group_norm(_G, 2, np.arange(8.0), 1.0, 0.0)[0, 7], 7 * 1.34164 + 1, atol=1e-3), 'gamma and beta belong to the single features'"
+        },
+        {
+          "id": "m2",
+          "title": "Half is enough",
+          "description": "RMSNorm, with its way back.",
+          "tests": "import numpy as np\n_g = np.random.default_rng(0)\n_n = RMSNorm(4)\n_r = _n.forward(np.array([[3.0, 4, 0, 0]]))\nassert _r is not None, 'forward returns nothing yet'\nassert np.allclose(_r, [[1.2, 1.6, 0, 0]], atol=1e-5)\n_n.gamma = _g.normal(size=4)\n_X, _d = _g.normal(size=(2, 3, 4)), _g.normal(size=(2, 3, 4))\n_n.forward(_X)\n_b = _n.backward(_d)\nassert _b is not None, 'backward returns nothing yet'\ndef _loss(X, gamma):\n    m = RMSNorm(4); m.gamma = gamma\n    return (m.forward(X) * _d).sum()\n_h, _slow = 1e-6, np.zeros_like(_X)\nfor _i in np.ndindex(_X.shape):\n    _p, _q = _X.copy(), _X.copy(); _p[_i] += _h; _q[_i] -= _h\n    _slow[_i] = (_loss(_p, _n.gamma) - _loss(_q, _n.gamma)) / (2 * _h)\nassert np.allclose(_b[0], _slow, atol=1e-5), 'the blame for X does not agree with tiny steps'\nassert _b[1].shape == (4,) and np.allclose(_b[1], [(_loss(_X, _n.gamma + _h * e) - _loss(_X, _n.gamma - _h * e)) / (2 * _h) for e in np.eye(4)], atol=1e-5), 'the slope for gamma: one number per feature'\nassert np.allclose((_b[0] * _X).sum(axis=-1), 0, atol=1e-5), 'the blame has to be at right angles to X'"
+        },
+        {
+          "id": "m3",
+          "title": "The open road",
+          "description": "48 blocks with the norm in three different places.",
+          "tests": "import numpy as np\n_g = np.random.default_rng(2)\n_B = [(_g.normal(size=(6, 6)) * 0.5, _g.normal(size=(6, 6)) * 0.5) for _ in range(3)]\n_X = _g.normal(size=(5, 6)) * 3\n_nrm = lambda Z: Z / np.sqrt((Z ** 2).mean(axis=1, keepdims=True) + 1e-6)\n_f = lambda Z, k: np.maximum(0, Z @ _B[k][0]) @ _B[k][1]\n_keep = _X.copy()\n_r = stack(_X, _B[:1], 'pre')\nassert _r is not None, 'stack returns nothing yet'\n_y = _X + _f(_nrm(_X), 0)\nassert np.allclose(_r[0], _nrm(_y)), 'pre: X + f(norm(X)), and a last norm at the very end'\nassert np.allclose(_r[1], [np.sqrt((_y ** 2).mean())]), 'the size is measured before the last norm'\n_o, _s = stack(_X, _B, 'post')\n_y = _X\nfor _k in range(3):\n    _y = _nrm(_y + _f(_y, _k))\nassert np.allclose(_o, _y) and len(_s) == 3 and np.allclose(_s, 1, atol=1e-5), 'post: norm(X + f(X)), so the size is always 1'\n_y = _X\nfor _k in range(3):\n    _y = _y + _f(_y, _k)\nassert np.allclose(stack(_X, _B, 'none')[0], _y), 'none: no norm anywhere'\nassert np.array_equal(_X, _keep), 'X itself must not change'"
+        }
+      ]
+    }
+  }
+}
