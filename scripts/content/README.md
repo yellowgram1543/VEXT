@@ -264,3 +264,13 @@ scripts/content/
 5. Run the chapter's tests: `npx vitest run tests/la-01-systems.test.ts`
 
 Requires Python 3 with `numpy`, `scikit-learn` and `pandas` (`pip install numpy scikit-learn pandas`; the last two only for some chapters).
+
+## Answers that may vary a little
+
+- **A tolerance:** `"tolerance": 0.01` next to the answer, as before.
+- **A range:** write the expected answer as `"0.85..0.95"`. Everything from 0.85 to 0.95 is right. This works in every numeric
+  question: quiz, practice, quick checks, fill-in steps and traces.
+- **No tolerance given:** an answer written with two or more decimals (`"0.33"`) accepts everything that rounds to it (`0.333`).
+- **What learners may type:** `1,200`, `1e-5`, `2/3`, and `97%` (counts as 97 and as 0.97).
+- **Apply in the editor:** the tests are Python, so write `assert 0.9 <= accuracy <= 1`.
+- **Outputs pasted from a notebook:** see `output_test` in `notebook_kit.py` (`allow={0: (0.9, 1.0)}`).

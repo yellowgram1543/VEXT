@@ -91,29 +91,45 @@ class Notebook:
 
 
 CLEAN = "' '.join(str({}).split('to the page:')[-1].lower().split())"
+NUMBER = r"[-+]?\d+\.\d+|\d+%"
 
 
-def output_test(name, expected, where):
-    """A test that compares a pasted output. Spaces, line breaks and capital letters don't matter."""
+def output_test(name, expected, where, allow=None):
+    """A test that compares a pasted output. Spaces, line breaks and capital letters don't matter.
+
+    Whole numbers and words have to be exactly right. Numbers with decimals and percentages may differ by one in the
+    last place, because computers round a little differently. For results that depend on chance, give a range:
+    allow={0: (0.9, 1.0)} accepts everything from 0.9 to 1.0 for the first number of this kind."""
     import hashlib
+    import re
 
-    clean = lambda t: " ".join(t.split("to the page:")[-1].lower().split())
-    key = hashlib.sha256(clean(expected).encode()).hexdigest()[:16]
-    return (f"import hashlib\n_text = {CLEAN.format(name)}\nassert _text, 'Solve {where} in the notebook, and paste its output between the quotes'\n"
-            f"assert hashlib.sha256(_text.encode()).hexdigest()[:16] == '{key}', 'This is not the output of {where}. Copy everything below the line that begins with All right!'")
+    text = " ".join(expected.split("to the page:")[-1].lower().split())
+    key = hashlib.sha256(re.sub(NUMBER, "#", text).encode()).hexdigest()[:16]
+    ranges = []
+    for i, n in enumerate(re.findall(NUMBER, text)):
+        step = 1 if n.endswith("%") else 10 ** -len(n.split(".")[1])
+        v = float(n.rstrip("%"))
+        ranges.append((allow or {}).get(i, (round(v - 1.01 * step, 6), round(v + 1.01 * step, 6))))
+    code = (f"import hashlib, re\n_text = {CLEAN.format(name)}\nassert _text, 'Solve {where} in the notebook, and paste its output between the quotes'\n"
+            f"assert hashlib.sha256(re.sub(r'{NUMBER}', '#', _text).encode()).hexdigest()[:16] == '{key}', 'This is not the output of {where}. Copy everything below the line that begins with All right!'")
+    if ranges:
+        code += (f"\nfor _n, (_low, _high) in zip(re.findall(r'{NUMBER}', _text), {ranges}):\n"
+                 f"    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {{_n}} is not in the range that we expect'")
+    return code
 
 
-def output_question(instruction, expected, where, hints):
+def output_question(instruction, expected, where, hints, allow=None):
     """A question for the coding tab: solved in the notebook, and the output is pasted here. For chapter_kit.coding()."""
     form = '# Paste the output of the notebook between the quotes\noutput = """{}"""\nprint(output)'
-    return (instruction, form.format(""), form.format("\n" + expected + "\n"), output_test("output", expected, where), hints)
+    return (instruction, form.format(""), form.format("\n" + expected + "\n"), output_test("output", expected, where, allow), hints)
 
 
-def output_apply(instruction, outputs, titles):
-    """An Apply stage that is solved in the notebook. The page compares the pasted outputs."""
+def output_apply(instruction, outputs, titles, allow=None):
+    """An Apply stage that is solved in the notebook. The page compares the pasted outputs.
+    allow={2: {0: (0.9, 1.0)}}: in milestone 2, the first decimal number may be anything from 0.9 to 1.0."""
     names = [f"output_{i}" for i in range(1, len(outputs) + 1)]
     code = "# Solve the milestones in the notebook. When the tests pass, each one prints an output.\n# Paste the three outputs between the quotes, and run the tests.\n" + "\n\n".join(f'{n} = """\n"""' for n in names) + "\n"
-    tests = [output_test(n, v, f"milestone {i}") for i, (n, v) in enumerate(zip(names, outputs), 1)]
+    tests = [output_test(n, v, f"milestone {i}", (allow or {}).get(i)) for i, (n, v) in enumerate(zip(names, outputs), 1)]
     solution = "\n\n".join(f'{n} = """\n{v}\n"""' for n, v in zip(names, outputs)) + "\n"
     return {"instruction": instruction.strip(), "initialCode": code, "tests": "\n".join(tests),
             "milestones": [{"id": f"m{i}", "title": a, "description": b, "tests": t} for i, ((a, b), t) in enumerate(zip(titles, tests), 1)]}, solution

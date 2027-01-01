@@ -1,6 +1,8 @@
 import { simplify, evaluate, parse, type MathNode } from 'mathjs';
 import {
+  compareNumericWithTolerance,
   DEFAULT_NUMERICAL_TOLERANCE,
+  parseNumericRange,
   parseNumericValue,
 } from '@/lib/quiz-grading';
 import { createSeededRng } from '@/lib/probability-lab';
@@ -172,15 +174,16 @@ export function compareExpression(
 export function compareMath(
   input: string,
   expected: string,
-  tolerance: number = DEFAULT_NUMERICAL_TOLERANCE
+  numericTolerance?: number
 ): boolean {
   if (!input || !expected) return false;
 
-  const numericInput = parseNumericValue(input);
-  const numericExpected = parseNumericValue(expected);
-  if (numericInput !== null && numericExpected !== null) {
-    return Math.abs(numericInput - numericExpected) <= tolerance;
+  // Plain numbers and ranges such as "0.85..0.95"
+  if (parseNumericRange(expected) || parseNumericValue(expected) !== null) {
+    if (compareNumericWithTolerance(input, expected, numericTolerance)) return true;
+    if (parseNumericRange(expected) || parseNumericValue(input) !== null) return false;
   }
+  const tolerance = numericTolerance ?? DEFAULT_NUMERICAL_TOLERANCE;
 
   const toExpression = (expr: string) => {
     const clean = expr.trim();

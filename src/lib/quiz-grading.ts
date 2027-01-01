@@ -64,10 +64,11 @@ export const PASS_MARK = 0.8;
 export const DEFAULT_NUMERICAL_TOLERANCE = 1e-9;
 
 const SAFE_NUMERIC_PATTERN =
-  /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\s*\/\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+))?$/;
+  /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?:\s*\/\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+))?$/;
+const THOUSANDS_PATTERN = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
 
 /**
- * Parses a plain number or simple fraction (e.g. "-0.67", "+3.5", "2/3") using
+ * Parses a plain number or simple fraction (e.g. "-0.67", "+3.5", "2/3", "1e-5", "1,200") using
  * mathjs evaluate on a strictly whitelisted pattern. Returns null on malformed
  * input or division by zero without throwing.
  */
@@ -76,7 +77,8 @@ export function parseNumericValue(raw: string | number | null | undefined): numb
   if (typeof raw === 'number') {
     return Number.isFinite(raw) ? raw : null;
   }
-  const trimmed = raw.trim();
+  let trimmed = raw.trim().replace(/^\u2212/, '-');
+  if (THOUSANDS_PATTERN.test(trimmed)) trimmed = trimmed.replace(/,/g, '');
   if (!trimmed || !SAFE_NUMERIC_PATTERN.test(trimmed)) return null;
 
   try {
@@ -87,21 +89,54 @@ export function parseNumericValue(raw: string | number | null | undefined): numb
   }
 }
 
+/** An expected answer may be a range, for results that vary a little from run to run: "0.85..0.95". */
+export function parseNumericRange(raw: unknown): [number, number] | null {
+  if (typeof raw !== 'string') return null;
+  const parts = raw.split('..');
+  if (parts.length !== 2) return null;
+  const low = parseNumericValue(parts[0]);
+  const high = parseNumericValue(parts[1]);
+  return low !== null && high !== null && low <= high ? [low, high] : null;
+}
+
+/**
+ * The tolerance when a question doesn't state one. An expected answer that was written with
+ * two or more decimals ("0.33") was rounded, so everything that rounds to it is right (0.333).
+ */
+export function defaultTolerance(expected: unknown): number {
+  const m = typeof expected === 'string' ? /^\s*[+-]?\d*\.(\d{2,})\s*$/.exec(expected) : null;
+  return m ? 0.5 * 10 ** -m[1].length + DEFAULT_NUMERICAL_TOLERANCE : DEFAULT_NUMERICAL_TOLERANCE;
+}
+
+/** `expected` is a number, a fraction, or a range such as "0.85..0.95". "97%" counts as 97 and as 0.97. */
 export function compareNumericWithTolerance(
   given: string | number | null | undefined,
   expected: string | number | null | undefined,
-  tolerance: number = DEFAULT_NUMERICAL_TOLERANCE
+  tolerance?: number
 ): boolean {
+  if (typeof given === 'string' && given.trim().endsWith('%')) {
+    const plain = parseNumericValue(given.trim().slice(0, -1));
+    return (
+      plain !== null &&
+      (compareNumericWithTolerance(plain, expected, tolerance) ||
+        compareNumericWithTolerance(plain / 100, expected, tolerance))
+    );
+  }
   const g = parseNumericValue(given);
+  if (g === null) return false;
+  const range = parseNumericRange(expected);
+  if (range) {
+    const slack = tolerance ?? DEFAULT_NUMERICAL_TOLERANCE;
+    return g >= range[0] - slack && g <= range[1] + slack;
+  }
   const e = parseNumericValue(expected);
-  if (g === null || e === null) return false;
-  return Math.abs(g - e) <= tolerance;
+  return e !== null && Math.abs(g - e) <= (tolerance ?? defaultTolerance(expected));
 }
 
 export function compareMatrices(
   given: unknown,
   expected: unknown,
-  tolerance: number = DEFAULT_NUMERICAL_TOLERANCE
+  tolerance?: number
 ): boolean {
   if (!Array.isArray(given) || !Array.isArray(expected) || expected.length === 0) return false;
   if (given.length !== expected.length) return false;
@@ -170,7 +205,7 @@ export function checkCorrect(q: QuizQuestion, val: AnswerValue | undefined): boo
   if (q.type === 'numerical') {
     if (typeof val !== 'string' && typeof val !== 'number') return false;
     if (typeof q.correctAnswer !== 'string' && typeof q.correctAnswer !== 'number') return false;
-    return compareNumericWithTolerance(val, q.correctAnswer, q.tolerance ?? DEFAULT_NUMERICAL_TOLERANCE);
+    return compareNumericWithTolerance(val, q.correctAnswer, q.tolerance);
   }
 
   if (q.type === 'interview' || q.type === 'scenario') {
@@ -200,7 +235,7 @@ export function checkCorrect(q: QuizQuestion, val: AnswerValue | undefined): boo
   }
 
   if (q.type === 'matrix') {
-    return compareMatrices(val, q.correctAnswer, q.tolerance ?? DEFAULT_NUMERICAL_TOLERANCE);
+    return compareMatrices(val, q.correctAnswer, q.tolerance);
   }
 
   return val === q.correctAnswer;

@@ -8,7 +8,6 @@ import { getQuizQuestionsForChapter } from '@/lib/chapter-source';
 import {
   checkCorrect,
   compareMatrices,
-  DEFAULT_NUMERICAL_TOLERANCE,
   type AnswerValue,
 } from '@/lib/quiz-grading';
 import { checkBlockAnswer, type BlockLike } from '@/lib/block-grading';
@@ -232,7 +231,7 @@ export async function POST(req: Request) {
         correct = compareMatrices(
           value,
           ex.expected,
-          ex.tolerance ?? DEFAULT_NUMERICAL_TOLERANCE
+          ex.tolerance
         );
         storedValue = value;
       } else if (isExpression) {

@@ -103,7 +103,7 @@ function asRecord(val: unknown): Record<string, unknown> {
 export function compareMatrices(
   given: unknown,
   expected: unknown,
-  tolerance: number = DEFAULT_NUMERICAL_TOLERANCE
+  tolerance?: number
 ): boolean {
   if (!Array.isArray(given) || !Array.isArray(expected) || expected.length === 0) return false;
   if (given.length !== expected.length) return false;
@@ -167,12 +167,11 @@ function checkFormatValue(
   expected: unknown,
   tolerance?: number
 ): boolean {
-  const tol = tolerance ?? DEFAULT_NUMERICAL_TOLERANCE;
   switch (format) {
     case 'numeric':
       if (typeof given !== 'string' && typeof given !== 'number') return false;
       if (typeof expected !== 'string' && typeof expected !== 'number') return false;
-      return compareNumericWithTolerance(given, expected, tol);
+      return compareNumericWithTolerance(given, expected, tolerance);
     case 'choice': {
       const n = typeof given === 'number' ? given : Number(given);
       return Number.isInteger(n) && n === expected;
@@ -185,7 +184,7 @@ function checkFormatValue(
       return gSet.every((v, i) => v === eSet[i]);
     }
     case 'matrix':
-      return compareMatrices(given, expected, tol);
+      return compareMatrices(given, expected, tolerance);
     case 'expression':
       return compareExpression(given, expected);
     default:
