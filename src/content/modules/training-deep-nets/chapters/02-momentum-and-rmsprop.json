@@ -1,0 +1,1428 @@
+{
+  "id": "td-optimizers-1",
+  "slug": "02-momentum-and-rmsprop",
+  "title": "Momentum, AdaGrad and RMSProp",
+  "glossary": [
+    {
+      "term": "optimizer",
+      "definition": "The rule that turns slopes into steps, for example SGD, momentum, RMSProp or Adam."
+    },
+    {
+      "term": "adaptive learning rate",
+      "definition": "Each weight gets a step size of its own, calculated from its previous slopes."
+    },
+    {
+      "term": "Nesterov momentum",
+      "definition": "Momentum in which the slope is measured at the place where the velocity will carry you."
+    },
+    {
+      "term": "AdaGrad",
+      "definition": "Divides the step by the root of the sum of all squared slopes so far. Good for rare features.",
+      "latex": "\\frac{\\alpha}{\\sqrt{\\sum g^2}}\\, g"
+    },
+    {
+      "term": "RMSProp",
+      "definition": "Divides the step by the root of a sliding mean of the squared slopes.",
+      "latex": "\\frac{\\alpha}{\\sqrt s + \\varepsilon}\\, g"
+    },
+    {
+      "term": "sparse gradient",
+      "definition": "A slope that is exactly 0 for most of the weights, because most features don't appear in a batch."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "One Spoon for Everything",
+          "content": "The new helper has learned one thing by heart: *if the chai is too weak, one spoon more.* He does this with everything.\n\nOne spoon more milk: nobody notices. One spoon more sugar: that's good. One spoon more salt in the samosas: on that day, all forty samosas go to the crows.\n\n\"But you said one spoon!\" he defends himself.\n\n\"For the *sugar*,\" says Meena. She puts the jars in a row and takes four spoons of different sizes out of the drawer. The ladle goes into the milk. The pinch spoon goes into the salt.\n\n\"And how do I know which spoon belongs to which jar?\"\n\nThe niece thinks about it. \"Write down how much you've had to correct with each jar so far. Where you always have to correct a lot, take a small spoon. Where there's hardly ever anything to do, a large one.\"\n\n\"And if it changes? In summer, the milk is thinner.\"\n\n\"Then cross out the old notes from time to time,\" says Meena."
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "So far, all the weights of a network share *one* learning rate. That's the helper with his spoon. In this chapter, each weight gets a rate of its own, and it finds this rate by itself. Five parts:\n\n1. **Two different problems:** noise, and directions that don't fit together.\n2. **Momentum** against the noise. A short look back, and two things that are new.\n3. **AdaGrad:** a spoon for each jar.\n4. **RMSProp:** and forget what was long ago.\n5. **A race, and the work:** when which one is worth it.\n\nYou need A6.2 (momentum), A6.3 (SGD) and C2.1. In C2.3, both ideas come together in Adam. A good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-two",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 1: Two different problems",
+            "body": "A step in SGD is *rate times slope*. Two things can be wrong with the slope:\n\n**It's noisy.** Every mini-batch says something a little different. You'd like to have the *mean* of the last few slopes. That's what momentum is for.\n\n**It has the wrong size.** In one layer, the slopes are around $0.1$, and in another, around $0.00001$ (C2.1). A rate that suits the first one is ten thousand times too small for the second. Here, momentum helps only a little. You'd like to have *a rate of its own for each weight.*\n\nKeep these two apart. Most questions about optimizers become easy if you first ask: *is it noise, or is it size?*"
+          }
+        },
+        {
+          "id": "u-we-two",
+          "type": "worked-example",
+          "title": "One rate for two weights",
+          "data": [
+            {
+              "label": "The task",
+              "content": "Predict the price of a flat from the area in square metres (around $100$) and the number of rooms (around $3$)."
+            },
+            {
+              "label": "The slopes",
+              "content": "The slope for a weight is *error times input*. With an error of $0.5$: $50$ for the area, $1.5$ for the rooms."
+            },
+            {
+              "label": "In both directions",
+              "content": "Not only is the slope of the area about 33 times as large. The curvature is even $33^2 \\approx 1{,}100$ times as large."
+            },
+            {
+              "label": "The limit",
+              "content": "The steep direction decides (A6.2): the rate has to be smaller than $\\frac{2}{100^2} = 0.0002$."
+            },
+            {
+              "label": "The price",
+              "content": "With this rate, the weight of the rooms changes by about $0.0002 \\cdot 9 = 0.2\\%$ of its error per step. So it needs thousands of steps."
+            },
+            {
+              "label": "The cure that you know",
+              "content": "Standardise the inputs (B6.1). But what about layer 7 of a network? Its inputs change during the training. There, you can't simply standardise once at the beginning."
+            }
+          ],
+          "meta": {
+            "insight": "Standardising solves the problem for the inputs. For the layers inside, you need either normalization (C2.6) or a rate for each weight."
+          }
+        },
+        {
+          "id": "u-momentum",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: Momentum, seen as an average",
+            "body": "In A6.2, momentum was a ball that rolls. Here's the second way to see it: **the velocity is a sliding mean of the slopes.**\n\n$$v \\leftarrow \\beta v + g, \\qquad w \\leftarrow w - \\alpha v$$\n\nWith $\\beta = 0.9$, the last slope counts fully, the one before it $0.9$, then $0.81$, and so on. Together $1 + 0.9 + 0.81 + \\dots = 10$. So:\n\n- If all the slopes point in the same direction, the step is **10 times as long**. In general $\\frac{1}{1 - \\beta}$.\n- If they point in different directions, they **cancel out**.\n\nMany books write $v \\leftarrow \\beta v + (1 - \\beta) g$ instead. Then it's a real mean, without the factor 10. Both are the same if you adapt the rate. **But watch out when you copy settings:** rate $0.1$ in one form is $0.01$ in the other! PyTorch uses the first form."
+          }
+        },
+        {
+          "id": "u-we-noise",
+          "type": "worked-example",
+          "title": "How momentum calms the noise",
+          "data": [
+            {
+              "label": "Four batches",
+              "content": "The true slope is $1$. The batches report $4, \\; -2, \\; 4, \\; -2$. The mean is right, but every single one is far off."
+            },
+            {
+              "label": "SGD",
+              "content": "Steps forwards and backwards: $4, -2, 4, -2$."
+            },
+            {
+              "label": "The sliding mean with β = 0.5",
+              "content": "$v = 0.5v + 0.5g$: $\\;2, \\; 0, \\; 2, \\; 0$. The same mean, but it only swings by 1, and not by 3."
+            },
+            {
+              "label": "With β = 0.9",
+              "content": "For noise that's different each time, the swings shrink by the factor $\\sqrt{\\frac{1 - \\beta}{1 + \\beta}} = \\sqrt{\\frac{0.1}{1.9}} = 0.23$."
+            },
+            {
+              "label": "Like a larger batch?",
+              "content": "Nearly! The mean over about 10 batches. But these slopes come from *different places*. If the weights move quickly, the old slopes are out of date."
+            }
+          ],
+          "meta": {
+            "insight": "Momentum replaces a larger batch a little, without any extra work."
+          }
+        },
+        {
+          "id": "u-we-nesterov",
+          "type": "worked-example",
+          "title": "Nesterov: first look where you'll end up",
+          "data": [
+            {
+              "label": "The idea",
+              "content": "The velocity will carry you further in any case. So calculate the slope *there*, and not where you are now."
+            },
+            {
+              "label": "With numbers",
+              "content": "$f = \\frac12 x^2$, so the slope is $x$. You're at $x = 1$, with $v = 5$, $\\alpha = 0.1$, $\\beta = 0.9$."
+            },
+            {
+              "label": "Ordinary momentum",
+              "content": "$v = 4.5 + 1 = 5.5$. New place: $1 - 0.55 = 0.45$."
+            },
+            {
+              "label": "Nesterov",
+              "content": "Where does the old velocity carry me? To $1 - 0.1 \\cdot 4.5 = 0.55$. The slope there is $0.55$. $v = 4.5 + 0.55 = 5.05$. New place: $0.495$."
+            },
+            {
+              "label": "What's the difference?",
+              "content": "It notices *earlier* that the valley floor is near, and brakes. So it swings less."
+            },
+            {
+              "label": "In PyTorch",
+              "content": "`SGD(..., momentum=0.9, nesterov=True)`. It costs nothing, and is usually a little better. It's no miracle."
+            }
+          ],
+          "meta": {
+            "insight": "Ordinary momentum: first look, then run. Nesterov: first run, then look."
+          }
+        },
+        {
+          "id": "u-we-steep",
+          "type": "worked-example",
+          "title": "What momentum does for the valley, and what it doesn't",
+          "data": [
+            {
+              "label": "The valley",
+              "content": "Curvatures $1$ and $1000$. Error along the floor and across, both $1$ at first."
+            },
+            {
+              "label": "SGD",
+              "content": "The rate has to be below $\\frac{2}{1000}$. With $0.0019$, the floor shrinks by $0.19\\%$ per step. Until $2\\%$ is left, it takes about 2,060 steps."
+            },
+            {
+              "label": "Momentum 0.9",
+              "content": "On the floor, all the slopes point the same way, so the steps are 10 times as long: about 170 steps."
+            },
+            {
+              "label": "An adaptive method",
+              "content": "Divides the steep direction by about 1000, and the flat one by about 1. Now both are equally fast. It only depends on how long a step is."
+            },
+            {
+              "label": "So is momentum useless here?",
+              "content": "No. But it only fights against the *symptom* (slow progress). Dividing fights against the *cause* (the different sizes)."
+            },
+            {
+              "label": "And with 50 layers?",
+              "content": "There, the sizes differ by more than a factor of 1,000. Momentum's factor of 10 isn't enough any more."
+            }
+          ],
+          "meta": {
+            "insight": "You'll find exactly these numbers in the first program of the Reinforce stage."
+          }
+        },
+        {
+          "id": "u-adagrad",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: AdaGrad, a spoon for each jar",
+            "body": "For each weight, write down the sum of all its *squared* slopes so far. Then divide the step by the root of it:\n\n$$s \\leftarrow s + g^2, \\qquad w \\leftarrow w - \\frac{\\alpha}{\\sqrt s + \\varepsilon}\\, g$$\n\n(John Duchi and others, 2011.) Everything happens *for each weight separately*.\n\n- A weight with large slopes gets a large $s$, and so a small rate.\n- A weight with small or rare slopes gets a large rate.\n\n**Why the square?** So that plus and minus don't cancel out. And the root brings it back to the size of a slope.\n\n$\\varepsilon$ is a tiny number such as $10^{-8}$, so that you never divide by 0. This is called an **[[adaptive learning rate]]**."
+          }
+        },
+        {
+          "id": "u-we-adagrad",
+          "type": "worked-example",
+          "title": "AdaGrad, by hand",
+          "data": [
+            {
+              "label": "Two weights",
+              "content": "The slopes of the first one: $4$, then $3$. The second one's are 100 times smaller: $0.04$, then $0.03$. Rate $\\alpha$."
+            },
+            {
+              "label": "Step 1, first weight",
+              "content": "$s = 16$. Step: $\\alpha \\cdot \\frac{4}{4} = \\alpha$."
+            },
+            {
+              "label": "Step 1, second weight",
+              "content": "$s = 0.0016$. Step: $\\alpha \\cdot \\frac{0.04}{0.04} = \\alpha$. The same!"
+            },
+            {
+              "label": "Step 2, first weight",
+              "content": "$s = 16 + 9 = 25$. Step: $\\alpha \\cdot \\frac35 = 0.6\\,\\alpha$."
+            },
+            {
+              "label": "Step 2, second weight",
+              "content": "$s = 0.0025$. Step: $\\alpha \\cdot \\frac{0.03}{0.05} = 0.6\\,\\alpha$. The same again."
+            },
+            {
+              "label": "What have you seen?",
+              "content": "The *size* of the slopes cancels out completely. What's left is the sign, and whether the slope is large or small *compared with its own past*."
+            }
+          ],
+          "meta": {
+            "insight": "With AdaGrad, α is no longer a factor for the slope. It's about the length of the step itself. So the usual values are different: 0.01 is a typical start."
+          }
+        },
+        {
+          "id": "u-qc-adagrad",
+          "type": "quick-check",
+          "data": {
+            "question": "A weight has had the slopes 6 and 8 so far. Now AdaGrad's $s$ is 100. The third slope is 0. How long is the step, divided by the rate?",
+            "format": "numeric",
+            "answer": "0",
+            "tolerance": 0.001,
+            "explanation": "The step is $\\frac{g}{\\sqrt s}$, and $g = 0$. AdaGrad has no memory of the direction, only of the size."
+          }
+        },
+        {
+          "id": "u-table-rare",
+          "type": "comparison",
+          "title": "Two words, both worth exactly 1. One is in every second text, and the other in one of 200 (after 3,000 texts)",
+          "data": {
+            "headers": [
+              "Optimizer",
+              "The frequent word",
+              "The rare word"
+            ],
+            "items": [
+              [
+                "SGD, rate 0.01",
+                "1.00",
+                "0.14"
+              ],
+              [
+                "SGD, rate 0.1",
+                "0.99",
+                "0.75"
+              ],
+              [
+                "AdaGrad, rate 0.5",
+                "0.99",
+                "0.99"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-rare",
+          "type": "worked-example",
+          "title": "Where AdaGrad is unbeatable",
+          "data": [
+            {
+              "label": "The rare word",
+              "content": "It appears about 15 times in 3,000 texts. In all the other steps, its slope is exactly 0."
+            },
+            {
+              "label": "SGD",
+              "content": "Rate $0.01$: after 15 small corrections, it's still close to 0. Rate $0.1$: better, but still not there, and the frequent word is now jumping around."
+            },
+            {
+              "label": "AdaGrad",
+              "content": "The rare word's $s$ hardly grows. So its rate stays large, and each of the 15 chances is used."
+            },
+            {
+              "label": "Where does this happen?",
+              "content": "Everywhere with many rare things: words, products, users, cities. So in advertisements, search, and recommendations."
+            },
+            {
+              "label": "Sparse",
+              "content": "Slopes that are mostly exactly 0 are called *sparse*. This is what AdaGrad was invented for."
+            }
+          ],
+          "meta": {
+            "insight": "Whoever speaks rarely is listened to more carefully."
+          }
+        },
+        {
+          "id": "u-stall",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "AdaGrad gets tired",
+            "body": "$s$ can only grow. If the slopes stay about the same size, $s$ after $t$ steps is about $t g^2$, so the step is $\\frac{\\alpha}{\\sqrt t}$. After 10,000 steps, it's only a hundredth of what it was at the beginning.\n\nFor a simple valley, that's good: the rate falls by itself. But a deep network first wanders over hills, and *then* finds a valley. By then, AdaGrad has used up its strength. And one single huge slope at the start makes a weight slow *for ever*."
+          }
+        },
+        {
+          "id": "u-viz-stall",
+          "type": "visualizer",
+          "title": "How long is one step, if the slopes stay the same?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 1,
+                "max": 200,
+                "label": "step"
+              },
+              "y": {
+                "min": 0,
+                "max": 3.5,
+                "label": "length of the step, divided by the rate"
+              },
+              "params": [
+                {
+                  "name": "r",
+                  "min": 0.5,
+                  "max": 0.99,
+                  "step": 0.01,
+                  "value": 0.9,
+                  "label": "RMSProp: how much is remembered (ρ)"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "1/sqrt(x)",
+                  "label": "AdaGrad",
+                  "color": "#E07A5F"
+                },
+                {
+                  "expr": "1/sqrt(1-r^x)",
+                  "label": "RMSProp",
+                  "color": "#7B287D"
+                }
+              ],
+              "instructions": "AdaGrad gets slower and slower. RMSProp settles at 1, so at exactly the rate. But look at its beginning: the first steps are too long! With 0.99, the very first one is 10 times too long. Remember this. Adam repairs it in C2.3."
+            }
+          }
+        },
+        {
+          "id": "u-rmsprop",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: RMSProp, and forget what was long ago",
+            "body": "The cure is one you already know: a *sliding mean* instead of a sum.\n\n$$s \\leftarrow \\rho s + (1 - \\rho) g^2, \\qquad w \\leftarrow w - \\frac{\\alpha}{\\sqrt s + \\varepsilon}\\, g$$\n\n$\\sqrt s$ is now the typical size of the last slopes: the *root of the mean square*, RMS. Hence the name. Geoffrey Hinton showed it in an online course in 2012. There's no paper about it to this day.\n\n- $\\rho = 0.9$ remembers about the last 10 steps, $0.99$ about the last 100. (PyTorch calls it `alpha`, with $0.99$ as the default.)\n- A usual rate is $0.001$.\n\n**What the step means now:** if a weight always gets about the same slope, then $\\frac{g}{\\sqrt s} \\approx \\pm 1$. So each step is about as long as the rate, *however large the slope is*."
+          }
+        },
+        {
+          "id": "u-we-rms",
+          "type": "worked-example",
+          "title": "RMSProp, by hand",
+          "data": [
+            {
+              "label": "The start",
+              "content": "$\\rho = 0.9$, $s = 0$. The slopes: $4$, then $3$."
+            },
+            {
+              "label": "Step 1",
+              "content": "$s = 0.9 \\cdot 0 + 0.1 \\cdot 16 = 1.6$. Step: $\\alpha \\cdot \\frac{4}{\\sqrt{1.6}} = 3.16\\,\\alpha$."
+            },
+            {
+              "label": "Why so long?",
+              "content": "$s$ starts at 0, and has only taken in a tenth of the first slope. So it's far too small, and the step is too long, by the factor $\\frac{1}{\\sqrt{0.1}} = 3.16$."
+            },
+            {
+              "label": "Step 2",
+              "content": "$s = 0.9 \\cdot 1.6 + 0.1 \\cdot 9 = 2.34$. Step: $\\alpha \\cdot \\frac{3}{1.53} = 1.96\\,\\alpha$."
+            },
+            {
+              "label": "After many steps with the slope 3",
+              "content": "$s \\to 9$. Step: $\\alpha \\cdot \\frac33 = \\alpha$."
+            },
+            {
+              "label": "With the slopes 400 and 300",
+              "content": "$s$ would be 10,000 times as large, its root 100 times, and the steps *exactly the same*."
+            }
+          ],
+          "meta": {
+            "insight": "If you multiply the loss by 1,000, nothing at all changes for RMSProp. SGD would explode."
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: RMSProp with ρ = 0.5",
+          "data": {
+            "explanation": "Larger than 1, because this slope is larger than usual. A slope that's smaller than usual would give a step that's shorter than the rate.",
+            "steps": [
+              {
+                "content": "$s = 0$, and the slope is $2$."
+              },
+              {
+                "blank": true,
+                "prompt": "$s = 0.5 \\cdot 0 + 0.5 \\cdot 4 = \\;?$",
+                "format": "numeric",
+                "answer": "2"
+              },
+              {
+                "blank": true,
+                "prompt": "The next slope is $4$: $s = 0.5 \\cdot 2 + 0.5 \\cdot 16 = \\;?$",
+                "format": "numeric",
+                "answer": "9"
+              },
+              {
+                "blank": true,
+                "prompt": "Length of this step, divided by the rate: $\\frac{4}{\\sqrt 9} = \\;?$ (2 decimals)",
+                "format": "numeric",
+                "answer": "1.33"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-viz-race",
+          "type": "visualizer",
+          "title": "A narrow valley: three ways down",
+          "data": {
+            "lens": "optimizer-race",
+            "visualizerData": {
+              "expr": "x^2 + 25*y^2",
+              "range": {
+                "x": [
+                  -5,
+                  5
+                ],
+                "y": [
+                  -2,
+                  2
+                ]
+              },
+              "start": [
+                4.5,
+                1
+              ],
+              "optimizers": [
+                {
+                  "type": "gd",
+                  "lr": 0.038,
+                  "label": "SGD"
+                },
+                {
+                  "type": "momentum",
+                  "lr": 0.02,
+                  "beta": 0.8,
+                  "label": "Momentum"
+                },
+                {
+                  "type": "adam",
+                  "lr": 0.1,
+                  "beta1": 0,
+                  "beta2": 0.9,
+                  "label": "RMSProp"
+                }
+              ],
+              "steps": 80,
+              "editable": [
+                "lr"
+              ],
+              "instructions": "SGD bounces between the steep walls. Momentum swings through the valley. RMSProp goes down both directions at the same speed at first, so diagonally, as if the valley were round. Look at its end: it trembles around the minimum. Why does it do this?"
+            }
+          }
+        },
+        {
+          "id": "u-we-break",
+          "type": "worked-example",
+          "title": "A trap: RMSProp and things that are rare",
+          "data": [
+            {
+              "label": "A rare word",
+              "content": "It had the slope $1$ for a while, so $s = 1$. Then it doesn't appear for 50 steps. $\\rho = 0.9$."
+            },
+            {
+              "label": "What happens to s?",
+              "content": "In each step, $s \\leftarrow 0.9\\,s + 0.1 \\cdot 0$. After 50 steps: $0.9^{50} = 0.005$."
+            },
+            {
+              "label": "Now it's back",
+              "content": "Slope $1$ again. $s = 0.9 \\cdot 0.005 + 0.1 = 0.105$. Step: $\\alpha \\cdot \\frac{1}{0.32} = 3.1\\,\\alpha$."
+            },
+            {
+              "label": "Three times too long",
+              "content": "Just because the word had been away. The memory has mistaken *\"wasn't there\"* for *\"has become small\"*."
+            },
+            {
+              "label": "With AdaGrad",
+              "content": "$s$ would still be $1$ or more, and the step at most $0.7\\,\\alpha$."
+            },
+            {
+              "label": "The way out",
+              "content": "Only update $s$ for the weights that really had a slope in this batch. PyTorch's `SparseAdam` does this for tables of words."
+            }
+          ],
+          "meta": {
+            "insight": "A method that forgets also forgets what it should have remembered."
+          }
+        },
+        {
+          "id": "u-we-ratio",
+          "type": "worked-example",
+          "title": "Is the step healthy? The ratio of step to weight",
+          "data": [
+            {
+              "label": "The question",
+              "content": "Whether a rate is right depends on how large the *weights* are. So compare the step with the weight."
+            },
+            {
+              "label": "Measure",
+              "content": "For each layer: typical size of the step, divided by the typical size of the weights."
+            },
+            {
+              "label": "A rule of thumb",
+              "content": "About $\\frac{1}{1000}$ is healthy. At $\\frac{1}{10}$, the layer forgets in ten steps everything that it knew. At $\\frac{1}{100{,}000}$, it stands still."
+            },
+            {
+              "label": "Example: RMSProp",
+              "content": "64 inputs, He start: the weights are around $0.18$. With the rate $0.001$, a step is about $0.001$. Ratio: $\\frac{1}{180}$. Brisk, but fine at the beginning."
+            },
+            {
+              "label": "Example: a wide layer",
+              "content": "10,000 inputs: the weights are around $0.014$. The same rate $0.001$ gives $\\frac{1}{14}$. Far too much! So wide layers need a smaller rate with adaptive methods."
+            },
+            {
+              "label": "And with SGD?",
+              "content": "There, the step depends on the slope. So you have to measure it. You can't see it from the rate."
+            }
+          ],
+          "meta": {
+            "insight": "One line of code per layer, printed every 100 steps, tells you more about your learning rate than the loss curve does."
+          }
+        },
+        {
+          "id": "u-tremble",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Why it never comes to rest",
+            "body": "SGD brakes by itself: near the minimum, the slopes get small, and so do the steps. RMSProp *divides* by the size of the slope. So it takes steps of about the length $\\alpha$ even close to the minimum, and jumps back and forth around it.\n\nThat's why adaptive methods *need* a falling learning rate (C2.4) even more than SGD does.\n\nAnd $\\varepsilon$ has a second job here. If the slopes are much smaller than $\\varepsilon$, the step gets short again. Then RMSProp behaves like SGD with the rate $\\frac{\\alpha}{\\varepsilon}$. Some people use a large $\\varepsilon$ such as $0.001$ on purpose, to calm it down."
+          }
+        },
+        {
+          "id": "u-pitfall-rate",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "With SGD, I used the rate 0.1. Now I'm switching to RMSProp, and leave everything else as it is.",
+            "correction": "This usually goes wrong. With SGD, $0.1$ is a factor for the slope. With RMSProp, it's the *length of the step*: each weight changes by about $0.1$ in each step, and most weights are only about that large themselves! Start with $0.001$, and then try $0.0003$ and $0.003$."
+          }
+        },
+        {
+          "id": "u-table-race",
+          "type": "comparison",
+          "title": "Part 5: A race on real digits. For each optimizer, the best of several rates (mean of 3 runs)",
+          "data": {
+            "headers": [
+              "Optimizer",
+              "Best rate",
+              "2 layers, good start: loss",
+              "Best rate ",
+              "10 layers, bad start: loss",
+              "Right"
+            ],
+            "items": [
+              [
+                "SGD",
+                "0.3",
+                "0.88 → 0.040",
+                "0.03",
+                "2.31 → 2.30",
+                "9%"
+              ],
+              [
+                "Momentum 0.9",
+                "0.03",
+                "0.91 → 0.045",
+                "0.003",
+                "2.31 → 2.30",
+                "9%"
+              ],
+              [
+                "AdaGrad",
+                "0.1",
+                "1.56 → 0.035",
+                "0.03",
+                "2.45 → 0.42",
+                "84%"
+              ],
+              [
+                "RMSProp",
+                "0.003",
+                "0.69 → 0.039",
+                "0.003",
+                "2.30 → 0.54",
+                "75%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-race",
+          "type": "worked-example",
+          "title": "What the race shows",
+          "data": [
+            {
+              "label": "The easy network",
+              "content": "All four arrive at about the same place. If the start is good, the inputs are standardised, and the rate has been tuned, the optimizer hardly matters!"
+            },
+            {
+              "label": "The difficult network",
+              "content": "Ten layers with PyTorch's default start. You know from C2.1 that the slopes are around $10^{-6}$ there. SGD and momentum don't leave the place, whatever the rate."
+            },
+            {
+              "label": "AdaGrad and RMSProp",
+              "content": "They divide by the size of the slope. Whether it's $10^{-6}$ or $1$ doesn't matter to them. So they get going."
+            },
+            {
+              "label": "But not as well as with a good start",
+              "content": "With He initialization, a plain SGD reached 97% in the same network in C2.1. The optimizer makes up for a mistake. It doesn't undo it."
+            },
+            {
+              "label": "What follows from this?",
+              "content": "Adaptive methods forgive a lot. That's their real strength: less tuning, and not a better result."
+            }
+          ],
+          "meta": {
+            "insight": "First repair the start and the inputs. Then choose the optimizer. In the wrong order, the optimizer hides the mistake."
+          }
+        },
+        {
+          "id": "u-table-rates",
+          "type": "comparison",
+          "title": "How sensitive is the learning rate? Right on new digits after 5 epochs",
+          "data": {
+            "headers": [
+              "Rate",
+              "0.0001",
+              "0.001",
+              "0.01",
+              "0.1",
+              "1"
+            ],
+            "items": [
+              [
+                "Momentum 0.9",
+                "25%",
+                "86%",
+                "96%",
+                "94%",
+                "10%"
+              ],
+              [
+                "RMSProp",
+                "68%",
+                "96%",
+                "89%",
+                "42%",
+                "10%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Adaptive doesn't mean automatic",
+          "meta": {
+            "misconception": "An adaptive optimizer finds its learning rate by itself, so I don't have to tune it any more.",
+            "correction": "It finds the RATIO between the weights by itself. The common factor in front is still yours, and in the table above, RMSProp is at least as sensitive to it as momentum: a factor of 10 too much, and the result gets clearly worse. What you gain is something else: the same 0.001 works as a start for very different networks. With SGD, the right rate may be 0.5 in one network and 0.0005 in the next."
+          }
+        },
+        {
+          "id": "u-table-choose",
+          "type": "comparison",
+          "title": "Which one when?",
+          "data": {
+            "headers": [
+              "Situation",
+              "A good first choice",
+              "Why"
+            ],
+            "items": [
+              [
+                "Image networks, a lot of time for tuning",
+                "SGD with momentum (Nesterov)",
+                "Often a slightly better result at the end"
+              ],
+              [
+                "Many rare things (words, products)",
+                "AdaGrad, or Adam for sparse slopes",
+                "Rare weights get large steps"
+              ],
+              [
+                "Recurrent networks, reinforcement learning",
+                "RMSProp or Adam",
+                "The size of the slopes changes all the time"
+              ],
+              [
+                "Language models, and when in doubt",
+                "AdamW (C2.3)",
+                "RMSProp plus momentum, with a repaired beginning"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-pytorch",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "The same thing in PyTorch",
+            "body": "- `torch.optim.SGD(params, lr=0.05, momentum=0.9, nesterov=True)`\n- `torch.optim.Adagrad(params, lr=0.01)`\n- `torch.optim.RMSprop(params, lr=0.001, alpha=0.99, eps=1e-08, momentum=0)`\n\nNotice `momentum` in RMSProp: you may use both at once. First, the slope is divided by $\\sqrt s$, and then the result goes into a velocity. In this way, people trained many networks before Adam came along.\n\nAnd the **order** with gradient clipping (A6.2): first `backward()`, then clip, then `step()`. With RMSProp, clipping has less effect than with SGD, because the size is divided out anyway. But it still protects $s$ from a single huge slope."
+          }
+        },
+        {
+          "id": "u-memory",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "What it costs",
+            "body": "Momentum remembers one number per weight, RMSProp as well. Both together (Adam): two. In a network with 7 billion weights and `float32`, each of these costs 28 GB. So for very large networks, the optimizer needs *more memory than the network itself*. That's why there are variants that save: Adafactor, for example, only remembers one number per row and per column of a matrix."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Where do the roots come from?",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**A rough Newton's method.** Newton divides the slope by the curvature (A6.2, A4.5). With a million weights, the Hessian is impossible, and even its diagonal is expensive. The mean of the squared slopes is a cheap hint: for the log-likelihood, the *expected* squared slope is the diagonal of the Fisher information, and close to the optimum, this is the expected curvature. By this logic, you'd divide by $s$ and not by $\\sqrt s$.\n\n**Why the root, then?** With $s$, the units wouldn't fit: if you double the loss, the steps would be *halved*. With the root, they stay the same. In addition, the root is careful: it underestimates the differences between the directions, which is safer with noisy slopes. In theory, AdaGrad comes from a different consideration: it minimises an upper bound for the total loss compared with the best fixed answer (*regret*), and there, the root comes out by itself.\n\n**Whole matrices.** AdaGrad was originally meant with a complete matrix: $G^{-1/2}\\mathbf g$ with $G = \\sum \\mathbf g \\mathbf g^\\top$. This also takes into account that directions belong together. Newer methods such as Shampoo, SOAP and Muon do this layer by layer, with smaller matrices, and are used for training some large language models.\n\n**The sign alone.** If you take the thought to its end, only the sign of the slope is left: *signSGD*, and its successor Lion. They need hardly any memory."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "Noise or size? Momentum averages against the noise. AdaGrad and RMSProp give each weight its own rate.",
+              "AdaGrad adds up all the squared slopes: excellent for rare things, but it gets slower and slower.",
+              "RMSProp uses a sliding mean, so it forgets. The step is about as long as the rate, however large the slope is.",
+              "So the usual rates are different: 0.001 for RMSProp, and not 0.1.",
+              "Adaptive methods tremble at the end. They need a falling rate.",
+              "They forgive a bad start, but they don't replace a good one."
+            ],
+            "formulas": [
+              "v \\leftarrow \\beta v + g",
+              "s \\leftarrow \\rho s + (1 - \\rho) g^2",
+              "w \\leftarrow w - \\frac{\\alpha}{\\sqrt s + \\varepsilon}\\, g"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "RMSProp, two steps",
+          "data": {
+            "code": "rate, rho = 0.1, 0.5\nw, s = 1.0, 0.0\ng = 4.0\ns = rho * s + (1 - rho) * g * g\nstep = round(rate * g / s ** 0.5, 3)\nw = round(w - step, 3)\ng = 2.0\ns = rho * s + (1 - rho) * g * g\nstep = round(rate * g / s ** 0.5, 3)\nw = round(w - step, 3)",
+            "trace": [
+              {
+                "line": 1,
+                "note": "Rate 0.1, and half of the old value is kept.",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5
+                }
+              },
+              {
+                "line": 2,
+                "note": "The weight, and its memory.",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5,
+                  "w": 1.0,
+                  "s": 0.0
+                }
+              },
+              {
+                "line": 3,
+                "note": "The first slope.",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5,
+                  "w": 1.0,
+                  "s": 0.0,
+                  "g": 4.0
+                }
+              },
+              {
+                "line": 4,
+                "note": "0.5 · 0 + 0.5 · 16",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5,
+                  "w": 1.0,
+                  "s": 8.0,
+                  "g": 4.0
+                }
+              },
+              {
+                "line": 5,
+                "note": "0.1 · 4 / root of 8: longer than the rate.",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5,
+                  "w": 1.0,
+                  "s": 8.0,
+                  "g": 4.0,
+                  "step": 0.141
+                }
+              },
+              {
+                "line": 6,
+                "note": "Down the slope.",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5,
+                  "w": 0.859,
+                  "s": 8.0,
+                  "g": 4.0,
+                  "step": 0.141
+                }
+              },
+              {
+                "line": 7,
+                "note": "The second slope is only half as large.",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5,
+                  "w": 0.859,
+                  "s": 8.0,
+                  "g": 2.0,
+                  "step": 0.141
+                }
+              },
+              {
+                "line": 8,
+                "note": "0.5 · 8 + 0.5 · 4",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5,
+                  "w": 0.859,
+                  "s": 6.0,
+                  "g": 2.0,
+                  "step": 0.141
+                }
+              },
+              {
+                "line": 9,
+                "note": "0.1 · 2 / root of 6: shorter than the rate.",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5,
+                  "w": 0.859,
+                  "s": 6.0,
+                  "g": 2.0,
+                  "step": 0.082
+                }
+              },
+              {
+                "line": 10,
+                "note": "The new weight.",
+                "vars": {
+                  "rate": 0.1,
+                  "rho": 0.5,
+                  "w": 0.777,
+                  "s": 6.0,
+                  "g": 2.0,
+                  "step": 0.082
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 3,
+                "variable": "s",
+                "answer": "8.0"
+              },
+              {
+                "atStep": 7,
+                "variable": "s",
+                "answer": "6.0"
+              },
+              {
+                "atStep": 9,
+                "variable": "w",
+                "answer": "0.777"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-race",
+          "type": "runnable-code",
+          "title": "A valley that's 1,000 times as steep in one direction",
+          "data": {
+            "code": "import numpy as np\ncurvature = np.array([1.0, 1000.0])                           # one very flat and one very steep direction\n\ndef steps_needed(kind, lr, beta=0.9, rho=0.9, limit=5000):\n    x, v, s = np.array([1.0, 1.0]), np.zeros(2), np.zeros(2)\n    for n in range(1, limit + 1):\n        g = curvature * x\n        if kind == 'sgd':        x = x - lr * g\n        elif kind == 'momentum': v = beta * v + g; x = x - lr * v\n        elif kind == 'adagrad':  s = s + g * g; x = x - lr * g / (np.sqrt(s) + 1e-8)\n        elif kind == 'rmsprop':  s = rho * s + (1 - rho) * g * g; x = x - lr * g / (np.sqrt(s) + 1e-8)\n        if abs(x).max() > 1e6: return 'explodes'\n        if abs(x).max() < 0.02: return n\n    return 'over 5000'\n\nfor kind, rates in (('sgd', (0.0005, 0.0019, 0.003)), ('momentum', (0.0005, 0.0019, 0.003)),\n                    ('adagrad', (0.01, 0.1, 1.0)), ('rmsprop', (0.001, 0.01, 0.03))):\n    print(f'{kind:<9}', {lr: steps_needed(kind, lr) for lr in rates})",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "sgd       {0.0005: 'over 5000', 0.0019: 2058, 0.003: 'explodes'}\nmomentum  {0.0005: 754, 0.0019: 172, 0.003: 91}\nadagrad   {0.01: 'over 5000', 0.1: 110, 1.0: 1}\nrmsprop   {0.001: 1005, 0.01: 117, 0.03: 44}"
+          }
+        },
+        {
+          "id": "r-code-scale",
+          "type": "runnable-code",
+          "title": "Multiply the loss by 1,000: who notices?",
+          "data": {
+            "code": "import numpy as np\ndef path(kind, factor, lr, steps=3):                          # the loss is factor * (w - 3)^2\n    w, s, out = 0.0, 0.0, []\n    for _ in range(steps):\n        g = factor * 2 * (w - 3)\n        s = 0.9 * s + 0.1 * g * g\n        w = w - lr * (g if kind == 'sgd' else g / (s ** 0.5 + 1e-8))\n        out.append(round(w, 3))\n    return out\n\nfor factor in (1, 1000, 0.001):\n    print(f'loss times {factor:<6} SGD {str(path(\"sgd\", factor, 0.1)):<32} RMSProp {path(\"rmsprop\", factor, 0.1)}')\n\nprint('eps, if all the slopes are tiny (one millionth):')\nfor eps in (1e-8, 1e-6, 1e-3):\n    g = 1e-6\n    print(f'  eps {eps:<6} step = {g / (g + eps):.3f} times the rate')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "loss times 1      SGD [0.6, 1.08, 1.464]               RMSProp [0.316, 0.533, 0.708]\nloss times 1000   SGD [600.0, -118800.0, 23641800.0]   RMSProp [0.316, 0.533, 0.708]\nloss times 0.001  SGD [0.001, 0.001, 0.002]            RMSProp [0.316, 0.533, 0.708]\neps, if all the slopes are tiny (one millionth):\n  eps 1e-08  step = 0.990 times the rate\n  eps 1e-06  step = 0.500 times the rate\n  eps 0.001  step = 0.001 times the rate"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: look at the slopes first, then choose",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\nsizes = [64] + [64] * 6 + [10]                                # six hidden layers, started far too small on purpose\n\ndef start():\n    rng = np.random.default_rng(0)\n    return [p for a, b in zip(sizes, sizes[1:]) for p in (rng.normal(size=(a, b)) / (3 * a) ** 0.5, np.zeros(b))]\n\ndef slopes(params, X, y):\n    kept = [X]\n    for i in range(0, len(params), 2):\n        Z = kept[-1] @ params[i] + params[i + 1]\n        kept.append(Z if i == len(params) - 2 else np.maximum(0, Z))\n    P = np.exp(kept[-1] - kept[-1].max(axis=1, keepdims=True)); P /= P.sum(axis=1, keepdims=True)\n    loss = -np.log(P[np.arange(len(y)), y] + 1e-12).mean()\n    P[np.arange(len(y)), y] -= 1\n    D, out = P / len(y), []\n    for i in range(len(params) - 2, -1, -2):\n        a = kept[i // 2]\n        out[:0] = [a.T @ D, D.sum(axis=0)]\n        D = (D @ params[i].T) * (a > 0)\n    return loss, out\n\ndef train(kind, lr, steps=300):\n    params, rng = start(), np.random.default_rng(1)\n    memory = [np.zeros_like(p) for p in params]\n    for t in range(steps):\n        j = rng.integers(0, 1200, 64)\n        loss, grads = slopes(params, X[j], y[j])\n        if t == 0: first = [np.abs(g).mean() for g in grads[::2]]\n        for i, g in enumerate(grads):\n            if kind == 'momentum':\n                memory[i] = 0.9 * memory[i] + g; step = memory[i]\n            else:\n                memory[i] = 0.99 * memory[i] + 0.01 * g * g; step = g / (np.sqrt(memory[i]) + 1e-8)\n            params[i] = params[i] - lr * step\n    return first, slopes(params, X[:1200], y[:1200])[0]\n\nfirst, _ = train('momentum', 0.01, 1)\nprint('typical slope at the start, first and last layer:', f'{first[0]:.0e}', f'{first[-1]:.0e}')\nfor kind, lr in (('momentum', 0.01), ('momentum', 0.1), ('rmsprop', 0.001), ('rmsprop', 0.003)):\n    print(f'{kind:<9} rate {lr:<6} loss after 300 steps: {train(kind, lr)[1]:.1f}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "typical slope at the start, first and last layer: 8e-05 9e-05\nmomentum  rate 0.01   loss after 300 steps: 2.2\nmomentum  rate 0.1    loss after 300 steps: 0.2\nrmsprop   rate 0.001  loss after 300 steps: 0.0\nrmsprop   rate 0.003  loss after 300 steps: 0.0"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "RMSProp keeps a sliding mean of the squared slopes, $s$.",
+              "The step is $\\frac{\\alpha}{\\sqrt s + \\varepsilon}\\,g$.",
+              "So a weight with large slopes takes longer steps than a weight with small ones.",
+              "That's why it needs a falling learning rate at the end."
+            ],
+            "errorLine": 2,
+            "explanation": "It's exactly the other way round: the size cancels out. A weight whose slopes are always around 100 and one whose slopes are always around 0.01 both take steps of about the length $\\alpha$. That's the whole point of the method. The last line is right, but for this very reason: even close to the minimum, the steps don't get shorter by themselves."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Which method is it?",
+          "data": {
+            "left": [
+              "v ← βv + g",
+              "The slope is measured where the velocity will carry you",
+              "s ← s + g²",
+              "s ← ρs + (1 − ρ)g²",
+              "The step is the rate times the slope"
+            ],
+            "right": [
+              "Momentum",
+              "Nesterov",
+              "AdaGrad",
+              "RMSProp",
+              "SGD"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Momentum collects slopes, with their sign. AdaGrad and RMSProp collect squares, so only the size."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "Which two problems can a slope have?",
+                "back": "Noise (it changes from batch to batch), and the wrong size (different for each weight)."
+              },
+              {
+                "front": "What does momentum with β = 0.9 do to a constant slope?",
+                "back": "It makes the steps 10 times as long: 1 / (1 − β)."
+              },
+              {
+                "front": "Why does AdaGrad get tired?",
+                "back": "The sum of the squares only grows, so the steps shrink like 1 / root of t."
+              },
+              {
+                "front": "What's RMSProp's answer to this?",
+                "back": "A sliding mean. Old slopes are forgotten."
+              },
+              {
+                "front": "How long is a typical RMSProp step?",
+                "back": "About as long as the learning rate."
+              },
+              {
+                "front": "What's a good first rate for RMSProp?",
+                "back": "0.001"
+              },
+              {
+                "front": "What's ε for?",
+                "back": "So that you never divide by 0. A larger ε calms the method down."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why RMSProp can train a network whose slopes are a millionth of the usual size, although plain gradient descent can't.",
+            "minChars": 100,
+            "modelAnswer": "In plain gradient descent, a step is the rate times the slope. If the slopes are a millionth of the usual size, the steps are, too, and the weights practically don't move. RMSProp keeps a sliding mean of the squared slopes for each weight, and divides by its root. So the size of the slope cancels out, and only its sign and its size compared with the recent past are left. Each step is about as long as the learning rate, whether the slopes are tiny or huge. This helps the network get going, but it doesn't replace a good start.",
+            "rubric": [
+              "In SGD, the step is proportional to the slope",
+              "RMSProp divides by the root of the mean squared slope",
+              "So the size cancels out, and steps are about as long as the rate",
+              "This is done for each weight separately"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "One weight gets the slopes $3, \\; 4, \\; 0, \\; 12$, one after the other. The rate is $0.1$, and $\\varepsilon = 0$. (a) Calculate the four steps of AdaGrad. (b) And the four values of $s$ for RMSProp with $\\rho = 0.5$, and the last step. (c) All the slopes are now 10 times as large. What changes? (d) The fourth slope is an outlier. Which of the two methods remembers it for longer?",
+          "solution": "**(a)** $s$: $9, \\; 25, \\; 25, \\; 169$. Steps: $0.1 \\cdot \\frac33 = 0.1$. $\\; 0.1 \\cdot \\frac45 = 0.08$. $\\; 0$. $\\; 0.1 \\cdot \\frac{12}{13} = 0.092$.\n\n**(b)** $s$: $4.5$, $\\; 2.25 + 8 = 10.25$, $\\; 5.125$, $\\; 2.5625 + 72 = 74.56$. Last step: $0.1 \\cdot \\frac{12}{8.635} = 0.139$.\n\nLonger than the rate: the slope is much larger than usual, and $s$ has only half adapted to it.\n\n**(c)** Nothing at all. $s$ gets 100 times as large, its root 10 times, the slope 10 times. (With $\\varepsilon = 0$ exactly, and otherwise practically.)\n\n**(d)** AdaGrad, for ever: $s$ will never fall below $169$ again. All the later steps of this weight will be smaller because of this one outlier. For RMSProp, half of it is gone after one step, and after ten steps it's less than a thousandth."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "help",
+          "instruction": "A team trains a network with 12 layers. With SGD, nothing happens, at any rate. They switch to RMSProp, and it learns: 88% right. The head of the team writes in the report: *\"RMSProp is the better optimizer for our problem.\"* What do you want to know before you sign this? Which two experiments would you propose?",
+          "solution": "**What the observation really shows:** that SGD's slopes are far too small. RMSProp doesn't care about the size of the slopes. So *something in the network makes the slopes tiny*, and that's a fault, not a property of the problem.\n\n**What I'd want to see:** the typical size of the slopes *per layer* at the beginning, and the spread of the signal per layer (C2.1). I'd bet on PyTorch's default start: with 12 ReLU layers, $0.41^{12} \\approx 0.00002$ of the signal is left.\n\n**Experiment 1:** He initialization, inputs standardised, and then SGD with momentum and three rates. If this suddenly learns as well, the sentence in the report is wrong. It should say: *\\\"Our start was wrong.\\\"*\n\n**Experiment 2:** He initialization *and* RMSProp with three rates. Perhaps this gives 95% instead of 88%. Then the team has been giving away 7 percentage points all along, without noticing it, because the optimizer hid the mistake.\n\n**How to compare fairly:** the same number of tried rates for each optimizer, three seeds each, and the decision on the validation data.\n\n**What I'd sign:** *\\\"With our original start, only an adaptive optimizer got the network going. With a corrected start, the two are equally good / RMSProp is better by x ± y.\\\"* That's less catchy, and it's true."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "A colleague copies the settings from a famous paper: *momentum 0.9, learning rate 0.1*. In the paper, the formula is $v \\leftarrow 0.9v + 0.1g$. He uses PyTorch's `SGD(lr=0.1, momentum=0.9)`. His loss explodes after a few steps. What's happened? What should he set, and how could he have noticed this beforehand?",
+          "solution": "**What's happened:** there are two ways of writing momentum.\n\n- Paper: $v \\leftarrow 0.9v + 0.1g$. That's a real *mean*. With a constant slope, $v = g$, so the step is $0.1\\,g$.\n- PyTorch: $v \\leftarrow 0.9v + g$. That's a *sum*. With a constant slope, $v = 10g$, so the step is $0.1 \\cdot 10g = 1 \\cdot g$.\n\nSo he trains with a rate that's in effect **10 times** as large as in the paper.\n\n**What he should set:** `lr=0.01`. (Or `dampening=0.9`: PyTorch then multiplies the new slope by $1 - 0.9$. But hardly anybody uses this, and it confuses everybody who reads the code.)\n\n**How he could have noticed:** with a tiny test. One weight, the constant slope 1, 50 steps. By how much does the weight change per step at the end? By $0.1$ or by $1$? That takes two minutes, and it's worth it for *every* setting that you copy from somewhere.\n\n**The same trap in other places:** weight decay (with or without the factor $\\frac12$, multiplied by the rate or not), the meaning of `alpha` in RMSProp, the number of steps or epochs in a schedule, the *mean* or the *sum* of the loss over the batch. A number without its formula is only half a piece of information."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A shop recommends products. The model has a table with 200,000 products, 32 numbers each, and behind it a small network with three layers. 1% of the products make up 80% of the sales. 30% of the products were sold fewer than five times. Plan the optimizer: the same for the table and for the network? What happens to the rare products with SGD, with RMSProp, with AdaGrad? What could go wrong with your solution, and how would you measure whether it's good for the *rare* products?",
+          "solution": "There isn't only one right answer. A good one contains these thoughts:\n\n**1. Two worlds.** In the network, every weight gets a slope in every step. In the table, a batch with 256 sales touches at most 256 of the 200,000 rows. All the others have the slope 0. So: two groups with different settings, perhaps even two optimizers.\n\n**2. What happens to a product with 4 sales?**\n- *SGD:* four small corrections. Its row stays practically at the random start, and its recommendations are noise.\n- *RMSProp:* dangerous! While the product isn't sold, its slopes are 0, and $s$ sinks towards 0. If it's then sold again, $\\frac{g}{\\sqrt s}$ becomes huge: one single sale throws the row far away. (A way out: only update $s$ for the rows that appear in the batch.)\n- *AdaGrad:* $s$ remembers only the few slopes that there were. The steps are large at first, then smaller. Exactly what's wanted. So AdaGrad for the table.\n\n**3. But large steps with little data mean: learned by heart.** Four sales can't determine 32 numbers. The large rate makes the rare rows *louder*, and not wiser. So something has to hold them back: weight decay only on the rows that are used, or better, a start that makes sense.\n\n**4. The best help for rare products doesn't come from the optimizer at all.** Give the network something that it can share: category, price, brand, text of the description. Then a new tea starts as *\"a green tea of the middle price range\"* and not as a random number. I'd do this before I spent one day on the optimizer.\n\n**5. For the network:** AdamW or RMSProp with $0.001$, and a falling rate.\n\n**6. Measure separately.** The overall accuracy is made by the 1% of bestsellers, and won't show anything. So: group the products by the number of their sales (0–5, 6–50, 51–500, more), and give the quality for each group. Compare each with the simplest rule, for example *\"the most popular one in the same category\"*. I'd expect that for the lowest group, hardly any model beats this rule at the beginning.\n\n**7. Test over time:** train until June, test in July. And check whether rare products are now recommended *too often*: if a single sale makes a row loud, you'll see strange things on the front page.\n\nIf you've noticed that RMSProp forgets during the long breaks, you've really understood the formula. If you thought of the category, you've understood the problem."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "Momentum (PyTorch's form) with $\\beta = 0.8$, and the slope is always 1. Which value does $v$ approach?",
+              "answer": "5",
+              "tolerance": 0.001,
+              "hint": "$\\frac{1}{1 - 0.8}$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "AdaGrad: the slopes so far were $5$ and $12$, and $12$ was the last one. How long was the last step, divided by the rate? (2 decimals)",
+              "answer": "0.92",
+              "tolerance": 0.006,
+              "hint": "$\\frac{12}{\\sqrt{25 + 144}}$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "RMSProp with $\\rho = 0.9$: $s = 4$, and the new slope is $4$. What's the new $s$?",
+              "answer": "5.2",
+              "tolerance": 0.001,
+              "hint": "$0.9 \\cdot 4 + 0.1 \\cdot 16$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "RMSProp, after very many steps with the constant slope $-50$. The rate is $0.001$. By how much does the weight change per step?",
+              "answer": "0.001",
+              "tolerance": 1e-05,
+              "hint": "$-\\alpha\\frac{-50}{50}$"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "RMSProp with $\\rho = 0.99$ and $s = 0$. By which factor is the very first step longer than the rate?",
+              "answer": "10",
+              "tolerance": 0.01,
+              "hint": "$\\frac{1}{\\sqrt{1 - 0.99}}$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "AdaGrad with a constant slope. After 400 steps, what share of the first step is the length of a step?",
+              "answer": "0.05",
+              "tolerance": 0.0001,
+              "hint": "$\\frac{1}{\\sqrt{400}}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "Nesterov: $x = 2$, $v = 10$, $\\alpha = 0.1$, $\\beta = 0.5$. At which place is the slope measured?",
+              "answer": "1.5",
+              "tolerance": 0.001,
+              "hint": "$2 - 0.1 \\cdot 0.5 \\cdot 10$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A paper uses $v \\leftarrow 0.95v + 0.05g$ with the rate $0.2$. Which rate do you set in PyTorch, with momentum $0.95$?",
+              "answer": "0.01",
+              "tolerance": 0.0001,
+              "hint": "$0.2 \\cdot 0.05$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "A network has 3 million weights (`float32`). How many megabytes does RMSProp need for its memory $s$?",
+              "answer": "12",
+              "tolerance": 0.001,
+              "hint": "One number with 4 bytes per weight."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `rmsprop(grads, rate, rho, eps=0)`: a list of slopes for one weight that starts at 0. Return the list of the places after each step, rounded to 4 decimals.",
+              "initialCode": "def rmsprop(grads, rate, rho, eps=0):\n    # TODO\n    pass\n\nprint(rmsprop([4, 3], 0.1, 0.9))",
+              "solution": "def rmsprop(grads, rate, rho, eps=0):\n    w, s, places = 0.0, 0.0, []\n    for g in grads:\n        s = rho * s + (1 - rho) * g * g\n        w -= rate * g / (s ** 0.5 + eps)\n        places.append(round(w, 4))\n    return places\n\nprint(rmsprop([4, 3], 0.1, 0.9))",
+              "expected": "[-0.3162, -0.5123]",
+              "tests": "assert rmsprop([4, 3], 0.1, 0.9) is not None, 'nothing is returned yet'\nassert rmsprop([4, 3], 0.1, 0.9) == [-0.3162, -0.5123]\nassert rmsprop([4000, 3000], 0.1, 0.9) == [-0.3162, -0.5123], 'the size of the slopes must not matter'\nassert rmsprop([-1], 1, 0.75) == [2.0]\nassert rmsprop([1], 1, 0.75, 0.5) == [-1.0], 'eps is added to the root'",
+              "hints": [
+                "First the new `s`, and then the step with the NEW `s`.",
+                "`s ** 0.5 + eps` stands below the line."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `rare_update(w, s, rows, grads, rate)`: AdaGrad for a table, in which only some rows get a slope. `w` and `s` are lists of numbers (one per row), `rows` is the list of the rows that appear in the batch, and `grads` their slopes. Change `w` and `s` only there, and return both as new lists. A row may appear twice: then its slopes are added up *first*.",
+              "initialCode": "def rare_update(w, s, rows, grads, rate):\n    # TODO\n    pass\n\nprint(rare_update([0.0, 0.0, 0.0], [0.0, 9.0, 0.0], [1, 2, 2], [4.0, 1.0, 2.0], 1.0))",
+              "solution": "def rare_update(w, s, rows, grads, rate):\n    w, s, total = list(w), list(s), {}\n    for r, g in zip(rows, grads):\n        total[r] = total.get(r, 0.0) + g\n    for r, g in total.items():\n        s[r] += g * g\n        if s[r] > 0:\n            w[r] -= rate * g / s[r] ** 0.5\n    return w, s\n\nprint(rare_update([0.0, 0.0, 0.0], [0.0, 9.0, 0.0], [1, 2, 2], [4.0, 1.0, 2.0], 1.0))",
+              "expected": "([0.0, -0.8, -1.0], [0.0, 25.0, 9.0])",
+              "tests": "_w, _s = [0.0, 0.0, 0.0], [0.0, 9.0, 0.0]\n_r = rare_update(_w, _s, [1, 2, 2], [4.0, 1.0, 2.0], 1.0)\nassert _r is not None, 'nothing is returned yet'\nassert _r[1] == [0.0, 25.0, 9.0], 'row 2 appears twice: first add up, then square'\nassert all(abs(a - b) < 1e-9 for a, b in zip(_r[0], [0.0, -0.8, -1.0]))\nassert _w == [0.0, 0.0, 0.0] and _s == [0.0, 9.0, 0.0], 'the old lists must stay as they are'\nassert rare_update([1.0], [0.0], [0], [0.0], 1.0) == ([1.0], [0.0]), 'slope 0: no division by 0'",
+              "hints": [
+                "Collect the slopes per row in a dictionary first.",
+                "Work with copies: `list(w)`."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `calm(beta)`: by which factor does momentum reduce the swings of pure noise? The answer is $\\sqrt{\\frac{1 - \\beta}{1 + \\beta}}$. Then write `same_as_batches(beta)`: over how many independent batches would you have to average for the same effect? Return both rounded to 3 decimals.",
+              "initialCode": "def calm(beta):\n    # TODO\n    pass\n\ndef same_as_batches(beta):\n    # TODO\n    pass\n\nprint(calm(0.9), same_as_batches(0.9))",
+              "solution": "def calm(beta):\n    return round(((1 - beta) / (1 + beta)) ** 0.5, 3)\n\ndef same_as_batches(beta):\n    return round((1 + beta) / (1 - beta), 3)\n\nprint(calm(0.9), same_as_batches(0.9))",
+              "expected": "0.229 19.0",
+              "tests": "assert calm(0.9) is not None and same_as_batches(0.9) is not None, 'nothing is returned yet'\nassert calm(0.9) == 0.229 and same_as_batches(0.9) == 19.0\nassert calm(0) == 1 and same_as_batches(0) == 1, 'without momentum, nothing changes'\nassert same_as_batches(0.99) == 199.0",
+              "hints": [
+                "Averaging over n batches reduces the swings by 1 / root of n (A5.9).",
+                "So n is 1 divided by the square of the factor."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Your inputs are perfectly standardised, and there's only one layer. What does RMSProp bring you compared with SGD?",
+              "options": [
+                "Hardly anything, because all directions are already of a similar size",
+                "It's always much faster",
+                "It can't work here",
+                "A better minimum"
+              ],
+              "correctAnswer": 0,
+              "explanation": "Adaptive rates solve the problem of different sizes. If it isn't there, there's nothing to solve."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Why does RMSProp take the square of the slope, and not the slope itself?",
+              "options": [
+                "Because it's faster to calculate",
+                "So that plus and minus don't cancel out: it's about the size, not about the direction",
+                "So that the steps get longer",
+                "Because of ε"
+              ],
+              "correctAnswer": 1,
+              "explanation": "The mean of +5 and −5 would be 0, and then you'd divide by 0, although the slopes are large."
+            },
+            {
+              "id": "pcon-3",
+              "question": "A weight hasn't had any slope for 1,000 steps (ρ = 0.9), and now it gets one again. What happens with RMSProp?",
+              "options": [
+                "A very small step",
+                "No step",
+                "A step that's several times as long as the rate, because s has shrunk to practically 0",
+                "An error message"
+              ],
+              "correctAnswer": 2,
+              "explanation": "$s$ has been forgotten. The first step is $\\frac{1}{\\sqrt{1 - \\rho}}$ times as long as the rate, as at the very beginning."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements about RMSProp are true? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            3
+          ],
+          "explanation": "It remembers only the size (not the direction), and the learning rate still has to be chosen.",
+          "options": [
+            "Each weight gets a rate of its own",
+            "It remembers the direction of the last slopes",
+            "If you double the loss, the steps stay the same",
+            "It forgets old slopes, unlike AdaGrad",
+            "It needs no learning rate any more"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "AdaGrad. The slopes are $8$, then $6$. How long is the second step, divided by the rate?",
+          "correctAnswer": "0.6",
+          "explanation": "$\\frac{6}{\\sqrt{64 + 36}}$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "Momentum solves the problem that the slopes in different layers have very different sizes.",
+          "correctAnswer": 1,
+          "explanation": "False: momentum averages over time, but each weight still gets a step that's proportional to its slope.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "RMSProp: $\\rho = 0.5$, $s = 0$. The slope is $6$. What's the new $s$?",
+          "correctAnswer": "18",
+          "explanation": "$0.5 \\cdot 36$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "You switch from SGD with the rate 0.1 to RMSProp. Which rate do you try first?",
+          "correctAnswer": 2,
+          "explanation": "With RMSProp, the rate is about the length of a step. 0.1 would be enormous for most weights.",
+          "options": [
+            "0.1, as before",
+            "1",
+            "0.001",
+            "It doesn't need one"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "By which factor are the steps longer with momentum $0.95$ (PyTorch's form), if the slope is always the same?",
+          "correctAnswer": "20",
+          "explanation": "$\\frac{1}{1 - 0.95}$.",
+          "tolerance": 0.01
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "This RMSProp gets slower and slower. What's wrong?",
+          "correctAnswer": 1,
+          "explanation": "The squares are added up without forgetting anything. That's AdaGrad. It should be `s = rho * s + (1 - rho) * g * g`.",
+          "code": "s = 0\nfor g in slopes:\n    s = s + (1 - rho) * g * g\n    w = w - rate * g / (s ** 0.5 + eps)",
+          "options": [
+            "ε has to be larger",
+            "The old s isn't multiplied by rho",
+            "The root is missing",
+            "The sign of the step"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "With RMSProp, the loss falls quickly to 0.05, and then swings between 0.04 and 0.12 for a long time. What do you do first?",
+          "correctAnswer": 3,
+          "explanation": "It trembles around the minimum because the steps don't get shorter by themselves.",
+          "options": [
+            "A larger network",
+            "Switch off ρ",
+            "Train for longer",
+            "Let the learning rate fall"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "A deep network doesn't learn. Bring the steps into a sensible order.",
+          "correctAnswer": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "explanation": "First measure, then repair the cause, then tune, and only then compare optimizers.",
+          "items": [
+            "Try three learning rates",
+            "Look at signal and slopes per layer",
+            "Compare different optimizers",
+            "Repair inputs and starting weights"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Intuition",
+          "question": "An interviewer asks: *\"Explain the difference between momentum and RMSProp.\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Momentum: an exponential moving average of the gradients, which smooths noise and speeds up consistent directions",
+            "RMSProp: an exponential moving average of the squared gradients, which gives each parameter its own step size",
+            "So step sizes no longer depend on the scale of the gradient, and the usual learning rates differ",
+            "AdaGrad accumulates without forgetting: good for sparse features, but the steps shrink to 0",
+            "Both can be combined, and that's Adam"
+          ],
+          "explanation": "A small example with numbers (slopes of 4 and 0.04) convinces more than any formula."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Your own collection of optimizers.** All of them get a list of weights and a list of slopes, and give back new weights. This way, you can exchange one for another without changing anything else. That's exactly how `torch.optim` is built.\n\n1. `SGD`, with momentum and Nesterov.\n2. `AdaGrad` and `RMSProp`: a rate for each weight.\n3. `best_rate`: a fair race. Each optimizer gets its best rate, and runs that explode don't count.\n\nThen read the output. With a good start, who wins, and by how much? And what happens to SGD when the start is far too small? Think about what you'd write in a report if you'd *only* seen the second race.",
+      "initialCode": "import numpy as np\n\n\nclass SGD:\n    def __init__(self, lr, beta=0.0, nesterov=False):\n        self.lr, self.beta, self.nesterov, self.v = lr, beta, nesterov, None\n\n    def step(self, params, grads):\n        # params and grads are lists of arrays. Return a NEW list of arrays; don't change the old ones\n        # TODO: at the first call, v is a list of zeros. Then v = beta * v + g\n        # without nesterov, the step is lr * v.  With nesterov, it is lr * (g + beta * v)  (as PyTorch does it)\n        pass\n\n\nclass AdaGrad:\n    def __init__(self, lr, eps=1e-8):\n        self.lr, self.eps, self.s = lr, eps, None\n\n    def step(self, params, grads):\n        # TODO: s = s + g^2, and the step is lr * g / (root of s + eps)\n        pass\n\n\nclass RMSProp:\n    def __init__(self, lr, rho=0.9, eps=1e-8):\n        self.lr, self.rho, self.eps, self.s = lr, rho, eps, None\n\n    def step(self, params, grads):\n        # TODO: s = rho * s + (1 - rho) * g^2\n        pass\n\n\ndef best_rate(make, rates, run):\n    # make(rate) gives a fresh optimizer, run(optimizer) trains with it and returns the final loss.\n    # TODO: return the pair (best rate, its loss). Runs that end with nan or inf don't count\n    # If none is usable: (None, inf)\n    pass\n\n\n# ---- the demo ----\nfrom sklearn.datasets import load_digits\n\nX, y = load_digits(return_X_y=True)\nX = (X - X.mean()) / X.std()\n\n\ndef slopes(params, X, y):\n    kept = [X]\n    for i in range(0, len(params), 2):\n        Z = kept[-1] @ params[i] + params[i + 1]\n        kept.append(Z if i == len(params) - 2 else np.maximum(0, Z))\n    P = np.exp(np.clip(kept[-1] - kept[-1].max(axis=1, keepdims=True), -500, 0))\n    P /= P.sum(axis=1, keepdims=True)\n    loss = -np.log(P[np.arange(len(y)), y] + 1e-12).mean()\n    P[np.arange(len(y)), y] -= 1\n    D, out = P / len(y), []\n    for i in range(len(params) - 2, -1, -2):\n        out[:0] = [kept[i // 2].T @ D, D.sum(axis=0)]\n        D = (D @ params[i].T) * (kept[i // 2] > 0)\n    return loss, out\n\n\ndef run_network(spread, steps=150):\n    def run(optimizer):\n        rng = np.random.default_rng(0)\n        sizes = [64, 48, 48, 48, 48, 10]\n        params = [p for a, b in zip(sizes, sizes[1:]) for p in (spread * rng.normal(size=(a, b)) / a ** 0.5, np.zeros(b))]\n        for _ in range(steps):\n            j = rng.integers(0, 1200, 64)\n            with np.errstate(all=\"ignore\"):\n                loss, grads = slopes(params, X[j], y[j])\n            if not np.isfinite(loss):\n                return float(\"inf\")\n            params = optimizer.step(params, grads)\n        return slopes(params, X[:1200], y[:1200])[0]\n    return run\n\n\n_p = [np.ones(2)]\nif all(o.step(_p, _p) is not None for o in (SGD(0.1), AdaGrad(0.1), RMSProp(0.1))) and best_rate(SGD, [1], lambda o: 1.0) is not None:\n    for title, spread in ((\"good start (He)\", 2 ** 0.5), (\"start far too small\", 0.5)):\n        print(title)\n        for name, make, rates in ((\"SGD\", SGD, (0.01, 0.1, 0.5)), (\"Momentum\", lambda r: SGD(r, 0.9), (0.01, 0.05, 0.2)),\n                                  (\"AdaGrad\", AdaGrad, (0.003, 0.01, 0.03)), (\"RMSProp\", RMSProp, (0.0003, 0.001, 0.003))):\n            rate, loss = best_rate(make, rates, run_network(spread))\n            print(f\"   {name:<9} best rate {rate}, loss {loss:.2f}\")\n",
+      "tests": "import numpy as np\n_p = [np.array([1.0, 2.0]), np.array([[3.0]])]\n_g = [np.array([1.0, -1.0]), np.array([[2.0]])]\n_o = SGD(0.1, beta=0.5)\n_a = _o.step(_p, _g)\nassert _a is not None, 'step returns nothing yet'\nassert np.allclose(_a[0], [0.9, 2.1]) and np.allclose(_a[1], [[2.8]]), 'the first step is an ordinary one'\nassert np.allclose(_p[0], [1.0, 2.0]), 'the old weights must stay as they are'\n_b = _o.step(_a, _g)\nassert np.allclose(_b[0], [0.75, 2.25]), 'second step: v = 0.5 * 1 + 1 = 1.5'\nassert np.allclose(SGD(0.1).step(_b, _g)[0], [0.65, 2.35]), 'beta = 0: plain SGD'\n_n = SGD(0.1, 0.5, nesterov=True)\n_c = _n.step(_p, _g)\nassert np.allclose(_c[0], [0.85, 2.15]), 'nesterov, first step: g + beta * v = 1.5'\nassert np.allclose(_n.step(_c, _g)[0], [0.675, 2.325]), 'nesterov, second step: 1 + 0.5 * 1.5 = 1.75'\nimport numpy as np\n_o = AdaGrad(0.1, eps=0)\n_p = _o.step([np.array([0.0, 0.0])], [np.array([4.0, 0.04])])\nassert _p is not None, 'AdaGrad.step returns nothing yet'\nassert np.allclose(_p[0], [-0.1, -0.1]), 'the first step is as long as the rate, for both'\nassert np.allclose(_o.step(_p, [np.array([3.0, 0.03])])[0], [-0.16, -0.16]), 'second step: 0.1 * 3 / 5'\n_o = RMSProp(0.1, rho=0.9, eps=0)\n_p = _o.step([np.array([0.0, 0.0])], [np.array([4.0, -400.0])])\nassert _p is not None, 'RMSProp.step returns nothing yet'\nassert np.allclose(_p[0], [-0.316228, 0.316228]), 'first step: 0.1 * 4 / root of 1.6'\nassert np.allclose(_o.step(_p, [np.array([3.0, -300.0])])[0], [-0.512344, 0.512344]), 'second step: 0.1 * 3 / root of 2.34'\nassert np.all(np.isfinite(RMSProp(0.1).step([np.zeros(2)], [np.zeros(2)])[0])), 'slope 0 must not give nan: eps'\nimport numpy as np\n_seen = []\ndef _run(o):\n    _seen.append(o)\n    w = [np.array([1.0, 1.0])]\n    with np.errstate(all='ignore'):\n        for _ in range(300):\n            w = o.step(w, [np.array([1.0, 100.0]) * w[0]])\n        return float(np.array([0.5, 50.0]) @ w[0] ** 2)\n_r = best_rate(SGD, [0.001, 0.015, 0.05], _run)\nassert _r is not None, 'best_rate returns nothing yet'\nassert _r[0] == 0.015, 'the smallest usable loss wins; 0.05 explodes and must not count'\nassert len(_seen) == 3 and len({id(o) for o in _seen}) == 3, 'a fresh optimizer for each rate'\nassert best_rate(SGD, [1, 2], lambda o: float('nan')) == (None, float('inf')), 'if none is usable: (None, inf)'\nassert best_rate(SGD, [1, 2, 3], lambda o: {1: 5.0, 2: float('-inf'), 3: 4.0}[o.lr]) == (3, 4.0)\n_m = best_rate(lambda r: SGD(r, 0.9), [0.001, 0.01, 0.03], _run)\nassert _m[1] < _r[1], 'with momentum, this valley should go better'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "The ball",
+          "description": "SGD with momentum, and with Nesterov's look ahead.",
+          "tests": "import numpy as np\n_p = [np.array([1.0, 2.0]), np.array([[3.0]])]\n_g = [np.array([1.0, -1.0]), np.array([[2.0]])]\n_o = SGD(0.1, beta=0.5)\n_a = _o.step(_p, _g)\nassert _a is not None, 'step returns nothing yet'\nassert np.allclose(_a[0], [0.9, 2.1]) and np.allclose(_a[1], [[2.8]]), 'the first step is an ordinary one'\nassert np.allclose(_p[0], [1.0, 2.0]), 'the old weights must stay as they are'\n_b = _o.step(_a, _g)\nassert np.allclose(_b[0], [0.75, 2.25]), 'second step: v = 0.5 * 1 + 1 = 1.5'\nassert np.allclose(SGD(0.1).step(_b, _g)[0], [0.65, 2.35]), 'beta = 0: plain SGD'\n_n = SGD(0.1, 0.5, nesterov=True)\n_c = _n.step(_p, _g)\nassert np.allclose(_c[0], [0.85, 2.15]), 'nesterov, first step: g + beta * v = 1.5'\nassert np.allclose(_n.step(_c, _g)[0], [0.675, 2.325]), 'nesterov, second step: 1 + 0.5 * 1.5 = 1.75'"
+        },
+        {
+          "id": "m2",
+          "title": "A spoon for each jar",
+          "description": "AdaGrad and RMSProp, with a memory for each weight.",
+          "tests": "import numpy as np\n_o = AdaGrad(0.1, eps=0)\n_p = _o.step([np.array([0.0, 0.0])], [np.array([4.0, 0.04])])\nassert _p is not None, 'AdaGrad.step returns nothing yet'\nassert np.allclose(_p[0], [-0.1, -0.1]), 'the first step is as long as the rate, for both'\nassert np.allclose(_o.step(_p, [np.array([3.0, 0.03])])[0], [-0.16, -0.16]), 'second step: 0.1 * 3 / 5'\n_o = RMSProp(0.1, rho=0.9, eps=0)\n_p = _o.step([np.array([0.0, 0.0])], [np.array([4.0, -400.0])])\nassert _p is not None, 'RMSProp.step returns nothing yet'\nassert np.allclose(_p[0], [-0.316228, 0.316228]), 'first step: 0.1 * 4 / root of 1.6'\nassert np.allclose(_o.step(_p, [np.array([3.0, -300.0])])[0], [-0.512344, 0.512344]), 'second step: 0.1 * 3 / root of 2.34'\nassert np.all(np.isfinite(RMSProp(0.1).step([np.zeros(2)], [np.zeros(2)])[0])), 'slope 0 must not give nan: eps'"
+        },
+        {
+          "id": "m3",
+          "title": "A fair race",
+          "description": "The best rate for each optimizer, and no explosions.",
+          "tests": "import numpy as np\n_seen = []\ndef _run(o):\n    _seen.append(o)\n    w = [np.array([1.0, 1.0])]\n    with np.errstate(all='ignore'):\n        for _ in range(300):\n            w = o.step(w, [np.array([1.0, 100.0]) * w[0]])\n        return float(np.array([0.5, 50.0]) @ w[0] ** 2)\n_r = best_rate(SGD, [0.001, 0.015, 0.05], _run)\nassert _r is not None, 'best_rate returns nothing yet'\nassert _r[0] == 0.015, 'the smallest usable loss wins; 0.05 explodes and must not count'\nassert len(_seen) == 3 and len({id(o) for o in _seen}) == 3, 'a fresh optimizer for each rate'\nassert best_rate(SGD, [1, 2], lambda o: float('nan')) == (None, float('inf')), 'if none is usable: (None, inf)'\nassert best_rate(SGD, [1, 2, 3], lambda o: {1: 5.0, 2: float('-inf'), 3: 4.0}[o.lr]) == (3, 4.0)\n_m = best_rate(lambda r: SGD(r, 0.9), [0.001, 0.01, 0.03], _run)\nassert _m[1] < _r[1], 'with momentum, this valley should go better'"
+        }
+      ]
+    }
+  }
+}

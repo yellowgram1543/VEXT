@@ -15,9 +15,12 @@ scripts/content/
       01-tensors-and-autograd.apply.py
       02-nn-module.apply.py
   training-deep-nets/
+    lab.py                           # torch experiments behind the measured tables of C2
     c2_1_initialization.py           # generates chapters/01-weight-initialization.json
+    c2_2_rmsprop.py                  # generates chapters/02-momentum-and-rmsprop.json
     solutions/
       01-weight-initialization.apply.py
+      02-momentum-and-rmsprop.apply.py
   math-for-ai/
     a7_1_tensors.py                  # generates chapters/01-tensors-and-einsum.json
     a7_2_numerics.py                 # generates chapters/02-numerical-stability.json
