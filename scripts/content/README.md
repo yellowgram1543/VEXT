@@ -7,7 +7,7 @@ scripts/content/
   verify_chapter.py                  # correctness checks for any chapter (run it on every chapter)
   deepen/                            # adds depth to finished chapters; run these after the generators
   chapter_kit.py                     # shared helpers for the generators, used from B7 on
-  notebook_kit.py                    # for chapters that run in Colab: writes the page and notebooks/*.ipynb together (needs torch)
+  notebook_kit.py                    # for chapters that run in Colab: writes the page and notebooks/*.ipynb together (needs torch for C3, and only pandas and scikit-learn for B2.7)
   pytorch-practice/
     c3_1_tensors.py                  # generates chapters/01-tensors-and-autograd.json
     c3_2_modules.py                  # generates chapters/02-nn-module.json
@@ -203,6 +203,7 @@ scripts/content/
     b2_4_ridge_lasso.py              # generates chapters/04-ridge-lasso.json
     b2_5_logistic_regression.py      # generates chapters/05-logistic-regression.json
     b2_6_softmax.py                  # generates chapters/06-softmax-multiclass.json
+    b2_7_project.py                  # generates chapters/07-bicycle-project.json
     solutions/
       01-linear-regression.apply.py
       02-regression-with-gradient-descent.apply.py
@@ -210,6 +211,7 @@ scripts/content/
       04-ridge-lasso.apply.py
       05-logistic-regression.apply.py
       06-softmax-multiclass.apply.py
+      07-bicycle-project.apply.py
   ml-foundations/
     b1_1_what_is_ml.py               # generates chapters/01-what-is-machine-learning.json
     b1_2_data_splits.py              # generates chapters/02-train-validation-test.json

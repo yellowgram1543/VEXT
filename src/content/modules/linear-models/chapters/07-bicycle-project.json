@@ -1,0 +1,1688 @@
+{
+  "id": "lm-bicycle-project",
+  "slug": "07-bicycle-project",
+  "title": "Project: How Many Bicycles Tomorrow?",
+  "glossary": [
+    {
+      "term": "trend",
+      "definition": "The level of a series rises or falls for a long time."
+    },
+    {
+      "term": "season",
+      "definition": "A pattern that returns regularly, for example every year or every week."
+    },
+    {
+      "term": "walk-forward validation",
+      "definition": "Learn from everything up to today, forecast the next day, and then move on by one day."
+    },
+    {
+      "term": "weighted least squares",
+      "definition": "Least squares in which each example counts with its own weight."
+    },
+    {
+      "term": "collinearity",
+      "definition": "Two or more columns say almost the same thing, so their single weights can't be determined well."
+    },
+    {
+      "term": "baseline",
+      "definition": "The simplest useful solution. Every model has to beat it."
+    },
+    {
+      "term": "mean absolute error",
+      "definition": "The average miss: the mean of the absolute differences between forecast and truth."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "Two Hundred Bicycles in the Rain",
+          "content": "Ravi comes in soaking wet, and orders a chai before he's even sat down.\n\n\"Two hundred bicycles,\" he says. \"I had two hundred extra ones brought to the station this morning. The sun was supposed to shine. And then it rains, and nobody comes.\"\n\nRavi works for the bicycle rental. Every evening, he has to say how many will be needed on the next day. If he says too many, they stand around, and the van was for nothing. If he says too few, people stand in front of empty racks, and get annoyed.\n\n\"How do you do it?\" asks Meena's niece.\n\n\"By feeling.\"\n\nThe niece takes out her notebook. She's now learned six chapters about lines. Lines with many columns, bent lines, lines that are held back, lines that say yes or no. \"I could draw you a line.\"\n\nRavi laughs. \"A line? For *that*?\"\n\nMeena puts the chai in front of him. \"How many did you need yesterday?\"\n\n\"Four thousand, roughly.\"\n\n\"Then say four thousand,\" says Meena. \"And if her line can do it better than that, I'll pay for your chai.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "This is your first project: **one question, real data, and everything from B2.** You get each day of two years at the bicycle rental of Washington, D.C.: 731 days, with weather, weekday, and number of rentals. (Ravi never wrote his numbers down. So we practise with a city that did.)\n\nThere isn't much new theory. What's new is that nobody tells you what the next step is. Seven stages, as in every real project:\n\n1. **The question:** who decides what with it?\n2. **Look,** and distrust.\n3. **The examination:** as in real life.\n4. **The simple solution** as a yardstick.\n5. **The model,** column by column.\n6. **The judgement:** when is it good, and when isn't it?\n7. **The report.**\n\nYou need B1.2 (splitting data), B2.1, B2.3 (hinges), B2.4 (ridge) and B2.5 (yes or no). Take your time: two or three evenings are normal. A good place for a break is after stage 4."
+          }
+        },
+        {
+          "id": "u-notebook",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "This chapter runs in a notebook",
+            "body": "In the chapters so far, your Python ran here on the page. A project needs a file with data, and you'd like to keep your code. So this one runs in a **notebook**: a page with cells of code, on a computer that Google (Colab) lends you for free. You only need a Google account.\n\n- Every program on this page has the button **Open in Colab**. All of them are in *one* notebook, in the same order.\n- First run the very first cell there. It loads the data. Then *Shift + Enter* runs any other cell.\n- As always: first guess, and then run. The outputs are already printed here, so you can also read the chapter on the bus.\n\nMost people who work with data use notebooks every day. So this is part of what you learn here."
+          }
+        },
+        {
+          "id": "u-question",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 1: What is to be decided?",
+            "body": "*\"Predict the number of rentals\"* isn't a question yet. Ask: **who does what differently because of it, and what do they know at that moment?**\n\nRavi decides in the *evening* how many bicycles will be ready on the *next day*. From this, a lot follows:\n\n- We need a **number** for tomorrow, so this is a regression.\n- We're allowed to use: the calendar, the weather **forecast**, and all the days up to today. Nothing that's only counted tomorrow.\n- Our measure is the **average miss**: by how many rentals are we wrong? Ravi understands this without any explanation. (The name for it is *mean absolute error*, B1.5.)\n- Later comes a second question, with yes or no: *do we need the second van?*\n\nWrite these sentences down before you open the table. They'll tell you later which columns are allowed."
+          }
+        },
+        {
+          "id": "u-nb-look",
+          "type": "notebook-code",
+          "title": "Look at it first",
+          "data": {
+            "code": "print(raw.iloc[200].to_dict())\nprint(f'rentals per day: lowest {raw.cnt.min()}, middle {raw.cnt.median():.0f}, highest {raw.cnt.max()}')\nfor month in range(0, 24, 3):\n    days = raw[(raw.yr * 12 + raw.mnth - 1) == month]\n    print(f'{days.dteday.iloc[0][:7]}  {days.cnt.mean():>5.0f} ', '#' * round(days.cnt.mean() / 200))",
+            "output": "{'instant': 201, 'dteday': '2011-07-20', 'season': 3, 'yr': 0, 'mnth': 7, 'holiday': 0, 'weekday': 3, 'workingday': 1, 'weathersit': 1, 'temp': 0.768333, 'atemp': 0.74685, 'hum': 0.707083, 'windspeed': 0.113817, 'casual': 644, 'registered': 3688, 'cnt': 4332}\nrentals per day: lowest 22, middle 4548, highest 8714\n2011-01   1232  ######\n2011-04   3162  ################\n2011-07   4559  #######################\n2011-10   3984  ####################\n2012-01   3121  ################\n2012-04   5807  #############################\n2012-07   6568  #################################\n2012-10   6414  ################################",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "1",
+            "ask": "One line is one day. Two things happen at the same time in the picture. Which two?"
+          }
+        },
+        {
+          "id": "u-we-look",
+          "type": "worked-example",
+          "title": "Two things at the same time",
+          "data": [
+            {
+              "label": "The seasons",
+              "content": "In January, hardly anybody cycles, and in July, many people do. You'd have expected that."
+            },
+            {
+              "label": "The growth",
+              "content": "April 2012 has far more rentals than April 2011: 5,807 instead of 3,162. The rental is new, and becomes better known."
+            },
+            {
+              "label": "How large is the growth?",
+              "content": "On average over the year, from $3{,}406$ to $5{,}600$ per day. That's a factor of $1.64$."
+            },
+            {
+              "label": "Why does this matter so much?",
+              "content": "Whoever learns only from 2011 has never seen a day with 7,000 rentals. And *like a year ago* will be far too low."
+            },
+            {
+              "label": "The name for it",
+              "content": "If the level of a series rises or falls for a long time, this is a **[[trend]]**. What returns every year is a **[[season]]**. Both are in our data, and you mustn't mix them up."
+            }
+          ],
+          "meta": {
+            "insight": "Always draw data in the order of time first. Ten lines of `#` are enough for it."
+          }
+        },
+        {
+          "id": "u-detective",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 2: Look, and distrust",
+            "body": "This table has been used in thousands of courses. It has no empty fields, and no duplicates. And still, there are mistakes in it. So for each column, ask:\n\n1. **What does it mean,** and in which unit?\n2. **When was it known?** In the evening before, or only afterwards?\n3. **Which values are impossible?**\n4. **Do two columns contradict each other?**\n5. **Is a column too good to be true?**"
+          }
+        },
+        {
+          "id": "u-nb-detective",
+          "type": "notebook-code",
+          "title": "What's wrong with this table?",
+          "data": {
+            "code": "print('empty fields:', int(raw.isna().sum().sum()), '| duplicates:', int(raw.duplicated().sum()))\nprint('lowest humidity:', raw.hum.nsmallest(3).tolist(), 'on', raw.dteday[raw.hum.idxmin()])\nlow = raw.nsmallest(3, 'cnt')\nprint('fewest rentals:', dict(zip(low.dteday, low.cnt)))\nfeels = raw.atemp * 66 - 16                                 # the temperature that people feel\nline = np.polyval(np.polyfit(table.degrees, feels, 1), table.degrees)\nday = (feels - line).abs().idxmax()\nprint(f'{raw.dteday[day]}: {table.degrees[day]:.0f} degrees, and it feels like {abs(feels[day]):.0f}?')\nprint('casual + registered = cnt on', int((raw.casual + raw.registered == raw.cnt).sum()), 'of', len(raw), 'days')",
+            "output": "empty fields: 0 | duplicates: 0\nlowest humidity: [0.0, 0.187917, 0.254167] on 2011-03-10\nfewest rentals: {'2012-10-29': 22, '2011-01-27': 431, '2012-12-26': 441}\n2012-08-17: 26 degrees, and it feels like 0?\ncasual + registered = cnt on 731 of 731 days",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "2",
+            "ask": "No empty fields, no duplicates. Is everything fine with this table?"
+          }
+        },
+        {
+          "id": "u-we-detective",
+          "type": "worked-example",
+          "title": "Four finds",
+          "data": [
+            {
+              "label": "10 March 2011: a humidity of 0%",
+              "content": "That doesn't exist, not even in the desert. And on this day, it rained! The sensor was broken, and somebody entered a 0. This is a *missing value in disguise*. We take the value of the day before."
+            },
+            {
+              "label": "17 August 2012: 26 degrees, and it feels like 0",
+              "content": "Each of the two numbers is possible on its own. Only *together* do they make no sense. We found it with a line: fit *feels* from *degrees*, and look for the largest residual. So regression is also a tool for finding mistakes."
+            },
+            {
+              "label": "29 October 2012: 22 rentals",
+              "content": "A mistake? No! On this day, Hurricane Sandy came. The number is right, and the day is unusual. So it stays in."
+            },
+            {
+              "label": "`casual + registered = cnt`",
+              "content": "On all 731 days. Two columns that together *are* the answer. More about this in a moment."
+            },
+            {
+              "label": "What's the difference between the first three?",
+              "content": "A wrong value you repair. A strange but true value you keep. To find out which one it is, you don't need statistics. You need a newspaper."
+            }
+          ],
+          "meta": {
+            "insight": "Write down each find, and what you decided. In a year, somebody will ask."
+          }
+        },
+        {
+          "id": "u-nb-leak",
+          "type": "notebook-code",
+          "title": "A perfect model in one line",
+          "data": {
+            "code": "X = raw[['casual', 'registered']].to_numpy(float)\nm = LinearRegression().fit(X[:EXAM], y[:EXAM])\nprint('weights:', m.coef_.round(3).tolist(), '| average miss:', abs(round(miss(m.predict(X[EXAM:]), EXAM, END), 3)))",
+            "output": "weights: [1.0, 1.0] | average miss: 0.0",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "3",
+            "ask": "With these two columns, the forecast is never wrong, not even by one bicycle. Why can't you use it?"
+          }
+        },
+        {
+          "id": "u-we-leak",
+          "type": "worked-example",
+          "title": "Ask the evening before",
+          "data": [
+            {
+              "label": "`casual` and `registered`",
+              "content": "How many people rented without being members, and how many with. Together, that's everybody."
+            },
+            {
+              "label": "Why must we not use them?",
+              "content": "They're counted *tomorrow*. In the evening, when Ravi decides, these two fields are empty."
+            },
+            {
+              "label": "Would you notice it from the result?",
+              "content": "An average miss of 0.0: here, yes. But if you take only `registered`, you get a model that's merely *suspiciously good*. And then many people are pleased, instead of distrusting it."
+            },
+            {
+              "label": "And the weather of the day?",
+              "content": "Good question! The table contains the weather as it was *measured*. Ravi only has the *forecast*. So our result will be a little too good. We can't repair this, because nobody saved the old forecasts. But it belongs in the report."
+            }
+          ],
+          "meta": {
+            "insight": "For each column: could I have filled it in the evening before? If not, out with it. This is called a *leak* (B1.2)."
+          }
+        },
+        {
+          "id": "u-table-when",
+          "type": "comparison",
+          "title": "When is each column known?",
+          "data": {
+            "headers": [
+              "Column",
+              "Known in the evening?",
+              "So"
+            ],
+            "items": [
+              [
+                "weekday, holiday, date",
+                "Yes, for years ahead",
+                "Use it"
+              ],
+              [
+                "rentals of yesterday and last week",
+                "Yes",
+                "Use it: they show the level at the moment"
+              ],
+              [
+                "temperature, wind, rain, humidity",
+                "Only as a forecast",
+                "Use it, and say so in the report"
+              ],
+              [
+                "`casual`, `registered`",
+                "**No.** Counted afterwards",
+                "Throw them out"
+              ],
+              [
+                "\"feels like\"",
+                "As a forecast. But it's nearly the same as the temperature",
+                "Leave it out (stage 5)"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-exam",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 3: An examination like real life",
+            "body": "In real life, the model learns from the *past*, and is used *tomorrow*. So we also examine it like that: play through the calendar, one evening after another.\n\n**[[walk-forward validation]]:** learn from all the days so far, and forecast the next one. Then move on by one day, learn again, and forecast again.\n\nWe split the two years into three parts:\n\n- **Days 0 to 364,** the year 2011: only for learning.\n- **Days 365 to 608,** January to August 2012: for *trying things out*. Which columns, which settings?\n- **Days 609 to 730,** September to December 2012: the *examination*. Once, at the very end."
+          }
+        },
+        {
+          "id": "u-nb-split",
+          "type": "notebook-code",
+          "title": "One model, two examinations",
+          "data": {
+            "code": "X = columns('degrees above20 above27 time humidity wind mist rain weekdays holiday')\nlearn = lambda days: LinearRegression().fit(X[days], y[days])\nmixed = np.random.default_rng(0).permutation(END)\ntest = mixed[EXAM:]\nprint(f'days mixed at random       : wrong by {np.abs(learn(mixed[:EXAM]).predict(X[test]) - y[test]).mean():.0f}')\nprint(f'past -> the next 4 months  : wrong by {miss(learn(np.arange(EXAM)).predict(X[EXAM:]), EXAM, END):.0f}')",
+            "output": "days mixed at random       : wrong by 582\npast -> the next 4 months  : wrong by 871",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "4",
+            "ask": "The same columns, the same formula, equally many days. How large is the difference between the two grades?"
+          }
+        },
+        {
+          "id": "u-we-split",
+          "type": "worked-example",
+          "title": "Why is the mixed grade so much better?",
+          "data": [
+            {
+              "label": "Mixed at random: wrong by 582",
+              "content": "To forecast a Tuesday in October, the model knows the Monday before it *and the Wednesday after it*."
+            },
+            {
+              "label": "Past → future: wrong by 871",
+              "content": "Now it doesn't know anything about October. That's how it will be for Ravi."
+            },
+            {
+              "label": "So how large is the self-deception?",
+              "content": "$\\frac{871}{582} \\approx 1.5$. In real life, the error is one and a half times as large as promised."
+            },
+            {
+              "label": "When may you mix?",
+              "content": "If the examples have no order, and have nothing to do with each other. For example, 1,000 flowers on a meadow. With days, weeks and customers who return, nearly never."
+            }
+          ],
+          "meta": {
+            "insight": "The examination has to be as difficult as real life. Otherwise it's only a compliment."
+          }
+        },
+        {
+          "id": "u-simple",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 4: First, a simple solution",
+            "body": "Meena has already said it: *\"Say the same as yesterday.\"* That's a forecast without any learning, and nobody has to explain it.\n\n**Every model has to beat the best simple rule.** If it can't, the rule is the solution. So measure it first, *before* you fall in love with your model."
+          }
+        },
+        {
+          "id": "u-nb-simple",
+          "type": "notebook-code",
+          "title": "What can you do without any model?",
+          "data": {
+            "code": "s = pd.Series(y)\nrules = {'always the mean so far ': s.shift(1).expanding().mean(), 'like one year ago      ': s.shift(364),\n         'like last week         ': s.shift(7), 'mean of the last 7 days': s.shift(1).rolling(7).mean(), 'like yesterday         ': s.shift(1)}\nfor name, f in rules.items():\n    print(name, f': wrong by {miss(f.to_numpy()[YEAR2:EXAM], YEAR2, EXAM):>5.0f}')",
+            "output": "always the mean so far  : wrong by  2071\nlike one year ago       : wrong by  2300\nlike last week          : wrong by  1003\nmean of the last 7 days : wrong by   784\nlike yesterday          : wrong by   847",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "5",
+            "ask": "Five forecasts that a child could make. Which one is the hardest to beat?"
+          }
+        },
+        {
+          "id": "u-we-simple",
+          "type": "worked-example",
+          "title": "What the five rules tell you",
+          "data": [
+            {
+              "label": "Always the mean so far: 2,071",
+              "content": "Hopeless. The mean contains the whole small year 2011."
+            },
+            {
+              "label": "Like a year ago: 2,300",
+              "content": "Even worse! The season is right, but the growth is missing."
+            },
+            {
+              "label": "Like last week: 1,003",
+              "content": "The same weekday, and the level is nearly right. But the weather has changed."
+            },
+            {
+              "label": "Like yesterday: 847",
+              "content": "Meena's rule. Level and season are right."
+            },
+            {
+              "label": "Mean of the last seven days: 784",
+              "content": "The best one here. One single day is random, and a mean of seven is calmer (A5.5)."
+            },
+            {
+              "label": "What did we learn from this?",
+              "content": "The most important thing is the *level at the moment*. Any model that doesn't know it will have a hard time. We'd never have noticed this if we'd begun with the model."
+            }
+          ],
+          "meta": {
+            "insight": "Simple rules aren't only a yardstick. They also show what the data are made of."
+          }
+        },
+        {
+          "id": "u-qc-naive",
+          "type": "quick-check",
+          "data": {
+            "question": "On Monday, there were 4,200 rentals, on Tuesday 3,600, and on Wednesday 4,500. By how much is *like yesterday* wrong on average, for Tuesday and Wednesday?",
+            "format": "numeric",
+            "answer": "750",
+            "tolerance": 0.001,
+            "explanation": "$\\frac{|4200 - 3600| + |3600 - 4500|}{2} = \\frac{600 + 900}{2}$."
+          }
+        },
+        {
+          "id": "u-model",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 5: The model, column by column",
+            "body": "Now come your lines. But not all the columns at once! Add one group after another, and measure each time. Then you know *what* helps, and *how much*.\n\nBegin with the most important column, the temperature. Is a straight line good enough for it?"
+          }
+        },
+        {
+          "id": "u-nb-curve",
+          "type": "notebook-code",
+          "title": "Is warmer always better?",
+          "data": {
+            "code": "band = pd.cut(table.degrees, [-10, 0, 5, 10, 15, 20, 25, 30, 40])\nfor b, part in pd.Series(y).groupby(band, observed=True):\n    print(f'{str(b):>10} degrees: {part.mean():>5.0f} ', '#' * round(part.mean() / 200), f'({len(part)} days)')\nm = LinearRegression().fit(columns('degrees above20 above27 time')[:EXAM], y[:EXAM]).coef_\nprint(f'one degree more: {m[0]:+.0f} below 20, {m[0] + m[1]:+.0f} from 20 to 27, {m[0] + m[1] + m[2]:+.0f} above 27')",
+            "output": "  (-10, 0] degrees:  1509  ######## (16 days)\n    (0, 5] degrees:  2050  ########## (81 days)\n   (5, 10] degrees:  3525  ################## (143 days)\n  (10, 15] degrees:  4300  ###################### (120 days)\n  (15, 20] degrees:  5491  ########################### (110 days)\n  (20, 25] degrees:  5665  ############################ (134 days)\n  (25, 30] degrees:  5754  ############################# (115 days)\n  (30, 40] degrees:  4804  ######################## (12 days)\none degree more: +145 below 20, +46 from 20 to 27, -278 above 27",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "6",
+            "ask": "From which temperature on do people stop cycling more? Write down a number before you look."
+          }
+        },
+        {
+          "id": "u-viz",
+          "type": "visualizer",
+          "title": "Bend the line yourself",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": -5,
+                "max": 35,
+                "label": "degrees"
+              },
+              "y": {
+                "min": 0,
+                "max": 7000,
+                "label": "rentals"
+              },
+              "params": [
+                {
+                  "name": "a",
+                  "min": 0,
+                  "max": 250,
+                  "step": 10,
+                  "value": 130,
+                  "label": "slope when it's cold"
+                },
+                {
+                  "name": "b",
+                  "min": -250,
+                  "max": 50,
+                  "step": 10,
+                  "value": 0,
+                  "label": "change of the slope at 20"
+                },
+                {
+                  "name": "c",
+                  "min": -500,
+                  "max": 50,
+                  "step": 10,
+                  "value": 0,
+                  "label": "change of the slope at 27"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "1800 + a*x + b*max(0, x - 20) + c*max(0, x - 27)",
+                  "label": "your line with two hinges",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "-1",
+                  "y": "1509",
+                  "color": "#E8871E"
+                },
+                {
+                  "x": "3",
+                  "y": "2050",
+                  "color": "#E8871E"
+                },
+                {
+                  "x": "8",
+                  "y": "3525",
+                  "color": "#E8871E"
+                },
+                {
+                  "x": "12.5",
+                  "y": "4300",
+                  "color": "#E8871E"
+                },
+                {
+                  "x": "17.5",
+                  "y": "5491",
+                  "color": "#E8871E"
+                },
+                {
+                  "x": "22.5",
+                  "y": "5665",
+                  "color": "#E8871E"
+                },
+                {
+                  "x": "27.5",
+                  "y": "5754",
+                  "color": "#E8871E"
+                },
+                {
+                  "x": "31",
+                  "y": "4804",
+                  "color": "#E8871E"
+                }
+              ],
+              "instructions": "The orange points are the means from the cell above. First try it with the upper slider alone: a straight line is either too low in spring, or too high in summer. Then bend it at 20 degrees, and again at 27. (The means contain both years, so the numbers differ a little from those of the model.)"
+            }
+          }
+        },
+        {
+          "id": "u-we-hand",
+          "type": "worked-example",
+          "title": "One forecast by hand",
+          "data": [
+            {
+              "label": "The model",
+              "content": "Four columns, learned from the first 609 days, rounded: $568 + 145 \\cdot \\text{degrees} - 99 \\cdot \\max(0, \\text{degrees} - 20) - 324 \\cdot \\max(0, \\text{degrees} - 27) + 2006 \\cdot \\text{years}$."
+            },
+            {
+              "label": "The day",
+              "content": "1 September 2012: that's $1.67$ years after the start. Let's say that 25 degrees are forecast."
+            },
+            {
+              "label": "The temperature",
+              "content": "$145 \\cdot 25 = 3625$, and $-99 \\cdot 5 = -495$. The third part is 0, because 25 is below 27."
+            },
+            {
+              "label": "The level",
+              "content": "$568 + 2006 \\cdot 1.67 = 3918$."
+            },
+            {
+              "label": "Together",
+              "content": "$3918 + 3625 - 495 = 7048$ rentals."
+            },
+            {
+              "label": "What does the 2,006 mean?",
+              "content": "Each year, 2,006 rentals per day are added. So the model believes that it goes on like this *forever*. In the year 2030, half of Washington would be on a bicycle. A trend is only borrowed from the past."
+            }
+          ],
+          "meta": {
+            "insight": "Above 20 degrees, one more degree brings 46 instead of 145. Above 27, it costs 278. The hinges say it so clearly that Ravi understands it, too."
+          }
+        },
+        {
+          "id": "u-nb-build",
+          "type": "notebook-code",
+          "title": "Column by column",
+          "data": {
+            "code": "steps = ['degrees', '+ time', '+ humidity wind mist rain', '+ weekdays holiday', '+ above20 above27', '+ yesterday last7']\nnames = ''\nfor step in steps:\n    names += ' ' + step.replace('+ ', '')\n    X = columns(names)\n    print(f'{step:<27} {X.shape[1]:>2} columns: wrong by {miss(walk(X, YEAR2, EXAM), YEAR2, EXAM):>5.0f}')",
+            "output": "degrees                      1 columns: wrong by  1533\n+ time                       2 columns: wrong by   873\n+ humidity wind mist rain    6 columns: wrong by   776\n+ weekdays holiday          13 columns: wrong by   759\n+ above20 above27           15 columns: wrong by   623\n+ yesterday last7           17 columns: wrong by   566",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "7",
+            "ask": "Each evening from January to August 2012, we learn anew and forecast the next day. *Like yesterday* is wrong by 847. Which step gets below it?"
+          }
+        },
+        {
+          "id": "u-we-build",
+          "type": "worked-example",
+          "title": "Read the staircase",
+          "data": [
+            {
+              "label": "Only the temperature: 1,533",
+              "content": "Much worse than *like yesterday*. A good column alone isn't a good model yet."
+            },
+            {
+              "label": "+ time: 873",
+              "content": "The largest step. Now the model knows that the rental is growing."
+            },
+            {
+              "label": "+ weather: 776, + weekday: 759",
+              "content": "The weather helps. The weekday hardly does! Why? On working days, the members cycle to work, and at weekends, the tourists come. Together, it's about the same."
+            },
+            {
+              "label": "+ two hinges: 623",
+              "content": "Two columns that cost nothing, and they bring 136. That's more than the weather and the weekday together. It pays to look at the picture."
+            },
+            {
+              "label": "+ yesterday and the last seven days: 566",
+              "content": "The simple rule isn't the *enemy* of the model. It can become a column of it."
+            },
+            {
+              "label": "Where are we?",
+              "content": "*Like yesterday*: 847. Our line: 566. So a third of the error is gone."
+            }
+          ],
+          "meta": {
+            "insight": "No column was added because \"more is better\", but because it was measured. And always on the days for trying things out, never on those of the examination."
+          }
+        },
+        {
+          "id": "u-weights",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "What a weight means, and what it doesn't",
+            "body": "The great strength of linear models: you can *read* them. But read carefully (B2.1):\n\n**The weight of a column says how the forecast changes if this column grows by 1, *and all the other columns stay as they are*.**\n\nThe second half of the sentence is the important one. Two examples show what happens if you forget it."
+          }
+        },
+        {
+          "id": "u-nb-rain",
+          "type": "notebook-code",
+          "title": "What does rain cost?",
+          "data": {
+            "code": "past = np.arange(EXAM)\nrain, dry = (table.rain[:EXAM] == 1).to_numpy(), ((table.rain + table.mist)[:EXAM] == 0).to_numpy()\nprint(f'simply compared: {y[:EXAM][rain].mean() - y[:EXAM][dry].mean():+.0f} rentals on a rainy day ({rain.sum()} days)')\nnames = 'rain mist degrees above20 above27 time humidity wind weekdays holiday'\nprint(f'with everything else held constant: {LinearRegression().fit(columns(names)[past], y[past]).coef_[0]:+.0f}')\nprint(f'humidity: {table.humidity[:EXAM][rain].mean():.0f}% on rainy days, {table.humidity[:EXAM][dry].mean():.0f}% on dry ones')\nprint(f'wind    : {table.wind[:EXAM][rain].mean():.0f} km/h on rainy days, {table.wind[:EXAM][dry].mean():.0f} km/h on dry ones')",
+            "output": "simply compared: -2802 rentals on a rainy day (18 days)\nwith everything else held constant: -1451\nhumidity: 89% on rainy days, 56% on dry ones\nwind    : 16 km/h on rainy days, 13 km/h on dry ones",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "8",
+            "ask": "On rainy days, far fewer bicycles are rented. But is that all due to the rain?"
+          }
+        },
+        {
+          "id": "u-we-rain",
+          "type": "worked-example",
+          "title": "What does rain really cost?",
+          "data": [
+            {
+              "label": "Simply compared: 2,802 fewer",
+              "content": "The mean of all the rainy days, minus the mean of all the dry ones."
+            },
+            {
+              "label": "In the model: 1,451 fewer",
+              "content": "Only half!"
+            },
+            {
+              "label": "Where is the other half?",
+              "content": "Rainy days are different in other ways, too. It's windier, and more humid. And with only 18 such days, chance decides which season and which year they fall in. All this, the simple comparison blames on the rain."
+            },
+            {
+              "label": "So is 1,451 the truth?",
+              "content": "Not quite, either. The humidity is so high *because* it's raining. But the model compares a rainy day with a dry one that's *equally humid*. So a part of the rain is hidden in the weight of the humidity."
+            },
+            {
+              "label": "What do you say to Ravi?",
+              "content": "*\"When it rains, expect about 1,500 to 2,800 fewer.\"* And that's honest: 18 days don't give more than that."
+            }
+          ],
+          "meta": {
+            "insight": "A weight answers exactly one question: everything else equal. Ask yourself whether this is the question that you have."
+          }
+        },
+        {
+          "id": "u-nb-twins",
+          "type": "notebook-code",
+          "title": "Two columns that say the same thing",
+          "data": {
+            "code": "feels = (raw.atemp * 66 - 16).to_numpy()\nboth = np.stack([table.degrees, feels, table.time], 1)\nprint(f'correlation of degrees and feels: {np.corrcoef(table.degrees, feels)[0, 1]:.3f}')\nfor name, model in (('least squares', lambda: LinearRegression()), ('ridge        ', lambda: Ridge(20))):\n    for half, days in (('odd days ', np.arange(1, EXAM, 2)), ('even days', np.arange(0, EXAM, 2))):\n        scale = StandardScaler().fit(both[days])\n        w = model().fit(scale.transform(both[days]), y[days]).coef_ / scale.scale_\n        print(f'{name} {half}: degrees {w[0]:+4.0f}, feels {w[1]:+4.0f}, together {w[0] + w[1]:+4.0f}')",
+            "output": "correlation of degrees and feels: 0.992\nleast squares odd days : degrees  -39, feels +119, together  +80\nleast squares even days: degrees  +90, feels  +12, together +102\nridge         odd days : degrees  +49, feels  +47, together  +97\nridge         even days: degrees  +59, feels  +36, together  +94",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "9",
+            "ask": "We learn once from the odd days, and once from the even ones. Shouldn't the weights be about the same?"
+          }
+        },
+        {
+          "id": "u-we-twins",
+          "type": "worked-example",
+          "title": "Two columns fight over one job",
+          "data": [
+            {
+              "label": "A correlation of 0.99",
+              "content": "*Degrees* and *feels like* say almost the same thing."
+            },
+            {
+              "label": "Learned from the odd days",
+              "content": "$-39$ for degrees, and $+119$ for feels. So does warmth drive people away?"
+            },
+            {
+              "label": "Learned from the even days",
+              "content": "$+90$ and $+12$. Completely different!"
+            },
+            {
+              "label": "Look at the sum",
+              "content": "$+80$ and $+102$. This is nearly equal. So the data know the *joint* effect quite well. They just don't know how to divide it between the two."
+            },
+            {
+              "label": "Ridge (B2.4)",
+              "content": "It doesn't like large weights, so it divides the work fairly: 49 and 47, and then 59 and 36. Much calmer."
+            },
+            {
+              "label": "The simplest solution",
+              "content": "Throw one of the two out. *Feels like* also had a broken sensor."
+            }
+          ],
+          "meta": {
+            "insight": "If two columns say the same, their single weights mean nothing. The forecast can still be good. This is called *collinearity*."
+          }
+        },
+        {
+          "id": "u-memory",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "A model that forgets",
+            "body": "The rental of 2012 isn't that of 2011. So should an old day count as much as last week? We give each day a weight that gets smaller with its age:\n\n$$c = e^{-\\text{age} / \\text{memory}}$$\n\nand minimise $\\sum_i c_i (y_i - \\hat y_i)^2$. This is called **[[weighted least squares]]**. The normal equations stay almost the same: $X^\\top C X\\, w = X^\\top C y$, with the weights $c_i$ on the diagonal of $C$.\n\nIt's the same idea as in B2.2, where a model keeps learning with every new example: what's new counts more."
+          }
+        },
+        {
+          "id": "u-we-memory",
+          "type": "worked-example",
+          "title": "How much is an old day still worth?",
+          "data": [
+            {
+              "label": "A memory of 120 days",
+              "content": "Yesterday: $e^{-1/120} = 0.99$."
+            },
+            {
+              "label": "A month ago",
+              "content": "$e^{-30/120} = 0.78$."
+            },
+            {
+              "label": "Four months ago",
+              "content": "$e^{-1} = 0.37$."
+            },
+            {
+              "label": "A year ago",
+              "content": "$e^{-365/120} = 0.05$. Almost forgotten."
+            },
+            {
+              "label": "How many days does the model still have?",
+              "content": "All the weights added up: about $120$. It learns as if it had 120 days, and no longer 600."
+            },
+            {
+              "label": "The price",
+              "content": "17 weights from 120 days: that's getting tight. If the memory is too short, the model chases after every random day. So there's a best value in the middle. It's the same balance as in B1.3."
+            }
+          ],
+          "meta": {
+            "insight": "A short memory follows quickly, and trembles. A long one is calm, and comes too late."
+          }
+        },
+        {
+          "id": "u-nb-memory",
+          "type": "notebook-code",
+          "title": "How long should the model remember?",
+          "data": {
+            "code": "X = columns('degrees above20 above27 time humidity wind mist rain weekdays holiday yesterday last7')\nfor memory in (None, 365, 180, 120, 60, 30, 15):\n    print(f'memory {str(memory):>4} days: wrong by {miss(walk(X, YEAR2, EXAM, memory), YEAR2, EXAM):.0f}')",
+            "output": "memory None days: wrong by 566\nmemory  365 days: wrong by 540\nmemory  180 days: wrong by 522\nmemory  120 days: wrong by 514\nmemory   60 days: wrong by 516\nmemory   30 days: wrong by 537\nmemory   15 days: wrong by 612",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "10",
+            "ask": "Yesterday counts fully, and older days less and less. Is a very short memory the best, or a very long one?"
+          }
+        },
+        {
+          "id": "u-predict",
+          "type": "prediction-prompt",
+          "content": "We chose the memory of 120 days because it was the best one from January to August 2012 (514). How large will the average miss be in the examination, from September to December?",
+          "data": {
+            "options": [
+              "Exactly 514, because it's the same model",
+              "Probably larger, because we looked for the best value on the old days, and because autumn is a new time",
+              "Certainly smaller, because it has more days to learn from"
+            ],
+            "answer": "Probably larger, because we looked for the best value on the old days, and because autumn is a new time.",
+            "explanation": "We tried out seven memories and six groups of columns, and kept the best. A bit of this was luck. And autumn has things that the model has hardly ever seen. Now look at what really comes out."
+          }
+        },
+        {
+          "id": "u-nb-exam",
+          "type": "notebook-code",
+          "title": "The examination: once, and never again",
+          "data": {
+            "code": "weather = 'degrees above20 above27 time humidity wind mist rain weekdays holiday'\ns = pd.Series(y)\nfinal = walk(columns(weather + ' yesterday last7'), EXAM, END, 120)\nfor name, f in (('like yesterday              ', s.shift(1).to_numpy()[EXAM:]), ('mean of the last 7 days     ', s.shift(1).rolling(7).mean().to_numpy()[EXAM:]),\n                ('only degrees and time       ', walk(columns('degrees time'), EXAM, END)), ('all the weather, old = new  ', walk(columns(weather), EXAM, END)),\n                ('weather, last days, memory  ', final)):\n    print(f'{name}: wrong by {miss(f, EXAM, END):>5.0f} on average, and by {np.median(np.abs(f - y[EXAM:])):>4.0f} on a typical day')",
+            "output": "like yesterday              : wrong by   916 on average, and by  543 on a typical day\nmean of the last 7 days     : wrong by   976 on average, and by  681 on a typical day\nonly degrees and time       : wrong by  1193 on average, and by  868 on a typical day\nall the weather, old = new  : wrong by   818 on average, and by  546 on a typical day\nweather, last days, memory  : wrong by   628 on average, and by  401 on a typical day",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "11",
+            "ask": "September to December 2012. These 122 days have never been used for any decision. Does the order of the models stay the same?"
+          }
+        },
+        {
+          "id": "u-we-exam",
+          "type": "worked-example",
+          "title": "Read the result like a sceptic",
+          "data": [
+            {
+              "label": "628 instead of 514",
+              "content": "The examination is harder than the trial. This is normal, and the 628 is the number that you write in the report."
+            },
+            {
+              "label": "Compared with *like yesterday*",
+              "content": "$1 - \\frac{628}{916} = 31\\%$. Nearly a third of the error is gone. Meena has to pay for the chai."
+            },
+            {
+              "label": "Is that chance?",
+              "content": "Day by day, our line is better by $290$ on average. The standard error is $83$. So the 95% range is about $125$ to $455$: clearly above 0."
+            },
+            {
+              "label": "Is it always better?",
+              "content": "No! On 61% of the days. On the other 39%, Meena's rule was closer."
+            },
+            {
+              "label": "Two measures, two stories",
+              "content": "On average, we're wrong by 628, and on a typical day (the median) by only 401. So there must be a few days on which everything goes wrong. Those are the ones we'll look at now."
+            },
+            {
+              "label": "And the line with only temperature and time?",
+              "content": "1,193: much *worse* than the simple rule. Anyone who'd stopped there, and hadn't measured the rule, would have sold Ravi a step backwards."
+            }
+          ],
+          "meta": {
+            "insight": "One number is never enough: next to it belong the simple rule, the uncertainty, and the typical day."
+          }
+        },
+        {
+          "id": "u-judge",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Stage 6: Judge it from all sides",
+            "body": "Three questions for every regression model:\n\n1. **Where is it very wrong,** and what do these days have in common?\n2. **How certain is a single forecast?** A number without a range promises too much.\n3. **What does a mistake cost,** and in which direction?"
+          }
+        },
+        {
+          "id": "u-nb-worst",
+          "type": "notebook-code",
+          "title": "The seven worst days",
+          "data": {
+            "code": "X = columns('degrees above20 above27 time humidity wind mist rain weekdays holiday yesterday last7')\nf = walk(X, EXAM, END, 120)\nerror = f - y[EXAM:]\nfor i in np.argsort(-np.abs(error))[:7]:\n    day = EXAM + i\n    print(f'{raw.dteday[day]}: forecast {f[i]:>5.0f}, really {y[day]:>5.0f}   {table.degrees[day]:>3.0f} degrees, rain: {\"yes\" if table.rain[day] else \"no\"}')\nprint('too high on', int((error > 0).sum()), 'of', len(error), 'days')",
+            "output": "2012-11-22: forecast  6409, really  2425     8 degrees, rain: no\n2012-10-30: forecast  4258, really  1096     7 degrees, rain: no\n2012-10-29: forecast  3119, really    22    13 degrees, rain: yes\n2012-11-24: forecast  5064, really  2277     5 degrees, rain: no\n2012-12-22: forecast  4235, really  1749     4 degrees, rain: no\n2012-12-24: forecast  3116, really   920     3 degrees, rain: no\n2012-12-29: forecast  3369, really  1341     4 degrees, rain: no\ntoo high on 56 of 122 days",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "12",
+            "ask": "Look at the dates. What do nearly all of them have in common?"
+          }
+        },
+        {
+          "id": "u-we-worst",
+          "type": "worked-example",
+          "title": "Seven days, and two causes",
+          "data": [
+            {
+              "label": "22 and 24 November",
+              "content": "Thanksgiving, the largest family holiday in the USA. Many people leave the city for the whole weekend. Our column `holiday` only knows the Thursday."
+            },
+            {
+              "label": "29 and 30 October",
+              "content": "Hurricane Sandy. Buses and trains stood still."
+            },
+            {
+              "label": "22, 24 and 29 December",
+              "content": "The time around Christmas. Again, `holiday` only knows a single day."
+            },
+            {
+              "label": "How much do they weigh?",
+              "content": "These 7 of 122 days make up $26\\%$ of the whole error. Without them, we'd be wrong by $494$ on average, and not by $628$."
+            },
+            {
+              "label": "What would you do?",
+              "content": "For holidays: a new column, *days around a large holiday*. For the storm: nothing! No model learns that from two years. There, a human has to decide."
+            },
+            {
+              "label": "And may we put the column in now, and examine again?",
+              "content": "Put it in: yes, for next year. But we've *seen* the examination now. If we measure on the same days again, we're grading ourselves. For an honest number, we need new days."
+            }
+          ],
+          "meta": {
+            "insight": "The worst mistakes teach you more than the average. Look up the dates!"
+          }
+        },
+        {
+          "id": "u-nb-range",
+          "type": "notebook-code",
+          "title": "An honest forecast has two numbers",
+          "data": {
+            "code": "X = columns('degrees above20 above27 time humidity wind mist rain weekdays holiday yesterday last7')\nf = walk(X, YEAR2, END, 120)\nerror = np.abs(f - y[YEAR2:])\ninside = []\nfor i in range(EXAM - YEAR2, END - YEAR2):\n    width = np.quantile(error[i - 100:i], 0.8)              # of the last 100 misses, 80% were smaller than this\n    inside.append(error[i] <= width)\nprint(f'for 31 December 2012: {f[-1]:.0f}, and with 80% probability between {f[-1] - width:.0f} and {f[-1] + width:.0f}')\nprint(f'we promised 80%. Really inside: {np.mean(inside):.0%} of {len(inside)} days')",
+            "output": "for 31 December 2012: 2539, and with 80% probability between 1564 and 3514\nwe promised 80%. Really inside: 71% of 122 days",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "13",
+            "ask": "We say *5,000, plus or minus so and so much*, and promise that it's right on 8 of 10 days. Is the promise kept?"
+          }
+        },
+        {
+          "id": "u-we-range",
+          "type": "worked-example",
+          "title": "A range is a promise",
+          "data": [
+            {
+              "label": "Where does the width come from?",
+              "content": "From our own mistakes: of the last 100 misses, 80% were smaller than this. No formula, and no assumption about a bell curve."
+            },
+            {
+              "label": "31 December 2012",
+              "content": "2,539, and with 80% between 1,564 and 3,514. In fact, there were 2,729."
+            },
+            {
+              "label": "Was the promise kept?",
+              "content": "Only 71% of the days were inside, and not 80%."
+            },
+            {
+              "label": "Why?",
+              "content": "The width was measured in summer, when the days are alike. Then came the storm and the holidays. The future was more varied than the past."
+            },
+            {
+              "label": "What do you tell Ravi?",
+              "content": "*\"On 7 of 10 days, it's within this range.\"* So the 71%, and not the 80%. What counts is what was measured."
+            }
+          ],
+          "meta": {
+            "insight": "For planning, the range is often more useful than the number in the middle. But check whether it's true."
+          }
+        },
+        {
+          "id": "u-van",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "The second question: yes or no",
+            "body": "On days with more than 6,000 rentals, one van can't bring the bicycles back quickly enough. A second one has to be ordered in the evening, and costs 80 euros. If it's missing, 300 euros are lost.\n\nHere, a number isn't enough. We need a **probability**, so that we can weigh up: that's logistic regression (B2.5), with the same columns, the same calendar, and the same memory.\n\nOrdering is worth it if the expected loss without the van is larger than its price: $p \\cdot 300 > 80$, so\n\n$$p > \\frac{80}{300} = 27\\%.$$"
+          }
+        },
+        {
+          "id": "u-nb-busy",
+          "type": "notebook-code",
+          "title": "Yes or no: do we need the second van?",
+          "data": {
+            "code": "busy = (y > 6000).astype(int)\nX = columns('degrees above20 above27 time humidity wind mist rain weekdays holiday yesterday last7')\np = []\nfor day in range(EXAM, END):\n    scale = StandardScaler().fit(X[7:day])\n    weight = np.exp(-(day - np.arange(7, day)) / 120)\n    p.append(LogisticRegression(max_iter=2000).fit(scale.transform(X[7:day]), busy[7:day], weight).predict_proba(scale.transform(X[day:day + 1]))[0, 1])\np, truth = np.array(p), busy[EXAM:]\ncost = lambda order: int((80 * order + 300 * (~order) * truth).sum())          # a van costs 80, a missing van 300\nprint('busy days:', truth.sum(), 'of', len(truth))\nfor name, order in (('never order it', p > 2), ('always order it', p > -1), ('if yesterday was busy', busy[EXAM - 1:END - 1] == 1), ('if the probability is above 80 / 300', p > 80 / 300)):\n    print(f'{name:<36}: {cost(order):>6,} euros')\nfor low, high in ((0, 0.2), (0.2, 0.8), (0.8, 1)):\n    part = (p >= low) & (p <= high)\n    print(f'model says {low:.0%} to {high:.0%}: {part.sum():>2} days, really busy: {truth[part].mean():.0%}')",
+            "output": "busy days: 54 of 122\nnever order it                      : 16,200 euros\nalways order it                     :  9,760 euros\nif yesterday was busy               :  7,100 euros\nif the probability is above 80 / 300:  6,300 euros\nmodel says 0% to 20%: 43 days, really busy: 0%\nmodel says 20% to 80%: 30 days, really busy: 27%\nmodel says 80% to 100%: 49 days, really busy: 94%",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "14",
+            "ask": "On days with more than 6,000 rentals, one van can't keep up. Ordering a second one costs 80 euros, and not having it costs 300. What do you order with a probability of 40%?"
+          }
+        },
+        {
+          "id": "u-we-van",
+          "type": "worked-example",
+          "title": "Why order with a probability of only 40%?",
+          "data": [
+            {
+              "label": "Order it",
+              "content": "It costs 80 euros, whatever happens."
+            },
+            {
+              "label": "Don't order it",
+              "content": "In 40 of 100 cases, we lose 300 euros. On average, $0.4 \\cdot 300 = 120$ euros."
+            },
+            {
+              "label": "So",
+              "content": "80 is less than 120: order it, although the day will *probably* be quiet. The limit isn't 50%! It depends on the costs."
+            },
+            {
+              "label": "What does it bring in four months?",
+              "content": "6,300 euros instead of 7,100 with *if yesterday was busy*. That's $800$ euros. Nice, but not a fortune."
+            },
+            {
+              "label": "Do the probabilities mean anything?",
+              "content": "Below 20%: really busy on 0 of 43 days. Above 80%: on 94%. Good at both ends. But in the middle, with 20 to 80%, only 27% were busy. There, the model is too optimistic."
+            },
+            {
+              "label": "In the report",
+              "content": "*The model is good at saying: clearly quiet, clearly busy. In between, it overestimates.* And 30 days are few, so this could still change."
+            }
+          ],
+          "meta": {
+            "insight": "First the probability, then the costs, and only then the decision. Never mix them up."
+          }
+        },
+        {
+          "id": "u-table-tools",
+          "type": "comparison",
+          "title": "Everything from B2 in one project",
+          "data": {
+            "headers": [
+              "Chapter",
+              "What we used it for"
+            ],
+            "items": [
+              [
+                "B2.1 Linear regression",
+                "The forecast itself, reading the weights, and finding broken sensors"
+              ],
+              [
+                "B2.2 Gradient descent",
+                "Not needed: with 17 columns, the normal equations take a millisecond. With millions of lines, it would be different"
+              ],
+              [
+                "B2.3 Polynomial features",
+                "Two hinges for the temperature: the cheapest improvement"
+              ],
+              [
+                "B2.4 Ridge and lasso",
+                "For columns that say the same thing"
+              ],
+              [
+                "B2.5 Logistic regression",
+                "The second van: a probability, and then the costs"
+              ],
+              [
+                "B2.6 Softmax",
+                "Would be needed for *one, two or three vans?*"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Translate it for Ravi",
+          "data": {
+            "explanation": "This number belongs at the top of the report. But write next to it that the 0.25 euros are an estimate. Everything depends on it!",
+            "steps": [
+              {
+                "blank": true,
+                "prompt": "Like yesterday is wrong by 916 on average, and the model by 628. How many rentals closer is it?",
+                "format": "numeric",
+                "answer": "288"
+              },
+              {
+                "blank": true,
+                "prompt": "Each rental that's planned wrongly costs about 0.25 euros. How many euros does the model save per day?",
+                "format": "numeric",
+                "answer": "72"
+              },
+              {
+                "blank": true,
+                "prompt": "And in a year with 365 days, in euros?",
+                "format": "numeric",
+                "answer": "26280"
+              },
+              {
+                "blank": true,
+                "prompt": "Running it costs 400 euros a month. How many euros is that in a year?",
+                "format": "numeric",
+                "answer": "4800"
+              },
+              {
+                "blank": true,
+                "prompt": "How many euros are left over per year?",
+                "format": "numeric",
+                "answer": "21480"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-report",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Stage 7: The report",
+            "body": "One page. Ravi's boss has five minutes, and then she decides.\n\n1. **The recommendation,** in one sentence, with a number that she understands.\n2. **How it was examined,** and why she can believe it.\n3. **A small table:** simple rule, model, typical day.\n4. **When it's no good:** large holidays, storms, and we used measured weather instead of a forecast.\n5. **What happens next:** who looks after it, and when does the alarm go off?\n\nFor example: *\"Our forecast is wrong by 630 rentals a day, and 'like yesterday' by 920. We recommend it for ordinary days. Around large holidays and with storm warnings, Ravi decides, as before.\"*"
+          }
+        },
+        {
+          "id": "u-pitfall",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "I've tried 50 different combinations on the last four months, and the best one is only wrong by 560! I'll write that in the report.",
+            "correction": "Then these four months are no longer an examination. With 50 attempts, one always fits these particular 122 days well, by chance. That's why there are three parts: learn on the first, try out as much as you like on the second, and look at the third *once*. If you can't resist, and look a second time, write it down honestly: *examined twice*."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "Isn't a line too simple for the real world?",
+          "meta": {
+            "misconception": "For real data, you surely need something more powerful. Lines are only for learning.",
+            "correction": "We tried it out: a random forest (B4.1) with the same columns, learned anew every week, is wrong by about 800 in the same four months. Our line is wrong by 628. How can that be? Trees can't continue a trend: they never forecast more than they've already seen. And 600 days are few. The line got the knowledge about hinges, level and memory *from us*. With a hundred times as many days, and dozens of columns, it can be the other way round. So measure it, and begin with the line."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "What's still in these data",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Adding or multiplying?** Our model says: one degree more brings 145 rentals, in 2011 as well as in 2012. But a rental that has grown by 64% probably also gains 64% more per degree. Then it's better to forecast the *logarithm* of the rentals, or to use the Poisson model from B2.1. Or you add the product *degrees × time* as a column (an interaction, B2.3). Try it out on the days from 365 to 608!\n\n**Rentals aren't wishes.** If a station is empty, nobody can rent there. Then the table shows 4,000, although 4,500 people wanted a bicycle. So our model learns what was *possible*, and not what was *wanted*. This is called *censored data*, and it's in nearly every table with sales.\n\n**The model changes its own world.** If Ravi plans with our number, and plans too few, fewer are rented, and the model feels confirmed. So now and then, one has to put out more than it says.\n\n**Forecast weather.** A real test would need the weather *forecast* of each evening. Whoever builds such a system saves from the first day on what was known *at that time*, and not only what was true later. You can't get this back afterwards.\n\n**Where it goes on.** In B7.3 and B7.4, you'll learn more about time series and forecasts: several days ahead, seasons, and better ranges. In B6.6, you'll do a project with houses. And in C3.8, a neural network has to beat a simple rule. It won't be easy for it."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "Begin with the decision: who does what differently, and what do they know at that moment?",
+              "Look for impossible values, contradictions, and columns that already contain the answer.",
+              "With time, never mix. Learn from the past, and examine on the future, in three parts.",
+              "Measure the simplest rule first. Then add columns one by one, and keep what helps.",
+              "A weight means: everything else equal. With columns that say the same thing, it means nothing.",
+              "Old days may count less. The best memory lies in the middle.",
+              "Judge the worst days, the range and the costs, and write down what the model can't do."
+            ],
+            "formulas": [
+              "c = e^{-\\text{age} / \\text{memory}}",
+              "X^\\top C X\\, w = X^\\top C y",
+              "\\text{act if } p > \\frac{\\text{cost of acting}}{\\text{loss without it}}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "A forecast with one hinge, and its miss",
+          "data": {
+            "code": "degrees = 25\nlevel = 568 + 2006 * 1.67\nslope_cold = 145\nslope_warm = 145 - 99\nwarm = degrees - 20\nforecast = level + slope_cold * 20 + slope_warm * warm\nforecast = round(forecast)\nreally = 6140\nmiss = abs(forecast - really)",
+            "trace": [
+              {
+                "line": 1,
+                "note": "25 degrees.",
+                "vars": {
+                  "degrees": 25
+                }
+              },
+              {
+                "line": 2,
+                "note": "The level on 1 September 2012.",
+                "vars": {
+                  "degrees": 25,
+                  "level": 3918.02
+                }
+              },
+              {
+                "line": 3,
+                "note": "So much per degree when it's cold.",
+                "vars": {
+                  "degrees": 25,
+                  "level": 3918.02,
+                  "slope_cold": 145
+                }
+              },
+              {
+                "line": 4,
+                "note": "And above 20 degrees.",
+                "vars": {
+                  "degrees": 25,
+                  "level": 3918.02,
+                  "slope_cold": 145,
+                  "slope_warm": 46
+                }
+              },
+              {
+                "line": 5,
+                "note": "5 degrees are above the hinge.",
+                "vars": {
+                  "degrees": 25,
+                  "level": 3918.02,
+                  "slope_cold": 145,
+                  "slope_warm": 46,
+                  "warm": 5
+                }
+              },
+              {
+                "line": 6,
+                "note": "20 cold degrees and 5 warm ones.",
+                "vars": {
+                  "degrees": 25,
+                  "level": 3918.02,
+                  "slope_cold": 145,
+                  "slope_warm": 46,
+                  "warm": 5,
+                  "forecast": 7048.02
+                }
+              },
+              {
+                "line": 7,
+                "note": "Half a bicycle can't be rented.",
+                "vars": {
+                  "degrees": 25,
+                  "level": 3918.02,
+                  "slope_cold": 145,
+                  "slope_warm": 46,
+                  "warm": 5,
+                  "forecast": 7048
+                }
+              },
+              {
+                "line": 8,
+                "note": "What was really counted.",
+                "vars": {
+                  "degrees": 25,
+                  "level": 3918.02,
+                  "slope_cold": 145,
+                  "slope_warm": 46,
+                  "warm": 5,
+                  "forecast": 7048,
+                  "really": 6140
+                }
+              },
+              {
+                "line": 9,
+                "note": "How far off was it?",
+                "vars": {
+                  "degrees": 25,
+                  "level": 3918.02,
+                  "slope_cold": 145,
+                  "slope_warm": 46,
+                  "warm": 5,
+                  "forecast": 7048,
+                  "really": 6140,
+                  "miss": 908
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 3,
+                "variable": "slope_warm",
+                "answer": "46"
+              },
+              {
+                "atStep": 6,
+                "variable": "forecast",
+                "answer": "7048"
+              },
+              {
+                "atStep": 8,
+                "variable": "miss",
+                "answer": "908"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-memory",
+          "type": "runnable-code",
+          "title": "A second station opens: how quickly does a model forget? (runs here)",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(1)\n# 400 days. After day 250, a second station opens, and everything jumps up\ndays = np.arange(400)\nweather = rng.normal(size=400)\ny = 50 + 10 * weather + 40 * (days >= 250) + rng.normal(0, 5, 400)\nA = np.stack([np.ones(400), weather], 1)\n\ndef walk(memory):\n    miss = []\n    for d in range(260, 400):                     # the examination begins 10 days after the jump\n        c = np.exp(-(d - days[:d]) / memory)\n        v = np.linalg.solve(A[:d].T @ (c[:, None] * A[:d]), A[:d].T @ (c * y[:d]))\n        miss.append(abs(A[d] @ v - y[d]))\n    return np.mean(miss)\n\nfor memory in (3, 10, 30, 100, 300, 10_000):\n    print(f'memory {memory:>6} days: wrong by {walk(memory):5.1f}')\nprint('and the noise alone would already be:', round(5 * np.sqrt(2 / np.pi), 1))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "memory      3 days: wrong by   5.1\nmemory     10 days: wrong by   5.2\nmemory     30 days: wrong by   8.3\nmemory    100 days: wrong by  18.5\nmemory    300 days: wrong by  26.1\nmemory  10000 days: wrong by  29.9\nand the noise alone would already be: 4.0"
+          }
+        },
+        {
+          "id": "r-nb-work",
+          "type": "notebook-code",
+          "title": "The way you'd do it at work: watch over your own model",
+          "data": {
+            "code": "X = columns('degrees above20 above27 time humidity wind mist rain weekdays holiday yesterday last7')\nf = walk(X, YEAR2, END, 120)\nmodel, simple = np.abs(f - y[YEAR2:]), np.abs(y[YEAR2 - 1:-1] - y[YEAR2:])        # our misses, and those of \"like yesterday\"\nfor start in range(0, len(model) - 29, 30):\n    a, b = model[start:start + 30].mean(), simple[start:start + 30].mean()\n    print(f'from {raw.dteday[YEAR2 + start]}: model {a:>5.0f}, like yesterday {b:>5.0f}   {\"ok\" if a < b else \"ALARM: the simple rule is better\"}')",
+            "output": "from 2012-01-01: model   518, like yesterday   680   ok\nfrom 2012-01-31: model   397, like yesterday   851   ok\nfrom 2012-03-01: model   607, like yesterday  1044   ok\nfrom 2012-03-31: model   631, like yesterday  1111   ok\nfrom 2012-04-30: model   543, like yesterday   880   ok\nfrom 2012-05-30: model   479, like yesterday   842   ok\nfrom 2012-06-29: model   540, like yesterday   745   ok\nfrom 2012-07-29: model   442, like yesterday   697   ok\nfrom 2012-08-28: model   401, like yesterday   741   ok\nfrom 2012-09-27: model   543, like yesterday   972   ok\nfrom 2012-10-27: model   915, like yesterday  1035   ok\nfrom 2012-11-26: model   601, like yesterday   805   ok",
+            "notebook": "notebooks/b2-7-bicycle-project.ipynb",
+            "cell": "15",
+            "ask": "Every 30 days, we compare the model with *like yesterday*. Would you expect an alarm in this year?"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "We learn from the first 609 days, and examine on the last 122.",
+              "We compare with *like yesterday*.",
+              "We choose the memory that gives the smallest error on the last 122 days.",
+              "We report the average miss, and the miss on a typical day."
+            ],
+            "errorLine": 2,
+            "explanation": "With this, the last 122 days have helped to choose the model. So they're no longer strange to it, and the grade becomes too good. Choose the memory on the days from 365 to 608, and then examine once."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What's hidden behind it?",
+          "data": {
+            "left": [
+              "a humidity of 0%",
+              "22 rentals on 29 October 2012",
+              "casual + registered = cnt",
+              "weights of -39 and +119 for two nearly equal columns",
+              "good on mixed days, bad on future ones"
+            ],
+            "right": [
+              "a broken sensor",
+              "a true value on a very unusual day",
+              "a leak: the answer itself",
+              "collinearity",
+              "an examination that was too easy"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Five finds from one single, famous, *clean* table."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "The first question in every project?",
+                "back": "Who decides what with it, and what do they know at that moment?"
+              },
+              {
+                "front": "What has to be beaten first?",
+                "back": "The best simple rule, here *like yesterday* or the mean of the last week."
+              },
+              {
+                "front": "Why not mix days at random?",
+                "back": "Then the model knows the day before and the day after. In real life, it doesn't."
+              },
+              {
+                "front": "What does a weight say?",
+                "back": "What changes if this column grows by 1, and all the others stay the same."
+              },
+              {
+                "front": "Weighted least squares?",
+                "back": "Each example counts with its own weight. New days can count more than old ones."
+              },
+              {
+                "front": "Mean much larger than the median of the misses?",
+                "back": "A few days on which everything goes wrong. Look them up."
+              },
+              {
+                "front": "From which probability on do you act?",
+                "back": "Cost of acting, divided by the loss without it."
+              },
+              {
+                "front": "Why three parts, and not two?",
+                "back": "Learn, try out, examine. Whoever tries out on the examination deceives himself."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to Ravi why you don't simply trust the model that's only wrong by 582.",
+            "minChars": 100,
+            "modelAnswer": "The 582 come from an examination in which the days were mixed. To forecast a Tuesday, the model already knew the Wednesday after it. But in the evening, you don't know the next day. If we examine it the way you'll use it, always only with the days so far, it's wrong by 871. That's why I examined all the later versions like that, and the best one is wrong by 628.",
+            "rubric": [
+              "In the mixed examination, the model knew days after the one it forecasts",
+              "In the evening, nobody knows these days",
+              "The honest examination goes forward in time",
+              "So the honest number is larger, and it's the one that counts"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "An ice cream seller uses the model $\\hat y = 40 + 8 \\cdot \\text{degrees} - 12 \\cdot \\max(0, \\text{degrees} - 30) - 60 \\cdot \\text{rain}$ for the portions per day. (a) What does it forecast for 25 degrees without rain, and for 34 degrees without rain? (b) What does one more degree bring at 20 degrees, and at 32? (c) One portion too many costs 0.50 euros, and one too few 1.50 euros. In which direction should he round, and why? (d) His model is wrong by 30 portions on average. *Like yesterday* is wrong by 33. What do you tell him?",
+          "solution": "**(a)** 25 degrees: $40 + 200 = 240$. 34 degrees: $40 + 272 - 12 \\cdot 4 = 264$.\n\n**(b)** At 20 degrees: $+8$. At 32 degrees: $8 - 12 = -4$. It's so hot that people stay at home.\n\n**(c)** Upwards! One too few costs three times as much. He should make so many that they're enough on about $\\frac{1.5}{1.5 + 0.5} = 75\\%$ of the days. To find this number, he looks at his old misses: how far above the forecast would he have had to go, so that it's enough on 75 of 100 days?\n\n**(d)** *\"The model is better by 3 portions a day. That's about 3 euros, if everything goes well. First we'd have to check whether this isn't chance: on how many days was it measured?\"* With 30 days, 3 portions are probably within the noise. I'd tell him to go on with his rule, and to write down the weather every day. In half a year, we'll look again."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "search",
+          "instruction": "On the internet, you find a project with the same bicycle data. It says: *\"My linear regression reaches an R² of 0.97! Columns: season, year, month, weekday, weather, temperature, feels like, humidity, wind, registered. Train/test split: random 80/20.\"* Write a friendly, short comment in which you explain what's wrong, and what the author should do. Find at least three points.",
+          "solution": "*Hello! Thank you for showing your project. I worked with the same data, and noticed three things that surprised me as well:*\n\n*1. `registered` is a part of the answer: `casual + registered = cnt`. In the evening before, nobody knows it yet. I think that most of your 0.97 comes from this column.*\n\n*2. With a random split, the model knows the days before and after each test day. I tried both: with mixed days, my model was wrong by 582, and with past → future by 871.*\n\n*3. Without a simple rule next to it, one can't say how good 0.97 is. \"Like yesterday\" is a strong opponent here: it was wrong by only 916.*\n\n*And a small thing: `temp` and `atemp` have a correlation of 0.99. If you want to read the weights, leave one of them out. By the way, atemp has a broken value on 17 August 2012.*\n\n*If you examine it again with time, I'd be curious about your result!*\n\n**What matters here:** not only *wrong*, but for each point a number, or a way to check it. And no mockery. Each of us has made these mistakes."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** Look for a number in your own surroundings that's different every day, and that somebody would like to know the evening before: meals in the canteen, passengers on the last bus, customers in your uncle's shop, or how long you'll need to get to college. Plan the project on one page: the question, the columns, the simple rule, the examination, and when you'd give up. You don't need to write any code.",
+          "solution": "**An example: how long will I need to get to college tomorrow?**\n\n**The question.** Who decides what? *I* decide in the evening for when I set the alarm. Being late costs me much more than waiting for ten minutes. So I don't need the average, but a time that's enough on 9 of 10 days.\n\n**What do I know in the evening?** Weekday, holidays, whether there are examinations, the weather forecast, and how long I needed on the last days. What I *don't* know: whether the bus will be full.\n\n**The simple rule.** *Always 45 minutes.* My mother's rule is even better: *\"45, and an hour when it rains.\"*\n\n**The data.** I don't have any. So from tomorrow on, I write down three numbers every day: when I left, when I arrived, and the rain. After two months, I'll have about 40 days. That's enough for three or four columns, and not for twenty.\n\n**Leaks.** *The number of people on the bus* would be a wonderful column. But I only know it when I'm sitting in the bus.\n\n**The examination.** Learn from the first 25 days, and then walk forward day by day. I count: on how many days would I have been late, and how many minutes would I have waited for nothing?\n\n**When do I give up?** If after two months I'm not late less often than with my mother's rule, with the same waiting time. Then I've learned something, too: she's been collecting data for 20 years.\n\n---\n\nCheck your own plan:\n- Is there a person who *does* something differently because of the number?\n- Could you fill in each column the evening before?\n- Is there a simple rule by somebody who knows the matter?\n- Are there enough days for your columns? (A rule of thumb: at least 10 to 20 days per column.)\n- Which mistake is more expensive: too much, or too little?\n\nIf you've answered all five, start tomorrow. The first step is a pencil."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "A model says $\\hat y = 568 + 145 \\cdot \\text{degrees} - 99 \\cdot \\max(0, \\text{degrees} - 20)$. What does it forecast for 22 degrees?",
+              "answer": "3560",
+              "tolerance": 0.001,
+              "hint": "$568 + 3190 - 198$"
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "By how much does this forecast rise for one more degree above 20 degrees?",
+              "answer": "46",
+              "tolerance": 0.001,
+              "hint": "$145 - 99$"
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "Forecasts: 400, 500, 600. Really: 450, 480, 690. How large is the average miss? (2 decimals)",
+              "answer": "53.33",
+              "tolerance": 0.005,
+              "hint": "$\\frac{50 + 20 + 90}{3}$"
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "The misses of five days are 100, 120, 90, 110, 1,080. How much larger is the mean than the median?",
+              "answer": "190",
+              "tolerance": 0.001,
+              "hint": "Mean $300$, median $110$. One single day makes the difference."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "Memory: 50 days. What weight $e^{-\\text{age}/50}$ does a day have that was 100 days ago? (2 decimals)",
+              "answer": "0.14",
+              "tolerance": 0.005,
+              "hint": "$e^{-2}$"
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Three days with the values 10, 20, 40 and the weights 1, 1, 2. How large is the weighted mean?",
+              "answer": "27.5",
+              "tolerance": 0.001,
+              "hint": "$\\frac{10 + 20 + 80}{4}$"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "A second van costs 60 euros. Without it, 240 euros are lost on a busy day. From which probability on do you order it, in per cent?",
+              "answer": "25",
+              "tolerance": 0.001,
+              "hint": "$\\frac{60}{240}$"
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "The simple rule is wrong by 800, and the model by 600. How many per cent of the error are gone?",
+              "answer": "25",
+              "tolerance": 0.001,
+              "hint": "$1 - \\frac{600}{800}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "On average, the model is better by 40, with a standard error of 30. What's the lower end of the 95% range ($\\pm 2$ standard errors)?",
+              "answer": "-20",
+              "tolerance": 0.001,
+              "hint": "$40 - 60$. So it could also be chance."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "This one runs here in the browser. Write `hinges(x, knots)`: `x` is a list of numbers. Return a list with one line per number: first the number itself, and then for each knot $k$ the value $\\max(0, x - k)$.",
+              "initialCode": "def hinges(x, knots):\n    # TODO\n    pass\n\nprint(hinges([10, 25], [20]))",
+              "solution": "def hinges(x, knots):\n    return [[v] + [max(0, v - k) for k in knots] for v in x]\n\nprint(hinges([10, 25], [20]))",
+              "expected": "[[10, 0], [25, 5]]",
+              "tests": "assert hinges([1], [0]) is not None, 'nothing is returned yet'\nassert hinges([10, 25], [20]) == [[10, 0], [25, 5]], 'below the knot, the value is 0, and never negative'\nassert hinges([30], [20, 27]) == [[30, 10, 3]], 'one column for each knot'\nassert hinges([5], []) == [[5]]",
+              "hints": [
+                "Two loops: one over the numbers, and inside it one over the knots."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `walk_forward(y, rule, start)`: for each day from `start` to the end, `rule(past)` gets the list of all the earlier values, and returns a forecast. Return the average miss (mean of the absolute differences).",
+              "initialCode": "def walk_forward(y, rule, start):\n    # TODO\n    pass\n\nprint(walk_forward([10, 12, 11, 15], lambda past: past[-1], 1))",
+              "solution": "def walk_forward(y, rule, start):\n    miss = [abs(rule(y[:day]) - y[day]) for day in range(start, len(y))]\n    return sum(miss) / len(miss)\n\nprint(walk_forward([10, 12, 11, 15], lambda past: past[-1], 1))",
+              "expected": "2.3333333333333335",
+              "tests": "assert walk_forward([1, 2], lambda p: p[-1], 1) is not None, 'nothing is returned yet'\nassert abs(walk_forward([10, 12, 11, 15], lambda p: p[-1], 1) - 7 / 3) < 1e-9\nseen = []\nwalk_forward([5, 6, 7, 8], lambda p: seen.append(list(p)) or 0, 2)\nassert seen == [[5, 6], [5, 6, 7]], 'the rule may only see the days BEFORE the one that it forecasts'\nassert walk_forward([4, 4, 4], lambda p: sum(p) / len(p), 1) == 0",
+              "hints": [
+                "`y[:day]` contains everything before `day`, without the day itself."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `weighted_line(x, y, c)` with NumPy arrays: return `(slope, intercept)` of the line that makes $\\sum_i c_i (y_i - \\text{intercept} - \\text{slope} \\cdot x_i)^2$ as small as possible.",
+              "initialCode": "import numpy as np\n\ndef weighted_line(x, y, c):\n    # TODO\n    pass\n\nprint(weighted_line(np.array([0., 1, 2]), np.array([0., 1, 4]), np.array([1., 1, 1])))",
+              "solution": "import numpy as np\n\ndef weighted_line(x, y, c):\n    mx, my = (c * x).sum() / c.sum(), (c * y).sum() / c.sum()\n    slope = (c * (x - mx) * (y - my)).sum() / (c * (x - mx) ** 2).sum()\n    return round(float(slope), 9), round(float(my - slope * mx), 9)\n\nprint(weighted_line(np.array([0., 1, 2]), np.array([0., 1, 4]), np.array([1., 1, 1])))",
+              "expected": "(2.0, -0.333333333)",
+              "tests": "a = np.array\nout = weighted_line(a([0., 1, 2]), a([0., 1, 4]), np.ones(3))\nassert out is not None, 'nothing is returned yet'\nassert np.allclose(out, (2, -1 / 3)), 'with equal weights, it has to be the ordinary line'\nassert np.allclose(weighted_line(a([0., 1, 2]), a([0., 1, 4]), a([0., 1, 1])), (3, -2)), 'a point with the weight 0 is as good as not there. Are the two means weighted as well?'\nx = np.arange(20.)\nassert np.allclose(weighted_line(x, 3 * x - 5, np.exp(x / 7)), (3, -5)), 'if all the points lie on a line, the weights change nothing'",
+              "hints": [
+                "First the two **weighted** means.",
+                "Then the slope as in B2.1, but with `c` in both sums."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 1, *The data detective*.** Write `broken` and `adds_up` there, two tools that you can use for any table (the button *Open in Colab* is in the Understand stage, the problem is under *Part 2*). When the tests pass, they examine the bicycle data. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\nbroken sensor: 2012-08-17\ngives the answer away: casual + registered\n\"\"\"\nprint(output)",
+              "expected": "\nbroken sensor: 2012-08-17\ngives the answer away: casual + registered",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'c4010ddaddbf7e7a', 'This is not the output of Practice 1. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "`np.polyfit(a, b, 1)` gives the slope and the intercept.",
+                "For `adds_up`: two loops over the names of the columns, and `np.allclose` for the comparison."
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 2, *The forecast that was too good*.** Repair the preparation. When the tests pass, you see both numbers next to each other. Paste this output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\nbefore: wrong by 562\nhonest: wrong by 885\n\"\"\"\nprint(output)",
+              "expected": "\nbefore: wrong by 562\nhonest: wrong by 885",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '157a3c62e17a29f3', 'This is not the output of Practice 2. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "Ask about each line: would this have been possible in the evening before?",
+                "Does the mean of the last seven days contain the day itself? `shift(1)` helps."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "The model with only temperature and time was worse than *like yesterday*. What was it missing above all?",
+              "options": [
+                "More training steps",
+                "The level of the last days",
+                "A larger computer",
+                "The column `registered`"
+              ],
+              "correctAnswer": 1,
+              "explanation": "Yesterday and the last week show where the rental stands at the moment. The temperature doesn't know this."
+            },
+            {
+              "id": "pcon-2",
+              "question": "Why did the two temperature columns get completely different weights on the odd and on the even days?",
+              "options": [
+                "Because there are more Sundays among the odd days",
+                "Because least squares has a bug",
+                "Because they say almost the same thing, so the data can't tell who does the work",
+                "Because of the hurricane"
+              ],
+              "correctAnswer": 2,
+              "explanation": "The sum of both is well known, but the division isn't. Ridge, or leaving one out, makes it calm."
+            },
+            {
+              "id": "pcon-3",
+              "question": "The holiday column was 1 on Thanksgiving, and the model was still wrong by 4,000. What's the best next step?",
+              "options": [
+                "Delete this day from the data",
+                "Add a column for the days around large holidays, and examine it on new days",
+                "Increase the weight of the holiday column by hand until it fits",
+                "Use a longer memory"
+              ],
+              "correctAnswer": 1,
+              "explanation": "The mistake shows what the model doesn't know. But the old examination has been used up by looking at it."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Practical",
+          "question": "It's evening, and you forecast the rentals of tomorrow. Which columns may the model use? Select all.",
+          "correctAnswer": [
+            0,
+            3
+          ],
+          "explanation": "The number of members who rent tomorrow is only counted tomorrow, and the mean from yesterday to tomorrow contains the answer.",
+          "options": [
+            "The weekday of tomorrow",
+            "The number of members who rent tomorrow",
+            "The mean of yesterday, today and tomorrow",
+            "The mean of the last seven days"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$\\hat y = 1000 + 120 \\cdot \\text{degrees} - 200 \\cdot \\max(0, \\text{degrees} - 25)$. What does the model forecast for 30 degrees?",
+          "correctAnswer": "3600",
+          "explanation": "$1000 + 3600 - 1000$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If two columns have a correlation of 0.99, the model's forecasts are necessarily bad.",
+          "correctAnswer": 1,
+          "explanation": "False: the forecasts can be good. Only the single weights mean nothing, because the two can share the work in many ways.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "A van costs 90 euros. Without it, 450 euros are lost on a busy day. From which probability on is it worth ordering, in per cent?",
+          "correctAnswer": "20",
+          "explanation": "$\\frac{90}{450}$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "With days mixed at random, your model is wrong by 580, and with past → future by 870. Which number do you write in the report?",
+          "correctAnswer": 2,
+          "explanation": "It will be used on future days, so only this examination is like real life.",
+          "options": [
+            "580, because it's based on the same model",
+            "The mean of both",
+            "870, because it will be used in the same way",
+            "None, because the model is broken"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Really: 300, 500, 400 on three days. What's the average miss of *like yesterday* for the second and third day?",
+          "correctAnswer": "150",
+          "explanation": "$\\frac{200 + 100}{2}$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "The column `week` should contain the mean of the last seven days, for a forecast in the evening before. Where's the mistake?",
+          "correctAnswer": 1,
+          "explanation": "`rolling(7)` contains the day itself, so a seventh of the answer is in the column. First move everything down by one day with `shift(1)`.",
+          "code": "t['week'] = t.cnt.rolling(7).mean()\nX = t[['temp', 'week']].iloc[7:]\ny = t.cnt.iloc[7:]\nmodel.fit(X[:500], y[:500])",
+          "options": [
+            "It should be `rolling(8)`",
+            "The mean contains the day that's to be forecast",
+            "`fit` needs the whole table",
+            "The mean has to be replaced by the sum"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "In the examination, the mean of the misses is 628, and the median is 401. What do you conclude?",
+          "correctAnswer": 0,
+          "explanation": "A few very large misses pull the mean up. They're often days with something in common.",
+          "options": [
+            "On most days it's better than the mean says, and on a few it's very wrong. Look at those",
+            "The model is wrong by 401 on every day",
+            "There's a mistake in the calculation, because both have to be equal",
+            "The model is always too high"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring the stages of a project into the right order.",
+          "correctAnswer": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "explanation": "The examination comes at the very end, and only once.",
+          "items": [
+            "Look for broken values, and for columns that nobody knows beforehand",
+            "Examine once on the last days",
+            "Find out who decides what with it",
+            "Measure a simple rule, and then improve the model on the days for trying things out"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Practical",
+          "question": "An interviewer asks: *\"You've forecast bicycle rentals with a linear model. Why didn't you use something more modern?\"* Prepare your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Began with a simple rule, and measured everything against it",
+            "The model knows the trend, the bend in the temperature, and the level of the last days",
+            "A random forest with the same columns was worse, because it can't continue a trend, and there are only 600 days",
+            "The weights can be read and explained to the customer",
+            "Under which conditions I'd change my mind: more data, more columns, interactions"
+          ],
+          "explanation": "Don't defend the line. Show that you've *compared*. The best sentence is: *\"I tried it, and here are the numbers.\"*"
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Your project.** You write everything in the notebook, with the real data of the bicycle rental. The tests are waiting there, too, and tell you what's still wrong.\n\nWhen a milestone is right, your code is used for something real, and prints an **output**. Copy the three outputs, paste them into the editor here, and run the tests. (Spaces and line breaks don't matter.)\n\n[Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/b2-7-bicycle-project.ipynb) (the milestones are under *Part 3: Apply*).\n\n1. `weather_columns` and `history`: from the raw table to 17 columns, with the broken sensor repaired.\n2. `memory_weights` and `Forecaster`: your own regression, with a memory and with ridge, and without scikit-learn. (In its output, the model *with* a memory is a little further off than the one without. Don't be alarmed: it's one single day, and one day proves nothing.)\n3. `examine` and `my_forecast`: **your own solution** may be wrong by no more than 700 rentals in the last 122 days. *Like yesterday* is wrong by 916.\n\nAnd then the most important part, which no test can check: write your **one-page report** for Ravi's boss, and put the project on GitHub. In the reflection, write down your recommendation in one sentence.",
+      "initialCode": "# Solve the milestones in the notebook. When the tests pass, each one prints an output.\n# Paste the three outputs between the quotes, and run the tests.\noutput_1 = \"\"\"\n\"\"\"\n\noutput_2 = \"\"\"\n\"\"\"\n\noutput_3 = \"\"\"\n\"\"\"\n",
+      "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'fd18f480a2bee8d2', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nimport hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '07873cbd2d0b2b9f', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'\nimport hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '26cd14a8a0ec2b02', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(23, 60)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "From the table to columns",
+          "description": "Hinges, weekdays, and a broken sensor. Output: what does one degree bring?",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'fd18f480a2bee8d2', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'"
+        },
+        {
+          "id": "m2",
+          "title": "Your own regression",
+          "description": "Weighted normal equations with ridge. Output: two forecasts for one day.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '07873cbd2d0b2b9f', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'"
+        },
+        {
+          "id": "m3",
+          "title": "Your solution",
+          "description": "Walk forward through 122 days. Output: how much of the error is gone?",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '26cd14a8a0ec2b02', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(23, 60)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        }
+      ]
+    }
+  }
+}

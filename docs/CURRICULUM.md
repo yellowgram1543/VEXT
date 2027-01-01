@@ -15,10 +15,10 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 | Part | Modules | Chapters | Main sources |
 |------|---------|----------|--------------|
 | **A. Math for ML** | A1–A7 | 52 | *Mathematics for Machine Learning* (Deisenroth, Faisal, Ong), "MML" |
-| **B. Classical ML** | B1–B7 | 43 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
+| **B. Classical ML** | B1–B7 | 44 | *ISLP* (theory), *Hands-On ML* (Géron, code), *PRML* (Bishop, deep maths) |
 | **C. Deep Learning Foundations** | C1–C3 | 26 | *Deep Learning* (Goodfellow et al.), *Deep Learning with PyTorch* / fast.ai |
 | **D. Advanced Architectures** | D1–D3 | 16 | Later chapters of Géron and Goodfellow, key papers |
-| **Total** | **20 modules** | **137 chapters** | |
+| **Total** | **20 modules** | **138 chapters** | |
 
 **Suggested first release (MVP):** Part A, modules A1–A4 (28 chapters). Ship and test those with real learners before writing Part B.
 
@@ -185,6 +185,7 @@ Code in this part uses **NumPy and scikit-learn**. Both run in Pyodide.
 | 4 | `lm-regularization` / `04-ridge-lasso` | Ridge ($\ell_2$) · Lasso ($\ell_1$) and sparsity · Elastic Net · choosing $\lambda$ | `function-plot`, `unit-ball`, `fit-lab` | Ridge and lasso (coordinate descent) from scratch; lasso path |
 | 5 | `lm-logistic` / `05-logistic-regression` | Sigmoid · log-loss · decision boundary · gradient · odds · separable data | `function-plot`, `boundary-painter` | Logistic regression with GD |
 | 6 | `lm-softmax` / `06-softmax-multiclass` | One-vs-rest · softmax · cross-entropy · temperature · multilabel | `function-plot` | Softmax classifier on iris (petal data embedded in the starter code) |
+| 7 | `lm-bicycle-project` / `07-bicycle-project` | **Project**, in Colab: bicycle rentals in Washington (731 real days) · broken sensors & leaks · walk-forward validation · simple rules · hinges · confounding & collinearity · weighted least squares · worst days, ranges & costs | `function-plot` | Columns, own weighted ridge, own forecast that beats *like yesterday* |
 
 ### B3. Classification Methods (`classification`)
 
@@ -401,7 +402,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | A6 Optimization | 5 | 5 draft (`01-gradient-descent`, `02-step-size-and-momentum`, `03-stochastic-gradient-descent`, `04-constrained-optimization-lagrange`, `05-convex-optimization`). Module content complete |
 | A7 Math for AI | 8 | 7 draft (`01-tensors-and-einsum`, `02-numerical-stability`, `03-sampling-methods`, `04-statistical-tests`, `05-complex-numbers`, `06-fourier-transform`, `07-graphs`), 1 todo |
 | B1 ML Foundations | 7 | 7 draft (`01-what-is-machine-learning`, `02-train-validation-test`, `03-bias-variance-tradeoff`, `04-mle-and-map`, `05-regression-metrics`, `06-classification-metrics`, `07-cross-validation`). Module content complete |
-| B2 Linear Models | 6 | 6 draft (`01-linear-regression`, `02-regression-with-gradient-descent`, `03-polynomial-features`, `04-ridge-lasso`, `05-logistic-regression`, `06-softmax-multiclass`). Module content complete |
+| B2 Linear Models | 7 | 7 draft (`01-linear-regression`, `02-regression-with-gradient-descent`, `03-polynomial-features`, `04-ridge-lasso`, `05-logistic-regression`, `06-softmax-multiclass`, `07-bicycle-project`). Module content complete |
 | B3 Classification | 7 | 7 draft (`01-k-nearest-neighbors`, `02-naive-bayes`, `03-svm-maximum-margin`, `04-soft-margin-and-kernels`, `05-decision-trees`, `06-generative-vs-discriminative-lda`, `07-fast-neighbour-search`). Module content complete |
 | B4 Ensembles | 4 | 4 draft (`01-bagging-random-forests`, `02-adaboost-and-boosting`, `03-gradient-boosting`, `04-voting-and-stacking`). Module content complete |
 | B5 Unsupervised | 6 | 6 draft (`01-k-means`, `02-gaussian-mixtures-em`, `03-principal-component-analysis`, `04-t-sne-and-umap`, `05-anomaly-detection`, `06-dbscan-and-hierarchical-clustering`). Module content complete |

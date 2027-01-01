@@ -13,7 +13,7 @@ It says what makes VEXT more than a text with quizzes, what already works, and w
 | 4 | Data detective problems | **Can be written now** | content |
 | 5 | Beat the baseline | **Can be written now** | content |
 | 6 | Helpful messages for wrong answers | **Works** in tests; choice questions: to do | content, later a component |
-| 7 | One project at the end of each module | C3.8 is the model; A, B, C1, C2: to do | content |
+| 7 | One project at the end of each module | **B2.7 and C3.8 are the models**; the other modules: to do | content |
 | 8 | Hidden test data and a score | **Not built.** Don't use it in chapters yet | component first |
 
 Order: real data in C3, then one project for each module of Part B, then the rest.
@@ -30,7 +30,7 @@ Prefer a readable output over a check number. In browser chapters, the Python te
 
 | Where the code runs | Source |
 |---|---|
-| In the browser (A, B, C1, C2) | Datasets inside scikit-learn (`load_breast_cancer`, `load_diabetes`, `load_wine`, ...). No downloads |
+| In the browser (A, B, C1, C2) | Datasets inside scikit-learn (`load_breast_cancer`, `load_diabetes`, `load_wine`, ...). No downloads. **Exception:** a module's project chapter may run in Colab, with a real file (B2.7) |
 | In Colab (C3, D) | Files with a fixed version, scikit-learn downloads, Hugging Face, Kaggle (only datasets that need no login) |
 
 Rules:
@@ -47,6 +47,7 @@ In use:
 |---|---|---|---|
 | Fashion-MNIST, 70,000 product photos | `raw.githubusercontent.com/zalandoresearch/fashion-mnist/b2617bb6d3ffa2e429640350f613e3291e10b141/data/fashion/` | MIT | C3.4 to C3.7 |
 | Bank Marketing, 41,188 phone calls in order of time (Moro, Cortez, Rita 2014, UCI) | `raw.githubusercontent.com/selva86/datasets/c943fa8851270387c44d26efb0f9c0aac1559e11/bank-additional-full.csv` | CC BY 4.0 (UCI) | C3.8 |
+| Bike Sharing, 731 days in Washington, D.C. (Fanaee-T, Gama 2013, UCI) | `raw.githubusercontent.com/christophM/interpretable-ml-book/8f470c85e5ed4ebd69de74425cb9832f1bdc25eb/data/bike-sharing-daily.csv` | CC BY 4.0 (UCI) | B2.7 |
 
 ## 4. Data detective problems
 The learner gets a real table and has to *find* what's wrong: missing values (also hidden ones such as `999` or `"unknown"`), duplicates, wrong labels, columns that nobody can know in advance (leaks), a split that isn't honest. Don't say how many mistakes there are if that gives the answer away. The output is a short report.
