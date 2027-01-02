@@ -51,6 +51,10 @@
     {
       "term": "kernel regression",
       "definition": "Least squares in the lifted space: each prediction is a sum of similarities, weighted by learned importances."
+    },
+    {
+      "term": "Mercer's theorem",
+      "definition": "The test for kernels: a symmetric function is a kernel exactly when every table that you build with it is positive semidefinite."
     }
   ],
   "stages": {
@@ -864,6 +868,152 @@
           }
         },
         {
+          "id": "u-we-six",
+          "type": "worked-example",
+          "title": "Which features hide behind (1 + x · z)²?",
+          "content": "The polynomial kernel of degree 2 is $K(\\mathbf{x}, \\mathbf{z}) = (1 + \\mathbf{x}^T\\mathbf{z})^2$. For two features, find the lifted features by multiplying out. Then test the result with $\\mathbf{x} = (1, 2)$ and $\\mathbf{z} = (3, 1)$.",
+          "data": [
+            {
+              "label": "Multiply out",
+              "content": "$(1 + x_1z_1 + x_2z_2)^2 = 1 + x_1^2z_1^2 + x_2^2z_2^2 + 2x_1z_1 + 2x_2z_2 + 2x_1x_2z_1z_2$."
+            },
+            {
+              "label": "Sort it into pairs",
+              "content": "Every term is *something with x* times *the same thing with z*. A factor 2 becomes $\\sqrt2 \\cdot \\sqrt2$, one for each side."
+            },
+            {
+              "label": "The six features",
+              "content": "$\\varphi(\\mathbf{x}) = (1,\\; \\sqrt2x_1,\\; \\sqrt2x_2,\\; x_1^2,\\; x_2^2,\\; \\sqrt2x_1x_2)$."
+            },
+            {
+              "label": "The short way",
+              "content": "$(1 + 3 + 2)^2 = 36$."
+            },
+            {
+              "label": "The long way",
+              "content": "$1 + 2 \\cdot 3 + 2 \\cdot 2 + 9 + 4 + 2 \\cdot 2 \\cdot 3 = 36$ ✓."
+            },
+            {
+              "label": "What does the 1 do?",
+              "content": "Without it, you'd only get the products of degree 2, as in $(\\mathbf{x}^T\\mathbf{z})^2$ above. With it, all the *lower* degrees are included as well."
+            }
+          ],
+          "meta": {
+            "insight": "The kernel doesn't just create squares. It creates every product up to the given degree, and it does so with one addition and one power."
+          }
+        },
+        {
+          "id": "u-count-features",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "How many features does a polynomial kernel create?",
+            "body": "With $d$ features, the kernel $(1 + \\mathbf{x}^T\\mathbf{z})^p$ stands for all the products of features up to the degree $p$. Their number is\n\n$$D = \\binom{d + p}{p}.$$\n\nFor $d = 2$ and $p = 2$, that's $\\binom42 = 6$, as you've just seen. But it grows extremely fast: for a small image with 784 pixels and degree 3, you'd get about 81 million features per image. The kernel needs 784 multiplications and one power.",
+            "proof": "Every product looks like $x_1^{e_1}x_2^{e_2}\\cdots x_d^{e_d}$ with $e_1 + \\dots + e_d \\le p$. Add a number $e_0$ for what's missing, so that $e_0 + e_1 + \\dots + e_d = p$ exactly. Now draw $p$ stars for the degrees, and separate the $d + 1$ groups with $d$ bars. For $d = 2$ and $p = 2$, the picture $*|*|$ means $e_0 = 1$, $e_1 = 1$, $e_2 = 0$, so it's the product $x_1$. Every picture stands for exactly one product. There are $d + p$ places, and you choose which $p$ of them are stars: $\\binom{d + p}{p}$ ways."
+          }
+        },
+        {
+          "id": "u-table-count-features",
+          "type": "comparison",
+          "title": "The long way and the shortcut",
+          "data": {
+            "headers": [
+              "Features d",
+              "Degree p",
+              "Lifted features",
+              "Multiplications with the kernel"
+            ],
+            "items": [
+              [
+                "2",
+                "2",
+                "6",
+                "about 2"
+              ],
+              [
+                "10",
+                "3",
+                "286",
+                "about 10"
+              ],
+              [
+                "100",
+                "3",
+                "176,851",
+                "about 100"
+              ],
+              [
+                "784",
+                "2",
+                "308,505",
+                "about 784"
+              ],
+              [
+                "784",
+                "3",
+                "80,931,145",
+                "about 784"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-qc-count-features",
+          "type": "quick-check",
+          "data": {
+            "question": "How many lifted features does $(1 + \\mathbf{x}^T\\mathbf{z})^2$ create for 3 features?",
+            "format": "numeric",
+            "answer": "10",
+            "tolerance": 0.001,
+            "explanation": "$\\binom{3 + 2}{2} = \\binom52 = 10$: the 1, three single features, three squares, and three mixed products."
+          }
+        },
+        {
+          "id": "u-mercer",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Which functions are real kernels?",
+            "body": "You may want to invent a similarity of your own, for example for texts or for customers. When is it allowed to call it a kernel? Only if it's a dot product in *some* lifted space. But you don't have to find this space. There's a test, which goes back to **[[Mercer's theorem]]**:\n\nA function $K$ is a kernel exactly when it's **symmetric**, $K(\\mathbf{x}, \\mathbf{z}) = K(\\mathbf{z}, \\mathbf{x})$, and when **every** table $K_{ij} = K(\\mathbf{x}_i, \\mathbf{x}_j)$ that you can build with it is **positive semidefinite**.\n\nPositive semidefinite means that no eigenvalue is negative, or, in other words, that $\\mathbf{c}^TK\\mathbf{c} \\ge 0$ for every list of numbers $\\mathbf{c}$ (A3.4).\n\n**One bad table is enough to rule a function out.** But a good table proves nothing, because the condition is about *every* choice of examples. To show that something *is* a kernel, either write down $\\varphi$, or build it from known kernels. These steps are always allowed:\n\n- multiply a kernel by a positive number,\n- add two kernels,\n- multiply two kernels,\n- multiply by $g(\\mathbf{x})\\,g(\\mathbf{z})$ for any function $g$.",
+            "proof": "**Every kernel passes the test.** If $K_{ij} = \\varphi(\\mathbf{x}_i)^T\\varphi(\\mathbf{x}_j)$, then $\\mathbf{c}^TK\\mathbf{c} = \\sum_{i,j} c_ic_j\\,\\varphi(\\mathbf{x}_i)^T\\varphi(\\mathbf{x}_j) = \\big\\lVert\\sum_i c_i\\varphi(\\mathbf{x}_i)\\big\\rVert^2 \\ge 0$. **Whoever passes the test has a $\\varphi$.** For finitely many examples, you can build it: the table is symmetric, so $K = Q\\Lambda Q^T$ (A3.4), and no $\\lambda$ is negative. Let $\\varphi(\\mathbf{x}_i)$ be row $i$ of $Q\\Lambda^{1/2}$. Then $\\varphi(\\mathbf{x}_i)^T\\varphi(\\mathbf{x}_j) = (Q\\Lambda Q^T)_{ij} = K_{ij}$. For infinitely many examples, the same idea works with more advanced mathematics. **The building steps.** For a sum, put the two lists of features one after the other. For a product, take all the products of one feature from each list: $\\sum_{a,b}\\varphi_a(\\mathbf{x})\\psi_b(\\mathbf{x})\\,\\varphi_a(\\mathbf{z})\\psi_b(\\mathbf{z}) = K_1K_2$."
+          }
+        },
+        {
+          "id": "u-we-mercer",
+          "type": "worked-example",
+          "title": "Two inventions: one kernel and one impostor",
+          "content": "Meena's niece suggests two ways to measure how similar two customers are. The first is *minus the difference of their ages*, $K_1(x, z) = -|x - z|$. The second is *the smaller number of visits*, $K_2(x, z) = \\min(x, z)$. Which of them is a kernel?",
+          "data": [
+            {
+              "label": "Test the first one",
+              "content": "It's symmetric ✓. Take two customers whose ages are one year apart."
+            },
+            {
+              "label": "Its table",
+              "content": "$\\begin{pmatrix} 0 & -1 \\\\ -1 & 0 \\end{pmatrix}$. The trace is 0 and the determinant is $-1$, so the eigenvalues are $1$ and $-1$."
+            },
+            {
+              "label": "The verdict",
+              "content": "One eigenvalue is negative, so $K_1$ is **not** a kernel. It sounds like a reasonable similarity, but no space has such dot products: each customer would have the squared length 0 and still a dot product of $-1$ with the other one."
+            },
+            {
+              "label": "Test the second one",
+              "content": "With 2 and 3 visits, the table is $\\begin{pmatrix} 2 & 2 \\\\ 2 & 3 \\end{pmatrix}$. The trace is 5 and the determinant is 2, so both eigenvalues are positive. That's a good sign, but not a proof yet."
+            },
+            {
+              "label": "Find the features",
+              "content": "Write the visits as a row of ones: $2 \\to (1, 1, 0)$ and $3 \\to (1, 1, 1)$. The dot product counts the places where *both* have a 1, which is $2 = \\min(2, 3)$."
+            },
+            {
+              "label": "The verdict",
+              "content": "This works for any whole numbers, so we've found a $\\varphi$, and $K_2$ **is** a kernel ✓."
+            }
+          ],
+          "meta": {
+            "insight": "How do you repair the first one? $e^{-|x - z|}$ is a kernel (the Laplace kernel). The exponential function turns a distance into a similarity that works."
+          }
+        },
+        {
           "id": "u-we-rbf",
           "type": "worked-example",
           "title": "RBF by hand: two neighbours vote",
@@ -1494,7 +1644,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "Any function that measures similarity can be used as a kernel.",
-            "correction": "It must really be the dot product in *some* space. Then the table of all the kernel values is symmetric and has no negative eigenvalues (A3). Otherwise, the optimization problem is no longer convex, and the method can fail. You can safely build new kernels from old ones: sums and products of kernels are kernels again."
+            "correction": "It must really be the dot product in *some* space. Then the table of all the kernel values is symmetric and has no negative eigenvalues (that's Mercer's test from above). Otherwise, the optimization problem is no longer convex, and the method can fail. You can safely build new kernels from old ones: sums and products of kernels are kernels again."
           }
         },
         {
@@ -1526,7 +1676,9 @@
               "The RBF kernel measures similarity. Gamma decides how far an example's influence reaches.",
               "Scale the features, and tune C and gamma together.",
               "For numbers: support vector regression lays a tube around the curve. Errors inside the tube are free, and typing errors hardly pull.",
-              "Kernel regression predicts with similarity times importance. The importances come from one system of equations."
+              "Kernel regression predicts with similarity times importance. The importances come from one system of equations.",
+              "A function is a kernel exactly when it's symmetric and none of its tables has a negative eigenvalue. Sums and products of kernels are kernels.",
+              "A polynomial kernel of degree $p$ creates $\\binom{d + p}{p}$ features without calculating a single one."
             ],
             "formulas": [
               "\\min \\tfrac12\\lVert\\mathbf{w}\\rVert^2 + C\\sum_i \\xi_i",
@@ -1791,6 +1943,19 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "features   lifted features   dot product after lifting   (x . z) squared\n       2                 4                     1.339887          1.339887\n      10               100                     6.651119          6.651119\n     100             10000                    72.002254         72.002254\n     500            250000                    36.235840         36.235840"
+          }
+        },
+        {
+          "id": "r-code-valid",
+          "type": "runnable-code",
+          "title": "Kernel or not? Look at the smallest eigenvalue",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\nX = rng.normal(size=(30, 2))\ndots = X @ X.T\ndist = np.sqrt(((X[:, None] - X[None]) ** 2).sum(axis=2))\n\ntables = {\n    'dot product': dots,\n    '(1 + dot product) squared': (1 + dots) ** 2,\n    'RBF, gamma = 0.5': np.exp(-0.5 * dist ** 2),\n    'RBF + dot product': np.exp(-0.5 * dist ** 2) + dots,\n    'RBF times dot product': np.exp(-0.5 * dist ** 2) * dots,\n    'minus the distance': -dist,\n    '1 if closer than 1, else 0': (dist < 1) * 1.0,\n    'tanh(dot product - 1)': np.tanh(dots - 1),\n}\nfor name, K in tables.items():\n    smallest = np.linalg.eigvalsh(K).min()\n    print(f'{name:28s} smallest eigenvalue {smallest if abs(smallest) > 1e-9 else 0:8.3f}   ' + ('no objection' if smallest > -1e-9 else 'not a kernel'))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "dot product                  smallest eigenvalue    0.000   no objection\n(1 + dot product) squared    smallest eigenvalue    0.000   no objection\nRBF, gamma = 0.5             smallest eigenvalue    0.000   no objection\nRBF + dot product            smallest eigenvalue    0.000   no objection\nRBF times dot product        smallest eigenvalue    0.000   no objection\nminus the distance           smallest eigenvalue  -48.164   not a kernel\n1 if closer than 1, else 0   smallest eigenvalue   -2.406   not a kernel\ntanh(dot product - 1)        smallest eigenvalue  -16.623   not a kernel"
           }
         },
         {
