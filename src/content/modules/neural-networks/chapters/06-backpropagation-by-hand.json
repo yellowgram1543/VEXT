@@ -43,7 +43,7 @@
           "data": {
             "variant": "key-idea",
             "label": "The last missing piece",
-            "body": "You can calculate a prediction (C1.2), and you know how to measure a mistake (C1.5). What's missing is this: *in which direction does each single weight have to move?* Five parts:\n\n1. **One neuron:** the mistake travels back through three stations.\n2. **A chain of two:** why you go backwards, and what you save by it.\n3. **A real network:** nine numbers, nine slopes, everything by hand.\n4. **One step:** does it really get better? And several examples at once.\n5. **Trust, but check:** mistakes that nobody notices.\n\nYou need the chain rule (A4.2). If you know the computation graphs from A4.7: this is the same thing, now with neurons. A good place for a break is after part 3. Take paper and a pencil. Really!"
+            "body": "You can compute a prediction (C1.2) and measure a mistake (C1.5). One piece is left: *which way should each weight move?* Five parts:\n\n1. **One neuron:** the mistake travels back through three stations.\n2. **A chain of two:** why you go backwards, and what you save by it.\n3. **A real network:** nine numbers, nine slopes, everything by hand.\n4. **One step:** does it really get better? And several examples at once.\n5. **Trust, but check:** mistakes that nobody notices.\n\nYou need the chain rule (A4.2); if you know computation graphs (A4.7), this is the same idea with neurons. Take a break after part 3, and grab paper and pencil!"
           }
         },
         {
@@ -59,60 +59,62 @@
           "id": "u-we-neuron",
           "type": "worked-example",
           "title": "One neuron: first forwards",
+          "content": "Run a single ReLU neuron with input $x = 2$, weight $w = 3$, and bias $b = -1$ forward toward target $3$. Compute its half-squared-error loss and note what values you must save.",
           "data": [
             {
               "label": "The neuron",
-              "content": "Input $x = 2$, weight $w = 3$, bias $b = -1$. With ReLU. It should say $3$."
+              "content": "Input is $x = 2$, weight $w = 3$, and bias $b = -1$, using ReLU toward target $3$."
             },
             {
               "label": "The score",
-              "content": "$z = 3 \\cdot 2 - 1 = 5$."
+              "content": "The score is $z = 3 \\cdot 2 - 1 = 5$."
             },
             {
               "label": "The bend",
-              "content": "$h = \\max(0, 5) = 5$."
+              "content": "After ReLU, $h = \\max(0, 5) = 5$."
             },
             {
               "label": "The loss",
-              "content": "Half the squared error: $L = \\frac12(5 - 3)^2 = 2$. (The half is only there so that the slope looks nicer: it's then simply $h - \\text{truth}$.)"
+              "content": "Half the squared error is $L = \\frac12(5 - 3)^2 = 2$. (The half keeps the slope simple: $h - \\text{truth}$.)"
             },
             {
               "label": "Keep everything",
-              "content": "Write down $x = 2$, $z = 5$ and $h = 5$. We'll need them in a moment."
+              "content": "Save $x = 2$, $z = 5$, and $h = 5$ because we need them on the way back."
             }
           ],
           "meta": {
-            "insight": "The forward pass isn't only there for the prediction. It also leaves the notes that the way back depends on. That's why training needs much more memory than predicting."
+            "insight": "The forward pass also saves notes for the backward pass, which is why training takes much more memory than predicting."
           }
         },
         {
           "id": "u-we-back",
           "type": "worked-example",
           "title": "And now backwards, station by station",
+          "content": "Using the saved values ($x = 2$, $z = 5$, $h = 5$, target $3$), walk backward through the three stations to find the slopes for $w$ and $b$.",
           "data": [
             {
               "label": "Station 1: the output",
-              "content": "How does the loss react to $h$? $h - \\text{truth} = 5 - 3 = 2$. \"You're 2 too high.\""
+              "content": "How does the loss react to $h$? It gives $h - \\text{truth} = 5 - 3 = 2$ — \"you're 2 too high.\""
             },
             {
               "label": "Station 2: the bend",
-              "content": "How does $h$ react to $z$? The slope of ReLU at $5$ is $1$. So the message passes unchanged: $2 \\cdot 1 = 2$. This is the **[[blame]]** of the neuron."
+              "content": "How does $h$ react to $z$? ReLU has slope $1$ at $5$, so $2 \\cdot 1 = 2$ passes through unchanged. This is the neuron's **[[blame]]**."
             },
             {
               "label": "Station 3: the weight",
-              "content": "How does $z = wx + b$ react to $w$? By $x = 2$. So the slope for the weight is $2 \\cdot 2 = 4$."
+              "content": "How does $z = wx + b$ react to $w$? By $x = 2$, so the weight's slope is $2 \\cdot 2 = 4$."
             },
             {
               "label": "And the bias",
-              "content": "$z$ reacts to $b$ one to one. Its slope is the blame itself: $2$."
+              "content": "$z$ reacts to $b$ one-to-one, so its slope equals the blame itself: $2$."
             },
             {
               "label": "In one line",
-              "content": "$\\frac{\\partial L}{\\partial w} = \\underbrace{(h - \\text{truth})}_{2} \\cdot \\underbrace{1}_{\\text{bend}} \\cdot \\underbrace{x}_{2} = 4$. That's the chain rule."
+              "content": "Written together, $\\frac{\\partial L}{\\partial w} = \\underbrace{(h - \\text{truth})}_{2} \\cdot \\underbrace{1}_{\\text{bend}} \\cdot \\underbrace{x}_{2} = 4$ — that is the chain rule."
             }
           ],
           "meta": {
-            "insight": "Remember this sentence, it holds for every weight in every network: **slope of a weight = blame of the neuron × what came in through this weight.**"
+            "insight": "Remember this rule for every weight in every network: **slope of a weight = blame of the neuron × what came in through this weight.**"
           }
         },
         {
@@ -232,7 +234,7 @@
           "data": {
             "variant": "key-idea",
             "label": "ReLU on the way back: a gate",
-            "body": "On the way there, ReLU cuts off the negative scores. And on the way back? Its slope is 1 or 0, so it's a **[[gate]]**:\n\n- **The neuron was active** ($z > 0$): the gate is open. The blame passes unchanged.\n- **The neuron was silent** ($z < 0$): the gate is shut. No blame, and so all its weights have the slope 0.\n\nThat makes sense! Whoever said nothing had no influence on the result. A tiny change of his weights wouldn't have changed anything: he would still have said nothing.\n\nWith the sigmoid or tanh, it isn't a gate but a *damper*: the blame is multiplied by $h(1 - h)$ or $1 - h^2$ (C1.3)."
+            "body": "Going forward, ReLU cuts off negative scores; going backward, its slope is 1 or 0, acting like a **[[gate]]**:\n\n- **The neuron was active** ($z > 0$): the gate is open, so blame passes unchanged.\n- **The neuron was silent** ($z < 0$): the gate is shut, so blame and all its weight slopes are 0.\n\nThat makes sense, since a silent neuron had no effect on the output — nudging its weights slightly leaves it silent.\n\nWith sigmoid or tanh, it acts as a *damper* instead of a gate, multiplying blame by $h(1 - h)$ or $1 - h^2$ (C1.3)."
           }
         },
         {
@@ -259,30 +261,31 @@
           "id": "u-we-chain",
           "type": "worked-example",
           "title": "The chain, with numbers",
+          "content": "Consider a two-neuron chain with $x = 1$, $w_1 = 2$, $w_2 = 3$, and target $5$. Trace it forward and backward to see which blame gets reused.",
           "data": [
             {
               "label": "Forwards",
-              "content": "$x = 1$, $w_1 = 2$, $w_2 = 3$, and the truth is $5$. So $h_1 = 2$ and $h_2 = 6$. The error is $1$, and $L = 0.5$."
+              "content": "With $x = 1$, $w_1 = 2$, $w_2 = 3$, and truth $5$, we get $h_1 = 2$ and $h_2 = 6$. The error is $1$, and $L = 0.5$."
             },
             {
               "label": "Blame of neuron 2",
-              "content": "$6 - 5 = 1$, and the gate is open: $1$."
+              "content": "We get $6 - 5 = 1$, and with an open gate the blame stays $1$."
             },
             {
               "label": "Slope of w2",
-              "content": "Blame times what came in: $1 \\cdot h_1 = 1 \\cdot 2 = 2$."
+              "content": "Blame times input gives $1 \\cdot h_1 = 1 \\cdot 2 = 2$."
             },
             {
               "label": "Blame of neuron 1",
-              "content": "The message: $1 \\cdot w_2 = 3$. The gate is open: $3$."
+              "content": "The message is $1 \\cdot w_2 = 3$, and with an open gate the blame is $3$."
             },
             {
               "label": "Slope of w1",
-              "content": "Blame times what came in: $3 \\cdot x = 3 \\cdot 1 = 3$."
+              "content": "Blame times input gives $3 \\cdot x = 3 \\cdot 1 = 3$."
             }
           ],
           "meta": {
-            "insight": "Look at the two slopes: both contain the blame of neuron 2. We calculated it *once* and used it twice."
+            "insight": "Both slopes reuse the blame of neuron 2, so we computed it *once* and used it twice."
           }
         },
         {
@@ -421,22 +424,23 @@
           "id": "u-we-forward",
           "type": "worked-example",
           "title": "Step 1: forwards",
+          "content": "Compute the forward pass of the two-helper network on this evening's inputs, saving both hidden activations and finding the prediction and half-squared-error loss.",
           "data": [
             {
               "label": "Scores",
-              "content": "$z_1 = 2 + 1 - 1 = 2$, and $z_2 = 4 - 1 - 1 = 2$."
+              "content": "The scores are $z_1 = 2 + 1 - 1 = 2$ and $z_2 = 4 - 1 - 1 = 2$."
             },
             {
               "label": "Behind the bend",
-              "content": "$h_1 = 2$ and $h_2 = 2$. Both gates are open. Note it down!"
+              "content": "ReLU gives $h_1 = 2$ and $h_2 = 2$. Note that both gates are open!"
             },
             {
               "label": "Prediction",
-              "content": "$y = 3 \\cdot 2 - 1 \\cdot 2 + 4 = 8$."
+              "content": "The output is $y = 3 \\cdot 2 - 1 \\cdot 2 + 4 = 8$."
             },
             {
               "label": "Loss",
-              "content": "$L = \\frac12(8 - 10)^2 = 2$."
+              "content": "Half the squared error is $L = \\frac12(8 - 10)^2 = 2$."
             }
           ]
         },
@@ -444,82 +448,85 @@
           "id": "u-we-output",
           "type": "worked-example",
           "title": "Step 2: the output layer",
+          "content": "Using the saved values ($h_1 = 2$, $h_2 = 2$, $y = 8$, target $10$), find the output blame and the three slopes of the output layer.",
           "data": [
             {
               "label": "Blame of the output",
-              "content": "$\\delta = y - \\text{truth} = 8 - 10 = -2$. Negative means: it should have been *more*. (There's no bend after the output, so no gate.)"
+              "content": "The blame is $\\delta = y - \\text{truth} = 8 - 10 = -2$, meaning output should be *higher*. (There is no bend after the output, so no gate.)"
             },
             {
               "label": "Slope of v1",
-              "content": "Blame times what came in: $-2 \\cdot h_1 = -2 \\cdot 2 = -4$."
+              "content": "Blame times input gives $-2 \\cdot h_1 = -2 \\cdot 2 = -4$."
             },
             {
               "label": "Slope of v2",
-              "content": "$-2 \\cdot h_2 = -2 \\cdot 2 = -4$."
+              "content": "Blame times input gives $-2 \\cdot h_2 = -2 \\cdot 2 = -4$."
             },
             {
               "label": "Slope of the bias c",
-              "content": "The blame itself: $-2$."
+              "content": "The bias slope equals the blame itself: $-2$."
             }
           ],
           "meta": {
-            "insight": "Three of nine are done. The letter $\\delta$ (delta) is the usual name for the blame. You'll find it in every book."
+            "insight": "Three of nine slopes are done. Every book uses $\\delta$ (delta) to name the blame."
           }
         },
         {
           "id": "u-we-hidden",
           "type": "worked-example",
           "title": "Step 3: whose fault was it?",
+          "content": "With output blame $-2$, open gates, and output weights $3$ and $-1$, compute the blame sent back to each hidden helper.",
           "data": [
             {
               "label": "First helper",
-              "content": "Meena listened to him with the weight $3$. So: $\\delta_1 = -2 \\cdot 3 \\cdot 1 = -6$. (The last 1 is the open gate.)"
+              "content": "Meena weighted him by $3$, so $\\delta_1 = -2 \\cdot 3 \\cdot 1 = -6$ (the last 1 is the open gate)."
             },
             {
               "label": "Second helper",
-              "content": "She listened to him with the weight $-1$. So: $\\delta_2 = -2 \\cdot (-1) \\cdot 1 = 2$."
+              "content": "Meena weighted him by $-1$, so $\\delta_2 = -2 \\cdot (-1) \\cdot 1 = 2$."
             },
             {
               "label": "Read it",
-              "content": "$-6$: \"You should have said more, and it's urgent.\" $+2$: \"You should have said *less*, because you talked me down.\""
+              "content": "$-6$ says \"speak up urgently\", while $+2$ says \"speak *less*, because you talked me down.\""
             },
             {
               "label": "Where does the sign come from?",
-              "content": "Both of them are responsible for the same mistake (too few cups). But they pull in opposite directions, so they get opposite messages."
+              "content": "Both share the same mistake (too few cups), yet because they pull opposite ways, they get opposite messages."
             }
           ],
           "meta": {
-            "insight": "Blame isn't a punishment and isn't divided up like a cake: $-6$ and $2$ don't add up to $-2$. Each number answers its own question: \"What if *this* helper alone had said a little more?\""
+            "insight": "Blame is not divided like a cake ($-6$ and $2$ do not sum to $-2$). Each asks: \"What if *this* helper alone had said slightly more?\""
           }
         },
         {
           "id": "u-we-weights",
           "type": "worked-example",
           "title": "Step 4: the six numbers of the first layer",
+          "content": "Using the hidden blames ($-6$ and $2$) and inputs ($2$ and $1$), compute the six slopes of the first layer.",
           "data": [
             {
               "label": "Always the same rule",
-              "content": "Slope = blame of the neuron × what came in."
+              "content": "Every weight uses the same rule: slope = blame of the neuron × what came in."
             },
             {
               "label": "First helper",
-              "content": "Cold: $-6 \\cdot 2 = -12$. Market: $-6 \\cdot 1 = -6$. Bias: $-6$."
+              "content": "Cold gives $-6 \\cdot 2 = -12$, market gives $-6 \\cdot 1 = -6$, and bias gives $-6$."
             },
             {
               "label": "Second helper",
-              "content": "Cold: $2 \\cdot 2 = 4$. Market: $2 \\cdot 1 = 2$. Bias: $2$."
+              "content": "Cold gives $2 \\cdot 2 = 4$, market gives $2 \\cdot 1 = 2$, and bias gives $2$."
             },
             {
               "label": "Finished!",
-              "content": "All nine slopes: $(-12, -6, -6)$, $(4, 2, 2)$, and $(-4, -4, -2)$."
+              "content": "All nine slopes are $(-12, -6, -6)$, $(4, 2, 2)$, and $(-4, -4, -2)$."
             },
             {
               "label": "Which number matters most?",
-              "content": "The weight from the cold to the first helper, with $-12$: a strong input, and a helper to whom Meena listens a lot."
+              "content": "The cold weight into the first helper ($-12$) matters most, combining a strong input with a helper Meena listens to closely."
             }
           ],
           "meta": {
-            "insight": "Count the multiplications: only eight, for nine slopes. And this rule doesn't change when the network has a billion weights."
+            "insight": "Only eight multiplications gave all nine slopes — and the exact same rule scales to a billion weights."
           }
         },
         {
@@ -650,26 +657,27 @@
           "id": "u-we-silent",
           "type": "worked-example",
           "title": "Another evening: the second helper says nothing",
+          "content": "Now test a mild evening with input $(0, 2)$ and target $5$, where the second helper stays silent. Compute all nine slopes and spot the two different causes of zeros.",
           "data": [
             {
               "label": "Forwards",
-              "content": "A mild evening with a big market: $(0, 2)$. $z_1 = 0 + 2 - 1 = 1$, and $z_2 = 0 - 2 - 1 = -3$. So $h = (1, 0)$, and $y = 3 + 0 + 4 = 7$. The truth is $5$."
+              "content": "For input $(0, 2)$, $z_1 = 0 + 2 - 1 = 1$ and $z_2 = 0 - 2 - 1 = -3$. That gives $h = (1, 0)$ and $y = 3 + 0 + 4 = 7$ against truth $5$."
             },
             {
               "label": "Blame of the output",
-              "content": "$7 - 5 = 2$: too many this time."
+              "content": "The blame is $7 - 5 = 2$, meaning too many cups this time."
             },
             {
               "label": "Output layer",
-              "content": "$v_1$: $2 \\cdot 1 = 2$. $v_2$: $2 \\cdot 0 = 0$. $c$: $2$."
+              "content": "The slopes are $2 \\cdot 1 = 2$ for $v_1$, $2 \\cdot 0 = 0$ for $v_2$, and $2$ for $c$."
             },
             {
               "label": "Hidden blame",
-              "content": "$\\delta_1 = 2 \\cdot 3 \\cdot 1 = 6$. $\\delta_2 = 2 \\cdot (-1) \\cdot 0 = 0$: the gate is shut."
+              "content": "We get $\\delta_1 = 2 \\cdot 3 \\cdot 1 = 6$, and $\\delta_2 = 2 \\cdot (-1) \\cdot 0 = 0$ because the gate is shut."
             },
             {
               "label": "First layer",
-              "content": "First helper: cold $6 \\cdot 0 = 0$, market $6 \\cdot 2 = 12$, bias $6$. Second helper: $0$, $0$, $0$."
+              "content": "First helper: cold $6 \\cdot 0 = 0$, market $6 \\cdot 2 = 12$, and bias $6$. Second helper: $0$, $0$, and $0$."
             }
           ],
           "meta": {
@@ -704,34 +712,35 @@
           "id": "u-we-step",
           "type": "worked-example",
           "title": "One step with the rate 0.01",
+          "content": "Apply one gradient-descent step with learning rate 0.01 using the first evening's nine slopes. Does the loss drop on that same evening?",
           "data": [
             {
               "label": "First helper",
-              "content": "$1 + 0.12 = 1.12$, $\\;1 + 0.06 = 1.06$, $\\;-1 + 0.06 = -0.94$."
+              "content": "The weights update to $1 + 0.12 = 1.12$, $\\;1 + 0.06 = 1.06$, and $\\;-1 + 0.06 = -0.94$."
             },
             {
               "label": "Second helper",
-              "content": "$2 - 0.04 = 1.96$, $\\;-1 - 0.02 = -1.02$, $\\;-1 - 0.02 = -1.02$."
+              "content": "The weights update to $2 - 0.04 = 1.96$, $\\;-1 - 0.02 = -1.02$, and $\\;-1 - 0.02 = -1.02$."
             },
             {
               "label": "Output",
-              "content": "$3 + 0.04 = 3.04$, $\\;-1 + 0.04 = -0.96$, $\\;4 + 0.02 = 4.02$."
+              "content": "The weights update to $3 + 0.04 = 3.04$, $\\;-1 + 0.04 = -0.96$, and $\\;4 + 0.02 = 4.02$."
             },
             {
               "label": "The same evening again",
-              "content": "$z_1 = 2.24 + 1.06 - 0.94 = 2.36$, and $z_2 = 3.92 - 1.02 - 1.02 = 1.88$."
+              "content": "Now $z_1 = 2.24 + 1.06 - 0.94 = 2.36$ and $z_2 = 3.92 - 1.02 - 1.02 = 1.88$."
             },
             {
               "label": "New prediction",
-              "content": "$3.04 \\cdot 2.36 - 0.96 \\cdot 1.88 + 4.02 \\approx 9.39$. It was 8, and 10 is right."
+              "content": "The prediction becomes $3.04 \\cdot 2.36 - 0.96 \\cdot 1.88 + 4.02 \\approx 9.39$, up from 8 toward the true 10."
             },
             {
               "label": "The loss",
-              "content": "From $2$ to $0.19$. With a single step!"
+              "content": "The loss drops from $2$ down to $0.19$ in a single step!"
             }
           ],
           "meta": {
-            "insight": "No number changed by more than $0.12$, but together, they moved the prediction by $1.39$. Many small corrections in the right direction: that's how networks learn."
+            "insight": "No weight moved by more than $0.12$, yet together they shifted the prediction by $1.39$ — many small nudges add up to learning."
           }
         },
         {
@@ -829,60 +838,62 @@
           "id": "u-we-two",
           "type": "worked-example",
           "title": "Two evenings at once",
+          "content": "Average the nine slopes from both evenings together to compute one batch update. What happens to the conflicting biases?",
           "data": [
             {
               "label": "The rule",
-              "content": "The loss of several examples is the mean of the single losses. So the slope is the mean of the single slopes, too."
+              "content": "Because batch loss is the mean of individual losses, its slope is simply the mean of individual slopes."
             },
             {
               "label": "First helper",
-              "content": "Cold: $\\frac{-12 + 0}{2} = -6$. Market: $\\frac{-6 + 12}{2} = 3$. Bias: $\\frac{-6 + 6}{2} = 0$."
+              "content": "Cold gives $\\frac{-12 + 0}{2} = -6$, market gives $\\frac{-6 + 12}{2} = 3$, and bias gives $\\frac{-6 + 6}{2} = 0$."
             },
             {
               "label": "Second helper",
-              "content": "$\\frac{4 + 0}{2} = 2$, $\\frac{2 + 0}{2} = 1$, $\\frac{2 + 0}{2} = 1$."
+              "content": "The averages are $\\frac{4 + 0}{2} = 2$, $\\frac{2 + 0}{2} = 1$, and $\\frac{2 + 0}{2} = 1$."
             },
             {
               "label": "Output",
-              "content": "$\\frac{-4 + 2}{2} = -1$, $\\frac{-4 + 0}{2} = -2$, $\\frac{-2 + 2}{2} = 0$."
+              "content": "The averages are $\\frac{-4 + 2}{2} = -1$, $\\frac{-4 + 0}{2} = -2$, and $\\frac{-2 + 2}{2} = 0$."
             },
             {
               "label": "What happened to the biases?",
-              "content": "One evening says \"more in general!\", the other one says \"less in general!\". They cancel out. What's left is the useful part: listen more to the cold, and less to the market."
+              "content": "One evening asks for more in general and the other asks for less, so they cancel out — leaving only the shared signal: listen more to cold, less to market."
             }
           ],
           "meta": {
-            "insight": "A single example often shouts something one-sided. Several together say what they have in common. That's why you train with groups of examples (*batches*)."
+            "insight": "One example often shouts something one-sided, while a *batch* reveals what examples have in common."
           }
         },
         {
           "id": "u-we-twice",
           "type": "worked-example",
           "title": "What if somebody is heard by two people?",
+          "content": "A hidden neuron with $h = 2$ feeds two next-layer neurons with weights $3$ and $-2$ and blames $2$ and $-2$. How much blame flows back to $h$?",
           "data": [
             {
               "label": "The situation",
-              "content": "A hidden neuron with $h = 2$ feeds *two* neurons in the next layer, with the weights $3$ and $-2$. Their blames are $2$ and $-2$."
+              "content": "A hidden neuron ($h = 2$) feeds *two* neurons with weights $3$ and $-2$, whose blames are $2$ and $-2$."
             },
             {
               "label": "The first path",
-              "content": "$2 \\cdot 3 = 6$."
+              "content": "The first path sends back $2 \\cdot 3 = 6$."
             },
             {
               "label": "The second path",
-              "content": "$-2 \\cdot (-2) = 4$."
+              "content": "The second path sends back $-2 \\cdot (-2) = 4$."
             },
             {
               "label": "Together",
-              "content": "$6 + 4 = 10$. The messages of all the paths are **added**."
+              "content": "Together they sum to $6 + 4 = 10$, because all incoming blame paths are **added**."
             },
             {
               "label": "Why add?",
-              "content": "If $h$ rises a little, *both* neurons notice it. The effect on the loss is the sum of the two effects."
+              "content": "Nudging $h$ affects *both* neurons, so the total effect on loss is the sum of both effects."
             }
           ],
           "meta": {
-            "insight": "On the way there, a value is *copied* to everybody who needs it. On the way back, the messages are *added*. Forgetting one of the paths is another classic mistake."
+            "insight": "Going forward, values are *copied* to everyone who needs them; going backward, messages are *added*. Missing a path is a classic bug."
           }
         },
         {
@@ -1037,27 +1048,27 @@
           "data": [
             {
               "label": "Everything right",
-              "content": "The loss falls to 0. The network has found the rule."
+              "content": "The loss drops cleanly to 0, meaning the network found the rule."
             },
             {
               "label": "The gate forgotten",
-              "content": "Silent neurons get blame, too. The loss falls from $15.72$ to about $2$. That looks like learning! But then it stops, and it even rises again."
+              "content": "Even silent neurons receive blame, so loss falls from $15.72$ to about $2$ — looking like learning — before stalling and rising back up."
             },
             {
               "label": "The output weight forgotten",
-              "content": "Here, the hidden neurons get the raw blame of the output, without $v$. It's plainly wrong, and it *still* gets to 0, only more slowly."
+              "content": "Hidden neurons get raw output blame without $v$. It is clearly wrong, yet it *still* reaches 0, just more slowly."
             },
             {
               "label": "What's the consequence?",
-              "content": "A falling loss does *not* prove that your backward pass is right. There's no error message. You'd only wonder why your network is a bit worse than others."
+              "content": "A falling loss never proves your backward pass is right. There is no error message, only slightly worse accuracy than other networks."
             },
             {
               "label": "What helps?",
-              "content": "The check. For the first weight, it feels $-1.917$. The right version says $-1.917$, the second one $-4.750$, and the third one $-1.278$. Caught!"
+              "content": "Gradient checking probes $-1.917$ on the first weight. The right code gives $-1.917$, while the bugs give $-4.750$ and $-1.278$ — caught!"
             }
           ],
           "meta": {
-            "insight": "Networks are forgiving: they learn as long as the direction is *roughly* right. That's wonderful in everyday life, and terrible when you're looking for mistakes."
+            "insight": "Networks are forgiving and learn whenever direction is *roughly* right — wonderful in practice, frustrating when hunting bugs."
           },
           "content": "See how silent backprop mistakes (wrong sign, missing factor, stale cache) still make the loss decrease — and why gradient checking catches them."
         },
@@ -1067,7 +1078,7 @@
           "title": "Does the blame show the culprit?",
           "meta": {
             "misconception": "The neuron with the largest blame is the one that has made the mistake, and it should be corrected or removed.",
-            "correction": "The blame isn't a verdict. It only says how the loss would react if this neuron said a little more. On our first evening, the first helper had −6, and he had done nothing wrong: he had reported exactly what he saw. He's simply the one with the longest lever. And a neuron with the blame 0 isn't necessarily good. Maybe it was just silent. So read the blame as a request for next time, and not as a judgement about yesterday."
+            "correction": "Blame is not a moral verdict; it only measures how loss changes if a neuron says slightly more. On our first evening, the first helper got −6 despite reporting honestly, simply because he had the longest lever. And blame 0 does not mean perfection — the neuron may just have been silent. Read blame as a request for next time, not a verdict on yesterday."
           }
         },
         {
@@ -1221,7 +1232,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Two directions, and does the brain do this?",
-          "content": "**Two directions.** You can also carry slopes *forwards*: \"If this weight rises, how does everything after it change?\" That's *forward mode*. For one input and many outputs, it's the better choice. A network has it the other way round: millions of weights and one loss. So one uses *reverse mode*, and backpropagation is its best-known example (A4.7). The price is the memory: you have to keep all the values from the way there.\n\n**Less memory.** You can throw away part of the values and calculate them again on the way back (*checkpointing*). With $L$ layers, it's enough to keep about $\\sqrt{L}$ of them, for roughly one additional forward pass. Large language models are often trained in this way.\n\n**Who invented it?** Seppo Linnainmaa described the general method in 1970, in his master's thesis. Paul Werbos suggested it for neural networks in the 1970s and 80s. It became famous in 1986 through a short article by David Rumelhart, Geoffrey Hinton and Ronald Williams, which showed that hidden neurons find useful features by themselves in this way.\n\n**Does the brain do that?** Probably not like this. The way back would need the same weights as the way there, and nerve cells pass signals on in one direction only. But remember the third row of the table: even with the *wrong* output weight, the network learned. In 2016, Lillicrap and others showed that networks can often learn even if the blame travels back through fixed *random* weights (*feedback alignment*). In the course of the training, the forward weights adapt to them. On large, difficult tasks, however, this works clearly worse than real backpropagation.\n\n**At the corner.** At exactly $z = 0$, ReLU has no slope. Libraries usually take 0. Mathematically, any number between 0 and 1 would be a *subgradient*. This hardly matters, but it explains small differences between two programs.",
+          "content": "**Two directions.** You can also push slopes *forward* (\"if this weight rises, how does everything after change?\"), called *forward mode*, which suits one input and many outputs. Networks have the reverse (millions of weights, one loss), so they use *reverse mode* — backpropagation (A4.7) — paying memory to save forward values.\n\n**Less memory.** *Checkpointing* discards some values and recomputes them going back. With $L$ layers, saving roughly $\\sqrt{L}$ values costs about one extra forward pass, which large language models often use.\n\n**Who invented it?** Seppo Linnainmaa described the general method in his 1970 master's thesis, and Paul Werbos proposed it for neural networks in the 1970s–80s. In 1986, David Rumelhart, Geoffrey Hinton, and Ronald Williams made it famous by showing hidden neurons discover useful features automatically.\n\n**Does the brain do that?** Probably not directly, since backward travel would need the same weights as forward travel while real neurons signal one way. Still, row three showed networks learn even with wrong weights. In 2016, Lillicrap et al. showed fixed random backward weights can work (*feedback alignment*), though worse than true backpropagation on hard tasks.\n\n**At the corner.** At $z = 0$, ReLU has no slope, and libraries usually pick 0. Technically any value between 0 and 1 is a valid *subgradient*, explaining tiny differences across programs.",
           "data": {
             "level": "advanced"
           }
@@ -1230,7 +1241,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Nobody writes it by hand any more.** In PyTorch, the whole chapter is one line: `loss.backward()`. The library notes every calculation on the way there, and then goes back automatically. So why did you learn it? Because of the moments when it *doesn't* work.\n\n**Reading symptoms.** All the slopes of a layer are 0? Then a gate is shut, or somebody has cut the path. They get smaller from layer to layer? The dampers (C1.3). They're enormous? Large weights that are multiplied. Whoever has done the walk on foot knows where to look.\n\n**What does the picture depend on?** If you follow the blame back to the *input*, you learn which pixels would change the decision the most. Such *heat maps* have shown, for example, that an image classifier recognised horses by the photographer's name in the corner of the picture.\n\n**Fooling networks.** If you change each pixel by a tiny amount in the direction of its slope, a panda can become a \"gibbon\" for the network, although nobody can see a difference. This is backpropagation as well, only with the picture instead of the weights.\n\n**The same idea elsewhere.** Weather services have used this method for decades: \"Which measurement of yesterday would I have to correct for today's forecast to be right?\" They call it the *adjoint method*."
+          "content": "**Nobody writes it by hand any more.** In PyTorch, this entire chapter is `loss.backward()`. We learned it for the moments when things *break*.\n\n**Reading symptoms.** All slopes in a layer equal 0? A gate shut or a path broke. Shrinking layer by layer? Dampers (C1.3). Huge? Multiplied big weights. Walking it on foot tells you where to look.\n\n**What does the picture depend on?** Sending blame back to the *input* shows which pixels sway the decision most. Such *heat maps* once revealed a horse classifier keyed on the photographer's name in the corner.\n\n**Fooling networks.** Nudging pixels slightly along their slopes can turn a panda into a \"gibbon\" to a network while looking identical to humans — backpropagation on the image instead of weights.\n\n**The same idea elsewhere.** Weather services have used this for decades as the *adjoint method*, asking which yesterday measurement to adjust so today's forecast matches reality."
         },
         {
           "id": "u-summary",
