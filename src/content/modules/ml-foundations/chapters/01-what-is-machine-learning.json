@@ -46,6 +46,18 @@
     {
       "term": "baseline",
       "definition": "A very simple method, such as always answering with the average. A model is only useful if it beats it."
+    },
+    {
+      "term": "structured data",
+      "definition": "Data in a table, where every column has a fixed meaning. Also called tabular data."
+    },
+    {
+      "term": "unstructured data",
+      "definition": "Data without fixed columns, such as images, sound and text."
+    },
+    {
+      "term": "label",
+      "definition": "The known answer that belongs to a training example. Another word for the target, used mostly for classification."
     }
   ],
   "stages": {
@@ -121,6 +133,69 @@
             "variant": "definition",
             "label": "The words everybody uses",
             "body": "- One row is an **example** (or data point). We have $N$ of them.\n- A **[[feature]]** is a column the model may use. All features of an example form the vector $\\mathbf{x}$.\n- The **[[target]]** $y$ is the column we want to know.\n- The model's answer is the **prediction** $\\hat y = f(\\mathbf{x})$, read \"y hat\".\n- **Training** means finding the parameters from the examples.\n- **Inference** means using the finished model on new inputs."
+          }
+        },
+        {
+          "id": "u-structured",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Tables, and everything that isn't a table",
+            "body": "Meena's notebook is a table: every row is a day, and every column has a fixed meaning. Such data are called **[[structured data]]** (or *tabular data*). Sales, sensor readings and bank transfers look like this.\n\nBut most of what people produce doesn't come in columns: photos, recordings, messages, videos. This is **[[unstructured data]]**. Pixel number 4,711 of a photo has no fixed meaning. In one photo it belongs to a cat, and in the next one to the sky.\n\nFor the computer, both become numbers in the end. The difference is **who finds the useful features**:\n\n- With a table, *you* do. A person has already decided that temperature and rain matter.\n- With photos, sound and text, a neural network usually learns the features itself, and it needs many more examples for that.\n\n**Where do the answers come from?** The targets are also called **[[label]]s**. Sometimes you get them for free, because the world writes them down: the number of cups that were sold, or whether a customer paid. Often, though, somebody has to look at each photo and type *cat* or *dog*. This takes time and money, and people make mistakes. That's why the labels are often the most expensive part of a project."
+          }
+        },
+        {
+          "id": "u-table-structured",
+          "type": "comparison",
+          "title": "Two kinds of data",
+          "data": {
+            "headers": [
+              "",
+              "Structured",
+              "Unstructured"
+            ],
+            "items": [
+              [
+                "Examples",
+                "sales, sensor readings, customer lists",
+                "photos, sound, text, video"
+              ],
+              [
+                "One example is",
+                "a row with a few dozen columns",
+                "thousands or millions of numbers"
+              ],
+              [
+                "Who finds the features?",
+                "usually people",
+                "usually the network"
+              ],
+              [
+                "Good first choice",
+                "linear models (B2), trees and boosting (B4)",
+                "neural networks (Part C), often already trained by somebody else"
+              ],
+              [
+                "Where you'll meet it",
+                "Part B",
+                "B7.1 (first steps with text), Parts C and D"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-pred-structured",
+          "type": "prediction-prompt",
+          "content": "A hospital has 2,000 X-ray images, and for each of them a table row with age, weight and blood pressure. Which statement is right?",
+          "data": {
+            "options": [
+              "Both are unstructured, because they're about people",
+              "The images are structured, because they consist of pixels in rows and columns",
+              "The table is structured, and the images are unstructured",
+              "Only the table can be used for machine learning"
+            ],
+            "answer": "The table is structured, and the images are unstructured.",
+            "explanation": "Pixels do stand in rows and columns, but no column has a fixed meaning of its own. In the table, the column *age* means the same thing for every patient. Both can be used, even together."
           }
         },
         {
