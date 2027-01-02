@@ -1,4 +1,4 @@
-export type CurriculumPartId = 'A' | 'B' | 'C' | 'D';
+export type CurriculumPartId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 
 export interface CurriculumPartMeta {
   id: CurriculumPartId;
@@ -10,10 +10,12 @@ export const CURRICULUM_PARTS: Record<CurriculumPartId, CurriculumPartMeta> = {
   A: { id: 'A', label: 'Part A', title: 'Math for ML' },
   B: { id: 'B', label: 'Part B', title: 'Classical ML' },
   C: { id: 'C', label: 'Part C', title: 'Deep Learning Foundations' },
-  D: { id: 'D', label: 'Part D', title: 'Advanced Architectures' },
+  D: { id: 'D', label: 'Part D', title: 'Language' },
+  E: { id: 'E', label: 'Part E', title: 'Transformers' },
+  F: { id: 'F', label: 'Part F', title: 'Reinforcement Learning' },
 };
 
-const PART_ORDER: CurriculumPartId[] = ['A', 'B', 'C', 'D'];
+const PART_ORDER: CurriculumPartId[] = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 interface ModulePartMapping {
   part: CurriculumPartId;
@@ -50,10 +52,23 @@ const MODULE_PART_MAP: Record<string, ModulePartMapping> = {
   'training-deep-nets': { part: 'C', code: 'C2', partOrder: 2 },
   'pytorch-practice': { part: 'C', code: 'C3', partOrder: 3 },
 
-  // Part D: Advanced Architectures
-  'cnn-vision': { part: 'D', code: 'D1', partOrder: 1 },
-  'sequences-rnns': { part: 'D', code: 'D2', partOrder: 2 },
-  transformers: { part: 'D', code: 'D3', partOrder: 3 },
+  // Part D: Language
+  'text-and-words': { part: 'D', code: 'D1', partOrder: 1 },
+  'sequence-models': { part: 'D', code: 'D2', partOrder: 2 },
+  'sentence-structure': { part: 'D', code: 'D3', partOrder: 3 },
+  'language-understanding': { part: 'D', code: 'D4', partOrder: 4 },
+  conversation: { part: 'D', code: 'D5', partOrder: 5 },
+
+  // Part E: Transformers
+  'transformer-core': { part: 'E', code: 'E1', partOrder: 1 },
+  'model-families': { part: 'E', code: 'E2', partOrder: 2 },
+  'efficient-transformers': { part: 'E', code: 'E3', partOrder: 3 },
+
+  // Part F: Reinforcement Learning
+  'rl-foundations': { part: 'F', code: 'F1', partOrder: 1 },
+  'policy-gradients': { part: 'F', code: 'F2', partOrder: 2 },
+  'rl-for-language-models': { part: 'F', code: 'F3', partOrder: 3 },
+  'rl-electives': { part: 'F', code: 'F4', partOrder: 4 },
 };
 
 export interface ModuleLike {
@@ -90,7 +105,7 @@ export function getModulePartOrder(mod: ModuleLike): number {
   const mapped = MODULE_PART_MAP[getModuleKey(mod)];
   if (mapped) return mapped.partOrder;
   const code = getModuleCode(mod);
-  const match = /^[A-D](\d+)$/.exec(code);
+  const match = /^[A-F](\d+)$/.exec(code);
   if (match) return Number(match[1]);
   return mod.order;
 }
@@ -106,6 +121,8 @@ export function groupModulesByPart<T extends ModuleLike>(modules: T[]): PartGrou
     B: [],
     C: [],
     D: [],
+    E: [],
+    F: [],
   };
 
   for (const mod of modules) {

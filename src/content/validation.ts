@@ -25,7 +25,7 @@ export const ModuleConfigSchema = z.object({
   id: z.string().min(1, 'Module id is required'),
   slug: z.string().min(1, 'Module slug is required'),
   order: z.number().int('Module order must be an integer'),
-  part: z.enum(['A', 'B', 'C', 'D']).optional(),
+  part: z.enum(['A', 'B', 'C', 'D', 'E', 'F']).optional(),
   code: z.string().min(1).optional(),
   title: z.string().min(1, 'Module title is required'),
   description: z.string().optional(),

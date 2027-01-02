@@ -20,7 +20,7 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 - The owner has more plans for Part B. Don't start anything new there before she has shared them.
 
 **What comes next, in this order**
-1. **The setup patch** (small, no content). Everything it needs is in "Setup before D1.1" below.
+1. **The setup patch**: done. What it changed is in "Setup before D1.1" below.
 2. **D1.1, Cleaning Text.** Then the other chapters of Part D in order. Then Part E, and then Part F.
 
 **What the owner has decided**

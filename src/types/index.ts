@@ -3,7 +3,7 @@ export interface Module {
   title: string;
   description: string;
   order: number;
-  part?: 'A' | 'B' | 'C' | 'D';
+  part?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
   code?: string;
   slug?: { current: string };
   chapters?: Topic[];
