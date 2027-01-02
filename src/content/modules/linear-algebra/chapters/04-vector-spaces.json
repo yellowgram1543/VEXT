@@ -889,25 +889,25 @@
               "id": "pcon-3",
               "question": "$A\\mathbf{x} = \\mathbf{b}$ has **no** solution. What does that say about $\\mathbf{b}$?",
               "options": [
-                "$\\mathbf{b} = \\mathbf{0}$",
-                "$\\mathbf{b}$ is not in the span of the columns of $A$",
-                "$\\mathbf{b}$ is in the null space of $A$",
-                "$A$ must be square"
+                "The vector $\\mathbf{b}$ must be the zero vector $\\mathbf{0}$",
+                "$\\mathbf{b}$ is outside the column space of $A$",
+                "$\\mathbf{b}$ must lie in the null space of $A$",
+                "The matrix $A$ must be square and invertible"
               ],
               "correctAnswer": 1,
-              "explanation": "$A\\mathbf{x}$ ranges exactly over the column space, so no solution means $\\mathbf{b}$ is outside it."
+              "explanation": "$A\\mathbf{x}$ ranges exactly over the column space (the span of the columns of $A$), so no solution means $\\mathbf{b}$ is outside it."
             },
             {
               "id": "pcon-4",
               "question": "Which vector space could hold a $28 \\times 28$ grayscale image?",
               "options": [
-                "$\\mathbb{R}^{28}$",
-                "$\\mathbb{R}^{28 \\times 28}$ (or equivalently $\\mathbb{R}^{784}$)",
-                "Only $\\mathbb{R}^2$",
-                "Images aren't vectors"
+                "Only the 28-dimensional space $\\mathbb{R}^{28}$",
+                "$\\mathbb{R}^{28 \\times 28}$ (or $\\mathbb{R}^{784}$)",
+                "The two-dimensional plane $\\mathbb{R}^2$",
+                "None, because images aren't vectors"
               ],
               "correctAnswer": 1,
-              "explanation": "Each image is a $28 \\times 28$ matrix of brightness values, which can be flattened to 784 numbers. Adding images and scaling brightness are the vector operations."
+              "explanation": "Each image is a $28 \\times 28$ matrix of brightness values in $\\mathbb{R}^{28 \\times 28}$, which can equivalently be flattened to 784 numbers in $\\mathbb{R}^{784}$. Adding images and scaling brightness are the vector operations."
             }
           ]
         }
@@ -993,12 +993,12 @@
           "code": "import numpy as np\nA = np.column_stack([[1, 0, 1], [0, 1, 1]])   # 3 x 2\nb = np.array([1, 2, 3])\nx = np.linalg.solve(A, b)\n# LinAlgError: Last 2 dimensions of the array must be square",
           "options": [
             "`np.column_stack` should be `np.row_stack`",
-            "`np.linalg.solve` only works for square matrices; use `np.linalg.lstsq` and check `A @ x` against `b`",
-            "`b` must be a column vector of shape (3, 1)",
-            "Two vectors can never span anything in $\\mathbb{R}^3$"
+            "Use `np.linalg.lstsq` instead of `solve`",
+            "`b` must have column shape (3, 1)",
+            "Two vectors never span anything in $\\mathbb{R}^3$"
           ],
           "correctAnswer": 1,
-          "explanation": "A $3 \\times 2$ system has more equations than unknowns. `lstsq` finds the best coefficients for any shape; $\\mathbf{b}$ is in the span exactly when they reproduce it."
+          "explanation": "`np.linalg.solve` only works for square matrices, and a $3 \\times 2$ system has more equations than unknowns. `lstsq` finds the best coefficients for any shape; $\\mathbf{b}$ is in the span exactly when `A @ x` reproduces `b`."
         },
         {
           "id": "q7",
@@ -1006,13 +1006,13 @@
           "dimension": "Theory",
           "question": "Is the set of all $2 \\times 2$ matrices with determinant $0$ (i.e. $ad - bc = 0$) a subspace?",
           "options": [
-            "Yes: it contains the zero matrix",
-            "No: $\\begin{bmatrix} 1 & 0 \\\\ 0 & 0 \\end{bmatrix} + \\begin{bmatrix} 0 & 0 \\\\ 0 & 1 \\end{bmatrix} = I$, which has determinant 1",
-            "Yes: it's closed under scaling",
-            "No: it doesn't contain the zero matrix"
+            "Yes, because it contains the zero matrix",
+            "No, because it isn't closed under addition",
+            "Yes, because it is closed under scalar multiplication",
+            "No, because it doesn't contain the zero matrix"
           ],
           "correctAnswer": 1,
-          "explanation": "It contains the zero matrix and is closed under scaling, but not under addition, and one failure is enough."
+          "explanation": "It contains the zero matrix and is closed under scaling, but not under addition: $\\begin{bmatrix} 1 & 0 \\\\ 0 & 0 \\end{bmatrix} + \\begin{bmatrix} 0 & 0 \\\\ 0 & 1 \\end{bmatrix} = I$, which has determinant 1. One failure is enough."
         },
         {
           "id": "q8",
@@ -1020,13 +1020,13 @@
           "dimension": "Practical",
           "question": "A linear regression model predicts $X\\mathbf{w}$ for a data matrix $X$. Where must every prediction vector lie, whatever weights $\\mathbf{w}$ you choose?",
           "options": [
-            "In the null space of $X$",
-            "In the column space of $X$ (the span of its feature columns)",
-            "Exactly at the true targets $\\mathbf{y}$",
-            "Anywhere in $\\mathbb{R}^n$"
+            "In the null space of the feature matrix $X$",
+            "In the column space of $X$",
+            "Exactly at the true target vector $\\mathbf{y}$",
+            "Anywhere in the full space $\\mathbb{R}^n$"
           ],
           "correctAnswer": 1,
-          "explanation": "$X\\mathbf{w} = w_1\\mathbf{x}_1 + \\dots + w_d\\mathbf{x}_d$ is a combination of the feature columns. A linear model can only output vectors in that subspace."
+          "explanation": "$X\\mathbf{w} = w_1\\mathbf{x}_1 + \\dots + w_d\\mathbf{x}_d$ is a combination of the feature columns (the span of its feature columns). A linear model can only output vectors in that subspace."
         },
         {
           "id": "q9",

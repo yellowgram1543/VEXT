@@ -950,13 +950,13 @@
           "question": "This code is meant to check whether $\\mathbf{x}$ solves $A\\mathbf{x} = \\mathbf{b}$, but it prints a 2 × 2 array instead of $(4, 7)$. What is wrong?",
           "code": "import numpy as np\nA = np.array([[2, 1], [1, 3]])\nx = np.array([1, 2])\nprint(A * x)   # expected [4 7]",
           "options": [
-            "`np.array` should be `np.matrix`",
-            "`*` multiplies entry by entry; the matrix-vector product is `A @ x`",
-            "`x` must be a row vector",
+            "`np.array` should be `np.matrix` instead",
+            "Use `A @ x` for the matrix product",
+            "`x` must be reshaped into a row vector",
             "Nothing; `A * x` is the matrix product"
           ],
           "correctAnswer": 1,
-          "explanation": "In NumPy, `*` is element-wise (with broadcasting), giving `[[2, 2], [1, 6]]`. `A @ x` computes the row-times-column product `[4, 7]`."
+          "explanation": "`*` multiplies entry by entry (with broadcasting), giving `[[2, 2], [1, 6]]`. `A @ x` computes the row-times-column product `[4, 7]`."
         },
         {
           "id": "q8",
@@ -966,8 +966,8 @@
           "options": [
             "Exactly one exact solution, because there are 2 unknowns",
             "Almost certainly no exact solution, so we look for the weights that fit best",
-            "Infinitely many exact solutions",
-            "It cannot be written as a linear system"
+            "Infinitely many exact solutions, because there are more houses than weights",
+            "No linear system at all, because the intercept term $w_2$ is not linear"
           ],
           "correctAnswer": 1,
           "explanation": "200 noisy equations in 2 unknowns almost never all hold exactly. Linear regression finds the best approximate solution (least squares)."

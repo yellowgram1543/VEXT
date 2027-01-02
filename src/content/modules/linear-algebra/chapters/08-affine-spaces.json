@@ -803,22 +803,22 @@
               "id": "pcon-1",
               "question": "Which statement about $L = \\mathbf{x}_0 + U$ is true?",
               "options": [
-                "$\\mathbf{x}_0$ is the only possible support point",
-                "$U$ is determined by $L$; the support point can be any point of $L$",
-                "$L$ always contains $\\mathbf{0}$",
-                "$L$ is closed under addition"
+                "$\\mathbf{x}_0$ is the only valid support point for $L$",
+                "Any point in $L$ works as the support point",
+                "The set $L$ must always contain the origin $\\mathbf{0}$",
+                "The set $L$ is always closed under vector addition"
               ],
               "correctAnswer": 1,
-              "explanation": "$U$ is the set of differences of points in $L$. Any point of $L$ can be the support point."
+              "explanation": "$U$ is determined by $L$ (it is the set of differences of points in $L$), while the support point can be any point of $L$."
             },
             {
               "id": "pcon-2",
               "question": "Two consistent systems $A\\mathbf{x} = \\mathbf{b}_1$ and $A\\mathbf{x} = \\mathbf{b}_2$ (same $A$) have solution sets that are…",
               "options": [
-                "always the same",
-                "parallel: shifted copies of $\\ker A$",
-                "always perpendicular",
-                "unrelated"
+                "always identical sets",
+                "parallel shifted copies of $\\ker A$",
+                "always perpendicular to each other",
+                "unrelated in shape and direction"
               ],
               "correctAnswer": 1,
               "explanation": "Both are $\\mathbf{x}_p + \\ker A$ for different particular solutions."
@@ -827,13 +827,13 @@
               "id": "pcon-3",
               "question": "Which operation do affine maps always preserve?",
               "options": [
-                "Lengths",
-                "Angles",
-                "Midpoints (affine combinations)",
-                "The origin"
+                "All vector lengths",
+                "Angles between lines",
+                "Midpoints of segments",
+                "The origin $\\mathbf{0}$"
               ],
               "correctAnswer": 2,
-              "explanation": "Affine maps respect weighted averages whose weights sum to 1. Lengths and angles change under stretches and shears; the origin moves under translations."
+              "explanation": "Affine maps preserve midpoints (and all affine combinations, i.e. weighted averages whose weights sum to 1). Lengths and angles change under stretches and shears; the origin moves under translations."
             }
           ]
         }
@@ -947,10 +947,10 @@
           "question": "This code should describe the plane through three points, but `on_affine(p1, D, p)` gives wrong answers. What's the bug?",
           "code": "import numpy as np\np1, p2, p3 = np.array([1, 0, 0]), np.array([0, 1, 0]), np.array([0, 0, 1])\nD = [p2, p3]               # direction vectors of the plane\n# plane = p1 + span(D)",
           "options": [
-            "Directions must be differences: `D = [p2 - p1, p3 - p1]`",
-            "`p1` should be the origin",
-            "Use `D = [p1, p2, p3]`",
-            "Nothing: `p2` and `p3` lie on the plane"
+            "Use differences: `D = [p2 - p1, p3 - p1]`",
+            "Move `p1` so that it sits at the origin",
+            "Include all three points: `D = [p1, p2, p3]`",
+            "Nothing is wrong, since `p2` and `p3` lie on it"
           ],
           "correctAnswer": 0,
           "explanation": "Points on the plane aren't directions of the plane. With `[p2, p3]`, $\\mathbf{p}_1 + \\operatorname{span}$ is the plane $x = 1$, not $x + y + z = 1$."
@@ -961,13 +961,13 @@
           "dimension": "Practical",
           "question": "A logistic-regression model on 10 features classifies by the sign of $\\mathbf{w}^\\top\\mathbf{x} + b$. What is its decision boundary?",
           "options": [
-            "A 10-dimensional subspace",
-            "An affine hyperplane of dimension 9, shifted off the origin by $b$",
-            "A line through the origin",
-            "A sphere of radius $b$"
+            "A 10-dimensional linear subspace of $\\mathbb{R}^{10}$",
+            "A shifted 9-dimensional affine hyperplane",
+            "A straight line passing through the origin",
+            "A 10-dimensional sphere of radius $b$"
           ],
           "correctAnswer": 1,
-          "explanation": "$\\{\\mathbf{x} \\in \\mathbb{R}^{10} : \\mathbf{w}^\\top\\mathbf{x} = -b\\}$ is one linear equation in 10 unknowns: dimension 9. $b$ moves it away from $\\mathbf{0}$."
+          "explanation": "$\\{\\mathbf{x} \\in \\mathbb{R}^{10} : \\mathbf{w}^\\top\\mathbf{x} = -b\\}$ is one linear equation in 10 unknowns: an affine hyperplane of dimension 9. $b$ shifts it away from $\\mathbf{0}$."
         },
         {
           "id": "q9",

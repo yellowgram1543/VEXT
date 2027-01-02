@@ -795,13 +795,13 @@
               "id": "pcon-1",
               "question": "Vectors placed as columns row-reduce to a matrix with pivots in columns 1, 2 and 4 out of 4. What does that tell you?",
               "options": [
-                "All four vectors are independent",
-                "Vector 3 is a combination of vectors 1 and 2; vectors 1, 2, 4 are independent",
-                "Vector 4 is a combination of the others",
-                "Nothing without the original numbers"
+                "All four column vectors are linearly independent",
+                "Vectors 1, 2, and 4 are independent, while vector 3 isn't",
+                "Vector 4 is a linear combination of the first three vectors",
+                "Nothing at all without seeing the original numbers in the matrix"
               ],
               "correctAnswer": 1,
-              "explanation": "Pivot columns are independent; a non-pivot column is a combination of the pivot columns before it."
+              "explanation": "Pivot columns are independent; a non-pivot column is a combination of the pivot columns before it, so vector 3 is a combination of vectors 1 and 2."
             },
             {
               "id": "pcon-2",
@@ -921,13 +921,13 @@
           "question": "This code tries to test whether two vectors in $\\mathbb{R}^3$ are independent, but it crashes. What's the right approach?",
           "code": "import numpy as np\nA = np.column_stack([[1, 2, 3], [0, 1, 2]])   # 3 x 2\nprint(np.linalg.det(A) != 0)\n# LinAlgError: Last 2 dimensions of the array must be square",
           "options": [
-            "Transpose A first, then take the determinant",
-            "The determinant only exists for square matrices; compare `np.linalg.matrix_rank(A)` with the number of columns (or row-reduce)",
-            "Use `np.linalg.inv(A)` instead",
-            "Two vectors in 3D can't be tested"
+            "Transpose `A` first, then compute `np.linalg.det`",
+            "Compare `np.linalg.matrix_rank(A)` with the number of columns",
+            "Check whether `np.linalg.inv(A)` succeeds without error",
+            "Check whether the dot product of the two columns is zero"
           ],
           "correctAnswer": 1,
-          "explanation": "The vectors are independent exactly when every column gets a pivot, i.e. the rank equals the number of columns, 2 here. (Transposing gives a $2 \\times 3$ matrix, still not square.)"
+          "explanation": "The determinant only exists for square matrices. The vectors are independent exactly when every column gets a pivot, i.e. `np.linalg.matrix_rank(A)` equals the number of columns (2 here), or by row-reducing. (Transposing gives a $2 \\times 3$ matrix, still not square.)"
         },
         {
           "id": "q8",
@@ -935,13 +935,13 @@
           "dimension": "Practical",
           "question": "You one-hot encode `city` into `is_delhi`, `is_mumbai`, `is_bengaluru` (every row is exactly one city) and keep an intercept column of 1s. What goes wrong?",
           "options": [
-            "Nothing, one-hot encoding is always safe",
-            "The three indicators add up to the intercept column, so the columns are dependent and the weights aren't unique",
-            "The model will only predict Delhi",
-            "The intercept becomes zero"
+            "Nothing goes wrong, because one-hot encoding is always independent",
+            "The columns become dependent, so the weights aren't unique",
+            "The model ignores the other cities and only predicts Delhi",
+            "The intercept weight is automatically forced to equal zero"
           ],
           "correctAnswer": 1,
-          "explanation": "This is the dummy-variable trap. Drop one indicator (`drop_first=True`) or drop the intercept."
+          "explanation": "The three indicators add up to the intercept column, creating the dummy-variable trap. Drop one indicator (`drop_first=True`) or drop the intercept."
         },
         {
           "id": "q9",

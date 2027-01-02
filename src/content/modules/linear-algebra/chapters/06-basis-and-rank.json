@@ -972,13 +972,13 @@
           "question": "This code should print the number of free variables in $A\\mathbf{x} = \\mathbf{0}$ for a $3 \\times 5$ matrix of ones. It prints 2, but the answer is 4. What's wrong?",
           "code": "import numpy as np\nA = np.ones((3, 5))\nnullity = A.shape[0] - np.linalg.matrix_rank(A)\nprint(nullity)   # 2 ?!",
           "options": [
-            "`matrix_rank` is wrong for matrices of ones",
-            "Rank–nullity uses the number of columns: it should be `A.shape[1] - rank`",
-            "It should be `A.shape[0] + rank`",
-            "Nullity can't be computed numerically"
+            "`matrix_rank` gives the wrong rank for matrices of ones",
+            "It should use `A.shape[1] - rank`",
+            "It should add them: `A.shape[0] + rank`",
+            "Nullity cannot be computed numerically from the rank"
           ],
           "correctAnswer": 1,
-          "explanation": "$\\operatorname{rk}(A) + \\dim\\ker A = n$, the number of **columns** (unknowns): $5 - 1 = 4$. `A.shape[0]` is the number of rows."
+          "explanation": "Rank–nullity uses the number of columns: $\\operatorname{rk}(A) + \\dim\\ker A = n$, the number of **columns** (unknowns), so $5 - 1 = 4$. `A.shape[0]` is the number of rows."
         },
         {
           "id": "q8",
@@ -986,10 +986,10 @@
           "dimension": "Practical",
           "question": "A ratings matrix of 1,000 customers × 300 dishes turns out to be very close to rank 10. What is the most sensible interpretation?",
           "options": [
-            "Only 10 customers gave ratings",
-            "About 10 hidden taste factors explain most of the ratings, so the table can be compressed and missing ratings predicted",
-            "Only 10 dishes are popular",
-            "The data is corrupted"
+            "Only 10 of the 1,000 customers actually gave any ratings at all",
+            "About 10 hidden taste factors explain most of the ratings, so missing ratings can be predicted",
+            "Only 10 of the 300 dishes are popular while all the other dishes were never ordered",
+            "The ratings table is corrupted and needs to be re-collected before training any model"
           ],
           "correctAnswer": 1,
           "explanation": "Low rank means every row (customer) is roughly a combination of ~10 underlying patterns, which is the idea behind recommender systems."

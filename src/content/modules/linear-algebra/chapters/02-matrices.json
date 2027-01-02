@@ -1043,13 +1043,13 @@
           "question": "`X` holds 100 examples with 3 features each, and `w` has 3 weights. This line crashes with a shape error. What's the fix?",
           "code": "import numpy as np\nX = np.random.rand(100, 3)\nw = np.array([0.5, -1.0, 2.0])\npredictions = w @ X   # ValueError: shapes mismatch",
           "options": [
-            "Use `X @ w`: (100 × 3)(3) gives 100 predictions",
-            "Use `X * w` instead",
-            "Transpose `w` with `w.T`",
-            "Use `np.linalg.inv(X) @ w`"
+            "Swap the order and compute `X @ w`",
+            "Use `X * w` to multiply entry by entry",
+            "Transpose `w` with `w.T` before `@`",
+            "Invert `X` using `np.linalg.inv(X) @ w`"
           ],
           "correctAnswer": 0,
-          "explanation": "`w @ X` tries $(3)(100 \\times 3)$: the inner sizes 3 and 100 don't match. `X @ w` has shape $(100 \\times 3)(3)$, giving one prediction per row. (`X * w` runs, but it is the entry-by-entry product: a 100 × 3 array, not predictions. And `w.T` does nothing to a 1-D array.)"
+          "explanation": "`w @ X` tries $(3)(100 \\times 3)$: the inner sizes 3 and 100 don't match. `X @ w` has shape $(100 \\times 3)(3)$, giving 100 predictions (one per row). (`X * w` runs, but it is the entry-by-entry product: a 100 × 3 array, not predictions. And `w.T` does nothing to a 1-D array.)"
         },
         {
           "id": "q8",

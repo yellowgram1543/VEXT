@@ -1032,22 +1032,22 @@
               "id": "pcon-2",
               "question": "After elimination you get a row $[\\,0 \\;\\; 0 \\;\\; 0 \\mid 0\\,]$ and no other unusual rows. What does it tell you?",
               "options": [
-                "The system has no solution",
-                "One equation was redundant (a combination of the others)",
-                "The solution is $\\mathbf{x} = \\mathbf{0}$",
-                "The system has exactly one solution"
+                "The system is inconsistent and has no solution",
+                "One equation was a combination of the others",
+                "The only solution is the zero vector $\\mathbf{x} = \\mathbf{0}$",
+                "The system is guaranteed to have a unique solution"
               ],
               "correctAnswer": 1,
-              "explanation": "$0 = 0$ is always true. It means that equation added no new information. Whether there are free variables depends on the pivots."
+              "explanation": "$0 = 0$ is always true. It means that equation was redundant and added no new information. Whether there are free variables depends on the pivots."
             },
             {
               "id": "pcon-3",
               "question": "A **square** system's reduced row echelon form has a pivot in every column. What can you say?",
               "options": [
                 "Exactly one solution, and $A$ is invertible",
-                "Infinitely many solutions",
-                "No solution",
-                "Nothing without more information"
+                "Infinitely many solutions, and $A$ has a free variable",
+                "No solution, because every column is already fixed",
+                "Nothing at all without knowing the right-hand side"
               ],
               "correctAnswer": 0,
               "explanation": "A pivot in every column means no free variables and no room for a contradiction; the left block is $I$, which is also exactly when $A^{-1}$ exists."
@@ -1064,10 +1064,10 @@
           "dimension": "Theory",
           "question": "Why do elementary row operations never change the solution set?",
           "options": [
-            "Because they only change the right-hand side",
-            "Because each one can be undone by another row operation",
-            "Because they keep the determinant the same",
-            "Because they only work on square systems"
+            "Because they only change the right-hand side of the system",
+            "Because each step can be undone by another row operation",
+            "Because they always keep the matrix determinant unchanged",
+            "Because they only apply to square invertible linear systems"
           ],
           "correctAnswer": 1,
           "explanation": "Every solution of the old system solves the new one, and since the step can be reversed, every solution of the new system solves the old one."
@@ -1159,10 +1159,10 @@
           "question": "This elimination step should turn row 2 into `[0, 2.5]`, but it prints `[0 2]`. Why?",
           "code": "import numpy as np\nA = np.array([[2, 1], [1, 3]])\nA[1] = A[1] - 0.5 * A[0]\nprint(A[1])   # [0 2] ?!",
           "options": [
-            "`0.5 * A[0]` should be `A[0] / 2`",
-            "`A` is an integer array, so the result 2.5 is truncated to 2 when stored back",
-            "Row indices start at 1 in NumPy",
-            "The pivot should have been 1 first"
+            "`0.5 * A[0]` should be written as `A[0] / 2` instead",
+            "`A` is an integer array, so 2.5 is truncated to 2 when stored back",
+            "Row indices start at 1 in NumPy, so `A[1]` is the wrong row",
+            "The first pivot must be scaled to 1 before subtracting rows"
           ],
           "correctAnswer": 1,
           "explanation": "`np.array([[2, 1], [1, 3]])` has an integer dtype. Writing floats back into it silently truncates them. Create it with `dtype=float`. This bug is common in hand-written elimination code."
@@ -1173,13 +1173,13 @@
           "dimension": "Practical",
           "question": "Your dataset has columns `price_in_rupees` and `price_in_thousands` (the second is the first divided by 1,000). When you solve for regression weights, elimination produces a zero row and a free variable. What does that mean for the model?",
           "options": [
-            "The data has a bug and can't be used",
-            "Infinitely many weight vectors fit equally well, because the two columns carry the same information",
-            "The model will have exactly one best solution",
-            "Elimination failed and should be run again"
+            "The data is corrupted and cannot be used for regression",
+            "Infinitely many weight vectors fit the data equally well",
+            "The regression model still has a single unique best solution",
+            "Gaussian elimination failed numerically and must be run again"
           ],
           "correctAnswer": 1,
-          "explanation": "One column is a multiple of another, so weight can be shifted between them without changing any prediction. Removing a duplicate column or adding regularization fixes it."
+          "explanation": "The two columns carry the same information (one is a multiple of the other), so weight can be shifted between them without changing any prediction. Removing a duplicate column or adding regularization fixes it."
         },
         {
           "id": "q9",

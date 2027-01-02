@@ -863,22 +863,22 @@
               "id": "pcon-2",
               "question": "A linear map $\\Phi: \\mathbb{R}^3 \\to \\mathbb{R}^3$ has a 1-dimensional kernel. What can you say about its image?",
               "options": [
-                "It is all of $\\mathbb{R}^3$",
-                "It is a plane through the origin (dimension 2)",
-                "It is a line",
-                "It is just $\\{\\mathbf{0}\\}$"
+                "It fills all of $\\mathbb{R}^3$ (dimension 3)",
+                "It is a plane through the origin",
+                "It is a single line through the origin",
+                "It shrinks to just the zero vector $\\{\\mathbf{0}\\}$"
               ],
               "correctAnswer": 1,
-              "explanation": "$\\dim\\operatorname{Im} = 3 - 1 = 2$."
+              "explanation": "By rank–nullity, $\\dim\\operatorname{Im} = 3 - 1 = 2$, so the image is a plane through the origin."
             },
             {
               "id": "pcon-3",
               "question": "$A$ and $S^{-1}AS$ (with $S$ invertible) are…",
               "options": [
-                "always equal",
-                "the same linear map described in two different bases",
-                "inverses of each other",
-                "unrelated"
+                "always equal to each other as matrices",
+                "the same map in two different bases",
+                "matrix inverses of each other",
+                "completely unrelated linear maps"
               ],
               "correctAnswer": 1,
               "explanation": "They're similar matrices: one map, two coordinate systems."
@@ -991,13 +991,13 @@
           "question": "`pts` stores one point per **row**. This code should rotate them 90° anticlockwise, but $(1, 0)$ ends up at $(0, -1)$. What's the fix?",
           "code": "import numpy as np\npts = np.array([[1, 0], [0, 1]])\nR = np.array([[0, -1], [1, 0]])\nprint(pts @ R)   # [[ 0 -1] [ 1  0]]  (rotated the wrong way!)",
           "options": [
-            "Use `pts @ R.T` (or `(R @ pts.T).T`), since the points are rows",
-            "Use `R @ pts`",
-            "Use `pts * R`",
-            "Swap the signs inside `R`"
+            "Multiply with `pts @ R.T`",
+            "Multiply in the other order: `R @ pts`",
+            "Multiply entry by entry with `pts * R`",
+            "Negate every entry inside `R` first"
           ],
           "correctAnswer": 0,
-          "explanation": "$R$ acts on column vectors. For row vectors, $(R\\mathbf{p})^\\top = \\mathbf{p}^\\top R^\\top$, so multiply by $R^\\top$ on the right. `pts @ R` applies $R^\\top$, the opposite rotation. (Swapping signs \"fixes\" this one case but hides the real bug.)"
+          "explanation": "$R$ acts on column vectors. For row vectors, $(R\\mathbf{p})^\\top = \\mathbf{p}^\\top R^\\top$, so use `pts @ R.T` (or `(R @ pts.T).T`). `pts @ R` applies $R^\\top$, the opposite rotation. (Swapping signs inside `R` \"fixes\" this one case but hides the real bug.)"
         },
         {
           "id": "q8",
@@ -1005,10 +1005,10 @@
           "dimension": "Practical",
           "question": "A colleague builds a 10-layer neural network but forgets the activation functions, so each layer is just $\\mathbf{x} \\mapsto W_i\\mathbf{x}$. What happens?",
           "options": [
-            "It works like a deep network, only slower",
-            "The whole network equals one matrix $W_{10}\\cdots W_1$, so it can only learn linear functions",
-            "It can't be trained at all",
-            "It becomes non-linear automatically"
+            "It learns the same non-linear patterns as a deep network, only slower",
+            "It collapses to one matrix $W_{10}\\cdots W_1$ and stays linear",
+            "Its gradients vanish to zero, so it cannot be trained at all",
+            "Stacking ten matrix multiplications creates non-linear bends by itself"
           ],
           "correctAnswer": 1,
           "explanation": "Composition of linear maps is linear: ten layers collapse to a single matrix. The non-linear activations are what make depth useful."
