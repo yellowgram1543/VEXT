@@ -99,6 +99,7 @@
           "id": "u-we-round",
           "type": "worked-example",
           "title": "Calculating with three digits",
+          "content": "Suppose a calculator keeps only three significant digits after each step. Add $4$ to $1000$ one hundred times in left-to-right order, and compare that with adding the small numbers first.",
           "data": [
             {
               "label": "The rule",
@@ -138,6 +139,7 @@
           "id": "u-we-var",
           "type": "worked-example",
           "title": "The variance: one formula, two results",
+          "content": "Compute the variance of $x = 101, 102, 103$ using three-digit arithmetic with $E[x^2] - \\bar x^2$ versus subtracting the mean first with $E[(x - \\bar x)^2]$.",
           "data": [
             {
               "label": "On paper",
@@ -211,22 +213,23 @@
           "id": "u-we-quad",
           "type": "worked-example",
           "title": "Another example: the quadratic formula",
+          "content": "Solve $x^2 - 10{,}000\\,x + 1 = 0$ in float32 using the standard quadratic formula, see why the smaller root loses all its digits, and rewrite the formula to avoid subtraction.",
           "data": [
             {
               "label": "The equation",
-              "content": "$x^2 - 10{,}000\\,x + 1 = 0$. The solutions: $\\frac{10{,}000 \\pm \\sqrt{10^8 - 4}}{2}$."
+              "content": "For $x^2 - 10{,}000\\,x + 1 = 0$, the quadratic formula gives $\\frac{10{,}000 \\pm \\sqrt{10^8 - 4}}{2}$."
             },
             {
               "label": "The root",
-              "content": "$\\sqrt{99{,}999{,}996} = 9999.9998$. In float32: $10{,}000$."
+              "content": "The root is $\\sqrt{99{,}999{,}996} = 9999.9998$, which rounds in float32 to $10{,}000$."
             },
             {
               "label": "The large solution",
-              "content": "$\\frac{10{,}000 + 10{,}000}{2} = 10{,}000$, which is accurate."
+              "content": "The large solution is $\\frac{10{,}000 + 10{,}000}{2} = 10{,}000$, which is accurate."
             },
             {
               "label": "The small one",
-              "content": "$\\frac{10{,}000 - 10{,}000}{2} = 0$—wrong! The right answer is about $0.0001$."
+              "content": "The small solution becomes $\\frac{10{,}000 - 10{,}000}{2} = 0$, which is wrong: the right answer is about $0.0001$."
             },
             {
               "label": "Rewritten",
@@ -250,10 +253,11 @@
           "id": "u-we-soft",
           "type": "worked-example",
           "title": "The trick with the maximum",
+          "content": "Compute the softmax of the large scores $1000, 1001, 1002$ without overflowing $e^{1000}$ by subtracting the maximum score first.",
           "data": [
             {
               "label": "The problem",
-              "content": "Scores $1000, 1001, 1002$. $e^{1000}$ is `inf`."
+              "content": "With scores $1000, 1001, 1002$, computing $e^{1000}$ directly overflows to `inf`."
             },
             {
               "label": "The observation",
@@ -261,15 +265,15 @@
             },
             {
               "label": "So subtract the maximum",
-              "content": "$-2, -1, 0$."
+              "content": "Subtracting the maximum gives $-2, -1, 0$."
             },
             {
               "label": "Calculate",
-              "content": "$e^{-2} = 0.135$, $e^{-1} = 0.368$, $e^0 = 1$. Sum: $1.503$."
+              "content": "Their exponentials are $e^{-2} = 0.135$, $e^{-1} = 0.368$, and $e^0 = 1$, summing to $1.503$."
             },
             {
               "label": "The shares",
-              "content": "$0.090, \\; 0.245, \\; 0.665$. Exactly the same as for the scores $1, 2, 3$."
+              "content": "Dividing by the sum gives $0.090, \\; 0.245, \\; 0.665$, the exact same shares as for scores $1, 2, 3$."
             }
           ],
           "meta": {
@@ -361,18 +365,19 @@
           "id": "u-we-cond",
           "type": "worked-example",
           "title": "A tiny change",
+          "content": "Solve the linear system $x + y = 2$ and $x + 1.01 y = 2.01$, then change $2.01$ to $2.02$ to see how much a tiny error shifts the solution.",
           "data": [
             {
               "label": "The system",
-              "content": "$x + y = 2$ and $x + 1.01 y = 2.01$. Solution: $x = 1, y = 1$."
+              "content": "Start with $x + y = 2$ and $x + 1.01 y = 2.01$, which has the solution $x = 1, y = 1$."
             },
             {
               "label": "A small measuring error",
-              "content": "$2.02$ instead of $2.01$, so half a percent."
+              "content": "Change $2.01$ to $2.02$, a tiny error of half a percent."
             },
             {
               "label": "The new solution",
-              "content": "Subtract: $0.01 y = 0.02$, so $y = 2$ and $x = 0$!"
+              "content": "Subtracting the equations gives $0.01 y = 0.02$, so $y = 2$ and $x = 0$!"
             },
             {
               "label": "Why?",
@@ -380,7 +385,7 @@
             },
             {
               "label": "The condition number",
-              "content": "$\\kappa \\approx 402$. Half a percent can become up to 200%."
+              "content": "The condition number is $\\kappa \\approx 402$, so half a percent can blow up to 200%."
             }
           ],
           "meta": {
@@ -526,6 +531,7 @@
           "id": "u-we-step",
           "type": "worked-example",
           "title": "How small should h be?",
+          "content": "Compare the one-sided and two-sided numerical gradient checks as step size $h$ shrinks, and find the best $h$ before rounding error takes over.",
           "data": [
             {
               "label": "The task",
@@ -537,7 +543,7 @@
             },
             {
               "label": "Two mistakes",
-              "content": "The formula's own error: about $h$. The rounding error: about $\\frac{\\varepsilon}{h}$. The sum is smallest at $h \\approx \\sqrt\\varepsilon \\approx 10^{-8}$."
+              "content": "The formula's own error is about $h$ while rounding error is about $\\frac{\\varepsilon}{h}$, so their sum is smallest at $h \\approx \\sqrt\\varepsilon \\approx 10^{-8}$."
             },
             {
               "label": "A better formula",
@@ -613,18 +619,19 @@
           "id": "u-we-scale",
           "type": "worked-example",
           "title": "Saving the small gradients",
+          "content": "A tiny gradient of $2 \\cdot 10^{-8}$ underflows to $0$ in float16. Show how multiplying the loss by 1024 before backprop and dividing back in float32 saves it, and what happens if the scale is too large.",
           "data": [
             {
               "label": "A gradient",
-              "content": "$2 \\cdot 10^{-8}$. In float16: $0$. This weight never learns anything."
+              "content": "A gradient of $2 \\cdot 10^{-8}$ rounds to $0$ in float16, so this weight never learns anything."
             },
             {
               "label": "Multiplied by 1024",
-              "content": "$2.05 \\cdot 10^{-5}$. It can be represented in float16."
+              "content": "After scaling, it becomes $2.05 \\cdot 10^{-5}$, which fits easily in float16."
             },
             {
               "label": "And back",
-              "content": "In float32: $\\frac{2.05 \\cdot 10^{-5}}{1024} = 2 \\cdot 10^{-8}$. Saved!"
+              "content": "Dividing back in float32 recovers $\\frac{2.05 \\cdot 10^{-5}}{1024} = 2 \\cdot 10^{-8}$ — saved!"
             },
             {
               "label": "In our experiment",
