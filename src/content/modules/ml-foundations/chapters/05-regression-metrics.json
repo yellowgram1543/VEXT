@@ -60,29 +60,30 @@
           "data": {
             "variant": "definition",
             "label": "MAE, MSE and RMSE",
-            "body": "**[[MAE]]**, the mean absolute error:\n\n$$\\text{MAE} = \\frac1N\\sum_i \\lvert y_i - \\hat y_i\\rvert$$\n\n**[[MSE]]**, the mean squared error:\n\n$$\\text{MSE} = \\frac1N\\sum_i (y_i - \\hat y_i)^2$$\n\n**[[RMSE]]**, its root:\n\n$$\\text{RMSE} = \\sqrt{\\text{MSE}}$$\n\nIf the target is in cups, then MAE and RMSE are in cups as well. The MSE is in \"square cups\", which nobody can picture. That's why people report the RMSE and train with the MSE. Both have their minimum at the same place."
+            "body": "**[[MAE]]** is the mean absolute error:\n\n$$\\text{MAE} = \\frac1N\\sum_i \\lvert y_i - \\hat y_i\\rvert$$\n\n**[[MSE]]** is the mean squared error:\n\n$$\\text{MSE} = \\frac1N\\sum_i (y_i - \\hat y_i)^2$$\n\n**[[RMSE]]** is its square root:\n\n$$\\text{RMSE} = \\sqrt{\\text{MSE}}$$\n\nIf the target is in cups, MAE and RMSE are in cups too, while MSE is in \"square cups\", which nobody can picture. People train with MSE and report RMSE, and both reach their minimum at the same place."
           }
         },
         {
           "id": "u-we",
           "type": "worked-example",
           "title": "The two apps in numbers",
+          "content": "App A makes small errors of magnitude 4 every time, while App B gets four predictions exact and misses the fifth by 15. Compute MAE, MSE, and RMSE for both apps and compare which one wins.",
           "data": [
             {
               "label": "App A: errors 4, −4, 4, −4, 4",
-              "content": "MAE $= 4$. MSE $= 16$. RMSE $= 4$."
+              "content": "Here MAE $= 4$, MSE $= 16$, and RMSE $= 4$."
             },
             {
               "label": "App B: errors 0, 0, 0, 0, 15",
-              "content": "MAE $= \\frac{15}{5} = 3$. MSE $= \\frac{225}{5} = 45$. RMSE $\\approx 6.7$."
+              "content": "Here MAE $= \\frac{15}{5} = 3$, MSE $= \\frac{225}{5} = 45$, and RMSE $\\approx 6.7$."
             },
             {
               "label": "The verdict",
-              "content": "According to the MAE, B is better (3 against 4). According to the RMSE, A is better (4 against 6.7)."
+              "content": "By MAE, App B wins (3 against 4), while by RMSE, App A wins (4 against 6.7)."
             }
           ],
           "meta": {
-            "insight": "Squaring punishes one large error more than many small ones. Neither metric is \"the right one\"; they answer different questions."
+            "insight": "Squaring punishes one large error more than many small ones. Neither metric is \"the right one\", because they answer different questions."
           }
         },
         {
@@ -216,8 +217,8 @@
           "data": {
             "variant": "theorem",
             "label": "What each metric aims for",
-            "body": "Suppose you must predict **one** number for all cases. Which one is best?\n\n- For the **MSE**: the **mean**.\n- For the **MAE**: the **median**.\n\nExample: 10, 11, 12, 13, 54. The mean is 20, and the median is 12. One extreme value pulls the mean far away, while the median doesn't move.\n\nThe same is true for models. A model trained with squared errors aims for the mean of all similar cases, and one trained with absolute errors for their median.",
-            "proof": "MSE: the derivative of $\\sum_i (y_i - c)^2$ is $-2\\sum_i (y_i - c)$, which is 0 for $c = \\bar y$. MAE: if you move $c$ a little to the right, the distance grows by the same amount for every point on the left and shrinks for every point on the right. The sum stops changing when equally many points lie on both sides, and that's the median."
+            "body": "Suppose you must predict **one** number for all cases. Which choice is best?\n\n- For the **MSE**, the best choice is the **mean**.\n- For the **MAE**, the best choice is the **median**.\n\nFor 10, 11, 12, 13, and 54, the mean is 20 while the median is 12. One extreme value pulls the mean far away, yet the median stays put.\n\nModels behave the same way: squared error aims for the mean of similar cases, while absolute error aims for their median.",
+            "proof": "For MSE, the derivative of $\\sum_i (y_i - c)^2$ is $-2\\sum_i (y_i - c)$, which equals 0 at $c = \\bar y$. For MAE, nudging $c$ slightly right increases distance equally for every point on the left and shrinks it for every point on the right. The sum stops changing when both sides have equally many points, which is the median."
           }
         },
         {
@@ -414,7 +415,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "When too much and too little cost differently",
-          "content": "**Huber loss.** The [[Huber loss]] is squared for errors up to a limit $\\delta$, and grows like a straight line beyond it. It combines the best of both: smooth at 0, and not thrown off by a single [[outlier]].\n\n**Lopsided costs.** Too much chai costs Meena 5 rupees per cup, and a customer sent away costs 20. Then neither the mean nor the median is the right goal: she should prepare rather too much. The **quantile loss** describes this. For the level $q$ and the error $u = y - \\hat y$:\n\n$$\\ell_q(u) = \\max\\big(q\\,u,\\; (q - 1)\\,u\\big).$$\n\nIts best constant is the $q$-quantile of the data. For $q = 0.5$, that's the median. With the costs 20 and 5, the right level is $q = \\frac{20}{20 + 5} = 0.8$: prepare so much that it's enough on 80% of the days. This is known as the *newsvendor problem*.\n\n**R² and correlation.** For a least-squares line with an intercept, on its own training data, $R^2$ is the square of the correlation between prediction and truth. In general, that's not true. A model that always predicts exactly twice the correct value has the correlation 1, and a terrible $R^2$.",
+          "content": "**Huber loss.** The [[Huber loss]] squares errors up to a limit $\\delta$ and grows linearly beyond it. It stays smooth at 0 while resisting any single [[outlier]].\n\n**Lopsided costs.** Extra chai costs Meena 5 rupees per cup, while a turned-away customer costs 20, so she should prepare a bit too much. The **quantile loss** captures this for level $q$ and error $u = y - \\hat y$:\n\n$$\\ell_q(u) = \\max\\big(q\\,u,\\; (q - 1)\\,u\\big).$$\n\nIts best constant is the $q$-quantile of the data, which is the median at $q = 0.5$. With costs 20 and 5, use $q = \\frac{20}{20 + 5} = 0.8$ — prepare enough for 80% of days (the *newsvendor problem*).\n\n**R² and correlation.** On a least-squares line with an intercept, training $R^2$ equals the squared correlation between prediction and truth. In general that fails: predicting exactly twice the true value gives correlation 1 and a terrible $R^2$.",
           "data": {
             "level": "advanced"
           }
@@ -423,7 +424,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Loss and metric can differ.** The *loss* is what the optimizer minimises, so it must have useful gradients. The *metric* is what you report and use for decisions. You can train with the squared error and choose the model by its MAE.\n\n**The link to B1.4.** Squared error means normal noise, and absolute error means noise with heavier tails. The choice of metric is an assumption about the world.\n\n**Forecasting.** Compare with a clever baseline, not only with the mean. For daily sales, \"the same as a week ago\" is often surprisingly hard to beat.\n\n**Regression for safety.** If a model estimates the braking distance of a car, too short is dangerous and too long is only annoying. A symmetric metric doesn't know that.\n\n**Reports.** Give the metric, its unit, the number of test examples and the baseline. \"RMSE 5.2 cups on 200 test days; the average gives 11.8\" says more than \"$R^2 = 0.81$\"."
+          "content": "**Loss and metric can differ.** The optimizer minimizes the *loss*, which needs useful gradients, while you report and decide with the *metric*. You can train with squared error and pick models by MAE.\n\n**The link to B1.4.** Squared error assumes normal noise, while absolute error assumes heavier tails. Picking a metric is making an assumption about the world.\n\n**Forecasting.** Compare against a clever baseline rather than only the mean. For daily sales, \"same as a week ago\" is often surprisingly hard to beat.\n\n**Regression for safety.** For a car's braking distance, predicting too short is dangerous while too long is merely annoying. A symmetric metric misses that difference.\n\n**Reports.** Include the metric, its unit, the test-set size, and the baseline. \"RMSE 5.2 cups on 200 test days; the average gives 11.8\" tells you far more than \"$R^2 = 0.81$\"."
         },
         {
           "id": "u-note-huber-loss",
