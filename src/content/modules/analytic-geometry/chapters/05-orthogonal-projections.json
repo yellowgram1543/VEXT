@@ -951,10 +951,10 @@
               "id": "pcon-1",
               "question": "What single condition determines the orthogonal projection onto a subspace?",
               "options": [
-                "The projection has length 1",
+                "The projection vector has unit length",
                 "The residual is orthogonal to the subspace",
                 "The projection is parallel to $\\mathbf{x}$",
-                "The coefficients are positive"
+                "All projection coefficients are positive"
               ],
               "correctAnswer": 1,
               "explanation": "Every formula in the chapter comes from writing \"residual ⟂ subspace\" as equations."
@@ -963,10 +963,10 @@
               "id": "pcon-2",
               "question": "Why does fitting least squares with two identical feature columns fail with the normal equations?",
               "options": [
-                "Because $\\mathbf{y}$ is too long",
-                "Because $A^\\top A$ becomes singular, so the coefficients aren't unique",
-                "Because the residual can't be orthogonal",
-                "It doesn't fail"
+                "Because the target vector $\\mathbf{y}$ has too many entries",
+                "Because $A^\\top A$ becomes singular, so weights aren't unique",
+                "Because the residual can no longer be orthogonal to $A$",
+                "It doesn't fail; the normal equations still invert cleanly"
               ],
               "correctAnswer": 1,
               "explanation": "Dependent columns mean many coefficient vectors give the same fitted values; $A^\\top A$ has no inverse."
@@ -1074,13 +1074,13 @@
           "question": "This regression crashes with `LinAlgError: Singular matrix`. What's the cause and fix?",
           "code": "import numpy as np\nprice_rs = np.array([10, 12, 15, 20.0])\nX = np.column_stack([np.ones(4), price_rs, 100 * price_rs])   # rupees and paise\ny = np.array([50, 44, 35, 22.0])\nc = np.linalg.inv(X.T @ X) @ X.T @ y",
           "options": [
-            "The paise column is 100 × the rupee column, so the columns are dependent and $X^\\top X$ is singular: drop one (or regularise / use lstsq)",
-            "`y` has the wrong length",
-            "`np.linalg.inv` only works on 2 × 2 matrices",
-            "The intercept column must be removed"
+            "The paise column is 100 × the rupee column, so $X^\\top X$ is singular; drop one column",
+            "The target vector `y` has the wrong length for the four rows in `X`",
+            "`np.linalg.inv` only works on 2 × 2 matrices and fails on 3 × 3 matrices",
+            "The intercept column of ones must be removed whenever prices are positive"
           ],
           "correctAnswer": 0,
-          "explanation": "The columns are dependent (rank 2 with 3 columns). Remove the redundant feature, or use ridge regression or `np.linalg.lstsq`, which picks the minimum-norm solution."
+          "explanation": "The columns are dependent (rank 2 with 3 columns) because the paise column is 100 × the rupee column. Remove the redundant feature, or regularise (ridge regression) or use `np.linalg.lstsq`, which picks the minimum-norm solution."
         },
         {
           "id": "q8",
@@ -1088,13 +1088,13 @@
           "dimension": "Practical",
           "question": "After fitting linear regression **with an intercept**, the residuals always sum to exactly 0 (up to rounding). Why?",
           "options": [
-            "The intercept column of ones is a column of $A$, and the residual is orthogonal to it: $\\mathbf{1}^\\top\\mathbf{r} = 0$",
-            "Because the model is unbiased",
-            "Because positive and negative errors are equally likely",
-            "It's a coincidence"
+            "The residual is orthogonal to the ones column: $\\mathbf{1}^\\top\\mathbf{r} = 0$",
+            "Because any linear regression model is guaranteed to be unbiased",
+            "Because positive and negative noise errors occur equally often in data",
+            "Because least squares forces every individual residual to be close to 0"
           ],
           "correctAnswer": 0,
-          "explanation": "Orthogonality to the ones column is literally \"the residuals sum to 0\". Without an intercept this no longer holds."
+          "explanation": "The intercept column of ones is a column of $A$, and orthogonality to it ($\\mathbf{1}^\\top\\mathbf{r} = 0$) is literally \"the residuals sum to 0\". Without an intercept this no longer holds."
         },
         {
           "id": "q9",

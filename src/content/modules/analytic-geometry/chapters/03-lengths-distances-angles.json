@@ -686,10 +686,10 @@
               "id": "pcon-1",
               "question": "What does the Cauchy–Schwarz inequality guarantee?",
               "options": [
-                "$\\langle\\mathbf{x}, \\mathbf{y}\\rangle \\geq 0$",
-                "$\\langle\\mathbf{x}, \\mathbf{y}\\rangle / (\\lVert\\mathbf{x}\\rVert\\lVert\\mathbf{y}\\rVert)$ lies in $[-1, 1]$, so angles are well defined",
-                "$\\lVert\\mathbf{x} + \\mathbf{y}\\rVert = \\lVert\\mathbf{x}\\rVert + \\lVert\\mathbf{y}\\rVert$",
-                "All norms come from inner products"
+                "That the inner product $\\langle\\mathbf{x}, \\mathbf{y}\\rangle$ is always non-negative",
+                "That $\\langle\\mathbf{x}, \\mathbf{y}\\rangle / (\\lVert\\mathbf{x}\\rVert\\lVert\\mathbf{y}\\rVert)$ lies in $[-1, 1]$, so angles are well defined",
+                "That the triangle inequality holds with equality: $\\lVert\\mathbf{x} + \\mathbf{y}\\rVert = \\lVert\\mathbf{x}\\rVert + \\lVert\\mathbf{y}\\rVert$",
+                "That every vector norm on $\\mathbb{R}^n$ comes from a valid inner product"
               ],
               "correctAnswer": 1,
               "explanation": "That's exactly what lets us define $\\cos\\omega$."
@@ -710,10 +710,10 @@
               "id": "pcon-3",
               "question": "Why can't we define angles with the $\\ell_1$ norm?",
               "options": [
-                "It's not a norm",
-                "It doesn't come from any inner product (it fails the parallelogram law)",
-                "It's always larger than $\\ell_2$",
-                "It can be negative"
+                "Because $\\ell_1$ fails the triangle inequality and isn't a true norm",
+                "Because $\\ell_1$ doesn't come from any inner product (it fails the parallelogram law)",
+                "Because the $\\ell_1$ norm is always strictly larger than the $\\ell_2$ norm",
+                "Because the $\\ell_1$ norm can return negative values on vectors with negative entries"
               ],
               "correctAnswer": 1,
               "explanation": "Angles need an inner product; $\\ell_1$ has none behind it."
@@ -800,13 +800,13 @@
           "question": "This code prints `nan` for the angle between $(3, 4)$ and $(4, 3)$. What's wrong?",
           "code": "import numpy as np\nx, y = np.array([3, 4]), np.array([4, 3])\nprint(np.degrees(np.arccos(x @ y)))   # nan",
           "options": [
-            "Divide by both lengths first: `np.arccos((x @ y) / (np.linalg.norm(x) * np.linalg.norm(y)))`",
-            "Use `np.arcsin` instead",
-            "Convert to degrees before `arccos`",
-            "Use `x * y` instead of `x @ y`"
+            "Divide `x @ y` by both vector lengths first",
+            "Replace `np.arccos` with `np.arcsin` instead",
+            "Convert `x @ y` to degrees before `arccos`",
+            "Use `x * y` instead of the dot product `x @ y`"
           ],
           "correctAnswer": 0,
-          "explanation": "`x @ y` is 24, outside $[-1, 1]$, so `arccos` returns `nan`. The cosine is the inner product **divided by the lengths**: 0.96, about 16.3°."
+          "explanation": "`x @ y` is 24, outside $[-1, 1]$, so `arccos` returns `nan`. The cosine is the inner product **divided by the lengths**: `np.arccos((x @ y) / (np.linalg.norm(x) * np.linalg.norm(y)))` gives 0.96, about 16.3°."
         },
         {
           "id": "q8",
@@ -814,10 +814,10 @@
           "dimension": "Practical",
           "question": "A search engine compares word-count vectors of a 50-word query and 5000-word articles using Euclidean distance. Short articles keep winning, even off-topic ones. Why, and what's the fix?",
           "options": [
-            "Distance punishes long articles for their size; use cosine similarity to compare direction (topic) only",
-            "The articles need more words",
-            "Use the dot product, which ignores length",
-            "Distance is always wrong for text"
+            "Distance punishes long articles for their size, so use cosine similarity for topic direction",
+            "The articles are still too short, so you should pad every document to the same word count",
+            "Use the raw dot product instead of Euclidean distance, because the dot product ignores length",
+            "Euclidean distance is always undefined on word-count vectors, so any other metric works better"
           ],
           "correctAnswer": 0,
           "explanation": "Big count vectors are far from a small query even on the same topic. Cosine similarity removes the length. (The raw dot product does the opposite: it favours long documents.)"

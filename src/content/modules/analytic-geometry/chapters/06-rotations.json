@@ -687,22 +687,22 @@
               "id": "pcon-1",
               "question": "What distinguishes a rotation from a reflection?",
               "options": [
-                "Rotations keep lengths, reflections don't",
-                "Both are orthogonal; rotations have $\\det = +1$, reflections $\\det = -1$",
-                "Reflections are linear, rotations aren't",
-                "Nothing"
+                "Rotations preserve vector lengths, whereas reflections change them",
+                "Rotations have $\\det = +1$, while reflections have $\\det = -1$",
+                "Reflections are linear maps, whereas rotations are affine maps",
+                "Nothing; every reflection in 2D is just a rotation by 180°"
               ],
               "correctAnswer": 1,
-              "explanation": "Both preserve lengths and angles; only the orientation (determinant sign) differs."
+              "explanation": "Both are orthogonal and preserve lengths and angles; only the orientation (determinant sign) differs."
             },
             {
               "id": "pcon-2",
               "question": "Which statement about rotations is true?",
               "options": [
-                "All rotations commute",
-                "2D rotations commute; 3D rotations generally don't",
-                "No rotations commute",
-                "Only 90° rotations commute"
+                "Every pair of rotations commutes in any dimension",
+                "2D rotations commute, whereas 3D rotations generally don't",
+                "No pair of nonzero rotations commutes in any dimension",
+                "Only rotations by multiples of 90° commute in 2D and 3D"
               ],
               "correctAnswer": 1,
               "explanation": "In 2D, $R(\\alpha)R(\\beta) = R(\\alpha + \\beta) = R(\\beta)R(\\alpha)$. In 3D the axis order changes the result."
@@ -711,13 +711,13 @@
               "id": "pcon-3",
               "question": "Why does RoPE make attention scores depend only on relative position?",
               "options": [
-                "Rotations change vector lengths",
-                "$R(m\\theta)^\\top R(n\\theta) = R((n - m)\\theta)$, so the score is $\\mathbf{q}^\\top R((n - m)\\theta)\\mathbf{k}$",
-                "It adds the positions to the vectors",
-                "It sorts the tokens"
+                "Rotations rescale vector lengths by position",
+                "The two rotations combine to $R((n - m)\\theta)$",
+                "RoPE adds the position directly to each vector",
+                "RoPE sorts token embeddings by their distance"
               ],
               "correctAnswer": 1,
-              "explanation": "Taking the transpose rotates back, and angles add, so only $n - m$ survives."
+              "explanation": "Taking the transpose rotates back and angles add, so $R(m\\theta)^\\top R(n\\theta) = R((n - m)\\theta)$ and the score is $\\mathbf{q}^\\top R((n - m)\\theta)\\mathbf{k}$ — only $n - m$ survives."
             }
           ]
         }
@@ -789,10 +789,10 @@
           "dimension": "Theory",
           "question": "What is $R(\\theta)^{-1}$?",
           "options": [
-            "$R(\\theta)$",
+            "$R(\\theta)$ itself",
             "$R(-\\theta) = R(\\theta)^\\top$",
-            "$-R(\\theta)$",
-            "$\\frac{1}{\\theta}R(\\theta)$"
+            "$-R(\\theta)$ negated",
+            "$\\frac{1}{\\theta}R(\\theta)$ scaled"
           ],
           "correctAnswer": 1,
           "explanation": "Rotating back undoes the rotation, and for orthogonal matrices the inverse is the transpose."
@@ -812,13 +812,13 @@
           "question": "This should rotate $(1, 0)$ by 90° to $(0, 1)$ but prints something like `[-0.448, 0.894]`. What's wrong?",
           "code": "import numpy as np\ntheta = 90\nR = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])\nprint(R @ np.array([1, 0]))",
           "options": [
-            "`np.cos`/`np.sin` take radians: use `theta = np.radians(90)`",
-            "The matrix should be transposed",
+            "Pass radians with `np.radians(90)`",
+            "Transpose the rotation matrix `R` first",
             "Use `R * x` instead of `R @ x`",
-            "90° rotations need a special formula"
+            "Use a special formula for 90° turns"
           ],
           "correctAnswer": 0,
-          "explanation": "It rotated by 90 **radians** (about 5157°). Convert degrees with `np.radians`."
+          "explanation": "`np.cos`/`np.sin` take radians, so it rotated by 90 **radians** (about 5157°). Convert degrees with `np.radians` (`theta = np.radians(90)`)."
         },
         {
           "id": "q8",
@@ -826,13 +826,13 @@
           "dimension": "Practical",
           "question": "A language model with RoPE gives the same attention score between \"chai\" and \"masala\" whether the pair appears at positions (3, 5) or (103, 105). Why is that useful?",
           "options": [
-            "The model learns patterns about **relative** word order that work anywhere in a long text",
-            "It makes the model ignore word order entirely",
-            "It shortens the context window",
-            "It changes the vectors' lengths so scores are normalised"
+            "Patterns about **relative** word order transfer anywhere in text",
+            "It lets the model ignore word order across the whole sentence",
+            "It compresses the attention matrix to shorten the context window",
+            "It rescales the query and key lengths so scores stay normalised"
           ],
           "correctAnswer": 0,
-          "explanation": "Only the offset (2 positions) enters the score, so a pattern like \"adjective right before noun\" transfers across positions and generalises to longer contexts."
+          "explanation": "Only the offset (2 positions) enters the score, so patterns about **relative** word order (like \"adjective right before noun\") transfer across positions and generalise to longer contexts."
         },
         {
           "id": "q9",

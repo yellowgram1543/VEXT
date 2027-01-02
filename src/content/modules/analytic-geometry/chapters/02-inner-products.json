@@ -2005,10 +2005,10 @@
               "id": "pcon-2",
               "question": "Two vectors are orthogonal under the dot product. Are they orthogonal under every inner product?",
               "options": [
-                "Yes, always",
-                "No: orthogonality depends on the inner product",
-                "Only in $\\mathbb{R}^2$",
-                "Only if they're unit vectors"
+                "Yes, orthogonality is the same under every inner product",
+                "No, orthogonality depends on which inner product you choose",
+                "Only in $\\mathbb{R}^2$, where all inner products share the same axes",
+                "Only when both vectors are scaled to unit length first"
               ],
               "correctAnswer": 1,
               "explanation": "$\\mathbf{e}_1, \\mathbf{e}_2$ have dot product 0 but $\\langle\\mathbf{e}_1, \\mathbf{e}_2\\rangle_A = 1$ for $A = \\begin{bmatrix} 2 & 1 \\\\ 1 & 2 \\end{bmatrix}$."
@@ -2017,10 +2017,10 @@
               "id": "pcon-3",
               "question": "Why is a positive definite matrix always invertible?",
               "options": [
-                "Its entries are positive",
-                "If $A\\mathbf{x} = \\mathbf{0}$ then $\\mathbf{x}^\\top A\\mathbf{x} = 0$, which forces $\\mathbf{x} = \\mathbf{0}$",
-                "It's symmetric",
-                "It's diagonal"
+                "Because every entry inside a positive definite matrix is strictly positive",
+                "Because $A\\mathbf{x} = \\mathbf{0}$ implies $\\mathbf{x}^\\top A\\mathbf{x} = 0$, forcing $\\mathbf{x} = \\mathbf{0}$",
+                "Because every symmetric square matrix is automatically invertible",
+                "Because every positive definite matrix must be a diagonal matrix"
               ],
               "correctAnswer": 1,
               "explanation": "So the null space is $\\{\\mathbf{0}\\}$, and a square matrix with trivial null space is invertible."
@@ -2118,13 +2118,13 @@
           "question": "This similarity function should give $\\mathbf{x}^\\top A\\mathbf{y}$ but returns a matrix instead of a number. What's the fix?",
           "code": "import numpy as np\ndef sim(x, y, A):\n    return x * A * y     # x, y are 1-D arrays, A is 2-D\nprint(sim(np.array([1, 2]), np.array([3, -1]), np.array([[2, 1], [1, 2]])))",
           "options": [
-            "Use `x @ A @ y`: `*` multiplies entry by entry (with broadcasting) rather than performing matrix multiplication",
-            "Use `np.dot(x, y) * A`",
-            "Transpose `A`",
-            "Use `sum(x * y)`"
+            "Use `x @ A @ y` instead of `*`",
+            "Compute `np.dot(x, y) * A` instead",
+            "Transpose `A` before multiplying with `*`",
+            "Sum the element-wise product `sum(x * y)`"
           ],
           "correctAnswer": 0,
-          "explanation": "`*` is element-wise and broadcasts into a 2 × 2 array. `@` does the matrix products: `x @ A @ y` = 7."
+          "explanation": "`*` multiplies entry by entry (with broadcasting) into a 2 × 2 array rather than performing matrix multiplication. `@` does the matrix products: `x @ A @ y` = 7."
         },
         {
           "id": "q8",
@@ -2132,10 +2132,10 @@
           "dimension": "Practical",
           "question": "A recommender scores (user, item) pairs as the dot product of their embeddings. A user's embedding is $(2, 0)$; item P is $(1, 3)$, item Q is $(-1, 4)$. What does the model think?",
           "options": [
-            "The user likes Q more",
-            "The user likes P (score 2) and dislikes Q (score −2)",
-            "Both scores are equal",
-            "Dot products can't compare items"
+            "The user likes item Q much more than item P",
+            "The user likes P (score 2) and dislikes Q (−2)",
+            "Both items receive the exact same score here",
+            "Dot products cannot compare different items"
           ],
           "correctAnswer": 1,
           "explanation": "$(2, 0) \\cdot (1, 3) = 2$ and $(2, 0) \\cdot (-1, 4) = -2$. Only the first coordinate matters for this user, and Q points against it."

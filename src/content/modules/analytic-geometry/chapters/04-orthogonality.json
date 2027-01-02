@@ -846,13 +846,13 @@
               "id": "pcon-1",
               "question": "Why are nonzero orthogonal vectors always linearly independent?",
               "options": [
-                "Because they have length 1",
-                "Taking the inner product of a combination equal to $\\mathbf{0}$ with each vector forces each coefficient to be 0",
-                "Because they're in $\\mathbb{R}^2$",
-                "They aren't always"
+                "Because orthogonal vectors always have length 1 by definition",
+                "Taking the inner product with each vector forces its weight to 0",
+                "Because orthogonal vectors can only exist in two dimensions ($\\mathbb{R}^2$)",
+                "They aren't always independent; two orthogonal vectors can still be dependent"
               ],
               "correctAnswer": 1,
-              "explanation": "$\\langle\\sum_i\\lambda_i\\mathbf{v}_i, \\mathbf{v}_j\\rangle = \\lambda_j\\lVert\\mathbf{v}_j\\rVert^2 = 0$."
+              "explanation": "Taking the inner product of a combination equal to $\\mathbf{0}$ with each vector gives $\\langle\\sum_i\\lambda_i\\mathbf{v}_i, \\mathbf{v}_j\\rangle = \\lambda_j\\lVert\\mathbf{v}_j\\rVert^2 = 0$, forcing each coefficient to be 0."
             },
             {
               "id": "pcon-2",
@@ -870,10 +870,10 @@
               "id": "pcon-3",
               "question": "What does Gram–Schmidt do when a vector is a combination of the earlier ones?",
               "options": [
-                "Returns it unchanged",
+                "Returns the vector unchanged without modifying it",
                 "Leaves a zero vector, which can't be normalised",
-                "Makes it longer",
-                "Swaps it with the first vector"
+                "Stretches the vector so that it becomes longer",
+                "Swaps the vector with the first basis vector"
               ],
               "correctAnswer": 1,
               "explanation": "All of the vector is shadow, so nothing remains, giving a built-in dependence check."
@@ -969,13 +969,13 @@
           "question": "This Gram–Schmidt step should make `w2` orthogonal to `v1`, but `w2 @ v1` is $-24$, not 0. What's the fix?",
           "code": "import numpy as np\nv1, v2 = np.array([3.0, 4.0]), np.array([1.0, 0.0])\nw2 = v2 - (v2 @ v1) * v1      # remove the part along v1\nprint(w2 @ v1)                 # -24.0",
           "options": [
-            "Divide by `v1 @ v1` (or normalise `v1` first): `w2 = v2 - (v2 @ v1) / (v1 @ v1) * v1`",
-            "Use `v1 @ v2` instead of `v2 @ v1`",
+            "Divide the dot product by `v1 @ v1`",
+            "Swap the order to `v1 @ v2` instead",
             "Add the projection instead of subtracting it",
-            "Normalise `v2` first"
+            "Normalise `v2` to unit length first"
           ],
           "correctAnswer": 0,
-          "explanation": "The projection formula $\\langle\\mathbf{v}, \\mathbf{u}\\rangle\\mathbf{u}$ needs a **unit** $\\mathbf{u}$. With $\\lVert\\mathbf{v}_1\\rVert = 5$ the shadow is 25 times too big; dividing by $\\mathbf{v}_1 \\cdot \\mathbf{v}_1$ fixes it."
+          "explanation": "The projection formula $\\langle\\mathbf{v}, \\mathbf{u}\\rangle\\mathbf{u}$ needs a **unit** $\\mathbf{u}$. With $\\lVert\\mathbf{v}_1\\rVert = 5$ the shadow is 25 times too big; dividing by $\\mathbf{v}_1 \\cdot \\mathbf{v}_1$ (i.e. `v1 @ v1`, or normalising `v1` first: `w2 = v2 - (v2 @ v1) / (v1 @ v1) * v1`) fixes it."
         },
         {
           "id": "q8",
