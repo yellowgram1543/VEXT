@@ -1128,13 +1128,13 @@
               "id": "pcon-2",
               "question": "Why does the lasso produce exact zeros, while ridge doesn't?",
               "options": [
-                "Because its $\\lambda$ is larger",
-                "Because it rounds small values",
-                "Because it's computed step by step",
-                "Because $\\lvert w\\rvert$ still has a slope of size 1 right next to 0, while the slope of $w^2$ vanishes there"
+                "Lasso always picks a larger $\\lambda$",
+                "Lasso rounds tiny weights down to 0",
+                "Lasso updates one weight per step",
+                "$|w|$ keeps slope 1 right next to 0"
               ],
               "correctAnswer": 3,
-              "explanation": "With ridge, the last tiny bit of a weight costs nearly nothing, so it stays."
+              "explanation": "The slope of $w^2$ vanishes near 0, so with ridge the last tiny bit of a weight costs nearly nothing and stays."
             },
             {
               "id": "pcon-3",
@@ -1209,13 +1209,13 @@
           "dimension": "Intuition",
           "question": "Why can regularization improve predictions, although it makes the training error larger?",
           "options": [
-            "It adds new information to the data",
-            "It removes the noise from the target",
-            "It makes the features independent",
-            "It adds a little bias, but lowers the variance by more"
+            "It injects extra information into `X`",
+            "It strips random noise out of `y`",
+            "It turns every feature independent",
+            "It trades small bias for lower variance"
           ],
           "correctAnswer": 3,
-          "explanation": "The model reacts less to the accidents of its training data."
+          "explanation": "It adds a little bias, but lowers the variance by more. The model reacts less to the accidents of its training data."
         },
         {
           "id": "q6",
@@ -1233,13 +1233,13 @@
           "question": "With a growing `lam`, all predictions sink towards 0, although the average of `y` is 500. What's wrong?",
           "code": "A = np.column_stack([np.ones(n), Z])          # Z: standardized features\nw = np.linalg.solve(A.T @ A + lam * np.eye(d + 1), A.T @ y)",
           "options": [
-            "`lam` must be negative",
-            "The intercept is punished as well; set the first diagonal entry of the penalty to 0, or subtract the mean from `y` first",
-            "`Z` shouldn't be standardized",
-            "`np.eye(d)` would be the right size"
+            "`lam` needs to be set negative here",
+            "The intercept is being penalized too",
+            "`Z` should never be standardized first",
+            "`np.eye(d)` should replace `np.eye(d + 1)`"
           ],
           "correctAnswer": 1,
-          "explanation": "The intercept carries the level of 500. It must be free."
+          "explanation": "Set the first diagonal entry of the penalty to 0, or subtract the mean from `y` first. The intercept carries the level of 500. It must be free."
         },
         {
           "id": "q8",

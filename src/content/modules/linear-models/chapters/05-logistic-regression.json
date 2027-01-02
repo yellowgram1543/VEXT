@@ -1458,22 +1458,22 @@
               "id": "pcon-1",
               "question": "Why is the log-loss better for training than the share of wrong answers?",
               "options": [
-                "It's always smaller",
-                "It's smooth and shows how sure the model was, so it has a useful gradient",
-                "It ignores the mistakes",
-                "It needs no probabilities"
+                "Log-loss is always numerically smaller",
+                "It's smooth and gives useful gradients",
+                "It ignores confident wrong guesses",
+                "It runs without using probabilities"
               ],
               "correctAnswer": 1,
-              "explanation": "The share of mistakes changes in jumps. A tiny change of the weights usually doesn't change it at all."
+              "explanation": "It shows how sure the model was. The share of mistakes changes in jumps, so a tiny change of the weights usually doesn't change it at all."
             },
             {
               "id": "pcon-2",
               "question": "You raise the threshold from 0.5 to 0.8. What happens to the decision boundary?",
               "options": [
-                "It becomes a curve",
-                "It turns",
-                "It disappears",
-                "It moves parallel to itself, towards class 1"
+                "It bends into a curved boundary",
+                "It rotates around the origin",
+                "It disappears from the space",
+                "It shifts parallel toward class 1"
               ],
               "correctAnswer": 3,
               "explanation": "The border is now where $z = \\ln 4$ instead of $z = 0$: a parallel line."
@@ -1575,13 +1575,13 @@
           "question": "After some steps, the loss becomes `inf` or `nan`. What's the cleanest solution?",
           "code": "p = 1 / (1 + np.exp(-z))\nloss = -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))",
           "options": [
-            "Use fewer examples",
-            "Compute the loss directly from the score `z`, for example with `np.logaddexp(0, z) - y * z`",
-            "Replace `np.log` by `np.sqrt`",
-            "Round `p` to whole numbers"
+            "Train using far fewer sample rows",
+            "Compute loss directly from logits `z`",
+            "Replace `np.log` with `np.sqrt`",
+            "Round `p` to exact whole numbers"
           ],
           "correctAnswer": 1,
-          "explanation": "For large $\\lvert z\\rvert$, `p` is rounded to exactly 0 or 1, and then `log(0)` appears. The rearranged formula avoids this."
+          "explanation": "For example, use `np.logaddexp(0, z) - y * z`. For large $\\lvert z\\rvert$, `p` is rounded to exactly 0 or 1, and then `log(0)` appears. The rearranged formula avoids this."
         },
         {
           "id": "q8",
@@ -1589,13 +1589,13 @@
           "dimension": "Practical",
           "question": "In a logistic model for \"customer leaves\", the feature \"number of complaints\" has the weight $1.1$ ($e^{1.1} \\approx 3$). What does this say?",
           "options": [
-            "Each complaint raises the probability by 3 percentage points",
-            "Three complaints lead to a certain loss",
-            "Each additional complaint multiplies the odds of leaving by about 3, if the other features stay the same",
-            "Complaints cause a third of all departures"
+            "Raises leaving chance by 3 points",
+            "Guarantees departure after 3 complaints",
+            "Multiplies leaving odds by roughly 3",
+            "Explains one third of all departures"
           ],
           "correctAnswer": 2,
-          "explanation": "The effect on the *probability* depends on where you start. And as always, it's a relationship, not a proof of the cause."
+          "explanation": "Assuming the other features stay the same, the effect on the *probability* depends on where you start. And as always, it's a relationship, not a proof of the cause."
         },
         {
           "id": "q9",

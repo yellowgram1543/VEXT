@@ -2264,10 +2264,10 @@
               "id": "pcon-1",
               "question": "The two classes overlap strongly. What's true for a soft-margin SVM?",
               "options": [
-                "It has no solution",
-                "It needs a kernel",
-                "It finds a compromise between a wide street and few violations",
-                "It removes the overlapping examples"
+                "It has no solution when classes overlap",
+                "It requires a nonlinear kernel to run",
+                "It balances a wide street against violations",
+                "It deletes the overlapping training points"
               ],
               "correctAnswer": 2,
               "explanation": "That's exactly its purpose. A kernel wouldn't help with real overlap; it would only learn the noise by heart."
@@ -2276,10 +2276,10 @@
               "id": "pcon-2",
               "question": "What does a very small gamma mean in the RBF kernel?",
               "options": [
-                "Every example influences a wide area, and the border is smooth",
-                "Only the nearest example counts",
-                "Violations are expensive",
-                "The kernel values are all near 0"
+                "Each example affects a wide region, giving a smooth border",
+                "Only the single nearest training example affects each point",
+                "Margin violations become far more expensive during training",
+                "Every off-diagonal kernel value collapses very close to 0"
               ],
               "correctAnswer": 0,
               "explanation": "The hills are wide and melt together."
@@ -2369,10 +2369,10 @@
           "dimension": "Intuition",
           "question": "Why can an SVM use kernels so easily?",
           "options": [
-            "Because it has no parameters",
-            "Because it's always linear",
-            "Because it gives probabilities",
-            "Because the examples appear only in dot products"
+            "Because an SVM has no learnable parameters",
+            "Because the decision boundary is always linear",
+            "Because an SVM outputs calibrated probabilities",
+            "Because examples appear only inside dot products"
           ],
           "correctAnswer": 3,
           "explanation": "You replace the dot product by the kernel, and everything else stays the same."
@@ -2393,13 +2393,13 @@
           "question": "This RBF kernel gives values above 1. What's wrong?",
           "code": "def rbf(x, z, gamma):\n    return np.exp(gamma * np.sum((x - z) ** 2))",
           "options": [
-            "The root is missing",
-            "The minus sign is missing: it must be exp(-gamma * ...)",
-            "`np.sum` must be `np.mean`",
-            "gamma must be an integer"
+            "A square root is missing around `np.sum`",
+            "A minus sign is missing before `gamma`",
+            "`np.sum` must be replaced by `np.mean`",
+            "`gamma` must be passed as an integer"
           ],
           "correctAnswer": 1,
-          "explanation": "Without the minus sign, the \"similarity\" grows with the distance."
+          "explanation": "Without the minus sign (`exp(-gamma * ...)`), the \"similarity\" grows with the distance instead of shrinking."
         },
         {
           "id": "q8",
@@ -2407,10 +2407,10 @@
           "dimension": "Practical",
           "question": "RBF SVM: training accuracy 99.8%, validation accuracy 71%. What do you try first?",
           "options": [
-            "Raise gamma",
-            "Raise C",
-            "Lower gamma, and also try a smaller C",
-            "Remove the scaling"
+            "Raise `gamma` to sharpen each local hill",
+            "Raise `C` to punish training errors more",
+            "Lower `gamma`, and also try a smaller `C`",
+            "Remove feature scaling before refitting"
           ],
           "correctAnswer": 2,
           "explanation": "That's overfitting. Both changes make the border smoother."

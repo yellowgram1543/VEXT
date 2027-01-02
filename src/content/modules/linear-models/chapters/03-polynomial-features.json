@@ -1028,13 +1028,13 @@
           "question": "With degree 8 on temperatures from 10 to 35, `np.linalg.solve` gives strange results or a warning. What helps?",
           "code": "F = np.column_stack([temp ** p for p in range(9)])\nw = np.linalg.solve(F.T @ F, F.T @ cups)",
           "options": [
-            "Use degree 9",
-            "The columns have extremely different sizes and are nearly parallel: standardize `temp` before forming the powers, and use `np.linalg.lstsq`",
-            "Delete the column of ones",
-            "Round the temperatures"
+            "Raise the polynomial degree up to 9",
+            "Standardize `temp` and use `np.linalg.lstsq`",
+            "Drop the leading constant column of ones",
+            "Round every temperature to whole degrees"
           ],
           "correctAnswer": 1,
-          "explanation": "$35^8$ is about $2 \\cdot 10^{12}$. The matrix $F^TF$ then contains numbers from 1 to $10^{24}$, which is too much for ordinary floating point numbers."
+          "explanation": "The columns have extremely different sizes and are nearly parallel: $35^8$ is about $2 \\cdot 10^{12}$. The matrix $F^TF$ then contains numbers from 1 to $10^{24}$, which is too much for ordinary floating point numbers."
         },
         {
           "id": "q8",
@@ -1042,13 +1042,13 @@
           "dimension": "Practical",
           "question": "In the model $\\hat y = 60 - T + 20\\,A + 1.5\\,T\\,A$, $A = 1$ means air conditioning. How does one more degree act?",
           "options": [
-            "It always costs 1 guest",
-            "It always brings 1.5 guests",
-            "Without air conditioning, it costs 1 guest, and with it, it brings 0.5",
-            "It has no effect"
+            "It always drops guest count by exactly 1",
+            "It always raises guest count by exactly 1.5",
+            "It drops guests by 1 without AC, adds 0.5 with AC",
+            "It leaves predicted guest count unchanged"
           ],
           "correctAnswer": 2,
-          "explanation": "The slope is $-1$ without and $-1 + 1.5 = 0.5$ with air conditioning."
+          "explanation": "The slope is $-1$ without air conditioning and $-1 + 1.5 = 0.5$ with air conditioning."
         },
         {
           "id": "q9",

@@ -1483,13 +1483,13 @@
               "id": "pcon-1",
               "question": "You multiply one feature by 1,000. What happens to the tree?",
               "options": [
-                "It uses this feature much more often",
-                "It ignores this feature",
-                "It makes the same groups, only with another threshold",
-                "It must be pruned"
+                "The tree splits on that feature much more often",
+                "The tree ignores that feature completely now",
+                "The tree forms the same groups at a scaled cut",
+                "The tree overfits and must be pruned harder"
               ],
               "correctAnswer": 2,
-              "explanation": "Only the order of the values matters."
+              "explanation": "Only the order of the values matters, so the tree makes the same groups, only with another threshold."
             },
             {
               "id": "pcon-2",
@@ -1507,10 +1507,10 @@
               "id": "pcon-3",
               "question": "House prices keep rising year after year. A regression tree was trained up to 2024. What does it predict for 2030?",
               "options": [
-                "A price that follows the trend",
-                "Zero",
-                "An error",
-                "About the same as for the latest years in the training data"
+                "A higher price that extrapolates the upward trend",
+                "Zero, because 2030 is outside the training years",
+                "An error, because trees reject out-of-range inputs",
+                "Roughly the same price as the latest training years"
               ],
               "correctAnswer": 3,
               "explanation": "2030 lands in the same leaf as the latest years. A tree can't extrapolate."
@@ -1576,10 +1576,10 @@
           "dimension": "Intuition",
           "question": "Why is the tree algorithm called \"greedy\"?",
           "options": [
-            "It needs a lot of memory",
-            "It uses all the features at once",
-            "It prefers large leaves",
-            "It takes the best next question, without checking what becomes possible afterwards"
+            "It requires an unusually large amount of memory to run",
+            "It combines every feature simultaneously in each split",
+            "It always prefers splits that create large balanced leaves",
+            "It picks the best next split without looking further ahead"
           ],
           "correctAnswer": 3,
           "explanation": "That's fast, but it can miss a better combination of questions."
@@ -1600,10 +1600,10 @@
           "question": "This function often chooses splits that cut off a single example. Why?",
           "code": "def gain(y, left, right):\n    return gini(y) - (gini(left) + gini(right)) / 2",
           "options": [
-            "`gini` must be replaced by the entropy",
+            "`gini` should be replaced by `entropy` here",
             "The two groups must be weighted by their size",
-            "The minus sign is wrong",
-            "It must divide by `len(y)` twice"
+            "The minus sign before the average is wrong",
+            "The gain must be divided by `len(y)` twice"
           ],
           "correctAnswer": 1,
           "explanation": "A group with one example is always pure. Without the weights, this counts as half of the success."
@@ -1614,10 +1614,10 @@
           "dimension": "Practical",
           "question": "Depth 3: training 84%, validation 83%. Depth 15: training 99%, validation 74%. Which tree do you take?",
           "options": [
-            "Depth 15, because of the 99%",
-            "The mean of both",
-            "Depth 3: the deep one has learned coincidences",
-            "Neither; trees don't work here"
+            "Depth 15, because 99% training accuracy is much higher",
+            "The average of the depth 3 and depth 15 predictions",
+            "Depth 3, because the deep tree memorized training noise",
+            "Neither tree, because decision trees don't work on this data"
           ],
           "correctAnswer": 2,
           "explanation": "Only the validation accuracy counts. A look at the depths in between is worthwhile too."

@@ -2309,13 +2309,13 @@
               "id": "pcon-2",
               "question": "Two features are nearly identical. What's the main problem?",
               "options": [
-                "The predictions are always bad",
-                "The training takes hours",
-                "The $R^2$ becomes negative",
-                "Their single weights are unstable and hard to interpret"
+                "The model's predictions are always poor",
+                "Training takes hours instead of seconds",
+                "Validation $R^2$ always turns negative",
+                "Individual weights grow unstable and unclear"
               ],
               "correctAnswer": 3,
-              "explanation": "The model can't tell which of the two deserves the credit."
+              "explanation": "Their single weights are unstable and hard to interpret, because the model can't tell which of the two deserves the credit."
             },
             {
               "id": "pcon-3",
@@ -2390,10 +2390,10 @@
           "dimension": "Intuition",
           "question": "Why does the residual vector have to be perpendicular to every feature column?",
           "options": [
-            "Because the features are perpendicular to each other",
-            "Because the residuals are normally distributed",
-            "Because the intercept is 0",
-            "Otherwise, changing the weight of this feature a little would make the error smaller"
+            "Because feature columns are perpendicular to each other",
+            "Because residuals must follow a Gaussian distribution",
+            "Because every linear model sets its intercept to zero",
+            "Otherwise nudging that feature's weight cuts the error"
           ],
           "correctAnswer": 3,
           "explanation": "The closest point in a plane is reached exactly when the connecting line is perpendicular to the plane."
@@ -2414,13 +2414,13 @@
           "question": "`np.linalg.solve` reports \"Singular matrix\". Why?",
           "code": "# columns: ones, is_mon, is_tue, ..., is_sun\nX = np.column_stack([np.ones(n), weekday_one_hot])   # 1 + 7 columns\nw = np.linalg.solve(X.T @ X, X.T @ y)",
           "options": [
-            "There are too many examples",
-            "The seven weekday columns add up to the column of ones, so the columns are linearly dependent; leave one weekday out",
-            "`X.T @ y` has the wrong shape",
-            "The weekdays must be numbers from 1 to 7"
+            "There are too many rows for `np.linalg.solve`",
+            "The seven days sum to the column of ones",
+            "The vector `X.T @ y` has the wrong shape",
+            "The ones column belongs last, not first"
           ],
           "correctAnswer": 1,
-          "explanation": "This is the \"dummy variable trap\". With one day as the reference, the solution is unique again."
+          "explanation": "The columns are linearly dependent; leave one weekday out. This is the \"dummy variable trap\". With one day as the reference, the solution is unique again."
         },
         {
           "id": "q8",
@@ -2428,13 +2428,13 @@
           "dimension": "Practical",
           "question": "The residual plot shows a clear arc: positive on the left, negative in the middle, positive on the right. What do you do?",
           "options": [
-            "Nothing, the mean of the residuals is 0",
-            "Delete the points on the left and on the right",
-            "The relationship is curved: add a feature such as $x^2$, or transform the data",
-            "Collect more examples of the same kind"
+            "Nothing; the residuals average cleanly to zero",
+            "Drop the curved points on the left and right ends",
+            "The relationship curves; add a nonlinear term like $x^2$",
+            "Collect more training examples of the same kind"
           ],
           "correctAnswer": 2,
-          "explanation": "The line can't bend. More data would only show the same arc more clearly."
+          "explanation": "Add a feature such as $x^2$, or transform the data. The line can't bend. More data would only show the same arc more clearly."
         },
         {
           "id": "q9",

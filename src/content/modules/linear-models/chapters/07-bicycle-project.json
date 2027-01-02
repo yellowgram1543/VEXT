@@ -1513,13 +1513,13 @@
               "id": "pcon-2",
               "question": "Why did the two temperature columns get completely different weights on the odd and on the even days?",
               "options": [
-                "Because there are more Sundays among the odd days",
-                "Because least squares has a bug",
-                "Because they say almost the same thing, so the data can't tell who does the work",
-                "Because of the hurricane"
+                "Odd days hold many more Sundays",
+                "Least squares has a library bug",
+                "Both carry nearly the same info",
+                "A hurricane changed the climate"
               ],
               "correctAnswer": 2,
-              "explanation": "The sum of both is well known, but the division isn't. Ridge, or leaving one out, makes it calm."
+              "explanation": "The data can't tell who does the work: the sum of both is well known, but the division isn't. Ridge, or leaving one out, makes it calm."
             },
             {
               "id": "pcon-3",
@@ -1618,10 +1618,10 @@
           "explanation": "`rolling(7)` contains the day itself, so a seventh of the answer is in the column. First move everything down by one day with `shift(1)`.",
           "code": "t['week'] = t.cnt.rolling(7).mean()\nX = t[['temp', 'week']].iloc[7:]\ny = t.cnt.iloc[7:]\nmodel.fit(X[:500], y[:500])",
           "options": [
-            "It should be `rolling(8)`",
-            "The mean contains the day that's to be forecast",
-            "`fit` needs the whole table",
-            "The mean has to be replaced by the sum"
+            "Use `rolling(8)` instead of `rolling(7)`",
+            "`rolling(7)` leaks today's count",
+            "Pass the entire table into `fit`",
+            "Use `sum()` instead of `mean()`"
           ]
         },
         {
@@ -1630,12 +1630,12 @@
           "dimension": "Practical",
           "question": "In the examination, the mean of the misses is 628, and the median is 401. What do you conclude?",
           "correctAnswer": 0,
-          "explanation": "A few very large misses pull the mean up. They're often days with something in common.",
+          "explanation": "Look at the few very large misses that pull the mean up. They're often days with something in common.",
           "options": [
-            "On most days it's better than the mean says, and on a few it's very wrong. Look at those",
-            "The model is wrong by 401 on every day",
-            "There's a mistake in the calculation, because both have to be equal",
-            "The model is always too high"
+            "Most days are better; a few are far off",
+            "Error equals 401 on every single day",
+            "Calculation bug; both should match",
+            "The model always predicts too high"
           ]
         },
         {

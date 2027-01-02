@@ -1881,10 +1881,10 @@
               "id": "pcon-1",
               "question": "Both classes have exactly the same mean in feature 2. LDA nevertheless gives it a weight that isn't 0. How is that possible?",
               "options": [
-                "It's a rounding error",
-                "The feature has a larger variance in one class",
-                "Feature 2 is correlated with feature 1 inside the classes, so it helps to interpret feature 1",
-                "LDA always uses every feature"
+                "It is a floating-point rounding error from inverting $S$",
+                "Feature 2 has a larger variance in one class than the other",
+                "Feature 2 correlates with feature 1 within classes, aiding interpretation",
+                "LDA is constrained to assign a nonzero weight to every input feature"
               ],
               "correctAnswer": 2,
               "explanation": "That was the case with the spending: whoever stays long because of a big order is an office worker. The information lies in the combination."
@@ -1893,10 +1893,10 @@
               "id": "pcon-2",
               "question": "Why does LDA suffer from a few extreme but correctly labelled examples, while logistic regression hardly does?",
               "options": [
-                "LDA is built only from means and spreads, and extreme values move both",
-                "Logistic regression removes outliers",
-                "LDA has more parameters",
-                "Logistic regression uses the median"
+                "LDA relies on means and spreads, which extremes pull",
+                "Logistic regression detects and deletes all outliers",
+                "LDA fits a curved boundary that chases every outlier",
+                "Logistic regression replaces the mean with the median"
               ],
               "correctAnswer": 0,
               "explanation": "For logistic regression, an example far on the right side is already settled, so it has practically no influence."
@@ -1905,10 +1905,10 @@
               "id": "pcon-3",
               "question": "You have 12 features, 2 classes, and 15 examples per class. QDA is worse than LDA in cross-validation. What's the best explanation?",
               "options": [
-                "QDA can only draw straight borders",
-                "QDA ignores the shares",
-                "The classes must have the same mean",
-                "Each class has to estimate 78 numbers for its matrix from only 15 examples"
+                "QDA can only learn straight linear borders between classes",
+                "QDA ignores the class prior shares when predicting labels",
+                "QDA assumes both classes share the exact same mean vector",
+                "Each class must estimate 78 matrix entries from 15 points"
               ],
               "correctAnswer": 3,
               "explanation": "$\\frac{12 \\cdot 13}{2} = 78$. LDA estimates the same 78 numbers from all the examples together, and only once."
@@ -1974,13 +1974,13 @@
           "dimension": "Intuition",
           "question": "LDA and logistic regression both give straight borders. What's the essential difference?",
           "options": [
-            "Only LDA gives probabilities",
-            "Only logistic regression can use several features",
-            "LDA needs no labels",
-            "LDA gets the line from portraits of the classes, and logistic regression searches for it directly"
+            "Only LDA outputs class probabilities",
+            "Only logistic regression handles many features",
+            "Only LDA trains without needing class labels",
+            "LDA models class portraits; logistic fits the border"
           ],
           "correctAnswer": 3,
-          "explanation": "The form is the same, a sigmoid of a weighted sum. But LDA maximizes the probability of features *and* labels, and logistic regression only that of the labels."
+          "explanation": "The form is the same, a sigmoid of a weighted sum. LDA gets the line from portraits of the classes (maximizing the probability of features *and* labels), while logistic regression searches for the border directly (maximizing only the probability of the labels)."
         },
         {
           "id": "q6",
@@ -1998,10 +1998,10 @@
           "question": "This code is supposed to calculate the pooled covariance. The probabilities of the finished LDA are all close to 50:50, although the classes are far apart. What's wrong?",
           "code": "D = X - X.mean(axis=0)\nS = D.T @ D / (len(X) - len(classes))",
           "options": [
-            "`D @ D.T` would be right",
-            "Each example must be compared with the mean of its own class, not with the mean of all",
-            "It must be divided by `len(X)`",
-            "The features must be sorted first"
+            "It should compute `D @ D.T` instead of `D.T @ D`",
+            "Each point must subtract its own class mean, not the overall mean",
+            "It should divide by `len(X)` without subtracting `len(classes)`",
+            "The columns of `X` must be sorted before computing `D`"
           ],
           "correctAnswer": 1,
           "explanation": "The distance between the classes is counted as spread here. The clouds look huge, and everything seems uncertain."
@@ -2012,10 +2012,10 @@
           "dimension": "Practical",
           "question": "Your LDA says 99.9% \"cat\" for a photo of a car. (It only knows cats and dogs.) The squared Mahalanobis distance to the cats is 400, and to the dogs 430. What do you conclude?",
           "options": [
-            "The model was trained badly",
-            "It really could be a cat",
-            "The photo fits neither class; the 99.9% only says that \"cat\" is less impossible than \"dog\"",
-            "The distance to the dogs is wrong"
+            "The model was trained badly on cats and dogs",
+            "The photo is very likely to actually be a cat",
+            "The photo fits neither class; cat is just less unlikely",
+            "The Mahalanobis distance to dogs must be miscalculated"
           ],
           "correctAnswer": 2,
           "explanation": "The probabilities only compare the known classes with each other. The distances reveal that the example doesn't belong to any of them."

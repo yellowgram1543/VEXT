@@ -1717,10 +1717,10 @@
               "id": "pcon-3",
               "question": "The two classes overlap a little. What does the hard-margin SVM do?",
               "options": [
-                "It ignores the examples that are wrong",
-                "It has no solution, because the conditions contradict each other",
-                "It draws a curved border",
-                "It returns the border with the fewest mistakes"
+                "It ignores the overlapping examples automatically",
+                "It has no solution, because the constraints clash",
+                "It bends into a curved border around the overlap",
+                "It picks the straight border with the fewest errors"
               ],
               "correctAnswer": 1,
               "explanation": "No straight line fulfils all the conditions. The soft margin solves this."
@@ -1786,13 +1786,13 @@
           "dimension": "Intuition",
           "question": "Two borders both separate the training data perfectly. Why does the SVM prefer the one with the larger margin?",
           "options": [
-            "It needs less memory",
-            "It has the smaller training error",
-            "It uses more examples",
-            "Small deviations in new data are less likely to end up on the wrong side"
+            "It uses less memory when storing the model",
+            "It achieves a strictly lower training error",
+            "It keeps more training points as supporters",
+            "Small shifts in new data stay on the right side"
           ],
           "correctAnswer": 3,
-          "explanation": "The training error is 0 for both. The safety distance helps with new data."
+          "explanation": "The training error is 0 for both. With a larger safety distance, small deviations in new data are less likely to end up on the wrong side."
         },
         {
           "id": "q6",
@@ -1810,13 +1810,13 @@
           "question": "This code should find the support vectors, but it returns nearly all the examples. Why?",
           "code": "alpha, b = fit_svm(X, y)\nsv = np.flatnonzero(alpha != 0)",
           "options": [
-            "`alpha` must be sorted first",
-            "Because of rounding errors, many values are tiny, but not exactly 0; compare with a small limit such as 1e-6",
-            "Support vectors have `alpha == 0`",
-            "`flatnonzero` only works with integers"
+            "`alpha` must be sorted in descending order first",
+            "Rounding errors leave tiny nonzero values instead of 0",
+            "Support vectors are the points where `alpha == 0`",
+            "`np.flatnonzero` only works on integer arrays, not floats"
           ],
           "correctAnswer": 1,
-          "explanation": "`alpha > 1e-6` instead of `!= 0`. Never compare computed decimal numbers exactly."
+          "explanation": "Because of rounding errors, many values are tiny but not exactly 0. Compare with a small limit such as `alpha > 1e-6` instead of `!= 0`. Never compare computed decimal numbers exactly."
         },
         {
           "id": "q8",
@@ -1824,13 +1824,13 @@
           "dimension": "Practical",
           "question": "After adding a single new example, the border of your hard-margin SVM has moved a lot, and the street is very narrow. What's the most probable reason?",
           "options": [
-            "The new example is far behind its own class",
-            "There are too many examples now",
-            "The new example is very close to the other class: an outlier, or a wrong label",
-            "The features were scaled"
+            "The new point sits far behind its own class",
+            "The dataset now has too many training examples",
+            "The new point lies close to the other class",
+            "The input features were standardized beforehand"
           ],
           "correctAnswer": 2,
-          "explanation": "It has become a support vector. Look at it, and consider a soft margin."
+          "explanation": "The new example is very close to the other class (an outlier or a wrong label) and has become a support vector. Look at it, and consider a soft margin."
         },
         {
           "id": "q9",

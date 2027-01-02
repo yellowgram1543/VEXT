@@ -1060,10 +1060,10 @@
               "id": "pcon-1",
               "question": "What does the word \"naive\" refer to?",
               "options": [
-                "The method has no parameters",
-                "The features are treated as independent within each class",
-                "The prior is always 50%",
-                "The method can't learn from data"
+                "The method has no parameters to learn from data",
+                "Features are treated as independent within each class",
+                "Every class prior is always fixed at exactly 50%",
+                "The method uses a fixed rule instead of training data"
               ],
               "correctAnswer": 1,
               "explanation": "This assumption is almost never true, but it makes counting possible."
@@ -1072,10 +1072,10 @@
               "id": "pcon-2",
               "question": "You raise $\\alpha$ from 1 to 1,000,000. What happens?",
               "options": [
-                "The model learns the training data by heart",
-                "Nothing",
-                "Rare words get the share 0",
-                "All words get nearly the same share, and practically only the prior decides"
+                "The model memorizes every rare word in the training set",
+                "Nothing changes, because $\\alpha$ cancels out of the ratios",
+                "Rare words get pushed down to a probability share of 0",
+                "All word shares become nearly equal, so only the prior decides"
               ],
               "correctAnswer": 3,
               "explanation": "The invented counts outweigh the real ones. That's extreme underfitting."
@@ -1153,10 +1153,10 @@
           "dimension": "Intuition",
           "question": "Why do we add logarithms instead of multiplying the shares?",
           "options": [
-            "It makes the model more accurate on short texts",
-            "Because probabilities may not be multiplied",
-            "To make the words independent",
-            "A product of hundreds of small numbers would be rounded to 0"
+            "Adding logarithms makes the model more accurate on short texts",
+            "Probabilities of independent events cannot be multiplied together",
+            "Taking logarithms forces the words to become independent of each other",
+            "Multiplying hundreds of small numbers underflows and rounds to 0"
           ],
           "correctAnswer": 3,
           "explanation": "Mathematically, the decision is the same. Numerically, only the sum works."
@@ -1177,13 +1177,13 @@
           "question": "For some messages, this code crashes with \"math domain error\". Why?",
           "code": "score = math.log(prior)\nfor w in words:\n    score += math.log(count[c][w] / total[c])",
           "options": [
-            "The prior is too large",
-            "A word has the count 0 in this class, and `log(0)` doesn't exist; add smoothing",
-            "The words must be sorted",
-            "`total[c]` must be a logarithm too"
+            "The class prior is larger than 1",
+            "A word has count 0, so `log(0)` fails",
+            "The words must be sorted alphabetically",
+            "`total[c]` must be converted to a log"
           ],
           "correctAnswer": 1,
-          "explanation": "`(count + alpha) / (total + alpha * V)` is never 0."
+          "explanation": "A word has count 0 in this class, and `log(0)` doesn't exist. Add smoothing: `(count + alpha) / (total + alpha * V)` is never 0."
         },
         {
           "id": "q8",
@@ -1191,10 +1191,10 @@
           "dimension": "Practical",
           "question": "You trained with 50% spam, and the filter works well. In real life, only 2% of the messages are spam, and now many normal messages land in the spam folder. What's the simplest remedy?",
           "options": [
-            "Collect ten times more data",
-            "Remove the smoothing",
-            "Set the prior to the real share of spam",
-            "Use longer messages"
+            "Collect ten times more training messages",
+            "Remove Laplace smoothing from word counts",
+            "Set the class prior to the real spam share",
+            "Filter out all short messages from the inbox"
           ],
           "correctAnswer": 2,
           "explanation": "The shares of the words within the classes are still right. Only the mix has changed, and that's one number."

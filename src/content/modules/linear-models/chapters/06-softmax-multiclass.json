@@ -963,9 +963,9 @@
               "question": "Which shape do the borders between the classes have in softmax regression?",
               "options": [
                 "Straight lines (or planes)",
-                "Circles",
-                "S-curves",
-                "Any shape"
+                "Concentric circular rings",
+                "Smooth S-shaped curves",
+                "Arbitrary curved shapes"
               ],
               "correctAnswer": 0,
               "explanation": "Two linear scores are equal along a straight line."
@@ -1031,10 +1031,10 @@
           "dimension": "Intuition",
           "question": "What does a very low temperature do to the output of a softmax?",
           "options": [
-            "All classes become equally probable",
-            "The order of the classes changes",
-            "The probabilities no longer add up to 1",
-            "The class with the highest score gets nearly all of the probability"
+            "Every class receives equal probability",
+            "The ranking order of classes reverses",
+            "Class probabilities no longer sum to 1",
+            "The top-scoring class takes nearly all mass"
           ],
           "correctAnswer": 3,
           "explanation": "Dividing by a small number enlarges the differences between the scores."
@@ -1055,13 +1055,13 @@
           "question": "The \"probabilities\" of each example add up to less than 1. What's wrong?",
           "code": "def softmax(Z):          # Z: examples x classes\n    E = np.exp(Z - Z.max())\n    return E / E.sum()",
           "options": [
-            "`np.exp` must be replaced by `np.log`",
-            "The maximum and the sum are taken over the whole table; use `axis=1, keepdims=True`",
-            "`Z` must be sorted first",
-            "The scores must be positive"
+            "Replace `np.exp` with `np.log`",
+            "Take `max` and `sum` along `axis=1`",
+            "Sort each row of `Z` ascending",
+            "Shift all scores to be positive"
           ],
           "correctAnswer": 1,
-          "explanation": "Without an axis, *all* examples together add up to 1. Each row needs its own sum."
+          "explanation": "Use `axis=1, keepdims=True`. Without an axis, *all* examples together add up to 1. Each row needs its own sum."
         },
         {
           "id": "q8",
@@ -1069,13 +1069,13 @@
           "dimension": "Practical",
           "question": "A classifier with 10 classes has a training loss of $2.30$ after 1,000 steps. What do you conclude?",
           "options": [
-            "Nearly perfect training",
-            "The model overfits",
-            "It's no better than guessing ($\\ln 10 \\approx 2.30$): look for a mistake in the training",
-            "The loss can't be judged"
+            "Training reached nearly perfect fit",
+            "The model strongly overfit training",
+            "It matches random guessing ($\\ln 10$)",
+            "A loss of 2.30 cannot be judged"
           ],
           "correctAnswer": 2,
-          "explanation": "Typical causes: a learning rate that's much too small, labels that don't match the examples, or a gradient that never reaches the weights."
+          "explanation": "Look for a mistake in the training. Typical causes: a learning rate that's much too small, labels that don't match the examples, or a gradient that never reaches the weights."
         },
         {
           "id": "q9",

@@ -788,10 +788,10 @@
               "id": "pcon-2",
               "question": "You standardize the features and solve the *normal equations*. What changes compared with the original features?",
               "options": [
-                "The predictions stay the same, and only the weights have other units",
-                "The predictions become better",
-                "The model can't be computed any more",
-                "The error doubles"
+                "Predictions match; only weights rescale",
+                "Test predictions become clearly better",
+                "The normal equations turn unsolvable",
+                "The squared training error doubles"
               ],
               "correctAnswer": 0,
               "explanation": "Least squares finds the same projection. Scaling helps gradient descent and matters for regularization, but it doesn't change the exact solution."
@@ -800,10 +800,10 @@
               "id": "pcon-3",
               "question": "What does a gradient of (nearly) $\\mathbf{0}$ mean in linear regression?",
               "options": [
-                "The learning rate is too small",
-                "The global minimum is (nearly) reached",
-                "The model has zero error",
-                "A saddle point"
+                "The learning rate is far too small",
+                "The global minimum is nearly reached",
+                "The model makes zero training error",
+                "The weights sit at a saddle point"
               ],
               "correctAnswer": 1,
               "explanation": "The loss is convex. The error itself can still be large, because of noise or missing features."
@@ -869,13 +869,13 @@
           "dimension": "Intuition",
           "question": "Why do unscaled features slow down gradient descent?",
           "options": [
-            "The computer needs more memory",
-            "The gradient can't be computed",
-            "The loss has several minima then",
-            "The steep directions limit the learning rate, and in the flat ones it's far too small"
+            "Unscaled numbers require far more RAM",
+            "Partial derivatives stop being defined",
+            "The loss develops extra local minima",
+            "Steep axes limit the shared step size"
           ],
           "correctAnswer": 3,
-          "explanation": "That's the long valley from A6.1: a large condition number."
+          "explanation": "In the flat directions that rate is far too small. That's the long valley from A6.1: a large condition number."
         },
         {
           "id": "q6",
@@ -893,13 +893,13 @@
           "question": "The training loss is excellent, but `predict` gives absurd values for new examples. What's missing?",
           "code": "Z = (X - X.mean(axis=0)) / X.std(axis=0)\nw, b = train(Z, y)\n\ndef predict(x_new):\n    return x_new @ w + b",
           "options": [
-            "`predict` needs a learning rate",
-            "New examples must be scaled with the mean and standard deviation of the training data before using `w` and `b`",
-            "`w` must be trained again for every new example",
-            "`x_new` must be sorted"
+            "`predict` needs the training learning rate",
+            "`x_new` wasn't scaled with training stats",
+            "`w` must be refitted for each new input",
+            "`x_new` entries must be sorted ascending"
           ],
           "correctAnswer": 1,
-          "explanation": "Save the mean and the standard deviation with the model, or convert the weights back to the original units."
+          "explanation": "Scale new examples with the mean and standard deviation of the training data before using `w` and `b`. Save them with the model, or convert the weights back to the original units."
         },
         {
           "id": "q8",
@@ -907,13 +907,13 @@
           "dimension": "Practical",
           "question": "After 100 steps, the loss is 41.7, after 1,000 steps it's 41.2, and it's hardly moving. The normal equations give 12.3. What's the most likely reason?",
           "options": [
-            "41.2 is the best possible value",
-            "The normal equations are wrong",
-            "The features aren't standardized, so the path creeps along a flat valley",
-            "There's too little data"
+            "41.2 is already the global minimum loss",
+            "The normal equations gave a wrong value",
+            "Unscaled features create a flat valley",
+            "Too few rows exist to fit the model"
           ],
           "correctAnswer": 2,
-          "explanation": "A flat loss curve isn't proof of convergence. Comparing it with the exact solution reveals the problem."
+          "explanation": "Because features aren't standardized, the path creeps along a flat valley. A flat loss curve isn't proof of convergence. Comparing it with the exact solution reveals the problem."
         },
         {
           "id": "q9",

@@ -1655,10 +1655,10 @@
           "dimension": "Intuition",
           "question": "Why does kNN have problems with 500 features, even with 10,000 examples?",
           "options": [
-            "The distance can't be computed any more",
-            "There aren't enough classes",
-            "The features are automatically correlated",
-            "The space is so large that hardly any example lies really close to another"
+            "Euclidean distance cannot be computed in 500 dimensions",
+            "There are not enough distinct class labels for that space",
+            "Having 500 features makes every pair of features correlated",
+            "The space is so vast that few examples lie close together"
           ],
           "correctAnswer": 3,
           "explanation": "That's the curse of dimensionality. In addition, most of the 500 features usually only add noise."
@@ -1679,13 +1679,13 @@
           "question": "This leave-one-out test gives 100% for $k = 1$, even with random labels. Why?",
           "code": "D = distances(X, X)\norder = np.argsort(D, axis=1)[:, :1]\naccuracy = np.mean(y[order[:, 0]] == y)",
           "options": [
-            "`argsort` sorts in the wrong direction",
-            "Each row finds itself, at the distance 0; set the diagonal of `D` to infinity first",
-            "`k` must be even",
-            "The labels must be numbers"
+            "`argsort` sorts distances from largest to smallest",
+            "Each example finds itself first at distance 0",
+            "Leave-one-out only works when `k` is an even number",
+            "Accuracy requires integer class labels instead of text"
           ],
           "correctAnswer": 1,
-          "explanation": "`np.fill_diagonal(D, np.inf)` makes sure that nobody votes for themselves."
+          "explanation": "Each row finds itself at distance 0. `np.fill_diagonal(D, np.inf)` sets the diagonal of `D` to infinity first, making sure nobody votes for themselves."
         },
         {
           "id": "q8",
@@ -1693,10 +1693,10 @@
           "dimension": "Practical",
           "question": "kNN reaches 62% accuracy. After standardizing the features, it's 91%. What was the reason?",
           "options": [
-            "Standardizing adds new information",
-            "The first $k$ was wrong",
-            "Before, one feature with large numbers dominated the distance, and the useful ones were ignored",
-            "The data was in the wrong order"
+            "Standardizing creates brand-new predictive information from the data",
+            "The first run used an invalid value of $k$ that only works on scaled data",
+            "One feature with huge numbers dominated distances and drowned out the rest",
+            "The rows of the dataset were sorted in the wrong order before scaling"
           ],
           "correctAnswer": 2,
           "explanation": "The neighbours were chosen almost only by one, perhaps useless, feature."

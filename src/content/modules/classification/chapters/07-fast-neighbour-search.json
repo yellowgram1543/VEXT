@@ -1258,13 +1258,13 @@
               "id": "pcon-1",
               "question": "Why does a KD-tree look at nearly all the points when there are 20 dimensions?",
               "options": [
-                "Because the tree is built wrongly",
-                "Because sorting takes longer",
-                "Because even the nearest neighbour is far away, so nearly every border is nearer than the best distance",
-                "Because the median can't be calculated in 20 dimensions"
+                "Because the KD-tree splits are constructed in the wrong order",
+                "Because sorting along 20 axes takes exponentially longer",
+                "Because the nearest point is far, so the search ball hits most boxes",
+                "Because the median cannot be computed in 20-dimensional space"
               ],
               "correctAnswer": 2,
-              "explanation": "The ball around the question must be large enough to contain a neighbour. In 20 dimensions, it then sticks out of nearly every box."
+              "explanation": "Even the nearest neighbour is far away, so nearly every border is nearer than the best distance: the ball around the question must be large enough to contain a neighbour, and in 20 dimensions it then sticks out of nearly every box."
             },
             {
               "id": "pcon-2",
@@ -1353,10 +1353,10 @@
           "correctAnswer": 3,
           "explanation": "Few points, long links: like a motorway. Only on the ground floor do you look for the exact house.",
           "options": [
-            "They save the vectors that are used most often",
-            "They contain the exact distances",
-            "They reduce the number of dimensions",
-            "They bring you quickly into the right region, in a few long steps"
+            "They cache the vectors that are queried most often",
+            "They store exact distances between all pairs of points",
+            "They project vectors into fewer dimensions for speed",
+            "They jump quickly into the right region in long steps"
           ]
         },
         {
@@ -1377,10 +1377,10 @@
           "explanation": "It must go to the other side if the border is *nearer* than the best one: `abs(q[axis] - border) <= best_distance`.",
           "code": "search(near)\nif abs(q[axis] - border) > best_distance:\n    search(far)",
           "options": [
-            "`near` must be searched after `far`",
-            "The comparison is the wrong way round: it leaves out exactly the sides that it must look at",
-            "`abs` is superfluous",
-            "The border must be the mean instead of the median"
+            "`near` must always be searched after `far` instead",
+            "The comparison is reversed, skipping the sides it must check",
+            "Wrapping the difference in `abs` is wrong and breaks pruning",
+            "The split border must use the mean instead of the median"
           ]
         },
         {
@@ -1389,12 +1389,12 @@
           "dimension": "Practical",
           "question": "Exact search: the kNN has an accuracy of 91.2%. With HNSW and a recall of 90%: 91.0%. With a recall of 99%: 91.2%, but three times slower. What's a sensible choice?",
           "correctAnswer": 2,
-          "explanation": "0.2 percentage points against three times the time: usually the fast one is good enough. But that's a decision with your costs in mind, and not a law of nature.",
+          "explanation": "0.2 percentage points against three times the time: usually the fast 90% setting is good enough, since the final result is nearly the same. But that's a decision with your costs in mind, and not a law of nature.",
           "options": [
-            "Only the exact search is correct",
-            "99%, because recall must always be at least 99%",
-            "Usually the setting with 90%: the final result is nearly the same",
-            "None of them, because the accuracy is below 95%"
+            "Exact search, because approximate search is never valid",
+            "99% recall, because recall must always stay above 99%",
+            "90% recall, since accuracy stays nearly the same",
+            "None of them, because every accuracy is below 95%"
           ]
         },
         {
