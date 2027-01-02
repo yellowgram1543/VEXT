@@ -1368,7 +1368,7 @@
               "question": "A group has 3 examples of class A and 1 of class B. What's its Gini impurity?",
               "answer": "0.375",
               "tolerance": 0.001,
-              "hint": "$1 - 0.75^2 - 0.25^2$"
+              "hint": "Gini impurity is $1 - \\sum_k p_k^2$, where $p_k$ is the share of class $k$ in the group."
             },
             {
               "id": "pm-2",
@@ -1376,7 +1376,7 @@
               "question": "Three classes are equally frequent in a group. What's the Gini impurity? (3 decimals)",
               "answer": "0.667",
               "tolerance": 0.001,
-              "hint": "$1 - 3 \\cdot \\frac19$"
+              "hint": "Gini impurity is $1 - \\sum_k p_k^2$. For $K$ equally frequent classes, each class has share $p_k = \\frac{1}{K}$."
             },
             {
               "id": "pm-3",
@@ -1384,7 +1384,7 @@
               "question": "A split gives 10 examples with impurity 0 and 30 with impurity $0.4$. What's the weighted impurity?",
               "answer": "0.3",
               "tolerance": 0.001,
-              "hint": "$\\frac{10}{40} \\cdot 0 + \\frac{30}{40} \\cdot 0.4$"
+              "hint": "Take the weighted average of the group impurities: $\\sum_j \\frac{n_j}{N} I_j$, where $n_j$ is group $j$'s size, $I_j$ is its impurity, and $N$ is the total count."
             },
             {
               "id": "pm-4",
@@ -1416,7 +1416,7 @@
               "question": "A group has 2 chai and 6 lassi. What's its entropy in bits? (3 decimals)",
               "answer": "0.811",
               "tolerance": 0.001,
-              "hint": "$-0.25\\log_2 0.25 - 0.75\\log_2 0.75$"
+              "hint": "Entropy in bits is $-\\sum_k p_k \\log_2 p_k$, where $p_k$ is the share of class $k$ in the group."
             },
             {
               "id": "pm-8",
@@ -1424,7 +1424,7 @@
               "question": "Regression: a cut gives the groups $(1, 3)$ and $(10, 10, 13)$. What's the sum of the squared errors around the two means?",
               "answer": "8",
               "tolerance": 0.001,
-              "hint": "Means 2 and 11: $1 + 1$ and $1 + 1 + 4$."
+              "hint": "Find the mean $\\bar{y}_j$ of each group first, then sum the squared deviations $(y - \\bar{y}_j)^2$ across both groups."
             },
             {
               "id": "pm-9",
@@ -1432,7 +1432,7 @@
               "question": "A branch with 4 leaves makes 6 mistakes. As a single leaf, it would make 18. At which price $\\alpha$ per leaf is it cut off?",
               "answer": "4",
               "tolerance": 0.001,
-              "hint": "$\\frac{18 - 6}{4 - 1}$"
+              "hint": "Pruning cuts a branch when its error reduction per extra leaf falls below $\\alpha = \\frac{R_{\\text{leaf}} - R_{\\text{branch}}}{L - 1}$, where $L$ is the number of leaves."
             }
           ]
         },
