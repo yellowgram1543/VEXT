@@ -71,10 +71,11 @@
           "id": "u-we-order",
           "type": "worked-example",
           "title": "In which order?",
+          "content": "Walk through the exact order for moving a network, its optimizer, each training batch, newly created tensors, and buffers onto `device`, and pulling results back to the CPU.",
           "data": [
             {
               "label": "First the network",
-              "content": "`net = make_net().to(device)`."
+              "content": "Move the network to the device first with `net = make_net().to(device)`."
             },
             {
               "label": "Then the optimizer",
@@ -82,7 +83,7 @@
             },
             {
               "label": "In the loop: each batch",
-              "content": "`x, t = x.to(device), t.to(device)`. Both of them! If you forget `t`, the error only comes in the loss."
+              "content": "In the loop, move both tensors with `x, t = x.to(device), t.to(device)`. If you forget `t`, the error only shows up in the loss."
             },
             {
               "label": "Tensors that you create yourself",
@@ -90,7 +91,7 @@
             },
             {
               "label": "Fixed numbers of a network",
-              "content": "As a *buffer* (C3.2). Then they move along with `net.to(device)`."
+              "content": "Register fixed numbers as a *buffer* (C3.2), so they move along with `net.to(device)`."
             },
             {
               "label": "Back again",
@@ -147,22 +148,23 @@
           "id": "u-we-memory",
           "type": "worked-example",
           "title": "Read the numbers",
+          "content": "Estimate GPU memory for an 8-layer network of width 1024 trained with Adam: weights, gradients, optimizer state, and intermediate activations for batch size 32 and a 64 times larger batch.",
           "data": [
             {
               "label": "The weights",
-              "content": "8 layers with $1024 \\cdot 1024 + 1024$ numbers, 4 bytes each: $33.6$ MB."
+              "content": "The 8 layers have $1024 \\cdot 1024 + 1024$ numbers each at 4 bytes, which takes $33.6$ MB."
             },
             {
               "label": "Weights + slopes + Adam",
-              "content": "$4 \\cdot 33.6 = 134$ MB, no matter how large the batch is."
+              "content": "Together, weights, slopes, and Adam need $4 \\cdot 33.6 = 134$ MB, no matter how large the batch is."
             },
             {
               "label": "Intermediate results, batch 32",
-              "content": "16 outputs (8 layers, 8 ReLUs) with $32 \\cdot 1024$ numbers: $2.1$ MB."
+              "content": "The 16 intermediate outputs (8 layers and 8 ReLUs) with $32 \\cdot 1024$ numbers take $2.1$ MB."
             },
             {
               "label": "Batch 2,048",
-              "content": "64 times as much: $134$ MB. Now they make up half."
+              "content": "A batch 64 times as large takes $134$ MB, so activations now make up half the memory."
             },
             {
               "label": "With pictures",
@@ -192,22 +194,23 @@
           "id": "u-we-llm",
           "type": "worked-example",
           "title": "Can you train a language model on a card with 16 GB?",
+          "content": "Calculate how much memory a 7-billion-weight language model needs at 4 bytes per weight, at smaller precisions, and during full Adam training, and see how people fit it on smaller cards.",
           "data": [
             {
               "label": "A model with 7 billion weights",
-              "content": "$7 \\cdot 10^9 \\cdot 4$ bytes $= 28$ GB. Not even the weights fit."
+              "content": "The weights alone take $7 \\cdot 10^9 \\cdot 4$ bytes $= 28$ GB, so they don't even fit."
             },
             {
               "label": "With 2 bytes per number",
-              "content": "$14$ GB. Now it fits, but only for *using* it. And it's tight."
+              "content": "That shrinks to $14$ GB, which fits only for *using* the model, and even then it's tight."
             },
             {
               "label": "With half a byte (4 bits)",
-              "content": "$3.5$ GB. That's how such models run on laptops."
+              "content": "That shrinks it to $3.5$ GB, which is how such models run on laptops."
             },
             {
               "label": "Training with Adam",
-              "content": "$4 \\cdot 28 = 112$ GB, plus the intermediate results."
+              "content": "Training with Adam requires $4 \\cdot 28 = 112$ GB, plus the intermediate results."
             },
             {
               "label": "So how do people do it?",
@@ -226,10 +229,11 @@
           "id": "u-we-wait",
           "type": "worked-example",
           "title": "Is a graphics card worth it?",
+          "content": "Compare CPU and GPU time for a batch of 64 photos (each with $784$ numbers) on a small network versus a large 50-million-weight network.",
           "data": [
             {
               "label": "Given",
-              "content": "A batch of 64 photos with $784$ numbers each: $64 \\cdot 784 \\cdot 4$ bytes $= 0.2$ MB."
+              "content": "A batch of 64 photos with $784$ numbers each takes $64 \\cdot 784 \\cdot 4$ bytes $= 0.2$ MB."
             },
             {
               "label": "The way to the card",
@@ -237,11 +241,11 @@
             },
             {
               "label": "Our small network",
-              "content": "$64 \\cdot 100{,}000$ multiplications, three times (there, back, step): about 20 million. A processor does that in less than $1$ ms. So the card is *no* faster here!"
+              "content": "Our small network does $64 \\cdot 100{,}000$ multiplications three times (forward, backward, and step), or about 20 million. A processor finishes that in under $1$ ms, so the card is *no* faster here!"
             },
             {
               "label": "A large one",
-              "content": "50 million weights: $64 \\cdot 50$ million $\\cdot 3 \\approx 10$ billion. The processor needs about $100$ ms, and the card about $2$ ms. Now it's 50 times as fast."
+              "content": "With 50 million weights, that's $64 \\cdot 50$ million $\\cdot 3 \\approx 10$ billion operations. The processor needs about $100$ ms while the card needs about $2$ ms, making it 50 times as fast."
             },
             {
               "label": "The rule",
@@ -289,6 +293,7 @@
           "id": "u-we-pickle",
           "type": "worked-example",
           "title": "Why can a file start a program?",
+          "content": "Explain why loading an untrusted `.pt` or `.pkl` file can run arbitrary code, and how `weights_only=True` and `safetensors` protect you.",
           "data": [
             {
               "label": "How Python saves",
@@ -296,7 +301,7 @@
             },
             {
               "label": "The problem",
-              "content": "*Any* function. Ours only printed a line. Another one could read your passwords."
+              "content": "It can call *any* function: ours only printed a line, while another one could read your passwords."
             },
             {
               "label": "When does it happen?",
@@ -304,7 +309,7 @@
             },
             {
               "label": "`weights_only=True`",
-              "content": "Only allows tensors, numbers, texts, lists and dictionaries. Anything else is refused."
+              "content": "This option only allows tensors, numbers, texts, lists, and dictionaries, and refuses anything else."
             },
             {
               "label": "Even better for handing over",
@@ -344,18 +349,19 @@
           "id": "u-we-resume",
           "type": "worked-example",
           "title": "What did each part cost?",
+          "content": "Compare resuming training after saving everything (weights, optimizer, schedule, and RNG) versus dropping the schedule or saving only the weights, and explain why exact reproducibility matters.",
           "data": [
             {
               "label": "Everything saved",
-              "content": "$0.396$, and *each* of the 282 losses is exactly the same, down to the last digit."
+              "content": "Saving everything gives $0.396$, and *each* of the 282 losses matches down to the last digit."
             },
             {
               "label": "Without the timetable",
-              "content": "$0.402$. The rate starts again at the top, although it should already have been halved. Here, this hardly shows, and in a longer training, it can throw the network out of its valley."
+              "content": "Without the timetable, the loss is $0.402$: the rate restarts at the top, although it should already have been halved. Here it hardly shows, yet in a longer run it can throw the network out of its valley."
             },
             {
               "label": "Only the weights",
-              "content": "$0.457$. Averages gone, high rate, different dice."
+              "content": "Saving only the weights gives $0.457$: the averages are gone, the rate is high, and the random dice differ."
             },
             {
               "label": "Is that bad?",
@@ -407,6 +413,7 @@
           "id": "u-we-atomic",
           "type": "worked-example",
           "title": "Three stages of caution",
+          "content": "Compare four checkpointing habits — overwriting directly, writing to a temp file and renaming, keeping three generations, and copying off the machine — to see which failure each prevents.",
           "data": [
             {
               "label": "Overwriting",
@@ -570,10 +577,11 @@
           "id": "u-we-transfer",
           "type": "worked-example",
           "title": "When does it help, and when doesn't it?",
+          "content": "Compare fine-tuning a pretrained clothing network against training from scratch on a similar shop (with few or many photos) and on a very different shop.",
           "data": [
             {
               "label": "Shop 2, without learning anything new",
-              "content": "63%. A shoe that points to the right instead of the left is already a strange thing for the network."
+              "content": "Without any new training, it gets 63%: even a shoe pointing right instead of left looks strange to the network."
             },
             {
               "label": "Shop 2, with few photos",
