@@ -531,6 +531,15 @@
           }
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: several classes",
+            "body": "- **Softmax** for one of $K$ classes: `LogisticRegression()` does this by itself as soon as `y` has more than two different values. The labels may even be words.\n- **The weights** $\\mathbf{w}_k$: `coef_` has the shape `(K, d)`, so there's one row per class. `intercept_` has $K$ numbers.\n- **The scores** $z_k$: `decision_function(X)`, one column per class.\n- **The probabilities** $p_k$: `predict_proba(X)`. Each row adds up to 1.\n- **The loss** $-\\ln p_{\\text{true}}$: `log_loss(y, proba)` gives the average.\n- **Several labels at once** (independent sigmoids): `OneVsRestClassifier(LogisticRegression())` with a table of zeros and ones as `y`. Here, a row needn't add up to 1.\n\n**Two traps.** The columns are in the order of `classes_`, which is sorted by the alphabet, not in the order in which you think of them. So write `classes_[p.argmax(axis=1)]`, or simply use `predict`. And there's no setting for the temperature: divide the scores by $T$ yourself, and then apply the softmax."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -698,6 +707,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "temperature     chai  coffee   lassi   water   ten random orders\n        0.2    0.993   0.007   0.000   0.000   ch ch ch ch ch ch ch ch ch ch\n          1    0.644   0.237   0.087   0.032   co ch co ch ch co ch la la ch\n          5    0.329   0.270   0.221   0.181   ch co wa co ch co ch ch co co"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: three drinks, and several labels at once",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import classification_report\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.multiclass import OneVsRestClassifier\nrng = np.random.default_rng(1)\ncentres = {'chai': (15, 2), 'coffee': (20, -2), 'lassi': (32, 1)}                 # temperature, and tired (+) or awake (-)\nX = np.vstack([rng.normal(c, (4, 1.2), (150, 2)) for c in centres.values()])\ny = np.repeat(list(centres), 150)                                                 # the classes may be words\nX = (X - X.mean(axis=0)) / X.std(axis=0)\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\n\nclf = LogisticRegression().fit(X_train, y_train)                                  # more than two classes: softmax\nprint('classes_:', clf.classes_.tolist(), '  coef_ has the shape', clf.coef_.shape, '= classes x features')\n\nz = X_test[:1] @ clf.coef_.T + clf.intercept_                                     # one score per class\np = np.exp(z) / np.exp(z).sum()\nprint('predict_proba:', clf.predict_proba(X_test[:1]).round(3)[0], '  softmax by hand:', p.round(3)[0])\nprint('predict:', clf.predict(X_test[:1])[0], '  = the class with the largest probability:', clf.classes_[p.argmax()])\nprint(classification_report(y_test, clf.predict(X_test), digits=2))\n\norders = np.c_[y_train == 'chai', (X_train[:, 0] < 0.5), (X_train[:, 1] > 0)].astype(int)     # several labels at once: 0 or 1 in each column\nseveral = OneVsRestClassifier(LogisticRegression()).fit(X_train, orders)\nq = several.predict_proba(X_test[:1])[0]\nprint('several labels:', q.round(2), '  sum', round(q.sum(), 2), '(needn\\'t be 1)')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "classes_: ['chai', 'coffee', 'lassi']   coef_ has the shape (3, 2) = classes x features\npredict_proba: [0.938 0.056 0.006]   softmax by hand: [0.938 0.056 0.006]\npredict: chai   = the class with the largest probability: chai\n              precision    recall  f1-score   support\n\n        chai       0.97      1.00      0.99        38\n      coffee       0.97      0.97      0.97        38\n       lassi       1.00      0.97      0.99        37\n\n    accuracy                           0.98       113\n   macro avg       0.98      0.98      0.98       113\nweighted avg       0.98      0.98      0.98       113\n\nseveral labels: [0.86 1.   0.92]   sum 2.78 (needn't be 1)"
           }
         },
         {
