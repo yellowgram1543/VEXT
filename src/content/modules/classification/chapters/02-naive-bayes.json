@@ -30,6 +30,10 @@
     {
       "term": "generative model",
       "definition": "A model that describes how the examples of each class come about, and not only the border between the classes."
+    },
+    {
+      "term": "Bernoulli naive Bayes",
+      "definition": "The version for yes/no features. A missing feature counts as evidence, too."
     }
   ],
   "stages": {
@@ -57,6 +61,55 @@
             "variant": "key-idea",
             "label": "The naive trick",
             "body": "How often does *exactly this* message appear in spam? Probably never before, so you can't count it directly.\n\nSo we pretend that within one class, the words appear independently of each other. This is called **[[conditional independence]]**, and it turns the likelihood into a simple product:\n\n$$P(\\mathbf{x} \\mid c) \\approx P(x_1 \\mid c) \\cdot P(x_2 \\mid c) \\cdots P(x_n \\mid c).$$\n\nNow you only need to know how frequent each *single* word is in each class, which you can actually count.\n\nThis assumption is obviously wrong, because after \"click\", the word \"here\" is much more probable than usual. That's why the method is called **[[naive Bayes]]**, yet surprisingly often it works anyway."
+          }
+        },
+        {
+          "id": "u-count",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "How much does the naive trick save?",
+            "body": "Let's count what a model has to learn. Each message is described by $d$ questions with the answer yes or no, such as *does it contain \"free\"?*, and there are two classes.\n\n**Without the trick,** you need the probability of every possible *combination* of answers. There are $2^d$ of them, and because they add up to 1, the last one is free. With two classes and one prior, that makes\n\n$$2\\,(2^d - 1) + 1.$$\n\n**With the trick,** one probability per question and class is enough, plus the prior:\n\n$$2d + 1.$$\n\nIn general, with $C$ classes and $k$ possible answers for each question, it's $C\\,(k^d - 1) + (C - 1)$ without the trick, and only $C\\,d\\,(k - 1) + (C - 1)$ with it. The first number grows *exponentially* with the number of questions, and the second one grows in a straight line."
+          }
+        },
+        {
+          "id": "u-table-count",
+          "type": "comparison",
+          "title": "Numbers to learn for two classes and yes/no questions",
+          "data": {
+            "headers": [
+              "Questions",
+              "Every combination",
+              "Naive Bayes"
+            ],
+            "items": [
+              [
+                "2",
+                "7",
+                "5"
+              ],
+              [
+                "10",
+                "2,047",
+                "21"
+              ],
+              [
+                "30",
+                "2,147,483,647",
+                "61"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-qc-count",
+          "type": "quick-check",
+          "data": {
+            "question": "Two classes and 3 yes/no questions. How many numbers do you need *without* the naive trick?",
+            "format": "numeric",
+            "answer": "15",
+            "tolerance": 0.001,
+            "explanation": "$2 \\cdot (2^3 - 1) + 1 = 15$. With the trick, it's $2 \\cdot 3 + 1 = 7$."
           }
         },
         {
@@ -299,6 +352,60 @@
           }
         },
         {
+          "id": "u-bern",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Only yes or no: Bernoulli naive Bayes",
+            "body": "So far, we've counted how *often* each word occurs. Sometimes only yes or no matters: does the message contain a link? Is the sender known? Does the customer have a card? For such features, there's **[[Bernoulli naive Bayes]]**.\n\nFor each class $c$ and each feature $j$, it learns one number: the share of the examples in this class that have the feature. If $n_c$ examples belong to the class, and $n_{cj}$ of them have the feature, then\n\n$$p_{cj} = \\frac{n_{cj} + 1}{n_c + 2}.$$\n\nWithout the $+1$ and $+2$, this is the maximum-likelihood estimate from B1.4. The additions are the smoothing: you pretend to have seen one more example with the feature, and one more without it.\n\nFor a new example, each feature gives one factor:\n\n- If the feature is there ($x_j = 1$), the factor is $p_{cj}$.\n- If it's missing ($x_j = 0$), the factor is $1 - p_{cj}$.\n\n**The second line makes the difference.** Here, a *missing* word is a clue, too. The version that counts words doesn't look at missing words at all."
+          }
+        },
+        {
+          "id": "u-we-bern",
+          "type": "worked-example",
+          "title": "Does a missing word count?",
+          "content": "You have 8 spam messages and 8 normal ones. The word *free* is in 5 of the spam messages and in 1 normal one. The word *click* is in 3 spam messages and in no normal one. A new message contains *free*, but not *click*. How probable is spam?",
+          "data": [
+            {
+              "label": "Shares for spam",
+              "content": "With smoothing, *free* gets $\\frac{5 + 1}{8 + 2} = 0.6$, and *click* gets $\\frac{3 + 1}{8 + 2} = 0.4$."
+            },
+            {
+              "label": "Shares for normal messages",
+              "content": "Here, *free* gets $\\frac{1 + 1}{10} = 0.2$, and *click* gets $\\frac{0 + 1}{10} = 0.1$. Without smoothing, *click* would have the share 0."
+            },
+            {
+              "label": "The score for spam",
+              "content": "*Free* is there, and *click* is missing: $0.6 \\cdot (1 - 0.4) = 0.36$. Both classes have the prior $0.5$, so we can leave it out."
+            },
+            {
+              "label": "The score for normal",
+              "content": "$0.2 \\cdot (1 - 0.1) = 0.18$."
+            },
+            {
+              "label": "The probability",
+              "content": "$\\frac{0.36}{0.36 + 0.18} \\approx 67\\%$ for spam."
+            },
+            {
+              "label": "And without the missing word?",
+              "content": "If we only looked at *free*, it would be $\\frac{0.6}{0.6 + 0.2} = 75\\%$. The missing *click* speaks a little against spam, because spam contains it more often."
+            }
+          ],
+          "meta": {
+            "insight": "A detective also notices what's NOT there. That's what Bernoulli naive Bayes does, and it helps most with short texts and with questions that have a clear yes or no."
+          }
+        },
+        {
+          "id": "u-bern-line",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Here, too, the border is a straight line",
+            "body": "Take the logarithm of the ratio between the two classes, as we did with the word counts. Again, it's one starting value plus one number for each feature that's there:\n\n$$\\ln\\frac{P(1 \\mid \\mathbf{x})}{P(0 \\mid \\mathbf{x})} = b + \\sum_j w_j\\,x_j$$\n\n$$w_j = \\ln\\frac{p_{1j}\\,(1 - p_{0j})}{p_{0j}\\,(1 - p_{1j})}, \\qquad b = \\ln\\frac{P(1)}{P(0)} + \\sum_j \\ln\\frac{1 - p_{1j}}{1 - p_{0j}}.$$\n\nThe starting value $b$ describes a message in which *everything* is missing. Each feature that's there then changes the balance by its $w_j$.\n\nIn our example, $b = \\ln\\frac{0.4 \\cdot 0.6}{0.8 \\cdot 0.9} = \\ln\\frac13$, and $w_{\\text{free}} = \\ln\\frac{0.6 \\cdot 0.8}{0.2 \\cdot 0.4} = \\ln 6$. Together, that's $\\ln 2$: two to one for spam, which is the 67% from above.",
+            "proof": "Each feature contributes $x_j\\ln\\frac{p_{1j}}{p_{0j}} + (1 - x_j)\\ln\\frac{1 - p_{1j}}{1 - p_{0j}}$. Sort this by $x_j$: the part without $x_j$ is $\\ln\\frac{1 - p_{1j}}{1 - p_{0j}}$ and goes into $b$. The part with $x_j$ is $\\ln\\frac{p_{1j}}{p_{0j}} - \\ln\\frac{1 - p_{1j}}{1 - p_{0j}}$, which is exactly $w_j$."
+          }
+        },
+        {
           "id": "u-counter",
           "type": "counterexample",
           "title": "It's often right, and nearly always too sure",
@@ -475,7 +582,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Two ways to think about classes",
-          "content": "**Generative and discriminative.** Naive Bayes is a **[[generative model]]**: it describes how each class *produces* its examples, $P(\\mathbf{x} \\mid c)$. You could even let it write spam (very bad spam, without any order). Logistic regression is *discriminative*: it directly learns $P(c \\mid \\mathbf{x})$, and only cares about the border.\n\nAndrew Ng and Michael Jordan compared the two in 2001. Their result: with enough data, logistic regression is at least as good, because it doesn't need the wrong assumption. But naive Bayes gets close to its own best result with far fewer examples. So on small data, it can win.\n\n**Why the straight line?** For two classes, take the difference of the two log scores:\n\n$$\\log\\frac{P(\\text{spam} \\mid \\mathbf{x})}{P(\\text{normal} \\mid \\mathbf{x})} = b + \\sum_j x_j\\, w_j \\quad\\text{with}\\quad w_j = \\log\\frac{P(j \\mid \\text{spam})}{P(j \\mid \\text{normal})}.$$\n\n$x_j$ is the count of word $j$. That's exactly the form of logistic regression.\n\nIn Gaussian naive Bayes, the border is only straight if the standard deviations are the same in all classes. Otherwise it's curved, as in our age example.\n\n**Variants.** *Multinomial* counts how often each word occurs (as here). *Bernoulli* only asks whether it occurs, but also uses the words that are *missing*. That can help with short texts.",
+          "content": "**Generative and discriminative.** Naive Bayes is a **[[generative model]]**: it describes how each class *produces* its examples, $P(\\mathbf{x} \\mid c)$. You could even let it write spam (very bad spam, without any order). Logistic regression is *discriminative*: it directly learns $P(c \\mid \\mathbf{x})$, and only cares about the border.\n\nAndrew Ng and Michael Jordan compared the two in 2001. Their result: with enough data, logistic regression is at least as good, because it doesn't need the wrong assumption. But naive Bayes gets close to its own best result with far fewer examples. So on small data, it can win.\n\n**Why the straight line?** For two classes, take the difference of the two log scores:\n\n$$\\log\\frac{P(\\text{spam} \\mid \\mathbf{x})}{P(\\text{normal} \\mid \\mathbf{x})} = b + \\sum_j x_j\\, w_j \\quad\\text{with}\\quad w_j = \\log\\frac{P(j \\mid \\text{spam})}{P(j \\mid \\text{normal})}.$$\n\n$x_j$ is the count of word $j$. That's exactly the form of logistic regression.\n\nIn Gaussian naive Bayes, the border is only straight if the standard deviations are the same in all classes. Otherwise it's curved, as in our age example.\n\n**Variants.** *Multinomial* counts how often each word occurs (as here). *Bernoulli* only asks whether it occurs, but also uses the words that are *missing*, as you saw above.",
           "data": {
             "level": "advanced"
           }
@@ -497,7 +604,9 @@
               "Training is counting (or a mean and a standard deviation for numbers).",
               "Smoothing prevents a single unseen word from blocking a class.",
               "Compute with logarithms, or long texts become exactly 0.",
-              "The decisions are often good, but the probabilities are too extreme."
+              "The decisions are often good, but the probabilities are too extreme.",
+              "For yes/no features, Bernoulli naive Bayes also counts what's missing.",
+              "The naive trick turns exponentially many numbers into 2d + 1."
             ],
             "formulas": [
               "P(c \\mid \\mathbf{x}) \\propto P(c)\\prod_j P(x_j \\mid c)",
