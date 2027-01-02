@@ -1334,10 +1334,10 @@
               "id": "pcon-1",
               "question": "Why does an isolation forest use random cuts and not the best ones?",
               "options": [
-                "Because it has no computing power",
-                "Because the best cuts need scaling",
-                "Because there's no target; and random cuts already isolate strange examples quickly",
-                "So that the result is different each time"
+                "Because choosing optimal cuts needs too much memory",
+                "Because optimal splits require scaling every feature",
+                "Because there is no target, and random cuts isolate outliers fast",
+                "So that every single run produces a completely different answer"
               ],
               "correctAnswer": 2,
               "explanation": "Without labels, there's no \"best\" question."
@@ -1358,10 +1358,10 @@
               "id": "pcon-3",
               "question": "The alarm rings 200 times a day, and nearly always for nothing. What's the greatest danger?",
               "options": [
-                "The computer gets slow",
-                "The threshold rises by itself",
-                "The data gets lost",
-                "People ignore it, even when it's right"
+                "The monitoring computer becomes noticeably slower",
+                "The alarm threshold automatically drifts upwards",
+                "Earlier sensor logs get overwritten and lost",
+                "People start ignoring alarms, even real ones"
               ],
               "correctAnswer": 3,
               "explanation": "That's exactly what happened to Meena's milk."
@@ -1427,10 +1427,10 @@
           "dimension": "Intuition",
           "question": "Why can an extreme outlier have a small ordinary z-score?",
           "options": [
-            "Because the median is used",
-            "Because the values are sorted",
-            "Because z-scores are always below 2",
-            "Because it raises the mean and the standard deviation itself"
+            "Because ordinary z-scores are centred on the median",
+            "Because the data values are sorted before scoring",
+            "Because ordinary z-scores can never exceed 2",
+            "Because it pulls up both the mean and standard deviation"
           ],
           "correctAnswer": 3,
           "explanation": "It hides behind its own effect. This is called *masking*."
@@ -1451,13 +1451,13 @@
           "question": "This detector never reports anything in new data, although a sensor is broken. Why?",
           "code": "mean, std = new.mean(), new.std()\nalarm = np.abs(new - mean) / std > 3",
           "options": [
-            "`np.abs` is wrong",
-            "The normal state is computed from the new data, including the broken values; use clean training data or median and MAD",
-            "The limit must be negative",
-            "`std` must be squared"
+            "`np.abs` hides negative sensor readings from the alarm",
+            "`mean` and `std` are computed from the broken new data",
+            "The threshold 3 must be negative to catch low values",
+            "`std` must be squared to turn it into the variance"
           ],
           "correctAnswer": 1,
-          "explanation": "If the sensor is always broken in the new data, its broken values even count as the mean."
+          "explanation": "The normal state is computed from the new data, including the broken values — if the sensor is always broken in the new data, its broken values even count as the mean. Use clean training data, or median and MAD."
         },
         {
           "id": "q8",
@@ -1465,13 +1465,13 @@
           "dimension": "Practical",
           "question": "The three strangest rows in your training data have an age of 999. What do you do?",
           "options": [
-            "Nothing, the model will learn it",
-            "Delete all the rows with an age above 60",
-            "Find out what 999 means (probably \"unknown\"), and treat it as a missing value",
-            "Multiply the age by 0.1"
+            "Leave 999 as a number so the model learns it directly",
+            "Delete every training row whose age is above 60",
+            "Check what 999 encodes and treat it as missing",
+            "Multiply the entire age column by 0.1 to shrink it"
           ],
           "correctAnswer": 2,
-          "explanation": "Such special codes are very common. Anomaly detection finds them in seconds."
+          "explanation": "Find out what 999 means (probably \"unknown\") and treat it as a missing value. Such special codes are very common, and anomaly detection finds them in seconds."
         },
         {
           "id": "q9",

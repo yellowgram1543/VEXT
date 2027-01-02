@@ -5594,10 +5594,10 @@
               "id": "pcon-1",
               "question": "Why don't border points pass the news on?",
               "options": [
-                "They have no neighbours",
-                "To save time",
-                "Otherwise single people between two crowds could connect them",
-                "They're treated as noise"
+                "Because border points have zero neighbours within ε",
+                "To save computing time during the neighbourhood search",
+                "Because single points between two crowds could bridge them",
+                "Because DBSCAN always labels border points as noise"
               ],
               "correctAnswer": 2,
               "explanation": "The news should only travel through crowded places. A thin bridge of single points isn't one. (If the bridge itself is crowded, though, DBSCAN crosses it as well.)"
@@ -5606,10 +5606,10 @@
               "id": "pcon-2",
               "question": "You cut the same dendrogram once at the height 3 and once at the height 7. What's always true?",
               "options": [
-                "Each group from the lower cut lies completely inside one group from the upper cut",
-                "The lower cut gives fewer groups",
-                "The groups have nothing to do with each other",
-                "The upper cut gives groups of equal size"
+                "Every lower-cut group sits completely inside one upper-cut group",
+                "Cutting at the lower height produces fewer total clusters",
+                "The two clusterings have no structural relationship at all",
+                "Cutting at the upper height produces clusters of equal size"
               ],
               "correctAnswer": 0,
               "explanation": "Merges are never undone. So the groups are nested, like districts in towns and towns in countries. With k-means for k = 3 and k = 7, that isn't guaranteed."
@@ -5618,13 +5618,13 @@
               "id": "pcon-3",
               "question": "Single linkage was perfect at the river, and with 30 additional lonely people it got the value 0. Why?",
               "options": [
-                "It can't handle more than 300 points",
-                "The features weren't scaled",
-                "The river is curved",
-                "The loneliest person is farther away from everybody than the banks are from each other, so \"2 groups\" means: this person, and all the rest"
+                "Single linkage cannot process more than 300 points",
+                "The coordinates were not standardized beforehand",
+                "Single linkage cannot follow a curved river shape",
+                "One lonely outlier becomes its own group against the rest"
               ],
               "correctAnswer": 3,
-              "explanation": "The last merge is the one with the largest gap, and that now belongs to an outlier. A single point is enough to use up a group."
+              "explanation": "The loneliest person is farther away from everybody than the banks are from each other, so \"2 groups\" means this one person and all the rest. The last merge is the one with the largest gap, and that now belongs to an outlier: a single point is enough to use up a group."
             }
           ]
         }
@@ -5711,13 +5711,13 @@
           "question": "This DBSCAN connects groups that should be separate, whenever a few single points lie between them. What's wrong?",
           "code": "while todo:\n    p = todo.pop()\n    for q in near[p]:\n        if labels[q] == -1:\n            labels[q] = cluster\n            todo.append(q)",
           "options": [
-            "`todo.pop(0)` must be used",
-            "It's not checked whether `p` is a core point: border points pass the news on, too",
-            "`cluster` must be increased inside the loop",
-            "Noise must have the label 0"
+            "`todo.pop(0)` must be used instead of `todo.pop()`",
+            "It never checks whether `p` is a core point before expanding",
+            "`cluster` must be incremented inside the `while` loop",
+            "Unvisited noise points must start with label `0` not `-1`"
           ],
           "correctAnswer": 1,
-          "explanation": "Before the inner loop, `if len(near[p]) >= min_samples:` is missing. As it is, everybody within reach passes the news on, and that's single linkage with a cut at ε."
+          "explanation": "Without checking whether `p` is a core point (`if len(near[p]) >= min_samples:` before the inner loop), border points pass the news on too, which turns DBSCAN into single linkage cut at ε."
         },
         {
           "id": "q8",
@@ -5725,10 +5725,10 @@
           "dimension": "Practical",
           "question": "DBSCAN on 10,000 customers gives: 1 group with 9,960 customers, and 40 noise points. What's the most sensible next step?",
           "options": [
-            "Report that all the customers are the same",
-            "Choose a larger ε",
-            "Check the scaling, try smaller values of ε, and look at whether separate groups appear at all",
-            "Delete the 40 customers and use k-means"
+            "Conclude that all 10,000 customers form one identical group",
+            "Increase ε so the 40 noise points merge into the main group",
+            "Check feature scaling and try smaller ε values to see if groups split",
+            "Drop the 40 noise points and run k-means with k = 2 instead"
           ],
           "correctAnswer": 2,
           "explanation": "The arms are probably too long. But if no value gives several stable groups, there may simply be one large cloud. That's a result, too."

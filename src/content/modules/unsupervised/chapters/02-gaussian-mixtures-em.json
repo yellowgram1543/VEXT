@@ -1452,10 +1452,10 @@
               "id": "pcon-1",
               "question": "Which data speaks clearly for a mixture instead of k-means?",
               "options": [
-                "Three round clouds of equal size",
-                "A small, dense group in the middle of a wide, thin one",
-                "Only one group",
-                "Ten million examples and two seconds of time"
+                "Three round, well-separated clouds of equal size",
+                "A small, dense group inside a wide, thin one",
+                "A single uniform cloud with no separate groups",
+                "Ten million examples with two seconds to run"
               ],
               "correctAnswer": 1,
               "explanation": "k-means can't express that two groups have different widths."
@@ -1464,13 +1464,13 @@
               "id": "pcon-2",
               "question": "Why does EM need no learning rate?",
               "options": [
-                "Because it uses random steps",
-                "Because it runs only once",
-                "Because the likelihood is linear",
-                "Because the M-step computes the best values directly with a formula"
+                "Because EM picks its updates using random steps",
+                "Because EM converges after a single pass over data",
+                "Because the mixture log-likelihood is a linear function",
+                "Because the M-step solves directly in closed form"
               ],
               "correctAnswer": 3,
-              "explanation": "Each M-step jumps to the maximum of the lower bound."
+              "explanation": "The M-step computes the best values directly with a formula, jumping to the maximum of the lower bound."
             },
             {
               "id": "pcon-3",
@@ -1545,13 +1545,13 @@
           "dimension": "Intuition",
           "question": "What's the main difference between the E-step and the assignment in k-means?",
           "options": [
-            "The E-step needs labels",
-            "The E-step moves the centres",
-            "The E-step is random",
-            "The E-step shares each example among the groups, instead of giving it to only one"
+            "The E-step requires true class labels for every example",
+            "The E-step updates the cluster centres to new positions",
+            "The E-step assigns each example to a random cluster",
+            "The E-step splits each example across all groups softly"
           ],
           "correctAnswer": 3,
-          "explanation": "Soft instead of hard. The widths and the weights also play a part."
+          "explanation": "The E-step shares each example among the groups instead of giving it to only one (soft instead of hard). The widths and the weights also play a part."
         },
         {
           "id": "q6",
@@ -1569,13 +1569,13 @@
           "question": "For values far away from all the groups, this E-step gives `nan`. Why?",
           "code": "P = w * np.exp(-0.5 * ((x[:, None] - mu) / sigma) ** 2) / sigma\nR = P / P.sum(axis=1, keepdims=True)",
           "options": [
-            "`sigma` is negative",
-            "All the parts are rounded to 0, and 0 / 0 isn't defined; work with logarithms and subtract the largest one first",
-            "`w` doesn't add up to 1",
-            "`x` must be sorted"
+            "`sigma` becomes negative for points far from every cluster",
+            "Every exponential underflows to 0, so `P.sum()` gives `0 / 0`",
+            "The mixture weights `w` do not sum to 1 across clusters",
+            "The input array `x` must be sorted before computing `P`"
           ],
           "correctAnswer": 1,
-          "explanation": "It's the same trick as for softmax (B2.6) and naive Bayes (B3.2)."
+          "explanation": "All the parts are rounded to 0, and `0 / 0` isn't defined. Work with logarithms and subtract the largest one first — it's the same trick as for softmax (B2.6) and naive Bayes (B3.2)."
         },
         {
           "id": "q8",
@@ -1583,10 +1583,10 @@
           "dimension": "Practical",
           "question": "BIC: $k = 1$: 5210, $k = 2$: 4890, $k = 3$: 4884, $k = 4$: 4901. What do you do?",
           "options": [
-            "Take $k = 4$, because it fits best",
-            "Take $k = 1$, because it has the largest BIC",
-            "2 and 3 are nearly equal: look at both, and choose the one you can explain",
-            "BIC doesn't work here"
+            "Pick $k = 4$, because more bells always fit the data better",
+            "Pick $k = 1$, because it achieves the largest BIC score",
+            "Check both $k = 2$ and $k = 3$, and pick the clearer one",
+            "Ignore BIC, because it cannot compare Gaussian mixtures"
           ],
           "correctAnswer": 2,
           "explanation": "A difference of 6 is small compared with 320 from $k = 1$ to 2. Your knowledge about the data may decide."

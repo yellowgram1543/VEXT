@@ -2157,10 +2157,10 @@
               "id": "pcon-1",
               "question": "Two features are completely uncorrelated and both standardized. What does PCA bring?",
               "options": [
-                "One component with 100%",
-                "It removes the noise",
-                "Nothing: each direction keeps 50%",
-                "It finds the classes"
+                "One component that captures 100% of the variance",
+                "Automatic removal of random measurement noise",
+                "Nothing: each direction still keeps 50% of variance",
+                "Separation of the points into distinct classes"
               ],
               "correctAnswer": 2,
               "explanation": "PCA can only save something if features are related."
@@ -2181,10 +2181,10 @@
               "id": "pcon-3",
               "question": "Every example can be rebuilt perfectly from 3 components, although there are 20 features. What does that mean?",
               "options": [
-                "The PCA is wrong",
-                "There are only 3 examples per class",
-                "The features are independent",
-                "The data lies in a flat space with 3 dimensions, and the other features follow from it"
+                "The PCA algorithm failed to converge on the 20 features",
+                "The dataset contains at most 3 examples in each class",
+                "All 20 input features are statistically independent",
+                "The data lies in a flat 3D subspace determining the rest"
               ],
               "correctAnswer": 3,
               "explanation": "The remaining 17 eigenvalues are 0. (That also happens if there are only 4 examples.)"
@@ -2250,10 +2250,10 @@
           "dimension": "Intuition",
           "question": "Why should features with different units be standardized before PCA?",
           "options": [
-            "Otherwise the eigenvalues are negative",
-            "So that the mean is 1",
-            "Because PCA needs whole numbers",
-            "Otherwise the feature with the largest numbers determines the first component"
+            "Otherwise the covariance eigenvalues become negative",
+            "So that every feature ends up with a mean of 1",
+            "Because PCA only works on whole integer numbers",
+            "Otherwise the largest-scale feature dominates the first"
           ],
           "correctAnswer": 3,
           "explanation": "PCA follows the variance, and that depends on the unit."
@@ -2274,10 +2274,10 @@
           "question": "This PCA gives a first direction that simply points from the origin to the middle of the data. What's missing?",
           "code": "U, s, V = np.linalg.svd(X, full_matrices=False)\nfirst = V[0]",
           "options": [
-            "`full_matrices` must be `True`",
-            "The mean of each feature must be subtracted first: `X - X.mean(axis=0)`",
-            "`V[0]` must be `V[-1]`",
-            "`s` must be squared first"
+            "`full_matrices` must be set to `True` instead of `False`",
+            "Each feature mean must be subtracted first: `X - X.mean(axis=0)`",
+            "The first direction is the last row `V[-1]`, not `V[0]`",
+            "The singular values `s` must be squared before taking `V[0]`"
           ],
           "correctAnswer": 1,
           "explanation": "Without centring, the largest \"variation\" is the distance of the whole cloud from the origin."
@@ -2288,10 +2288,10 @@
           "dimension": "Practical",
           "question": "The first component has the weights: chai $0.5$, samosas $0.5$, sugar $0.5$, washed cups $0.5$. How do you read it?",
           "options": [
-            "The four features are unimportant",
-            "Chai causes the washed cups",
-            "How busy the day was: all four rise and fall together",
-            "There are four groups of days"
+            "All four features carry no useful variation",
+            "Selling chai directly causes cups to be washed",
+            "Overall busyness: all four rise and fall together",
+            "The dataset splits into four distinct day clusters"
           ],
           "correctAnswer": 2,
           "explanation": "Equal weights with equal signs are typical for a common cause, or a general size."

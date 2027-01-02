@@ -1511,10 +1511,10 @@
               "id": "pcon-3",
               "question": "Why does t-SNE use a different width of the bell for each example?",
               "options": [
-                "To save time",
-                "So that the map is round",
-                "Because the data is random",
-                "So that examples in crowded and in empty areas have about the same number of neighbours"
+                "To make the distance matrix faster to compute",
+                "To force the final 2D map into a round circle",
+                "Because the input coordinates are drawn at random",
+                "To give dense and sparse points similar neighbour counts"
               ],
               "correctAnswer": 3,
               "explanation": "That's also why the size of an island on the map says nothing about the real density."
@@ -1580,13 +1580,13 @@
           "dimension": "Intuition",
           "question": "What does the heavy tail of the t-curve do?",
           "options": [
-            "It makes the computation exact",
-            "It keeps all the distances",
-            "It removes outliers",
-            "It lets moderately distant points move far apart on the map, so that there's enough room"
+            "It makes the t-SNE optimization convex and exact",
+            "It preserves all global pairwise distances faithfully",
+            "It detects and deletes outliers before mapping",
+            "It lets moderately distant points spread apart cleanly"
           ],
           "correctAnswer": 3,
-          "explanation": "That solves the crowding problem."
+          "explanation": "The heavy tail lets moderately distant points move far apart on the map so that there's enough room, solving the crowding problem."
         },
         {
           "id": "q6",
@@ -1604,13 +1604,13 @@
           "question": "What's wrong with this plan for new customers?",
           "code": "train_2d = TSNE().fit_transform(X_train)\ntest_2d = TSNE().fit_transform(X_test)\nmodel.fit(train_2d, y_train)\nmodel.predict(test_2d)",
           "options": [
-            "`TSNE` needs the labels",
-            "The two maps have nothing to do with each other: positions from one mean nothing on the other",
-            "`fit_transform` only works once",
-            "The model must be a tree"
+            "`TSNE` is supervised and requires `y_train` as input",
+            "The two maps are unrelated, so coordinates don't transfer",
+            "Calling `fit_transform` twice raises a runtime error",
+            "A classifier on 2D embeddings must be a decision tree"
           ],
           "correctAnswer": 1,
-          "explanation": "Each run invents its own arrangement. For features, use PCA fitted on the training data."
+          "explanation": "The two maps have nothing to do with each other: each run invents its own arrangement, so positions from one mean nothing on the other. For features, use PCA fitted on the training data."
         },
         {
           "id": "q8",
@@ -1618,10 +1618,10 @@
           "dimension": "Practical",
           "question": "With the perplexity 5, you see 30 small clumps. With 30, there are three large islands, and with 50, the same three. What do you believe?",
           "options": [
-            "30 groups",
-            "The mean: about 16 groups",
-            "Three groups are a good hypothesis, to be checked in the original data",
-            "Nothing can be learned from this"
+            "There are really 30 separate groups in the data",
+            "The true count is the average, around 16 groups",
+            "Three groups is a solid hypothesis to check in raw data",
+            "Nothing useful can be learned from any t-SNE plot"
           ],
           "correctAnswer": 2,
           "explanation": "What stays across several settings deserves trust, but also a check."
