@@ -80,18 +80,19 @@
           "id": "u-we",
           "type": "worked-example",
           "title": "The outlier that hides itself",
+          "content": "Given the sensor readings 4, 4, 5, 5, 6, and 50 degrees, compare the standard z-score against the robust score using the median. Why does the standard z-score miss the obvious error?",
           "data": [
             {
               "label": "Readings",
-              "content": "4, 4, 5, 5, 6 and 50 degrees. The 50 is obviously a sensor error."
+              "content": "The readings are 4, 4, 5, 5, 6, and 50 degrees, where 50 is clearly a sensor error."
             },
             {
               "label": "With mean and standard deviation",
-              "content": "The mean is $12.3$ and the standard deviation $16.9$. So $z = \\frac{50 - 12.3}{16.9} \\approx 2.2$. No alarm!"
+              "content": "The mean is $12.3$ and the standard deviation is $16.9$, giving $z = \\frac{50 - 12.3}{16.9} \\approx 2.2$ — no alarm!"
             },
             {
               "label": "What happened?",
-              "content": "The 50 has pulled the mean upwards, and above all, it has blown up the standard deviation. It hides behind its own effect."
+              "content": "The 50 pulled the mean upward and blew up the standard deviation, hiding behind its own effect."
             },
             {
               "label": "With the median",
@@ -99,7 +100,7 @@
             },
             {
               "label": "Robust score",
-              "content": "$\\frac{45}{1.48 \\cdot 1} \\approx 30$. Now nobody can miss it."
+              "content": "The robust score is $\\frac{45}{1.48 \\cdot 1} \\approx 30$, so nobody can miss it."
             }
           ],
           "meta": {
@@ -112,7 +113,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Median and MAD",
-            "body": "The mean and the standard deviation follow each extreme value. The median doesn't care whether the largest value is 10 or 10 million. It's **[[robust]]**.\n\nThe matching spread is the **[[MAD]]**: the median of the distances to the median. The robust score is\n\n$$z_{\\text{robust}} = \\frac{\\lvert x - \\text{median}\\rvert}{1.4826 \\cdot \\text{MAD}}.$$\n\nThe factor $1.4826$ makes sure that the spread equals the standard deviation for a bell curve. A usual limit is $3.5$. It works even if nearly half of the values are garbage."
+            "body": "The mean and standard deviation follow every extreme value, while the median does not care whether the top value is 10 or 10 million. It is **[[robust]]**.\n\nThe matching spread is the **[[MAD]]**, the median of the distances to the median. The robust score is\n\n$$z_{\\text{robust}} = \\frac{\\lvert x - \\text{median}\\rvert}{1.4826 \\cdot \\text{MAD}}.$$\n\nThe factor $1.4826$ matches the standard deviation on a bell curve. A typical limit is $3.5$, and it works even when nearly half the values are garbage."
           }
         },
         {
@@ -302,6 +303,7 @@
           "id": "u-we-maha",
           "type": "worked-example",
           "title": "The two fridges, calculated",
+          "content": "Using the two-feature Mahalanobis formula with correlation $\\rho = 0.9$, score Fridge A and Fridge B below. Which one raises an alarm?",
           "data": [
             {
               "label": "The formula for two standardized features",
@@ -309,23 +311,23 @@
             },
             {
               "label": "Fridge A: (2, 2)",
-              "content": "$\\frac{4 - 7.2 + 4}{0.19} = 4.2$, so $d = 2.05$. Harmless."
+              "content": "This gives $\\frac{4 - 7.2 + 4}{0.19} = 4.2$, so $d = 2.05$, which is harmless."
             },
             {
               "label": "Fridge B: (1.2, −1.2)",
-              "content": "$\\frac{1.44 + 2.59 + 1.44}{0.19} = 28.8$, so $d = 5.4$. Alarm!"
+              "content": "This gives $\\frac{1.44 + 2.59 + 1.44}{0.19} = 28.8$, so $d = 5.4$ — alarm!"
             },
             {
               "label": "What the formula does",
-              "content": "The middle term $-2\\rho xy$ is a *discount* if both go in the usual direction together, and a *surcharge* if they go against each other."
+              "content": "The middle term $-2\\rho xy$ gives a *discount* when both move together as usual, and a *surcharge* when they pull apart."
             },
             {
               "label": "How large is too large?",
-              "content": "For normal data with $k$ features, $d^2$ follows the chi-square distribution (A7.4). With 2 features, only 1% are above $9.2$, so $d > 3.0$."
+              "content": "For normal data with $k$ features, $d^2$ follows the chi-square distribution (A7.4). With 2 features, only 1% exceed $9.2$ ($d > 3.0$)."
             }
           ],
           "meta": {
-            "insight": "Calculate the mean and the covariance robustly, too (minimum covariance determinant). Otherwise, the outliers hide themselves, just like the 50 degrees above."
+            "insight": "Compute the mean and covariance robustly too (minimum covariance determinant), or outliers hide themselves just like the 50 degrees above."
           }
         },
         {
@@ -415,34 +417,35 @@
           "id": "u-we-lof",
           "type": "worked-example",
           "title": "One street, nine houses",
+          "content": "A village sits at $0, 10, 20, 30$ and a town sits at $100, 101, 102, 103$, with one extra house at $108$. With $k = 2$ neighbours, compare raw distance against LOF.",
           "data": [
             {
               "label": "The houses",
-              "content": "A village: $0, 10, 20, 30$. A town: $100, 101, 102, 103$. And one more: $108$. We take $k = 2$ neighbours."
+              "content": "A village lies at $0, 10, 20, 30$, a town lies at $100, 101, 102, 103$, and one extra house sits at $108$. We use $k = 2$ neighbours."
             },
             {
               "label": "Simply the distance?",
-              "content": "The house at 108 has its second neighbour at a distance of 6. The village house at 0: at 20! According to the distance, the *whole village* would be stranger than 108."
+              "content": "The second neighbour of 108 is 6 away, while the village house at 0 has its second neighbour 20 away. By raw distance, the *whole village* looks stranger than 108."
             },
             {
               "label": "The density at 108",
-              "content": "Neighbours 103 and 102, at the distances 5 and 6. Mean $5.5$."
+              "content": "Its neighbours are 103 and 102 at distances 5 and 6, giving mean $5.5$."
             },
             {
               "label": "The density around its neighbours",
-              "content": "At 103: its neighbours are 1 and 2 away, mean $1.5$. At 102: with the detail from above, also $1.5$."
+              "content": "At 103 the neighbours are 1 and 2 away (mean $1.5$), and at 102 the detail above also gives $1.5$."
             },
             {
               "label": "LOF of 108",
-              "content": "$\\frac{5.5}{1.5} = 3.7$. Nearly four times as lonely as its neighbours: strange!"
+              "content": "The score is $\\frac{5.5}{1.5} = 3.7$, nearly four times as lonely as its neighbours — strange!"
             },
             {
               "label": "LOF in the village",
-              "content": "Everywhere $1.0$. All are equally far apart there, so nobody is strange."
+              "content": "Every village point has LOF $1.0$, because all are equally spaced, so nobody is strange."
             }
           ],
           "meta": {
-            "insight": "Choose k between 10 and 50 in practice. If a group of 5 strange cases sticks together and k is 3, they consider each other normal."
+            "insight": "Pick k between 10 and 50 in practice. If 5 strange cases cluster together and k is 3, they treat each other as normal."
           }
         },
         {
@@ -458,10 +461,11 @@
           "id": "u-we-iso",
           "type": "worked-example",
           "title": "How many cuts for the 50, and how many for the 5?",
+          "content": "Randomly cut the readings $4, 4, 5, 5, 6, 50$ between 4 and 50 to isolate values. How many cuts does the outlier need compared with normal points?",
           "data": [
             {
               "label": "The readings",
-              "content": "$4, 4, 5, 5, 6, 50$. The first cut lands anywhere between 4 and 50, all places equally likely."
+              "content": "The readings are $4, 4, 5, 5, 6, 50$, and the first cut lands uniformly anywhere between 4 and 50."
             },
             {
               "label": "The 50 is alone at once",
@@ -469,19 +473,19 @@
             },
             {
               "label": "The 6",
-              "content": "After the 50 is gone, $4, 4, 5, 5, 6$ remain. The next cut lies between 4 and 6. Above 5 (50%), the 6 is alone: 2 cuts. Otherwise 3."
+              "content": "Once 50 is gone, $4, 4, 5, 5, 6$ remain and the next cut lies between 4 and 6. Above 5 (50%), 6 is isolated in 2 cuts; otherwise it takes 3."
             },
             {
               "label": "The fours and fives",
-              "content": "The twins can never be separated by a cut. They stay together until the depth limit, and get the usual number of additional cuts added."
+              "content": "No cut can separate identical twins. They stay together until the depth limit and receive the usual extra cut count."
             },
             {
               "label": "The score",
-              "content": "Few cuts: near 1. As many as usual: $0.5$."
+              "content": "Few cuts gives a score near 1, while a normal number of cuts gives $0.5$."
             }
           ],
           "meta": {
-            "insight": "The forest never calculates a distance. So it doesn't need scaling, and it's fast even with a million rows."
+            "insight": "The forest never computes a distance, so it needs no scaling and stays fast even with a million rows."
           }
         },
         {
@@ -549,30 +553,31 @@
           "id": "u-we-pca",
           "type": "worked-example",
           "title": "Rebuild, with a pencil",
+          "content": "Normal points lie near the diagonal along direction $\\frac{1}{\\sqrt2}(1, 1)$. Project $(3, 1)$, $(2, 1.9)$, and $(100, 100)$ onto that line and back to measure reconstruction error.",
           "data": [
             {
               "label": "What the normal data look like",
-              "content": "All the points lie close to the diagonal, for example $(1, 1.1), (2, 1.9), (3, 3)$. The most important direction: $\\frac{1}{\\sqrt2}(1, 1)$."
+              "content": "All normal points lie close to the diagonal, like $(1, 1.1), (2, 1.9), (3, 3)$, along the main direction $\\frac{1}{\\sqrt2}(1, 1)$."
             },
             {
               "label": "Squeeze",
-              "content": "From each point, only *one* number is kept: how far along the diagonal? For $(3, 1)$: $\\frac{3 + 1}{\\sqrt2} = 2.83$."
+              "content": "Keep only *one* number per point: how far along the diagonal it sits. For $(3, 1)$, that is $\\frac{3 + 1}{\\sqrt2} = 2.83$."
             },
             {
               "label": "Restore",
-              "content": "$2.83 \\cdot \\frac{1}{\\sqrt2}(1, 1) = (2, 2)$."
+              "content": "Rebuilding gives $2.83 \\cdot \\frac{1}{\\sqrt2}(1, 1) = (2, 2)$."
             },
             {
               "label": "The error",
-              "content": "$(3, 1) - (2, 2) = (1, -1)$. Length $\\sqrt2 = 1.41$. Large!"
+              "content": "The error is $(3, 1) - (2, 2) = (1, -1)$, which has length $\\sqrt2 = 1.41$ — large!"
             },
             {
               "label": "A normal point",
-              "content": "$(2, 1.9)$ becomes $(1.95, 1.95)$: error $0.07$."
+              "content": "The point $(2, 1.9)$ becomes $(1.95, 1.95)$, giving error $0.07$."
             },
             {
               "label": "The blind spot",
-              "content": "$(100, 100)$ is restored perfectly: error 0. But it's completely absurd! So always look at the position *along* the direction as well."
+              "content": "The point $(100, 100)$ rebuilds with error 0 even though it is completely absurd. Always check position *along* the direction too."
             }
           ],
           "meta": {
@@ -648,30 +653,31 @@
           "id": "u-we-worlds",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "Compare Mahalanobis, LOF, PCA, and isolation forest across different dataset shapes, including a ring, a village beside a city, and 30 features. Which detector fits which shape?",
           "data": [
             {
               "label": "No row is perfect everywhere",
-              "content": "There's no best detector. Each one has its own idea of *strange*."
+              "content": "There is no single best detector, because each one has its own idea of *strange*."
             },
             {
               "label": "The ring",
-              "content": "Mahalanobis: $0.00$, so *worse than guessing*. It takes the middle for the most normal place, and that's exactly where the strange ones sit. An AUC near 0 means: all the wrong way round."
+              "content": "Mahalanobis scores $0.00$, which is *worse than guessing*. It treats the center as most normal, right where the strange points sit, so AUC near 0 means everything is flipped."
             },
             {
               "label": "Village and city",
-              "content": "Here LOF shines with $1.00$. The strange ones stand just outside a crowded city, and a single limit doesn't notice them."
+              "content": "LOF shines here with $1.00$, catching strange points sitting just outside a crowded city where a single global limit fails."
             },
             {
               "label": "30 features",
-              "content": "Mahalanobis and PCA know the directions: $1.00$. The isolation forest cuts one feature at a time, and only gets $0.88$."
+              "content": "Mahalanobis and PCA know the directions and score $1.00$, while the isolation forest cuts one feature at a time and reaches $0.88$."
             },
             {
               "label": "The recommendation",
-              "content": "The isolation forest is never the best one here, but never terrible either (at least $0.88$). So it's a good beginning, but no more than that: in the code of the next stage, it finds almost nothing, because there, only the *combination* of two features is strange. Draw your data, and choose what fits."
+              "content": "The isolation forest is never first yet never terrible (at least $0.88$), making it a good first try. Still, in the next stage's code it misses almost everything because only a *combination* of two features is strange — always plot your data and pick what fits."
             }
           ],
           "meta": {
-            "insight": "Collect 20 or 30 real cases as quickly as you can. Only with them can you say which detector suits you."
+            "insight": "Collect 20 or 30 real cases as soon as you can, because only then can you tell which detector fits your problem."
           }
         },
         {
@@ -687,30 +693,31 @@
           "id": "u-we-context",
           "type": "worked-example",
           "title": "Strange for 3 o'clock at night",
+          "content": "A shop draws 900 watts at 3 o'clock at night, even though daytime values range from 100 to 2,000. How do context and sequence anomalies differ from simple point outliers?",
           "data": [
             {
               "label": "The reading",
-              "content": "Electricity in the shop: 900 watts. Normal values lie between 100 and 2,000. No alarm."
+              "content": "The shop draws 900 watts, while normal values range between 100 and 2,000 — no alarm."
             },
             {
               "label": "The context",
-              "content": "It's 3 o'clock at night! On the last 30 nights, it was $150 \\pm 20$ at this hour."
+              "content": "At 3 o'clock at night, the last 30 nights averaged $150 \\pm 20$."
             },
             {
               "label": "The remedy",
-              "content": "Don't judge the value, but the *difference to what was expected*: $900 - 150 = 750$, so $\\frac{750}{20} = 37$ spreads."
+              "content": "Judge the *gap from what was expected* instead: $900 - 150 = 750$, which is $\\frac{750}{20} = 37$ spreads away."
             },
             {
               "label": "How do you get the expectation?",
-              "content": "In the simplest case, the median of the same hour on the same weekday. Better: a forecasting model (B7.4). Its error is the score."
+              "content": "The simplest expectation is the median for the same hour on the same weekday. Better still, use a forecasting model (B7.4) and score its error."
             },
             {
               "label": "A second kind",
-              "content": "*Every single value is normal, but not the sequence.* A heart that beats exactly the same for a whole minute. For this, make features out of windows: mean, spread, largest jump of the last 60 values."
+              "content": "Here *every single value is normal, yet the sequence is not*, like a heart beating identically for a full minute. Turn windows into features: mean, spread, and largest jump over the last 60 values."
             }
           ],
           "meta": {
-            "insight": "Point, context, sequence: ask first which kind of strangeness you're looking for. It decides more than the choice of the algorithm."
+            "insight": "Point, context, or sequence: ask first which kind of strangeness you want, because that matters more than the algorithm."
           }
         },
         {
@@ -743,7 +750,7 @@
           "title": "Strange isn't the same as bad",
           "meta": {
             "misconception": "What the anomaly detector reports is an error, so I delete it automatically.",
-            "correction": "It only says \"unusual\". The report can be an error, a fraud, or the best news of the year: a new regular customer who orders for his whole office, for example. The hole in the ozone layer is a famous warning: in the 1980s, the software for the satellite data had marked the extremely low values as suspicious, and at first, nobody looked into them properly. So: first look, then decide. Delete only what's demonstrably impossible, such as minus 300 degrees."
+            "correction": "It only says \"unusual\". An alert can be a bug, a fraud, or great news — like a new regular customer ordering for their whole office. The ozone hole is a famous warning: in the 1980s, satellite software flagged the extreme lows as suspicious, and at first nobody looked closely. Always inspect first and decide second, deleting only what is truly impossible, like minus 300 degrees."
           }
         },
         {
@@ -825,7 +832,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Payments.** A card is used in Mumbai at 10 o'clock and in Lisbon at 11. Neither purchase is strange, but the combination is impossible. Banks usually combine a classifier for known tricks with anomaly detection for new ones.\n\n**Machines.** Vibration, temperature and current reveal weeks in advance that a bearing is wearing out. Repairing it on a quiet Sunday is much cheaper than a breakdown on Monday.\n\n**Computer networks.** Somebody who never works at night suddenly copies 50 gigabytes at 3 a.m.\n\n**Checking your own data.** Before every training run: which rows are the strangest? In five minutes, you'll find typing errors, wrong units and duplicated tables. This is probably the most useful application for you.\n\n**Watching a model at work.** Do the inputs today still look like the training data? If many are \"strange\", the world has changed, and the model needs new data.\n\n**Knowing one's limits.** A classifier for cats and dogs should say \"I don't know\" to a photo of a car. This is called *out-of-distribution detection*, and it's the same question as here."
+          "content": "**Payments.** A card used in Mumbai at 10 o'clock and in Lisbon at 11 combines two normal purchases into something impossible. Banks usually pair a classifier for known tricks with anomaly detection for new ones.\n\n**Machines.** Vibration, temperature, and current can warn weeks ahead that a bearing is wearing out. Fixing it on a quiet Sunday costs far less than a Monday breakdown.\n\n**Computer networks.** Someone who never works at night suddenly copies 50 gigabytes at 3 a.m.\n\n**Checking your own data.** Before every training run, inspect the strangest rows. In five minutes you catch typing errors, wrong units, and duplicate tables — probably the most useful trick here.\n\n**Watching a model at work.** Ask whether today's inputs still resemble training data. If many look \"strange\", the world shifted and the model needs fresh data.\n\n**Knowing one's limits.** A cat-and-dog classifier should say \"I don't know\" on a car photo. That is *out-of-distribution detection*, and it is the same question asked here."
         },
         {
           "id": "u-summary",
