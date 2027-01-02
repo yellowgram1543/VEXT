@@ -717,22 +717,22 @@
               "id": "pcon-1",
               "question": "The fundamental theorem of calculus says…",
               "options": [
-                "Every function has a formula for its integral",
-                "Integration and differentiation undo each other: $\\int_a^b f = F(b) - F(a)$ when $F' = f$",
-                "Integrals are always positive",
-                "The integral equals the derivative"
+                "Every continuous function has an antiderivative formula",
+                "Integration gives $F(b) - F(a)$ whenever $F' = f$",
+                "Every definite integral stays strictly positive",
+                "The definite integral equals the derivative"
               ],
               "correctAnswer": 1,
-              "explanation": "That is the link that turns areas into subtractions."
+              "explanation": "Integration and differentiation undo each other: $\\int_a^b f = F(b) - F(a)$ when $F' = f$. That is the link that turns areas into subtractions."
             },
             {
               "id": "pcon-2",
               "question": "Why must a probability density have total area 1?",
               "options": [
-                "Because its maximum height is 1",
-                "Because the probability of the value landing *somewhere* is 1",
-                "It's only a convention for the normal",
-                "So it can be differentiated"
+                "Because its peak height must equal 1",
+                "Because landing somewhere has probability 1",
+                "Because every density is symmetric around 0",
+                "Because negative densities must cancel positive ones"
               ],
               "correctAnswer": 1,
               "explanation": "Areas are probabilities, and the whole line is certain."
@@ -741,13 +741,13 @@
               "id": "pcon-3",
               "question": "Why use the trapezoid rule for AUC instead of the fundamental theorem?",
               "options": [
-                "The ROC curve is only known as a table of points, with no formula to find an antiderivative of",
-                "The fundamental theorem is wrong for ROC curves",
-                "Trapezoids are always exact",
-                "AUC isn't an area"
+                "We only have a table of points, not a formula to integrate",
+                "The fundamental theorem fails for curves bounded between 0 and 1",
+                "The trapezoid rule gives the exact value for any smooth curve",
+                "The ROC curve is always flat, so its antiderivative is undefined"
               ],
               "correctAnswer": 0,
-              "explanation": "Numerical integration works directly on data points."
+              "explanation": "With no formula for the ROC curve, there is no antiderivative to plug in. Numerical integration works directly on data points."
             }
           ]
         }
@@ -832,13 +832,13 @@
           "question": "This trapezoid rule gives $3.75$ instead of $2.75$ for $x^2$ on $[0, 2]$ with $n = 4$. What's wrong?",
           "code": "def trapezoid(f, a, b, n):\n    w = (b - a) / n\n    return w * (f(a) + sum(f(a + i * w) for i in range(1, n)) + f(b))",
           "options": [
-            "The two end values must be halved: `f(a) / 2` and `f(b) / 2`",
-            "`range(1, n)` should be `range(n)`",
-            "`w` should be `(b - a) * n`",
-            "Nothing; 3.75 is right"
+            "It forgets to halve the endpoints `f(a)` and `f(b)`",
+            "It uses `range(1, n)` instead of starting at zero `range(n)`",
+            "It computes `(b - a) / n` instead of `(b - a) * n`",
+            "It sums `f(a + i * w)` instead of `f(a + (i + 1) * w)`"
           ],
           "correctAnswer": 0,
-          "explanation": "Each end point belongs to only one trapezoid, so it gets weight ½."
+          "explanation": "The two end values must be halved: `f(a) / 2` and `f(b) / 2`. Each end point belongs to only one trapezoid, so it gets weight ½."
         },
         {
           "id": "q8",
@@ -846,10 +846,10 @@
           "dimension": "Practical",
           "question": "Your classifier's ROC curve gives an AUC of 0.52 on test data. What does it mean?",
           "options": [
-            "It ranks positives above negatives barely better than random guessing (0.5)",
-            "It's 52% accurate",
-            "It's an excellent model",
-            "The integral was computed wrongly"
+            "It ranks positives above negatives barely better than chance",
+            "Exactly 52% of its test predictions match the true labels",
+            "It assigns every positive example a probability near 0.52",
+            "The trapezoid rule underestimated the true area by about half"
           ],
           "correctAnswer": 0,
           "explanation": "AUC is the area under the ROC curve: 0.5 for the diagonal (random), 1 for perfect."

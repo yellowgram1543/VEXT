@@ -744,10 +744,10 @@
               "id": "pcon-2",
               "question": "Why is the central difference usually more accurate than the forward difference?",
               "options": [
-                "It uses a bigger $h$",
+                "It evaluates the function at a larger step size `h`",
                 "Its error shrinks like $h^2$ instead of $h$",
-                "It avoids floating point",
-                "It's exact for every function"
+                "It avoids floating-point rounding noise completely",
+                "It gives the exact slope for every smooth function"
               ],
               "correctAnswer": 1,
               "explanation": "The first-order error terms cancel when you look symmetrically on both sides."
@@ -756,13 +756,13 @@
               "id": "pcon-3",
               "question": "Why do saturated sigmoid units learn slowly?",
               "options": [
-                "Their output is 0",
-                "Their slope $\\sigma(1 - \\sigma)$ is almost 0, so changes to their input barely change anything",
-                "They have too many parameters",
-                "They are not differentiable"
+                "Their output value gets stuck very close to zero",
+                "Their slope $\\sigma(1 - \\sigma)$ is almost zero",
+                "They have far more parameters than ReLU units do",
+                "Their output formula stops being differentiable"
               ],
               "correctAnswer": 1,
-              "explanation": "Gradients pass through the slope; a near-zero slope blocks the learning signal."
+              "explanation": "Because their slope is almost zero, changes to their input barely change anything. Gradients pass through the slope; a near-zero slope blocks the learning signal."
             }
           ]
         }
@@ -846,13 +846,13 @@
           "question": "This numerical derivative of $\\sin$ at 1 should be about 0.5403, but prints something way off. What's wrong?",
           "code": "import math\nh = 1e-15\nprint((math.sin(1 + h) - math.sin(1)) / h)   # 0.444..., not 0.5403",
           "options": [
-            "$h$ is so small that rounding errors dominate; use a central difference with $h \\approx 10^{-5}$",
-            "`math.sin` uses degrees",
-            "The formula needs $h^2$ in the denominator",
-            "Derivatives can't be computed numerically"
+            "`h` is so small that rounding errors dominate the numerator and leave mostly noise",
+            "`math.sin` treats its input in degrees instead of radians, so it needs conversion",
+            "The forward difference formula needs `h * h` in the denominator instead of `h`",
+            "The numerator subtracts in the wrong order, so it gives the negative of the slope"
           ],
           "correctAnswer": 0,
-          "explanation": "$1 + 10^{-15}$ can barely be represented, so the numerator is mostly rounding noise, then divided by a tiny $h$."
+          "explanation": "$1 + 10^{-15}$ can barely be represented, so the numerator is mostly rounding noise, then divided by a tiny $h$. Use a central difference with $h \\approx 10^{-5}$."
         },
         {
           "id": "q8",
@@ -860,13 +860,13 @@
           "dimension": "Practical",
           "question": "A sigmoid neuron in a network receives an input of 10. Its slope there is about $0.00005$. What does that mean for training?",
           "options": [
-            "The neuron is saturated: tiny changes in its input barely change its output, so gradient updates flowing through it are tiny (vanishing gradient)",
-            "It will learn very fast",
-            "The neuron is broken and outputs 0",
-            "Nothing; slopes don't affect training"
+            "Gradient updates passing through it become tiny (vanishing gradient)",
+            "Gradient updates passing through it explode and make training diverge",
+            "The neuron outputs exactly zero, so its forward signal is completely lost",
+            "Training speeds up because the flat region keeps the weights very stable"
           ],
           "correctAnswer": 0,
-          "explanation": "Learning signals are multiplied by this slope, so they nearly vanish. ReLU avoids this for positive inputs."
+          "explanation": "The neuron is saturated: tiny changes in its input barely change its output. Learning signals are multiplied by this slope, so they nearly vanish. ReLU avoids this for positive inputs."
         },
         {
           "id": "q9",

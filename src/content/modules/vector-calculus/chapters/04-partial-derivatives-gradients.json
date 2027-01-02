@@ -631,10 +631,10 @@
               "id": "pcon-1",
               "question": "Why does gradient descent step in the direction $-\\nabla L$?",
               "options": [
-                "It's the only direction we can compute",
-                "It's the direction in which the loss decreases fastest (locally)",
-                "It always lands exactly on the minimum",
-                "It keeps the loss constant"
+                "It is the only downhill direction we can calculate quickly",
+                "It is the direction where loss drops fastest locally",
+                "It always points straight toward the global minimum",
+                "It keeps the loss value unchanged for small step sizes"
               ],
               "correctAnswer": 1,
               "explanation": "$-\\nabla L$ is steepest descent, by the directional-derivative argument."
@@ -643,10 +643,10 @@
               "id": "pcon-2",
               "question": "On a contour plot, how is the gradient at a point oriented?",
               "options": [
-                "Along the contour line",
-                "Perpendicular to the contour line, towards higher values",
-                "Towards the origin",
-                "At 45° to the contour"
+                "Along the contour line towards equal values",
+                "Perpendicular to it, towards higher values",
+                "Straight towards the origin of the plot",
+                "Perpendicular to it, towards lower values"
               ],
               "correctAnswer": 1,
               "explanation": "No change along the contour, so the gradient is at right angles to it."
@@ -655,13 +655,13 @@
               "id": "pcon-3",
               "question": "The gradient of a loss is $[0 \\;\\; 0]$ at some point. What can you conclude?",
               "options": [
-                "It's the global minimum",
-                "It's a critical point: a minimum, maximum or saddle",
-                "The model is perfect",
-                "The loss is zero"
+                "The point must be the function's global minimum",
+                "The point is a minimum, maximum, or saddle",
+                "The training loss at that point equals zero",
+                "The model has completely finished generalizing"
               ],
               "correctAnswer": 1,
-              "explanation": "A zero gradient only says the surface is flat there to first order."
+              "explanation": "It is a critical point: a zero gradient only says the surface is flat there to first order."
             }
           ]
         }
@@ -745,13 +745,13 @@
           "question": "This numerical gradient returns wrong values for every coordinate after the first. What's wrong?",
           "code": "def numerical_gradient(f, v, h=1e-5):\n    grad = []\n    for i in range(len(v)):\n        v[i] += h\n        up = f(v)\n        v[i] -= 2 * h\n        down = f(v)\n        grad.append((up - down) / (2 * h))\n    return grad",
           "options": [
-            "`v[i]` is never restored, so each later coordinate is measured at a shifted point (and the caller's `v` is changed); add `v[i] += h` after, or work on copies",
-            "It should divide by `h`",
-            "Central differences don't work for several variables",
-            "`range(len(v))` skips the last coordinate"
+            "`v[i]` is never restored after each coordinate",
+            "The denominator uses `2 * h` instead of just `h`",
+            "Central differences fail for functions of several inputs",
+            "The loop `range(len(v))` misses the final coordinate"
           ],
           "correctAnswer": 0,
-          "explanation": "After the loop body `v[i]` is left at `v[i] - h`. Every partial must be taken at the same point."
+          "explanation": "After the loop body `v[i]` is left at `v[i] - h`, so each later coordinate is measured at a shifted point (and the caller's `v` is changed). Add `v[i] += h` after, or work on copies. Every partial must be taken at the same point."
         },
         {
           "id": "q8",
@@ -759,13 +759,13 @@
           "dimension": "Practical",
           "question": "In linear regression one feature is measured in rupees (values ~100,000), another as a fraction (~0.5). The gradient's component for the rupee weight is enormous. Why, and what's the usual fix?",
           "options": [
-            "The partial of the loss w.r.t. a weight is proportional to its input, so large-valued features get huge gradients; scale the features to similar ranges",
-            "The rupee feature is more important",
-            "The loss is wrong",
-            "Use a bigger learning rate"
+            "Scale the features to similar ranges",
+            "Drop the rupee feature from the dataset",
+            "Increase the learning rate by a lot",
+            "Compute the loss with absolute errors"
           ],
           "correctAnswer": 0,
-          "explanation": "$\\frac{\\partial L}{\\partial w} \\propto x$. Feature scaling (A6, B2) evens this out."
+          "explanation": "The partial of the loss w.r.t. a weight is proportional to its input ($\\frac{\\partial L}{\\partial w} \\propto x$), so large-valued features get huge gradients. Feature scaling (A6, B2) evens this out."
         },
         {
           "id": "q9",

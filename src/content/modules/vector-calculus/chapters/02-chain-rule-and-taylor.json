@@ -1172,10 +1172,10 @@
               "id": "pcon-1",
               "question": "In the chain rule $f'(g(x))\\,g'(x)$, where is $f'$ evaluated?",
               "options": [
-                "At $x$",
-                "At $g(x)$, the inner value",
-                "At $g'(x)$",
-                "At 0"
+                "At the original input $x$",
+                "At the inner value $g(x)$",
+                "At the inner slope $g'(x)$",
+                "At the outer output $f(x)$"
               ],
               "correctAnswer": 1,
               "explanation": "The outer function sees $g(x)$ as its input, so its slope is taken there."
@@ -1184,22 +1184,22 @@
               "id": "pcon-2",
               "question": "Why does gradient descent need a small step size, from the Taylor point of view?",
               "options": [
-                "The derivative is only defined for small numbers",
-                "It trusts the linear (degree-1) approximation, which is only accurate near the current point",
-                "Large steps are slower to compute",
-                "Taylor series diverge for large steps"
+                "The derivative is only accurate when $x$ is close to zero",
+                "Its linear approximation only holds near the current point",
+                "Larger steps make each gradient calculation much slower",
+                "The Taylor expansion stops existing for negative step sizes"
               ],
               "correctAnswer": 1,
-              "explanation": "The tangent line describes the loss well only close to where it was taken."
+              "explanation": "Gradient descent trusts the linear (degree-1) approximation, which is only accurate near the current point. The tangent line describes the loss well only close to where it was taken."
             },
             {
               "id": "pcon-3",
               "question": "Why does the $k$-th Taylor term divide by $k!$?",
               "options": [
-                "To keep the numbers small",
-                "So that the polynomial's $k$-th derivative at $a$ equals $f^{(k)}(a)$",
-                "It's a convention with no reason",
-                "To make the series converge for every function"
+                "To keep high-degree terms smaller than the constant term",
+                "So its $k$-th derivative at $a$ equals $f^{(k)}(a)$",
+                "Because differentiating $(x - a)^k$ gives $k$ as the factor",
+                "To guarantee the Taylor series converges everywhere"
               ],
               "correctAnswer": 1,
               "explanation": "Differentiating $(x - a)^k$ $k$ times gives $k!$, which the division cancels."
@@ -1287,13 +1287,13 @@
           "question": "This should be the derivative of $\\sin(x^2)$, but it disagrees with a numerical check. What's wrong?",
           "code": "import math\ndef d_sin_sq(x):\n    return math.cos(x) * 2 * x",
           "options": [
-            "The outer derivative must be evaluated at the inner value: `math.cos(x * x) * 2 * x`",
-            "It should be `-math.cos(x)`",
-            "The factor `2 * x` is not needed",
-            "`math.cos` uses degrees"
+            "It uses `math.cos(x)` instead of `math.cos(x * x)`",
+            "It uses `math.cos(x)` instead of `-math.cos(x)`",
+            "It multiplies by `2 * x` when the outer slope is enough",
+            "It uses `math.cos(x)` where it should use `math.sin(x * x)`"
           ],
           "correctAnswer": 0,
-          "explanation": "Outer slope at $g(x) = x^2$, times the inner slope $2x$."
+          "explanation": "By the chain rule, the outer derivative must be evaluated at the inner value $g(x) = x^2$, times the inner slope $2x$: `math.cos(x * x) * 2 * x`."
         },
         {
           "id": "q8",
@@ -1301,13 +1301,13 @@
           "dimension": "Practical",
           "question": "A training run uses a big learning rate and the loss jumps up instead of down, even though each step goes against the derivative. What's the Taylor explanation?",
           "options": [
-            "The step is so large that the linear approximation the step relies on is no longer accurate, so the real loss can rise",
-            "The derivative was computed wrongly",
-            "Taylor series don't apply to losses",
-            "The loss has no derivative"
+            "The step goes past where the linear model stays accurate",
+            "The derivative points uphill instead of downhill on non-convex curves",
+            "The first-order Taylor term ignores the sign of the gradient",
+            "Higher-order derivatives force the loss to rise for every step size"
           ],
           "correctAnswer": 0,
-          "explanation": "The slope only predicts the loss near the current point. Far away, curvature takes over (A6)."
+          "explanation": "The step is so large that the linear approximation the step relies on is no longer accurate, so the real loss can rise. The slope only predicts the loss near the current point. Far away, curvature takes over (A6)."
         },
         {
           "id": "q9",

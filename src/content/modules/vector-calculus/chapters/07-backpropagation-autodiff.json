@@ -1050,37 +1050,37 @@
               "id": "pcon-1",
               "question": "Why does PyTorch require `optimizer.zero_grad()` before each backward pass?",
               "options": [
-                "To free memory",
-                "Because `.grad` accumulates (+=), so old gradients would add to the new ones",
-                "To reset the weights",
-                "To switch to forward mode"
+                "To release the GPU memory held by old gradients",
+                "Because `.grad` adds new gradients with `+=`",
+                "To reset the model's weights before every batch",
+                "To switch the engine from forward to reverse mode"
               ],
               "correctAnswer": 1,
-              "explanation": "Accumulation is needed for fan-out, so gradients are never overwritten automatically."
+              "explanation": "Accumulation is needed for fan-out, so old gradients would add to the new ones if they aren't cleared."
             },
             {
               "id": "pcon-2",
               "question": "What does reverse-mode autodiff compute in one backward pass?",
               "options": [
-                "One column of the Jacobian (a JVP)",
-                "One row of the Jacobian: a vector–Jacobian product, e.g. the full gradient of a scalar loss",
-                "The Hessian",
-                "A finite-difference estimate"
+                "One column of the Jacobian matrix",
+                "One row of the Jacobian matrix",
+                "The full Hessian matrix of second derivatives",
+                "One diagonal entry of the Jacobian matrix"
               ],
               "correctAnswer": 1,
-              "explanation": "Seeded with $\\bar f = 1$, it gives $\\partial f/\\partial$ every input."
+              "explanation": "One row of the Jacobian is a vector–Jacobian product, e.g. the full gradient of a scalar loss. Seeded with $\\bar f = 1$, it gives $\\partial f/\\partial$ every input."
             },
             {
               "id": "pcon-3",
               "question": "Why do deep sigmoid networks suffer from vanishing gradients?",
               "options": [
-                "Sigmoids aren't differentiable",
-                "The backward pass multiplies one slope ($\\leq 0.25$) per layer, so the product shrinks exponentially with depth",
-                "The loss is too small",
-                "Memory runs out"
+                "Their activation output saturates below zero",
+                "Their slopes are at most 0.25 and multiply",
+                "Their derivatives turn negative at large inputs",
+                "Their weights fail to get updated in backprop"
               ],
               "correctAnswer": 1,
-              "explanation": "Depth multiplies gradients."
+              "explanation": "The backward pass multiplies one slope ($\\leq 0.25$) per layer, so the product shrinks exponentially with depth. Depth multiplies gradients."
             }
           ]
         }
@@ -1165,13 +1165,13 @@
           "question": "This autodiff `backward` gives $\\bar x = 1$ instead of $5$ for $f = x\\cdot y + x$. What's wrong?",
           "code": "def backward(self):\n    self.grad = 1.0\n    for node in reversed(topo_order(self)):\n        for parent, local in zip(node.parents, node.local_grads):\n            parent.grad = node.grad * local",
           "options": [
-            "`=` overwrites the gradient from the other path; it must be `+=`",
-            "The order should not be reversed",
-            "`self.grad` should start at 0",
-            "`local` should be added, not multiplied"
+            "`=` overwrites the gradient; it must be `+=`",
+            "The loop runs reversed instead of forward order",
+            "`self.grad` should start at `0.0` instead of `1.0`",
+            "`local` should be added to `node.grad`, not multiplied"
           ],
           "correctAnswer": 0,
-          "explanation": "Fan-out requires accumulation."
+          "explanation": "Fan-out requires accumulation, so `=` drops the gradient from the other path."
         },
         {
           "id": "q8",
@@ -1179,13 +1179,13 @@
           "dimension": "Practical",
           "question": "Training a 50-layer plain sigmoid network, the first layers' weights hardly change while the last layers learn fine. What's going on, and what helps?",
           "options": [
-            "Vanishing gradients: the backward pass multiplies many small slopes; use ReLU, good initialisation, normalisation or residual connections",
-            "The learning rate is too big",
-            "The data is too small",
-            "Autodiff has a bug"
+            "Vanishing gradients: many small slopes multiply together in backprop",
+            "Exploding gradients: the updates grow so large they stall early layers",
+            "Learning rate decay: the step size shrinks before reaching early layers",
+            "Forward saturation: the last layers zero out all training examples"
           ],
           "correctAnswer": 0,
-          "explanation": "Depth multiplies gradients; the fixes keep the product near 1."
+          "explanation": "Depth multiplies gradients; use ReLU, good initialisation, normalisation or residual connections to keep the product near 1."
         },
         {
           "id": "q9",

@@ -694,34 +694,34 @@
               "id": "pcon-1",
               "question": "Why is column $j$ of $\\frac{\\partial L}{\\partial W} = \\delta x^\\top$ zero when $x_j = 0$?",
               "options": [
-                "A bug",
-                "Weights attached to a zero input had no effect on the output, so the loss doesn't depend on them (at this example)",
-                "Because $\\delta_j = 0$",
-                "Because $W_j = 0$"
+                "An indexing bug swapped the rows and columns of the gradient",
+                "Those weights didn't affect the output because their input is zero",
+                "The upstream gradient vector $\\delta$ must have $\\delta_j = 0$",
+                "Every weight stored inside column $j$ of $W$ must be zero"
               ],
               "correctAnswer": 1,
-              "explanation": "$\\partial z_i / \\partial W_{ij} = x_j = 0$."
+              "explanation": "$\\partial z_i / \\partial W_{ij} = x_j = 0$, so the loss doesn't depend on those weights (at this example)."
             },
             {
               "id": "pcon-2",
               "question": "MML writes the gradient of a scalar w.r.t. $x \\in \\mathbb{R}^n$ as a $1 \\times n$ row; PyTorch stores it like $x$. What's the relationship?",
               "options": [
-                "Completely different numbers",
-                "The same numbers, transposed: two layout conventions",
-                "PyTorch's is the Hessian",
-                "MML's is approximate"
+                "Different magnitudes scaled by $n$",
+                "The exact same numbers, just transposed",
+                "One holds the Hessian diagonal",
+                "One is only a rough approximation"
               ],
               "correctAnswer": 1,
-              "explanation": "Numerator vs denominator layout."
+              "explanation": "Numerator vs denominator layout: two ways of storing the exact same numbers."
             },
             {
               "id": "pcon-3",
               "question": "Setting $\\nabla_x\\|Ax - b\\|^2 = 0$ leads to…",
               "options": [
-                "$Ax = 0$",
+                "The homogeneous equation $Ax = 0$",
                 "The normal equations $A^\\top Ax = A^\\top b$",
-                "$x = b$",
-                "$A = I$"
+                "The direct equality equation $x = b$",
+                "The square identity condition $A = I$"
               ],
               "correctAnswer": 1,
               "explanation": "$2A^\\top(Ax - b) = 0$."
@@ -809,13 +809,13 @@
           "question": "This backward pass crashes with a shape error for a $3 \\times 4$ layer. What's wrong?",
           "code": "def dense_backward(W, x, dz):\n    dW = np.outer(x, dz)        # (4, 3)\n    dx = W @ dz                 # error!\n    return dW, dx, dz",
           "options": [
-            "Both are transposed: use `np.outer(dz, x)` (3 × 4, like W) and `W.T @ dz` (4, like x)",
-            "Use `np.dot` instead of `@`",
-            "`dz` should be squared",
-            "Nothing; reshape x"
+            "Both are transposed: use `np.outer(dz, x)` and `W.T @ dz`",
+            "Swap the operator: use `np.dot(x, dz)` and `np.dot(W, dz)`",
+            "Change only `dx` to `dz @ W.T` while keeping `dW` as is",
+            "Reshape `x` to match `dz` before multiplying by `W`"
           ],
           "correctAnswer": 0,
-          "explanation": "Match each gradient to the shape of what it's the gradient of."
+          "explanation": "Match each gradient to the shape of what it's the gradient of: `np.outer(dz, x)` is $3 \\times 4$ (like $W$) and `W.T @ dz` has length $4$ (like $x$)."
         },
         {
           "id": "q8",
@@ -823,13 +823,13 @@
           "dimension": "Practical",
           "question": "Your hand-derived weight gradient has the right shape but disagrees with finite differences by a factor of exactly 2. What's the most likely cause?",
           "options": [
-            "A dropped factor 2 from differentiating a square (e.g. $\\|r\\|^2 \\to 2r$), or a symmetric-matrix shortcut used on a non-symmetric matrix",
-            "Finite differences are always off by 2",
-            "The learning rate",
-            "The shape is wrong after all"
+            "A dropped factor of 2 from a square, or a wrong symmetry shortcut",
+            "Using central finite differences instead of forward differences",
+            "Picking a step size `h` that is slightly too large for float precision",
+            "Returning the transposed gradient matrix instead of its right shape"
           ],
           "correctAnswer": 0,
-          "explanation": "Constant-factor mismatches usually come from squares or symmetry assumptions."
+          "explanation": "Constant-factor mismatches usually come from squares (e.g. $\\|r\\|^2 \\to 2r$) or symmetry assumptions used on a non-symmetric matrix."
         },
         {
           "id": "q9",

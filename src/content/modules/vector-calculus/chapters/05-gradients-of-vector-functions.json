@@ -1364,22 +1364,22 @@
               "id": "pcon-2",
               "question": "Why is the Jacobian of a dense layer $Wx + b$ (w.r.t. $x$) equal to $W$?",
               "options": [
-                "Because $b$ is zero",
-                "Because an affine map is already linear-plus-constant, so its best linear approximation is itself",
-                "Because $W$ is square",
-                "It isn't; it's $W^\\top$"
+                "Because the bias vector $b$ vanishes when differentiating",
+                "Because its best linear approximation is $Wx$ itself",
+                "Because every layer matrix $W$ is square and symmetric",
+                "Because the Jacobian drops $W$ and keeps its transpose $W^\\top$"
               ],
               "correctAnswer": 1,
-              "explanation": "$\\frac{\\partial}{\\partial x_j}\\sum_k W_{ik}x_k = W_{ij}$."
+              "explanation": "An affine map is already linear-plus-constant, so $\\frac{\\partial}{\\partial x_j}\\sum_k W_{ik}x_k = W_{ij}$."
             },
             {
               "id": "pcon-3",
               "question": "A map has $\\det J = 0$ at a point. What happens to small areas there?",
               "options": [
-                "They're unchanged",
-                "They're squashed flat (to zero area)",
-                "They double",
-                "They're rotated"
+                "They stay the exact same area as before",
+                "They are squashed flat to zero area",
+                "They flip orientation with equal area",
+                "They shrink by a constant factor of half"
               ],
               "correctAnswer": 1,
               "explanation": "Locally the map collapses a dimension, like a singular matrix (A3.1)."
@@ -1467,13 +1467,13 @@
           "question": "This numerical Jacobian of $f: \\mathbb{R}^3 \\to \\mathbb{R}^2$ comes out $3 \\times 2$. What's wrong?",
           "code": "def numerical_jacobian(f, v, h=1e-5):\n    J = []\n    for j in range(len(v)):\n        up, down = list(v), list(v)\n        up[j] += h\n        down[j] -= h\n        J.append([(a - b) / (2 * h) for a, b in zip(f(up), f(down))])\n    return J",
           "options": [
-            "Each nudge of input $j$ gives a *column*, but the code appends it as a row; transpose the result",
-            "It should nudge outputs, not inputs",
-            "The step `h` is too small",
-            "`zip` drops one output"
+            "Each column is being appended as a row instead of transposed",
+            "The loop should nudge the outputs instead of the inputs",
+            "The step `h` should be divided by `len(v)` in the denominator",
+            "`zip(f(up), f(down))` drops the third output coordinate"
           ],
           "correctAnswer": 0,
-          "explanation": "Input $j$'s effect on all outputs is column $j$ of $J$."
+          "explanation": "Input $j$'s effect on all outputs is column $j$ of $J$, so appending it creates rows and gives $3 \\times 2$ instead of $2 \\times 3$. Transpose the result."
         },
         {
           "id": "q8",
@@ -1481,13 +1481,13 @@
           "dimension": "Practical",
           "question": "A normalizing-flow layer has $|\\det J| = 4$ at a point. What happens to the probability density there?",
           "options": [
-            "It is divided by 4: the probability is spread over a 4× larger area",
-            "It is multiplied by 4",
-            "It doesn't change",
-            "It becomes negative"
+            "Divided by 4",
+            "Multiplied by 4",
+            "Left unchanged",
+            "Reduced by 4"
           ],
           "correctAnswer": 0,
-          "explanation": "$p_y = p_x / |\\det J|$: total probability is conserved, so stretching thins it out."
+          "explanation": "$p_y = p_x / |\\det J|$: the probability is spread over a 4× larger area. Total probability is conserved, so stretching thins it out."
         },
         {
           "id": "q9",

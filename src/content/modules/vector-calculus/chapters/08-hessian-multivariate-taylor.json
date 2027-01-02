@@ -659,10 +659,10 @@
               "id": "pcon-1",
               "question": "Why is the Hessian of a smooth function symmetric?",
               "options": [
-                "By definition of matrices",
-                "Mixed partial derivatives don't depend on the order of differentiation",
-                "Because the gradient is symmetric",
-                "It isn't in general"
+                "Because every square matrix of derivatives is symmetric",
+                "Because mixed partials ignore the order of differentiation",
+                "Because the gradient vector is always constant in space",
+                "Because each diagonal entry averages its row and column"
               ],
               "correctAnswer": 1,
               "explanation": "$\\partial^2 f/\\partial x\\partial y = \\partial^2 f/\\partial y\\partial x$ for smooth $f$."
@@ -671,25 +671,25 @@
               "id": "pcon-2",
               "question": "Why does Newton's method solve a quadratic function's minimum in one step?",
               "options": [
-                "It uses a huge learning rate",
-                "Its quadratic model is the function itself, and it jumps straight to that model's minimum",
-                "It guesses",
-                "Quadratics have no Hessian"
+                "It uses a fixed learning rate that doubles each step",
+                "Its quadratic model matches the exact function",
+                "It ignores the Hessian and jumps along the gradient",
+                "It sets every eigenvalue of the Hessian equal to one"
               ],
               "correctAnswer": 1,
-              "explanation": "For a quadratic, the second-order Taylor expansion is exact."
+              "explanation": "For a quadratic, the second-order Taylor expansion is exact, so Newton jumps straight to that model's minimum."
             },
             {
               "id": "pcon-3",
               "question": "What does a large condition number of the loss Hessian mean for gradient descent?",
               "options": [
-                "It converges in one step",
-                "Long, narrow valleys: the stable learning rate is set by the steepest direction, so progress along flat directions is very slow",
-                "The loss is convex",
-                "Nothing"
+                "Steps converge quickly in every direction",
+                "Long narrow valleys slow down training",
+                "The loss surface becomes strictly convex",
+                "All eigenvalues become nearly equal"
               ],
               "correctAnswer": 1,
-              "explanation": "$\\eta < 2/\\lambda_{\\max}$ makes steps tiny along small-$\\lambda$ directions."
+              "explanation": "The stable learning rate is set by the steepest direction ($\\eta < 2/\\lambda_{\\max}$), so progress along flat small-$\\lambda$ directions is very slow."
             }
           ]
         }
@@ -774,13 +774,13 @@
           "question": "This critical-point classifier calls the saddle of $\\tfrac12(x^2 + 4xy + y^2)$ a minimum. What's wrong?",
           "code": "def classify(H):\n    if all(H[i][i] > 0 for i in range(len(H))):\n        return 'minimum'\n    if all(H[i][i] < 0 for i in range(len(H))):\n        return 'maximum'\n    return 'saddle'",
           "options": [
-            "It checks only the diagonal; use the eigenvalues of H (np.linalg.eigvalsh)",
-            "It should check the gradient",
-            "The signs are reversed",
-            "It needs the third derivative"
+            "It checks only the diagonal",
+            "It ignores the sign of the gradient",
+            "It swaps minimum and maximum",
+            "It skips the odd-index entries"
           ],
           "correctAnswer": 0,
-          "explanation": "Mixed partials can make diagonal directions curve the other way."
+          "explanation": "Mixed partials can make diagonal directions curve the other way. Use the eigenvalues of H (`np.linalg.eigvalsh`)."
         },
         {
           "id": "q8",
@@ -788,13 +788,13 @@
           "dimension": "Practical",
           "question": "Training loss decreases very slowly; analysis shows Hessian eigenvalues from $10^{-3}$ to $10^{2}$. Raising the learning rate makes training diverge. What's the diagnosis?",
           "options": [
-            "Ill-conditioning: the steepest direction caps the learning rate while flat directions need many steps; feature scaling, momentum or adaptive optimizers help",
-            "Too little data",
-            "A bug in backprop",
-            "The model is at a maximum"
+            "Ill-conditioning: one steep direction caps the learning rate",
+            "Saddle trapping: the gradient vanishes across all directions",
+            "Overfitting: the Hessian eigenvalues shrink on test batches",
+            "Bad initialization: the loss starts at a strict local maximum"
           ],
           "correctAnswer": 0,
-          "explanation": "Condition number $10^5$."
+          "explanation": "Condition number $10^5$. Flat directions need many steps while the steepest direction caps the step size; feature scaling, momentum or adaptive optimizers help."
         },
         {
           "id": "q9",
