@@ -17,6 +17,7 @@ vi.mock('@/lib/auth', () => ({
 
 import { POST as unlockPOST } from '../../src/app/api/progress/[chapterId]/unlock/route';
 import { GET as progressGET } from '../../src/app/api/progress/[chapterId]/route';
+import { getChapterById } from '../../src/lib/content-loader';
 import { POST as checkAnswerPOST } from '../../src/app/api/check-answer/route';
 import { GET as solutionGET } from '../../src/app/api/solution/route';
 import { POST as codeTestsPOST } from '../../src/app/api/practice/code-tests/route';
@@ -25,11 +26,20 @@ import { POST as applyTestsPOST } from '../../src/app/api/apply/tests/route';
 import { POST as applyResultPOST } from '../../src/app/api/apply/result/route';
 
 const CHAPTER = 'test-pipeline';
+// The options are shuffled when a chapter is loaded, so look up where the right ones are.
+const loaded = getChapterById(CHAPTER)!;
+const rightPlace = (id: string) =>
+  (loaded.quiz.questions as Array<{ id: string; correctAnswer: number }>).find((q) => q.id === id)!
+    .correctAnswer;
+const WRONG_Q1 = rightPlace('t-q1') === 0 ? 1 : 0;
+const CONCEPT = loaded.practice.exercises.find((e) => e.id === 't-concept-1')!;
+const RIGHT_CONCEPT = CONCEPT.correctAnswer!;
+const WRONG_CONCEPT = (RIGHT_CONCEPT + 1) % CONCEPT.options!.length;
 const RIGHT_QUIZ = {
-  't-q1': 1,
+  't-q1': rightPlace('t-q1'),
   't-q2': 0,
   't-q3': '5',
-  't-q4': 2,
+  't-q4': rightPlace('t-q4'),
   't-q5': [true, true, true],
 };
 const LONG_REFLECTION =
@@ -149,7 +159,7 @@ describe('Phase 1 API Route Handlers (T14)', () => {
         chapterId: CHAPTER,
         kind: 'practice-concept',
         questionId: 't-concept-1',
-        value: 0,
+        value: WRONG_CONCEPT,
       })
     );
     expect((await badConcept.json()).correct).toBe(false);
@@ -159,7 +169,7 @@ describe('Phase 1 API Route Handlers (T14)', () => {
         chapterId: CHAPTER,
         kind: 'practice-concept',
         questionId: 't-concept-1',
-        value: 1,
+        value: RIGHT_CONCEPT,
       })
     );
     expect((await goodConcept.json()).correct).toBe(true);
@@ -246,7 +256,7 @@ describe('Phase 1 API Route Handlers (T14)', () => {
         chapterId: CHAPTER,
         kind: 'practice-concept',
         questionId: 't-concept-1',
-        value: 1,
+        value: RIGHT_CONCEPT,
       })
     );
 
@@ -264,7 +274,7 @@ describe('Phase 1 API Route Handlers (T14)', () => {
     const quizFail = await unlockPOST(
       jsonNextReq(`http://localhost/api/progress/${CHAPTER}/unlock`, {
         currentStage: StageType.TEST,
-        answers: { ...RIGHT_QUIZ, 't-q1': 0, 't-q5': [true, false, false] },
+        answers: { ...RIGHT_QUIZ, 't-q1': WRONG_Q1, 't-q5': [true, false, false] },
         score: 1,
       }),
       { params: Promise.resolve({ chapterId: CHAPTER }) }
@@ -279,7 +289,7 @@ describe('Phase 1 API Route Handlers (T14)', () => {
     const quizPass = await unlockPOST(
       jsonNextReq(`http://localhost/api/progress/${CHAPTER}/unlock`, {
         currentStage: StageType.TEST,
-        answers: { ...RIGHT_QUIZ, 't-q1': 0 },
+        answers: { ...RIGHT_QUIZ, 't-q1': WRONG_Q1 },
       }),
       { params: Promise.resolve({ chapterId: CHAPTER }) }
     );

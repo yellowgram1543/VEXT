@@ -1,5 +1,10 @@
 import { ChapterSchema, formatZodErrors } from '@/content/validation';
 import {
+  shuffleBlockOptions,
+  shuffleConceptQuestion,
+  shuffleQuizQuestion,
+} from '@/lib/option-shuffle';
+import {
   getChapterContent,
   getModuleConfig,
   listModuleDirs,
@@ -133,6 +138,7 @@ export function getAllModules(): LoadedModule[] {
 
 function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
   const chapterSlug = chapterConfig.slug.current;
+  const chapterId = chapterConfig.id;
   const rawContent = getChapterContent(moduleDir, chapterSlug);
   if (!rawContent) return null;
 
@@ -184,19 +190,21 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
       initialCode: q.initialCode,
       tests: q.tests,
     })),
-    ...(stages.practice?.tabs?.concept?.questions || []).map((q) => ({
-      ...q,
-      id: String(q.id ?? ''),
-      tab: 'concept' as const,
-      type: 'Insight',
-      label: 'Concept Reflection',
-      iconName: 'help',
-      instruction: q.question || '',
-      hints: q.hint ? [q.hint] : [],
-      solution: q.explanation || 'Reflect on the core principle.',
-      options: q.options,
-      correctAnswer: q.correctAnswer,
-    })),
+    ...(stages.practice?.tabs?.concept?.questions || [])
+      .map((q) => shuffleConceptQuestion(q, chapterId))
+      .map((q) => ({
+        ...q,
+        id: String(q.id ?? ''),
+        tab: 'concept' as const,
+        type: 'Insight',
+        label: 'Concept Reflection',
+        iconName: 'help',
+        instruction: q.question || '',
+        hints: q.hint ? [q.hint] : [],
+        solution: q.explanation || 'Reflect on the core principle.',
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+      })),
   ];
 
   return {
@@ -206,19 +214,19 @@ function hydrateChapter(moduleDir: string, chapterConfig: LoadedChapterRef) {
     glossary: Array.isArray(rawContent.glossary) ? rawContent.glossary : undefined,
     understand: {
       content: stages.understand?.content || [],
-      blocks: stages.understand?.blocks || [],
+      blocks: (stages.understand?.blocks || []).map((b) => shuffleBlockOptions(b, chapterId)),
       visualizer: stages.understand?.visualizer,
       visualizerData: stages.understand?.visualizerData,
     },
     reinforce: {
-      blocks: stages.reinforce?.blocks || [],
+      blocks: (stages.reinforce?.blocks || []).map((b) => shuffleBlockOptions(b, chapterId)),
       practices: stages.reinforce?.practices || [],
     },
     practice: {
       exercises,
     },
     quiz: {
-      questions: stages.quiz?.questions || [],
+      questions: (stages.quiz?.questions || []).map((q) => shuffleQuizQuestion(q, chapterId)),
     },
     apply: stages.apply
       ? {

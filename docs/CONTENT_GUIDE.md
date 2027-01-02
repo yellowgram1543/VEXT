@@ -585,6 +585,12 @@ Every chapter must have **at least 1 quiz question**. Every question requires `i
 | `interview`, `scenario` | — | `string[]` (min 2 rubric points) | Self-assessment checklist; passes when learner ticks >= 70% of the rubric points. Sent to browser as `rubric`. |
 | `ordering` | `items: string[]` (min 2) | `number[]` permutation of `0..items.length - 1` | Drag/tap/keyboard reorder UI (displayed shuffled); exact array order match |
 
+### The Options Are Shuffled
+
+The server shuffles the options of single-choice questions when it loads a chapter (`src/lib/option-shuffle.ts`): in the quiz, in the concept tab of Practice, and in prediction prompts. `correctAnswer` moves along, so in the JSON it stays the index into `options` as you wrote them. The order is the same on every visit.
+
+So **never refer to an option by its place** (*the third one*, *option B*) in a question or an explanation. Say what's in it. An option such as *None of them* or *Neither* stays at the end if you put it there. True/false and multi-select questions aren't shuffled.
+
 ### Number Answers: Ranges and Rounding
 
 The same rules hold wherever a learner types a number: quiz, practice (`math-numerical`), quick checks, fill-in steps, code traces, and every cell of a matrix. The code is `compareNumericWithTolerance` in `src/lib/quiz-grading.ts`.
