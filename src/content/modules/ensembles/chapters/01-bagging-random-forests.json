@@ -52,37 +52,38 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 1: Why a crowd can be smarter",
-            "body": "Three helpers are each right in 70% of the cases, independently of each other. The majority decides. How often is it right?\n\n- All three right: $0.7^3 = 0.343$.\n- Exactly two right: $3 \\cdot 0.7^2 \\cdot 0.3 = 0.441$.\n\nTogether: **78.4%**. Better than each single one! With 25 helpers, it's already 98.3%.\n\nThere are two conditions:\n\n1. Each helper must be **better than chance**. With 40% each, the majority gets *worse* and worse.\n2. They must make **different mistakes**. If everyone copies from one, you're back at 70%.\n\nCombining several models is called an **[[ensemble]]**."
+            "body": "Three helpers are each right 70% of the time, independently of each other. If the majority decides, how often is the group right?\n\n- All three right: $0.7^3 = 0.343$.\n- Exactly two right: $3 \\cdot 0.7^2 \\cdot 0.3 = 0.441$.\n\nTogether that is **78.4%**, beating any single helper. With 25 helpers, it already hits 98.3%.\n\nTwo conditions must hold:\n\n1. Each helper must be **better than chance**. At 40% each, the majority gets *worse* as you add more.\n2. They must make **different mistakes**. If everyone copies one person, you are back at 70%.\n\nCombining several models like this is called an **[[ensemble]]**."
           }
         },
         {
           "id": "u-we-five",
           "type": "worked-example",
           "title": "Five helpers, each right in 70% of the cases",
+          "content": "Five independent helpers are each right 70% of the time, and the majority decides. Compute the chance the group is right, and compare it with helpers who are right only 40% of the time.",
           "data": [
             {
               "label": "What's needed",
-              "content": "The majority is right if 3, 4 or 5 of them are right. This is a binomial distribution (A5.3)."
+              "content": "The majority wins when 3, 4, or 5 helpers are right, following a binomial distribution (A5.3)."
             },
             {
               "label": "All five",
-              "content": "$0.7^5 = 0.168$."
+              "content": "All five right has probability $0.7^5 = 0.168$."
             },
             {
               "label": "Exactly four",
-              "content": "5 ways to choose the one who's wrong: $5 \\cdot 0.7^4 \\cdot 0.3 = 0.360$."
+              "content": "There are 5 ways to pick the wrong helper, giving $5 \\cdot 0.7^4 \\cdot 0.3 = 0.360$."
             },
             {
               "label": "Exactly three",
-              "content": "$\\binom53 = 10$ ways: $10 \\cdot 0.7^3 \\cdot 0.3^2 = 0.309$."
+              "content": "There are $\\binom53 = 10$ ways to pick the three right helpers, giving $10 \\cdot 0.7^3 \\cdot 0.3^2 = 0.309$."
             },
             {
               "label": "Together",
-              "content": "$0.837$. One helper: 70%, three: 78.4%, five: 83.7%."
+              "content": "Adding them gives $0.837$. One helper gets 70%, three get 78.4%, and five get 83.7%."
             },
             {
               "label": "The same with 40%",
-              "content": "One helper: 40%. Three: $0.4^3 + 3 \\cdot 0.4^2 \\cdot 0.6 = 35.2\\%$. The crowd now agrees more and more firmly on the wrong answer."
+              "content": "With 40% accuracy each, three helpers drop to $0.4^3 + 3 \\cdot 0.4^2 \\cdot 0.6 = 35.2\\%$, agreeing even more firmly on the wrong answer."
             }
           ],
           "meta": {
@@ -174,27 +175,27 @@
           "data": [
             {
               "label": "Data",
-              "content": "Five customers: Arun, Priya, Dev, Ravi, Sita."
+              "content": "We have five customers: Arun, Priya, Dev, Ravi, and Sita."
             },
             {
               "label": "Draw five times",
-              "content": "The random numbers say: Arun, Ravi, Ravi, Priya, Arun. That's the first tree's dataset."
+              "content": "The random draws pick Arun, Ravi, Ravi, Priya, and Arun, forming the first tree's dataset."
             },
             {
               "label": "Left out",
-              "content": "Dev and Sita. This tree doesn't know them."
+              "content": "Dev and Sita were left out, so this tree has never seen them."
             },
             {
               "label": "Repeat",
-              "content": "The second tree gets other customers, twice others, and other gaps. So it asks other questions."
+              "content": "The second tree draws different customers, duplicates, and gaps, so it learns different questions."
             },
             {
               "label": "Vote",
-              "content": "For a new customer, three trees say chai, and two lassi. The forest says chai, with a share of 60%."
+              "content": "For a new customer, three trees vote chai and two vote lassi, so the forest predicts chai with share 60%."
             }
           ],
           "meta": {
-            "insight": "No new data was collected. The differences come only from drawing at random."
+            "insight": "No new data was collected; the variety comes solely from random resampling."
           },
           "content": "Sample 5 customers with replacement from `{Arun, Priya, Dev, Ravi, Sita}` to see duplicates and out-of-bag rows appear naturally."
         },
@@ -239,30 +240,31 @@
           "id": "u-we-forest",
           "type": "worked-example",
           "title": "Let this forest work",
+          "content": "Using the eight customers from B3.5, build a tiny forest of three stumps trained on different bootstrap samples and feature choices. How do they vote on a new customer?",
           "data": [
             {
               "label": "The customers",
-              "content": "The eight from B3.5, with temperature and age. Chai: A (16°, 30), B (18°, 60), D (22°, 50), G (32°, 65). Lassi: C (20°, 20), E (27°, 40), F (30°, 25), H (35°, 35)."
+              "content": "These are the eight customers from B3.5 with temperature and age. Chai: A (16°, 30), B (18°, 60), D (22°, 50), G (32°, 65). Lassi: C (20°, 20), E (27°, 40), F (30°, 25), H (35°, 35)."
             },
             {
               "label": "The first tree",
-              "content": "It has A and F twice, and has never seen C and G. We allow it only the age, and its best question is *age ≤ 27.5?*"
+              "content": "This tree draws A and F twice while missing C and G. Allowed only age, it picks *age ≤ 27.5?*."
             },
             {
               "label": "The second tree",
-              "content": "Other customers, and only the temperature allowed: *temperature ≤ 19?* A completely different cardboard."
+              "content": "With different customers and only temperature allowed, it picks *temperature ≤ 19?* — a completely different split."
             },
             {
               "label": "A new customer: 24°, 55 years",
-              "content": "The three trees say *chai, lassi, chai*. The majority: **chai**."
+              "content": "The three trees vote *chai, lassi, chai*, so the majority predicts **chai**."
             },
             {
               "label": "Nobody was right about everything",
-              "content": "Each stump makes mistakes on the eight customers. But they're *different* mistakes."
+              "content": "Each stump makes mistakes on the eight customers, yet they make *different* mistakes."
             }
           ],
           "meta": {
-            "insight": "In reality, it's 300 deep trees instead of 3 stumps. But there's nothing in it that you haven't just done by hand."
+            "insight": "Real forests use 300 deep trees instead of 3 stumps, yet they follow the exact same idea you just did by hand."
           }
         },
         {
@@ -279,30 +281,31 @@
           "id": "u-we-variance",
           "type": "worked-example",
           "title": "Where does this formula come from?",
+          "content": "Derive the variance of the average of $B$ trees that each have variance $\\sigma^2$ and pairwise correlation $\\rho$. Test the formula when $\\rho$ is halved from $0.4$ to $0.2$.",
           "data": [
             {
               "label": "The mean of B trees",
-              "content": "Its variance is $\\frac{1}{B^2}$ times the sum of *all* entries of the covariance matrix (A5.6)."
+              "content": "The variance of the average equals $\\frac{1}{B^2}$ times the sum of *all* entries in the covariance matrix (A5.6)."
             },
             {
               "label": "Count the entries",
-              "content": "On the diagonal: $B$ times $\\sigma^2$. Beside it: $B(B - 1)$ times $\\rho\\sigma^2$."
+              "content": "The diagonal holds $B$ copies of $\\sigma^2$, and the off-diagonal holds $B(B - 1)$ copies of $\\rho\\sigma^2$."
             },
             {
               "label": "Put them together",
-              "content": "$\\frac{1}{B^2}\\bigl( B\\sigma^2 + B(B-1)\\rho\\sigma^2 \\bigr) = \\frac{\\sigma^2}{B} + \\rho\\sigma^2 - \\frac{\\rho\\sigma^2}{B}$."
+              "content": "Combining them gives $\\frac{1}{B^2}\\bigl( B\\sigma^2 + B(B-1)\\rho\\sigma^2 \\bigr) = \\frac{\\sigma^2}{B} + \\rho\\sigma^2 - \\frac{\\rho\\sigma^2}{B}$."
             },
             {
               "label": "Sort",
-              "content": "$\\rho\\sigma^2 + \\frac{1 - \\rho}{B}\\sigma^2$ ✓."
+              "content": "Grouping the terms gives $\\rho\\sigma^2 + \\frac{1 - \\rho}{B}\\sigma^2$ ✓."
             },
             {
               "label": "With numbers",
-              "content": "$\\sigma^2 = 10, \\; \\rho = 0.4, \\; B = 20$: $4 + \\frac{0.6}{20} \\cdot 10 = 4.3$. With 2,000 trees: $4.003$. Buying 100 times as many trees brings almost nothing."
+              "content": "With $\\sigma^2 = 10, \\; \\rho = 0.4, \\; B = 20$, variance is $4 + \\frac{0.6}{20} \\cdot 10 = 4.3$. Jumping to 2,000 trees gives $4.003$, so buying 100 times more trees barely helps."
             },
             {
               "label": "So where's the lever?",
-              "content": "At $\\rho$. If you halve it to $0.2$: $2 + 0.4 = 2.4$ with only 20 trees."
+              "content": "The real lever is $\\rho$. Halving it to $0.2$ drops variance to $2 + 0.4 = 2.4$ with just 20 trees."
             }
           ],
           "meta": {
@@ -436,30 +439,31 @@
           "id": "u-we-feat",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "Compare random forests trained with fewer versus more features allowed per split (out of 10 features and 40 trees). Check the variance formula and pick the best setting.",
           "data": [
             {
               "label": "From bottom to top",
-              "content": "The fewer features a tree may choose from, the *less alike* two trees are: the correlation falls from $0.093$ to $0.032$."
+              "content": "Allowing fewer features per split makes trees less alike, lowering their correlation from $0.093$ to $0.032$."
             },
             {
               "label": "The price",
-              "content": "Each single tree gets worse: its error rises from $54$ to $66$."
+              "content": "Each individual tree gets slightly worse, as its error climbs from $54$ to $66$."
             },
             {
               "label": "Check the formula",
-              "content": "All 10 features: $\\rho\\sigma^2 = 0.093 \\cdot 50.2 = 4.7$, plus $\\frac{1 - \\rho}{40}\\sigma^2 = 1.1$. Together $5.8$. Measured variance of the forest: $5.8$ ✓."
+              "content": "With all 10 features, $\\rho\\sigma^2 = 0.093 \\cdot 50.2 = 4.7$ plus $\\frac{1 - \\rho}{40}\\sigma^2 = 1.1$ gives $5.8$, matching the measured forest variance of $5.8$ ✓."
             },
             {
               "label": "The best forest",
-              "content": "Not at the edge: with 3 features, the error is smallest ($8.5$). With only 1, the trees become so blind that the *bias* grows ($7.9$), and no averaging helps against that."
+              "content": "The best forest sits in the middle: with 3 features, error hits its low of $8.5$. At 1 feature, trees turn blind and *bias* climbs to $7.9$, where averaging cannot help."
             },
             {
               "label": "And above all",
-              "content": "Each forest is far better than its best single tree ($54$)."
+              "content": "Every single forest still beats its best individual tree ($54$) by a wide margin."
             }
           ],
           "meta": {
-            "insight": "So max_features is the one knob of a random forest that's really worth trying out."
+            "insight": "That makes max_features the one knob in a random forest genuinely worth tuning."
           }
         },
         {
@@ -568,10 +572,11 @@
           "id": "u-we-oob",
           "type": "worked-example",
           "title": "Where do the 37% come from, and how do you count them?",
+          "content": "Show why each bootstrap sample leaves out roughly 37% of the data as $N$ grows, then score our three-stump forest using only out-of-bag votes.",
           "data": [
             {
               "label": "One draw",
-              "content": "The chance of *not* drawing example 3: $1 - \\frac1N$."
+              "content": "The chance of *not* picking example 3 in one draw is $1 - \\frac1N$."
             },
             {
               "label": "N draws",
@@ -583,19 +588,19 @@
             },
             {
               "label": "Our forest of three stumps",
-              "content": "Never drawn: tree 1: C G; tree 2: A F; tree 3: B D."
+              "content": "The customers never drawn were C and G for tree 1, A and F for tree 2, and B and D for tree 3."
             },
             {
               "label": "The votes",
-              "content": "A: chai (really chai), B: chai (really chai), C: lassi (really lassi), D: lassi (really chai), F: lassi (really lassi), G: chai (really chai)."
+              "content": "Voting gives A: chai (true chai), B: chai (true chai), C: lassi (true lassi), D: lassi (true chai), F: lassi (true lassi), and G: chai (true chai)."
             },
             {
               "label": "The catch",
-              "content": "With 3 trees, some customers have no vote at all, and others only one. With 300 trees, everybody has about 110."
+              "content": "With just 3 trees, some customers get zero votes or one vote. With 300 trees, everyone gets about 110."
             }
           ],
           "meta": {
-            "insight": "Only the trees that haven't seen a customer may judge them. That's why the estimate is honest."
+            "insight": "Only trees that never saw a customer are allowed to judge them, keeping the estimate honest."
           }
         },
         {
@@ -646,30 +651,31 @@
           "id": "u-we-perm",
           "type": "worked-example",
           "title": "Permutation importance by hand",
+          "content": "A rule predicts *lassi if warmer than 24°* on five test customers (30°, 20°, 28°, 18°, 35°), scoring 100%. Compute permutation importance by shuffling temperature versus shuffling income.",
           "data": [
             {
               "label": "The model",
-              "content": "*Lassi if it's warmer than 24°.* Five test customers with 30°, 20°, 28°, 18°, 35°. Truth: lassi, chai, lassi, chai, lassi. All right: 100%."
+              "content": "The rule is *lassi if warmer than 24°*. Five customers at 30°, 20°, 28°, 18°, and 35° are really lassi, chai, lassi, chai, and lassi — all right (100%)."
             },
             {
               "label": "Shuffle the temperature",
-              "content": "The five numbers stay the same, but they change places: 18°, 30°, 28°, 35°, 20°."
+              "content": "The same five temperatures switch places to 18°, 30°, 28°, 35°, and 20°."
             },
             {
               "label": "Predict again",
-              "content": "Chai, lassi, lassi, lassi, chai. Right: only the third one. 20%."
+              "content": "The rule now outputs chai, lassi, lassi, lassi, and chai. Only the third matches, dropping accuracy to 20%."
             },
             {
               "label": "The importance",
-              "content": "$100\\% - 20\\% = 80$ points. (Repeat it with other shuffles, and take the mean.)"
+              "content": "The importance is $100\\% - 20\\% = 80$ points. In practice, repeat over several shuffles and average."
             },
             {
               "label": "Shuffle the income",
-              "content": "It isn't in the rule. Nothing changes: importance 0."
+              "content": "Income is not used in the rule, so shuffling it changes nothing (importance 0)."
             }
           ],
           "meta": {
-            "insight": "Nothing is trained again. You only take away the information from the finished model, and see how much it suffers."
+            "insight": "Nothing gets retrained. You simply scramble one input to the finished model and measure how much accuracy drops."
           }
         },
         {
@@ -720,26 +726,27 @@
           "id": "u-we-twin",
           "type": "worked-example",
           "title": "Two lessons from this table",
+          "content": "Compare built-in importance against permutation importance on a random-number column and a duplicated temperature column. How do you test correlated columns properly?",
           "data": [
             {
               "label": "The random number",
-              "content": "The built-in importance gives it $0.16$, although it's pure chance. By shuffling: $0.00$. The second one is right."
+              "content": "Built-in importance gives it $0.16$ despite being pure noise, while shuffling gives $0.00$ — shuffling gets it right."
             },
             {
               "label": "The twin",
-              "content": "Now the temperature is there twice. By shuffling, it falls from $0.24$ to $0.11$, because the forest can fall back on the other column."
+              "content": "With temperature included twice, shuffling drops it from $0.24$ to $0.11$, because the forest leans on the twin column."
             },
             {
               "label": "So how do you ask correctly?",
-              "content": "First find groups of columns that belong together (correlation, A5.6), and then shuffle each *group* together."
+              "content": "Find groups of related columns first (correlation, A5.6), then shuffle each *group* together."
             },
             {
               "label": "And never forget",
-              "content": "Both only tell you what *the model uses*. Neither says what would happen if you changed the feature in the real world."
+              "content": "Both methods show only what *the model uses*. Neither tells you what happens if you change the feature in the real world."
             }
           ],
           "meta": {
-            "insight": "Before you tell your boss that a feature is unimportant, look for its twin."
+            "insight": "Before telling your boss a feature does not matter, check whether it has a twin."
           }
         },
         {
@@ -907,7 +914,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**The best first model for tables.** A random forest with the default settings is nearly always good. No scaling, hardly any tuning, robust to outliers in the features. Many teams train one first, and measure everything else against it.\n\n**Body tracking in games.** Around 2010, a well-known game console camera recognised body parts in depth images with random forests, in real time.\n\n**Science.** In remote sensing (which plants grow in this satellite image?) and in biology, forests are among the standard tools, because they manage with few examples and many features.\n\n**Fast on many processors.** Each tree is trained on its own. With 16 processor cores, it's nearly 16 times as fast (`n_jobs=-1`). Boosting can't do that so easily.\n\n**Knowing when you don't know.** If the trees disagree strongly, the prediction is uncertain. That's a cheap warning sign.\n\n**The principle goes further.** Large neural networks are also averaged: train five with different starting values and take the mean. It's called a *deep ensemble*, and the reason is exactly the same."
+          "content": "**The best first model for tables.** A default random forest is almost always strong, needing no scaling, little tuning, and resisting feature outliers. Many teams train one first as a yardstick.\n\n**Body tracking in games.** Around 2010, a popular game console camera identified body parts from depth images in real time using random forests.\n\n**Science.** Remote sensing and biology treat forests as standard tools, because they handle few examples and many features well.\n\n**Fast on many processors.** Each tree trains independently, so 16 cores run nearly 16 times faster (`n_jobs=-1`). Boosting cannot parallelize that easily.\n\n**Knowing when you don't know.** Strong disagreement among the trees signals uncertainty, giving you a free warning sign.\n\n**The principle goes further.** Neural networks are averaged too: train five with different random starts and average them (a *deep ensemble*) for the exact same reason."
         },
         {
           "id": "u-note-feature-importance",
