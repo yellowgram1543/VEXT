@@ -1168,22 +1168,22 @@
               "id": "pcon-1",
               "question": "Why does AdaBoost use such simple models as stumps?",
               "options": [
-                "Because it needs models that never make mistakes",
-                "Because it lowers the bias step by step, and simple models leave something to correct in each round",
-                "Because stumps have a high variance",
-                "Because trees can't use weights"
+                "Because boosting needs base models that never make mistakes",
+                "Because boosting lowers bias gradually from leftover errors",
+                "Because shallow decision stumps have extremely high variance",
+                "Because deeper trees cannot incorporate sample weights `w`"
               ],
               "correctAnswer": 1,
-              "explanation": "A model that already gets everything right in training leaves no mistakes to learn from."
+              "explanation": "AdaBoost lowers the bias step by step, and simple models leave something to correct in each round. A model that already gets everything right in training leaves no mistakes to learn from."
             },
             {
               "id": "pcon-2",
               "question": "Can you train the stumps of AdaBoost on 16 computers at the same time?",
               "options": [
-                "Yes, like a random forest",
-                "Yes, but only for regression",
-                "Only with 16 features",
-                "No: each round needs the weights from the round before"
+                "Yes, every stump is independent just like in a forest",
+                "Yes, parallel training works for regression boosting",
+                "Only when the dataset has at least 16 input features",
+                "No, because each round needs the previous round's weights"
               ],
               "correctAnswer": 3,
               "explanation": "Only the search *within* a round can be shared, for example one feature per computer."
@@ -1261,13 +1261,13 @@
           "dimension": "Intuition",
           "question": "A stump has the weighted error 50%. Why does it get no say?",
           "options": [
-            "It's too complicated",
-            "It has overfitted",
-            "Its threshold is wrong",
-            "It's no better than flipping a coin, so its vote contains no information"
+            "Because a stump is too complex for the ensemble",
+            "Because it has severely overfitted the training data",
+            "Because its split threshold was chosen in reverse",
+            "Because it is no better than flipping a coin"
           ],
           "correctAnswer": 3,
-          "explanation": "$\\frac12\\ln 1 = 0$."
+          "explanation": "It's no better than flipping a coin, so its vote contains no information: $\\frac12\\ln 1 = 0$."
         },
         {
           "id": "q6",
@@ -1285,13 +1285,13 @@
           "question": "In this AdaBoost, every round finds the same stump. Why?",
           "code": "w = np.full(n, 1 / n)\nfor _ in range(50):\n    stump, error = best_stump(X, y, w)\n    model.append((say(error), stump))",
           "options": [
-            "50 rounds are too few",
-            "The weights are never changed, so each round solves the same problem",
-            "`say` must come before `best_stump`",
-            "`X` must be scaled"
+            "50 boosting rounds are too few for AdaBoost",
+            "The weights `w` are never updated in the loop",
+            "`say` must be called before `best_stump` runs",
+            "The features `X` must be standardized first"
           ],
           "correctAnswer": 1,
-          "explanation": "`w = reweight(w, alpha, y, stump_predict(stump, X))` is missing at the end of the loop."
+          "explanation": "Because the weights are never changed, each round solves the exact same problem. `w = reweight(w, alpha, y, stump_predict(stump, X))` is missing at the end of the loop."
         },
         {
           "id": "q8",

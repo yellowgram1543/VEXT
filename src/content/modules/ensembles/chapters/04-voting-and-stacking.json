@@ -923,10 +923,10 @@
               "id": "pcon-1",
               "question": "Which team promises the greatest gain?",
               "options": [
-                "Three random forests with different numbers of trees",
-                "Five copies of the same model",
-                "A linear model, a kNN and boosted trees that are about equally good",
-                "The best model and two that only guess"
+                "Three random forests trained with different tree counts",
+                "Five identical copies of the strongest single model",
+                "A linear model, kNN, and boosted trees of similar strength",
+                "The strongest model paired with two random-guessing models"
               ],
               "correctAnswer": 2,
               "explanation": "Good members with different ways of thinking make different mistakes."
@@ -935,9 +935,9 @@
               "id": "pcon-2",
               "question": "Why does the boss learn from out-of-fold predictions?",
               "options": [
-                "To see how reliable each model is for examples it doesn't know",
-                "To save computing time",
-                "So that the boss gets more features",
+                "To judge how reliable each model is on unseen data",
+                "To avoid fitting the base models more than once",
+                "To give the boss model more input columns than `X`",
                 "Because the base models don't need training then"
               ],
               "correctAnswer": 0,
@@ -1016,10 +1016,10 @@
           "dimension": "Intuition",
           "question": "Why can soft voting decide differently from hard voting?",
           "options": [
-            "It uses fewer models",
-            "It ignores the best model",
-            "It only works with two classes",
-            "It takes into account how sure each model is"
+            "It uses fewer base models than hard voting",
+            "It discards the single highest-scoring model",
+            "It only applies to binary yes/no problems",
+            "It weighs how confident each model is"
           ],
           "correctAnswer": 3,
           "explanation": "One very sure model can outweigh two hesitant ones."
@@ -1040,13 +1040,13 @@
           "question": "The stack gets 100% in training, but on new data it's no better than its worst model. What's wrong?",
           "code": "models = [fit(X, y) for fit in fitters]\nP = np.column_stack([m(X) for m in models])\nboss = fit_logistic(P, y)",
           "options": [
-            "`column_stack` mixes up the rows",
-            "`P` holds predictions for known data; use out-of-fold predictions instead",
-            "The boss needs the original features",
-            "There are too few base models"
+            "`column_stack` scrambles the row order of `P`",
+            "`P` uses in-sample predictions on training data",
+            "The boss model also requires the raw features `X`",
+            "There are too few base models in the ensemble"
           ],
           "correctAnswer": 1,
-          "explanation": "`P = out_of_fold(fitters, X, y, folds)` is the honest version."
+          "explanation": "`P` holds predictions for known training data, so the boss trusts whichever base model overfitted most. Use out-of-fold predictions instead: `P = out_of_fold(fitters, X, y, folds)` is the honest version."
         },
         {
           "id": "q8",
@@ -1054,13 +1054,13 @@
           "dimension": "Practical",
           "question": "Test accuracy: kNN 85%, logistic 70%, naive Bayes 69%, hard voting 77%. What do you conclude?",
           "options": [
-            "Voting never works",
-            "The test set is too small",
-            "The two weak models outvote the good one; use weights or stacking, or kNN alone",
-            "kNN has overfitted"
+            "Majority voting never beats individual models on test data",
+            "The test set is too small to compare three classifiers",
+            "The two weaker models outvote the stronger kNN model",
+            "The kNN model must have overfitted the training set"
           ],
           "correctAnswer": 2,
-          "explanation": "Equal votes only make sense for members that are about equally good."
+          "explanation": "Equal votes only make sense for members that are about equally good. Here the two weak models outvote the good one, so use weights or stacking, or kNN alone."
         },
         {
           "id": "q9",

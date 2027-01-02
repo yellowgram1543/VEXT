@@ -1653,10 +1653,10 @@
               "id": "pcon-2",
               "question": "Some targets contain gross typing errors. What do you change first?",
               "options": [
-                "The loss: Huber or absolute error",
-                "The number of trees: more",
-                "The depth: larger",
-                "The learning rate: 1"
+                "Switch the loss to Huber or absolute error",
+                "Increase the total number of boosting trees",
+                "Increase the maximum depth of each tree",
+                "Raise the learning rate all the way to 1"
               ],
               "correctAnswer": 0,
               "explanation": "Then an extreme residual can't dominate the trees any more. (And of course: correct the data, if you can.)"
@@ -1665,13 +1665,13 @@
               "id": "pcon-3",
               "question": "Why are regression trees used even for classification?",
               "options": [
-                "Because classification trees are slower",
-                "Because there are always two classes",
-                "Because the libraries know no others",
-                "Because each tree predicts the difference $y - p$, and that's a number"
+                "Because classification trees are much slower to train",
+                "Because gradient boosting only supports two classes",
+                "Because standard libraries don't implement class trees",
+                "Because each tree predicts the numeric residual $y - p$"
               ],
               "correctAnswer": 3,
-              "explanation": "The sum of the trees gives the log-odds, and the sigmoid turns it into a probability."
+              "explanation": "Each tree predicts the difference $y - p$, which is a continuous number. The sum of the trees gives the log-odds, and the sigmoid turns it into a probability."
             }
           ]
         }
@@ -1734,13 +1734,13 @@
           "dimension": "Intuition",
           "question": "Why is it called *gradient* boosting?",
           "options": [
-            "Because the trees are built with backpropagation",
-            "Because the features have to be differentiable",
-            "Because the weights of the trees are random",
-            "Because each tree learns the negative gradient of the loss with respect to the predictions"
+            "Because the individual trees are trained using backpropagation",
+            "Because every input feature must be smooth and differentiable",
+            "Because the weights of the trees are initialized at random",
+            "Because each tree fits the negative gradient of the loss"
           ],
           "correctAnswer": 3,
-          "explanation": "So each tree is one step of gradient descent on the predictions."
+          "explanation": "Each tree learns the negative gradient of the loss with respect to the predictions, so each tree is one step of gradient descent on the predictions."
         },
         {
           "id": "q6",
@@ -1758,13 +1758,13 @@
           "question": "The predictions of this model become far too large. Why?",
           "code": "F = np.full(n, y.mean())\nfor _ in range(100):\n    tree = fit_tree(X, y, 3)\n    F = F + 0.1 * tree_predict(tree, X)",
           "options": [
-            "100 rounds are too many",
-            "The trees are trained on `y` instead of the residuals `y - F`, so the target is added again and again",
-            "The mean is the wrong start",
-            "The depth must be 1"
+            "100 boosting rounds are far too many for depth 3",
+            "The trees fit `y` instead of residuals `y - F`",
+            "Starting `F` from `y.mean()` is the wrong base",
+            "Gradient boosting only works with tree depth 1"
           ],
           "correctAnswer": 1,
-          "explanation": "With `y - F`, the corrections get smaller and smaller as the prediction gets better."
+          "explanation": "The trees are trained on `y` instead of the residuals `y - F`, so the target is added again and again. With `y - F`, the corrections get smaller and smaller as the prediction gets better."
         },
         {
           "id": "q8",

@@ -1566,13 +1566,13 @@
               "id": "pcon-3",
               "question": "You shuffle one column in the test data, and the accuracy stays the same. What do you conclude?",
               "options": [
-                "The forest doesn't need this feature, at least as long as the others are there",
-                "The feature is the most important one",
-                "The forest is overfitted",
-                "The test set is too large"
+                "The forest doesn't need that column right now",
+                "That feature is the single most important column",
+                "The forest has severely overfitted the training set",
+                "The test set contains too many rows to measure it"
               ],
               "correctAnswer": 0,
-              "explanation": "Perhaps another column contains the same information."
+              "explanation": "The forest doesn't need this feature, at least as long as the others are there — perhaps another column contains the same information."
             }
           ]
         }
@@ -1635,13 +1635,13 @@
           "dimension": "Intuition",
           "question": "Why may each question in a random forest use only a few random features?",
           "options": [
-            "To make each tree more accurate",
-            "To need less data",
-            "So that the trees can be read more easily",
-            "So that the trees become more different, and their mistakes cancel out better"
+            "To make every single tree more accurate on its own",
+            "To reduce the number of training rows each tree needs",
+            "To make the individual trees easier for humans to read",
+            "To make the trees differ so their errors cancel out"
           ],
           "correctAnswer": 3,
-          "explanation": "The correlation falls, and with it the part of the variance that averaging can't remove."
+          "explanation": "The correlation between trees falls, so their mistakes cancel out better and the part of the variance that averaging can't remove shrinks."
         },
         {
           "id": "q6",
@@ -1659,13 +1659,13 @@
           "question": "This \"forest\" isn't better than a single tree. Why?",
           "code": "for _ in range(100):\n    idx = rng.permutation(n)\n    trees.append(grow(X[idx], y[idx], X.shape[1], rng))",
           "options": [
-            "100 trees aren't enough",
-            "`permutation` only changes the order: every tree sees the same data and asks the same questions; draw with replacement",
-            "`grow` needs the test data",
-            "`idx` must be sorted"
+            "100 trees are still too few for a random forest to improve accuracy",
+            "`permutation` only reorders the same data, so every tree learns the same splits",
+            "`grow` needs the validation labels alongside `X` and `y` to diversify trees",
+            "`idx` must be sorted in ascending order before indexing into `X` and `y`"
           ],
           "correctAnswer": 1,
-          "explanation": "`rng.integers(0, n, n)` gives a bootstrap sample. In addition, use fewer features per question."
+          "explanation": "`permutation` only changes the order: every tree sees the same data and asks the same questions. Draw with replacement instead: `rng.integers(0, n, n)` gives a bootstrap sample. In addition, use fewer features per question."
         },
         {
           "id": "q8",
@@ -1673,10 +1673,10 @@
           "dimension": "Practical",
           "question": "A random forest: training accuracy 100%, out-of-bag 88%, test 87%. What do you say?",
           "options": [
-            "Severe overfitting, the model is useless",
-            "The test set is broken",
-            "Everything's normal: the OOB value has predicted the test result well",
-            "More trees will raise the test accuracy to 100%"
+            "Severe overfitting makes this forest useless on new data",
+            "The test set is leaking training examples into evaluation",
+            "Everything is normal; OOB predicted the test score well",
+            "Adding more trees will push the test accuracy up to 100%"
           ],
           "correctAnswer": 2,
           "explanation": "Deep trees know their training data by heart. The OOB value is the honest one."
