@@ -134,6 +134,17 @@ def main(path):
         except Exception:  # noqa: BLE001
             check(f"{q['id']} starter code fails tests", True)
 
+    # the right answer mustn't stand out by its length (only a note: many older questions still do)
+    try:
+        import prose
+        name = {v: k for k, v in prose.HINT_MODULES.items()}[os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(path))))]
+        code = f"{name}.{int(os.path.basename(path)[:2])}"
+        bad = [c[0] for c in prose.choices_of(path)[1] if prose.stands_out(c[2]["options"], c[2]["correctAnswer"])]
+        if bad:
+            print(f"NOTE the right answer stands out by its length in {', '.join(bad)}: python3 scripts/content/prose.py export-options {code}")
+    except (KeyError, ValueError):
+        pass                                                             # not a chapter of the course, such as the test lab
+
     # concept + quiz answer indices
     for q in st.get("practice", {}).get("tabs", {}).get("concept", {}).get("questions", []):
         check(f"{q['id']} answer within options", 0 <= q["correctAnswer"] < len(q["options"]))

@@ -591,6 +591,17 @@ The server shuffles the options of single-choice questions when it loads a chapt
 
 So **never refer to an option by its place** (*the third one*, *option B*) in a question or an explanation. Say what's in it. An option such as *None of them* or *Neither* stays at the end if you put it there. True/false and multi-select questions aren't shuffled.
 
+### Good Options: The Right Answer Doesn't Stand Out
+
+In January 2027, the right answer was the longest option in about 80% of all single-choice questions, so a reader could pass a quiz without reading it. When you write options:
+
+- **The right answer contains only the answer.** The reason belongs in `explanation`. Not *When group `j` is empty: the mean of nothing isn't defined; keep the old centre*, but *When no example belongs to group `j`*.
+- **A wrong option is a mistake that somebody really makes:** a mixed-up term, a forgotten condition, a true sentence that doesn't answer the question. *When `k` is odd* fools nobody.
+- **A wrong option is certainly wrong.** If an expert could defend it, take another one.
+- **All the options look alike:** about the same length, the same kind of sentence, and the same amount of detail. The right one is the longest in about a quarter of the questions, not always and not never.
+
+`python3 scripts/content/prose.py options D2.1` checks a chapter, and `verify_chapter.py` prints a note. The program only sees the length. Whether a wrong option is really wrong has to be checked by a person.
+
 ### Number Answers: Ranges and Rounding
 
 The same rules hold wherever a learner types a number: quiz, practice (`math-numerical`), quick checks, fill-in steps, code traces, and every cell of a matrix. The code is `compareNumericWithTolerance` in `src/lib/quiz-grading.ts`.

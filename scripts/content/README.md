@@ -5,6 +5,7 @@ Every real chapter is **generated** by a Python script, so every number in the l
 ```
 scripts/content/
   prose.py                           # polish the English of a finished chapter without opening its JSON (list, export, apply)
+                                     # also finds hints that spoil the solution, and answers that stand out by their length
   verify_chapter.py                  # correctness checks for any chapter (run it on every chapter)
   deepen/                            # adds depth to finished chapters; run these after the generators
   chapter_kit.py                     # shared helpers for the generators, used from B7 on

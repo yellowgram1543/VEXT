@@ -37,6 +37,7 @@ The chapters have been improved directly in `src/content/modules/` (better hints
 
 **What the owner improved, so write like this from the start**
 - **Hints in Practice don't give the solution away.** Name the formula or the method, and not the numbers. Not `$4 \cdot \ln 10$`, but *Multiply the term frequency by the IDF value from the previous question.*
+- **The right answer in a quiz doesn't stand out.** It's about as long as the others, and its reason goes into the explanation. Wrong options are mistakes that people really make ([rules](CONTENT_GUIDE.md#good-options-the-right-answer-doesnt-stand-out)). Check with `python3 scripts/content/prose.py options D2.1`.
 - **A worked example begins with its problem.** Put the question into the block's `content` field (it's shown above the steps), and give it a clear title. The reader has to know what's being calculated before the first step.
 - **Smooth, natural English.** Simple words, but whole sentences that connect to each other. No chains of very short fragments. Good models: `01-tensors-and-einsum` and `07-graphs` in `math-for-ai`.
 
