@@ -38,6 +38,10 @@
     {
       "term": "Hadamard product",
       "definition": "Entry-by-entry multiplication of two matrices of the same size, written $A \\odot B$ (NumPy: `A * B`)."
+    },
+    {
+      "term": "outer product",
+      "definition": "A column times a row, $\\mathbf{a}\\mathbf{b}^\\top$: the matrix whose entry $(i, j)$ is $a_i b_j$."
     }
   ],
   "stages": {
@@ -425,6 +429,26 @@
           }
         },
         {
+          "id": "u-outer",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Row times column, or column times row?",
+            "body": "Write two vectors $\\mathbf{a}$ and $\\mathbf{b}$ as columns. With the transpose, you can multiply them in two ways, and the results couldn't be more different:\n\n- **Row times column**, $\\mathbf{a}^\\top\\mathbf{b}$, is a *single number*: multiply entry by entry, and add. This is the **inner product**. Both vectors need the same length, and the order doesn't matter: $\\mathbf{a}^\\top\\mathbf{b} = \\mathbf{b}^\\top\\mathbf{a}$.\n- **Column times row**, $\\mathbf{a}\\mathbf{b}^\\top$, is a *whole matrix*: entry $(i, j)$ is $a_i b_j$. This is the **[[outer product]]**. The vectors may have different lengths, so $m$ numbers times $n$ numbers make an $m \\times n$ matrix.\n\nFor example,\n\n$$\\begin{bmatrix} 1 \\\\ 3 \\end{bmatrix}\\begin{bmatrix} 5 & 6 \\end{bmatrix} = \\begin{bmatrix} 5 & 6 \\\\ 15 & 18 \\end{bmatrix}.$$\n\nLook at the result: every row is a multiple of $(5, 6)$, and every column is a multiple of $(1, 3)$. An outer product is a very simple matrix with only one pattern in it. You'll soon see that *every* matrix product is a sum of such simple matrices."
+          }
+        },
+        {
+          "id": "u-qc-outer",
+          "type": "quick-check",
+          "data": {
+            "question": "$\\mathbf{a}$ has 4 entries and $\\mathbf{b}$ has 7. How many entries does the outer product $\\mathbf{a}\\mathbf{b}^\\top$ have?",
+            "format": "numeric",
+            "answer": "28",
+            "tolerance": 0.001,
+            "explanation": "It's a $4 \\times 7$ matrix, so it has $4 \\cdot 7 = 28$ entries. The product $\\mathbf{a}^\\top\\mathbf{b}$ doesn't exist here, because the lengths are different."
+          }
+        },
+        {
           "id": "u-pitfall-order",
           "type": "pitfall",
           "meta": {
@@ -476,7 +500,8 @@
               "$(AB)_{ij}$ is row $i$ of $A$ times column $j$ of $B$, which requires the inner sizes to match: $(m \\times n)(n \\times k) = m \\times k$.",
               "Matrix multiplication is associative and distributive, but **not** commutative.",
               "$A^{-1}$ undoes $A$ ($AA^{-1} = I$). It exists only for some square matrices; for $2 \\times 2$, exactly when $ad - bc \\neq 0$.",
-              "Transposing swaps rows and columns. Transposes and inverses of products reverse the order."
+              "Transposing swaps rows and columns. Transposes and inverses of products reverse the order.",
+              "$\\mathbf{a}^\\top\\mathbf{b}$ is a number, and $\\mathbf{a}\\mathbf{b}^\\top$ is a matrix. $AB$ is the sum of the outer products of the columns of $A$ with the rows of $B$."
             ],
             "formulas": [
               "c_{ij} = \\sum_{l} a_{il} b_{lj}",
@@ -492,7 +517,7 @@
         {
           "id": "r-three-views",
           "type": "worked-example",
-          "title": "Three ways to see the same product",
+          "title": "Four ways to see the same product",
           "data": [
             {
               "label": "The product",
@@ -509,11 +534,20 @@
             {
               "label": "View 3: rows",
               "content": "Row $i$ of $AB$ is row $i$ of $A$ times $B$: $(3, 4)\\,B = 3\\,(5, 6) + 4\\,(7, 8) = (43, 50)$. Each row of the result mixes the rows of $B$."
+            },
+            {
+              "label": "View 4: a sum of outer products",
+              "content": "Column $l$ of $A$ times row $l$ of $B$ is a complete matrix. Add up these layers: $\\begin{bmatrix} 1 \\\\ 3 \\end{bmatrix}\\begin{bmatrix} 5 & 6 \\end{bmatrix} + \\begin{bmatrix} 2 \\\\ 4 \\end{bmatrix}\\begin{bmatrix} 7 & 8 \\end{bmatrix} = \\begin{bmatrix} 5 & 6 \\\\ 15 & 18 \\end{bmatrix} + \\begin{bmatrix} 14 & 16 \\\\ 28 & 32 \\end{bmatrix} = \\begin{bmatrix} 19 & 22 \\\\ 43 & 50 \\end{bmatrix}$."
+            },
+            {
+              "label": "Why does view 4 work?",
+              "content": "Entry $(i, j)$ of layer $l$ is $a_{il}\\,b_{lj}$. The sum over all the layers is $\\sum_l a_{il}\\,b_{lj}$, and that's exactly the definition of $c_{ij}$."
             }
           ],
           "meta": {
-            "insight": "All three give the same matrix. Pick the view that makes your current question easiest: entries for a single number, columns for $A\\mathbf{x}$-style thinking, rows for data matrices where each row is an example."
-          }
+            "insight": "All four give the same matrix. Pick the view that makes your current question easiest: entries for a single number, columns for $A\\mathbf{x}$-style thinking, rows for data matrices where each row is an example, and layers when you want to break a big table into simple patterns, as the SVD does (A3.5)."
+          },
+          "content": "Calculate $AB$ for the two matrices below four times, and look at it differently each time: entry by entry, column by column, row by row, and as a sum of simple matrices."
         },
         {
           "id": "r-code-numpy",
