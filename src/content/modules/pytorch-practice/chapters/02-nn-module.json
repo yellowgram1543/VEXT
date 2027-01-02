@@ -75,26 +75,27 @@
           "id": "u-we-count",
           "type": "worked-example",
           "title": "Count the weights",
+          "content": "A two-layer network takes 64 inputs, has 32 ReLU hidden neurons, and outputs 10 scores. Count its total learnable parameters and estimate its memory cost.",
           "data": [
             {
               "label": "The first layer",
-              "content": "64 inputs, 32 neurons. Each neuron has a weight for each input: $64 \\cdot 32 = 2048$."
+              "content": "The first layer has 64 inputs and 32 neurons, so each neuron has a weight for every input: $64 \\cdot 32 = 2048$."
             },
             {
               "label": "And its biases",
-              "content": "One per neuron: $32$. Together $2080$."
+              "content": "There is one bias per neuron, which adds $32$, making $2080$ together."
             },
             {
               "label": "The second layer",
-              "content": "$32 \\cdot 10 + 10 = 330$."
+              "content": "The second layer has $32 \\cdot 10 + 10 = 330$ parameters."
             },
             {
               "label": "Altogether",
-              "content": "$2080 + 330 = 2410$ ✓."
+              "content": "Altogether, the network has $2080 + 330 = 2410$ parameters ✓."
             },
             {
               "label": "And the ReLU?",
-              "content": "Has nothing to learn: $0$."
+              "content": "The ReLU has nothing to learn, so it adds $0$."
             },
             {
               "label": "What does this cost in memory?",
@@ -109,6 +110,7 @@
           "id": "u-we-forward",
           "type": "worked-example",
           "title": "What happens in net(x), step by step",
+          "content": "Pass a batch `batch` of shape $(5, 64)$ through the two-layer network `net(batch)`. Track the tensor shape after each layer and see what happens if an image has 784 pixels instead.",
           "data": [
             {
               "label": "The input",
@@ -124,11 +126,11 @@
             },
             {
               "label": "ReLU",
-              "content": "Changes values, but never the shape: $(5, 32)$."
+              "content": "ReLU changes the values, yet never the shape, which stays $(5, 32)$."
             },
             {
               "label": "The second layer",
-              "content": "$(5, 32) \\to (5, 10)$: ten scores per picture."
+              "content": "The second layer maps $(5, 32) \\to (5, 10)$, giving ten scores per picture."
             },
             {
               "label": "If one number doesn't match",
@@ -263,6 +265,7 @@
           "id": "u-we-race",
           "type": "worked-example",
           "title": "What the table teaches",
+          "content": "Compare two common PyTorch bugs — storing layers in a plain Python list and applying softmax twice — and see which two quick checks catch them.",
           "data": [
             {
               "label": "The plain list",
@@ -270,7 +273,7 @@
             },
             {
               "label": "Softmax twice",
-              "content": "49% instead of 95% after 10 epochs. It catches up slowly. With a little patience, you'd say: a difficult task."
+              "content": "Applying softmax twice gives 49% instead of 95% after 10 epochs. It catches up slowly, so with a little patience you might think it's just a difficult task."
             },
             {
               "label": "Why does the loss get stuck?",
@@ -323,6 +326,7 @@
           "id": "u-we-linear",
           "type": "worked-example",
           "title": "Why the weight is the 'wrong' way round",
+          "content": "Inspect `nn.Linear(4, 3)` to see why its weight matrix has shape $(3, 4)$, how it processes a batch of 8 rows, and how its weights are initialized.",
           "data": [
             {
               "label": "The shape",
@@ -330,11 +334,11 @@
             },
             {
               "label": "Where does this come from?",
-              "content": "From mathematics: $\\mathbf y = W\\mathbf x$ with $\\mathbf x$ as a column. Each row of $W$ is a neuron."
+              "content": "This comes from mathematics, where $\\mathbf y = W\\mathbf x$ with $\\mathbf x$ as a column, and each row of $W$ is a neuron."
             },
             {
               "label": "With a batch in rows",
-              "content": "$Y = X W^\\top + b$: $(8, 4) \\cdot (4, 3) = (8, 3)$ ✓. That's what the layer calculates."
+              "content": "With a batch stored in rows, the layer calculates $Y = X W^\\top + b$, so $(8, 4) \\cdot (4, 3) = (8, 3)$ ✓."
             },
             {
               "label": "When does it matter to you?",
@@ -342,7 +346,7 @@
             },
             {
               "label": "The start",
-              "content": "Uniform between $-\\frac{1}{\\sqrt{n}}$ and $\\frac{1}{\\sqrt{n}}$, also for the bias. You know from C2.1: that's too small for deep ReLU networks. So set it yourself."
+              "content": "By default, weights and biases start uniform between $-\\frac{1}{\\sqrt{n}}$ and $\\frac{1}{\\sqrt{n}}$. You know from C2.1 that this is too small for deep ReLU networks, so set it yourself."
             }
           ],
           "meta": {
@@ -353,10 +357,11 @@
           "id": "u-we-drop",
           "type": "worked-example",
           "title": "Dropout, by hand",
+          "content": "A layer outputs $(2, \\; 4, \\; 1, \\; 3)$ and uses dropout with $p = 0.5$. Compute the output during training if the second and third entries are dropped, and compare it with examination mode.",
           "data": [
             {
               "label": "The numbers",
-              "content": "A layer gives $(2, \\; 4, \\; 1, \\; 3)$. Dropout with $p = 0.5$."
+              "content": "A layer outputs $(2, \\; 4, \\; 1, \\; 3)$ and uses dropout with $p = 0.5$."
             },
             {
               "label": "Throw the dice",
@@ -364,15 +369,15 @@
             },
             {
               "label": "The sum is too small now",
-              "content": "$5$ instead of $10$. The next layer has to get along with this in the training, but after the training, suddenly everything is there again."
+              "content": "The sum is now $5$ instead of $10$. The next layer has to get along with this during training, yet after training everything is suddenly back."
             },
             {
               "label": "Make up for it",
-              "content": "Divide what's left by $1 - p = 0.5$: $(4, \\; 0, \\; 0, \\; 6)$. Sum $10$. This doesn't always come out so exactly, but it's right *on average*."
+              "content": "Dividing what's left by $1 - p = 0.5$ gives $(4, \\; 0, \\; 0, \\; 6)$, with sum $10$. It doesn't always come out so exact, yet it's right *on average*."
             },
             {
               "label": "In examination mode",
-              "content": "$(2, 4, 1, 3)$, unchanged. Nothing to throw, nothing to make up for."
+              "content": "In examination mode, $(2, 4, 1, 3)$ passes through unchanged — nothing to throw, and nothing to make up for."
             },
             {
               "label": "What's it good for?",
@@ -408,22 +413,23 @@
           "id": "u-we-bce",
           "type": "worked-example",
           "title": "Yes or no: the other loss, by hand",
+          "content": "Two messages get spam scores of $0.5$ and $-1$, with true labels $1$ (yes) and $0$ (no). Compute the binary cross-entropy loss by hand and check when to use it instead of `cross_entropy`.",
           "data": [
             {
               "label": "The question",
-              "content": "Two messages. Is it spam? Scores $0.5$ and $-1$. The truth: yes ($1$), no ($0$)."
+              "content": "We have two messages to check for spam, with scores $0.5$ and $-1$, and true labels yes ($1$) and no ($0$)."
             },
             {
               "label": "Probabilities",
-              "content": "Sigmoid: $\\sigma(0.5) = 0.622$ and $\\sigma(-1) = 0.269$."
+              "content": "Applying the sigmoid gives $\\sigma(0.5) = 0.622$ and $\\sigma(-1) = 0.269$."
             },
             {
               "label": "The loss of each one",
-              "content": "$-\\ln 0.622 = 0.474$. For the second one, *no* is right, so $-\\ln(1 - 0.269) = 0.313$."
+              "content": "The first message has loss $-\\ln 0.622 = 0.474$, and for the second one *no* is right, so its loss is $-\\ln(1 - 0.269) = 0.313$."
             },
             {
               "label": "The mean",
-              "content": "$\\frac{0.474 + 0.313}{2} = 0.394$ ✓, as in the program."
+              "content": "The mean loss is $\\frac{0.474 + 0.313}{2} = 0.394$ ✓, matching the program."
             },
             {
               "label": "When do you take which loss?",
@@ -538,6 +544,7 @@
           "id": "u-we-groups",
           "type": "worked-example",
           "title": "Two groups: weight decay, but not for everybody",
+          "content": "Split a network's parameters into two optimizer groups so that weight decay (`0.01`) applies only to weight matrices and not to biases or normalization scales.",
           "data": [
             {
               "label": "The idea",
@@ -553,7 +560,7 @@
             },
             {
               "label": "How do you separate them?",
-              "content": "By the number of dimensions: weights have two (or more), biases have one. `p.dim() >= 2`."
+              "content": "Separate them by their number of dimensions using `p.dim() >= 2`: weights have two or more, while biases have one."
             },
             {
               "label": "Write it down",
@@ -678,6 +685,7 @@
           "id": "u-we-hook",
           "type": "worked-example",
           "title": "Read the output",
+          "content": "Compare the layer-by-layer signal sizes printed by a forward hook in a ten-layer network under PyTorch's default initialization versus He initialization.",
           "data": [
             {
               "label": "Default start",
@@ -737,6 +745,7 @@
           "id": "u-we-freeze",
           "type": "worked-example",
           "title": "Fine-tuning in four moves",
+          "content": "You have a pretrained network and 200 pictures of your own across two classes. Outline the four moves to freeze the network, replace the last layer `nn.Linear(32, 2)`, and fine-tune it safely.",
           "data": [
             {
               "label": "The situation",
@@ -744,15 +753,15 @@
             },
             {
               "label": "Load and freeze",
-              "content": "`p.requires_grad_(False)` for all the weights. No slopes are calculated for them any more, which also saves time."
+              "content": "Set `p.requires_grad_(False)` on all weights so no slopes are calculated for them, which also saves time."
             },
             {
               "label": "Exchange the last layer",
-              "content": "`net[2] = nn.Linear(32, 2)`. New layers have `requires_grad=True`, so it's the only one that learns. Here: $32 \\cdot 2 + 2 = 66$ numbers."
+              "content": "Replace the last layer with `net[2] = nn.Linear(32, 2)`. New layers default to `requires_grad=True`, so it's the only one that learns — here $32 \\cdot 2 + 2 = 66$ numbers."
             },
             {
               "label": "A new optimizer",
-              "content": "With exactly these 66 numbers."
+              "content": "Create a new optimizer with exactly these 66 numbers."
             },
             {
               "label": "Later, perhaps, thaw",
@@ -815,10 +824,11 @@
           "id": "u-we-read",
           "type": "worked-example",
           "title": "Read a network that somebody else has written",
+          "content": "You are handed an unfamiliar PyTorch model written by someone else. Walk through the five steps to inspect its structure, parameters, and layer outputs without getting lost.",
           "data": [
             {
               "label": "First the list of contents",
-              "content": "`print(net)`, and then `named_children()`: which large parts are there? Usually three: start, blocks, end."
+              "content": "Start with `print(net)` and `named_children()` to see the large parts — usually three: start, blocks, and end."
             },
             {
               "label": "Where are the weights?",
