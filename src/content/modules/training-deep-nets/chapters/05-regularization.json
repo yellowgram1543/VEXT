@@ -80,64 +80,66 @@
           "id": "u-we-gap",
           "type": "worked-example",
           "title": "Read the curves",
+          "content": "Compare five common patterns in training and validation curves. What is happening in each case, and what should you try next?",
           "data": [
             {
               "label": "Training falls, validation falls",
-              "content": "Everything's fine. Go on training."
+              "content": "Everything is fine, so keep training."
             },
             {
               "label": "Training falls, validation rises",
-              "content": "It's starting to learn by heart. From here on, regularization helps."
+              "content": "The network is starting to memorize the data, so regularization helps from this point on."
             },
             {
               "label": "Both stay high",
-              "content": "It's not learning enough. Here, regularization would be *exactly the wrong thing*! A larger network, a better rate, longer training."
+              "content": "It is not learning enough, so regularization would be the wrong move. Try a larger network, a better rate, or longer training."
             },
             {
               "label": "Validation is better than training",
-              "content": "No reason to panic. Dropout and augmentation make the training harder, and they're switched off in the examination."
+              "content": "No need to panic. Dropout and augmentation make training harder, and they are switched off during the examination."
             },
             {
               "label": "The validation loss rises, but the accuracy does too",
-              "content": "The network gets more and more certain, also when it's wrong. A few very sure mistakes push the loss up. Look at both, and decide by what you need in the end."
+              "content": "The network grows more certain even when it is wrong, so a few confident mistakes push the loss up. Check both metrics and decide by what you need."
             }
           ],
           "meta": {
-            "insight": "First find out WHICH problem you have. Half of all the dropout layers in the world are in networks that weren't learning enough in the first place."
+            "insight": "First diagnose which problem you actually have. Half the dropout layers in the world sit in networks that were not learning enough to begin with."
           }
         },
         {
           "id": "u-we-room",
           "type": "worked-example",
           "title": "How much room is there for learning by heart?",
+          "content": "Consider a network with 64 inputs, two hidden layers of 256 neurons, and 10 outputs trained on 200 examples. Compare its weight count with the bits needed to memorize the labels.",
           "data": [
             {
               "label": "The network",
-              "content": "64 inputs, two layers with 256 neurons, 10 outputs."
+              "content": "There are 64 inputs, two layers of 256 neurons, and 10 outputs."
             },
             {
               "label": "Count the weights",
-              "content": "$64 \\cdot 256 + 256 \\cdot 256 + 256 \\cdot 10 = 84{,}480$."
+              "content": "That gives $64 \\cdot 256 + 256 \\cdot 256 + 256 \\cdot 10 = 84{,}480$ weights."
             },
             {
               "label": "What has to be remembered?",
-              "content": "200 labels, each of them one of 10. With a clever code, that's $200 \\cdot \\log_2 10 \\approx 660$ bits."
+              "content": "Each of the 200 labels picks one of 10 classes. With a clever code, that takes $200 \\cdot \\log_2 10 \\approx 660$ bits."
             },
             {
               "label": "The comparison",
-              "content": "84,480 numbers with 32 bits each, for 660 bits. It's as if you had a whole library for one page of notes."
+              "content": "That is 84,480 numbers of 32 bits each just to store 660 bits — like having a whole library for one page of notes."
             },
             {
               "label": "So why does it find a rule at all?",
-              "content": "Because it starts from small random weights, and only changes as much as necessary. A rule that explains 50 pictures at once needs *less* change than 50 separate notes. The rule is found first, and the notes come later."
+              "content": "It starts from small random weights and changes only as much as needed. A rule explaining 50 pictures needs *less* change than 50 separate notes, so the rule comes first and notes come later."
             },
             {
               "label": "And that's why early stopping works",
-              "content": "At the moment when the rule is there and the notes aren't yet."
+              "content": "Early stopping catches the moment when the rule is learned and the notes have not been written yet."
             }
           ],
           "meta": {
-            "insight": "Counting weights tells you what a network COULD do. What it does depends on the training."
+            "insight": "Counting weights shows what a network *could* do. What it actually does depends on the training."
           }
         },
         {
@@ -164,26 +166,27 @@
           "id": "u-we-early",
           "type": "worked-example",
           "title": "Patience, by hand",
+          "content": "Track the validation losses $0.90, \\; 0.70, \\; 0.60, \\; 0.65, \\; 0.62, \\; 0.66$ with patience 3. When does early stopping trigger, and which epoch's weights do you keep?",
           "data": [
             {
               "label": "The validation losses",
-              "content": "$0.90, \\; 0.70, \\; 0.60, \\; 0.65, \\; 0.62, \\; 0.66$. Patience: 3."
+              "content": "The validation losses are $0.90, \\; 0.70, \\; 0.60, \\; 0.65, \\; 0.62, \\; 0.66$, with patience 3."
             },
             {
               "label": "Epochs 1 to 3",
-              "content": "A new record each time. Save, and the waiting time is 0."
+              "content": "Each epoch sets a new record, so we save the weights and keep waiting at 0."
             },
             {
               "label": "Epoch 4",
-              "content": "$0.65$ isn't a record. Waiting: 1."
+              "content": "The loss $0.65$ is not a new record, so waiting rises to 1."
             },
             {
               "label": "Epoch 5",
-              "content": "$0.62$ is better than $0.65$, but not better than the *record* $0.60$. Waiting: 2."
+              "content": "The loss $0.62$ beats $0.65$, yet it does not beat the *record* $0.60$, so waiting rises to 2."
             },
             {
               "label": "Epoch 6",
-              "content": "Waiting: 3. Stop. Go back to the weights of epoch **3**."
+              "content": "Waiting hits 3, so we stop and return to the weights from epoch **3**."
             },
             {
               "label": "And if the patience had been 1?",
@@ -191,7 +194,7 @@
             }
           ],
           "meta": {
-            "insight": "Patience is an exchange: computing time against the risk of stopping too early. 5 to 20 epochs are usual."
+            "insight": "Patience trades computing time against the risk of stopping too early, and 5 to 20 epochs is usual."
           }
         },
         {
@@ -200,25 +203,26 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Weight decay",
-            "body": "You know it from ridge regression (B2.4) and from AdamW (C2.3): in each step, every weight shrinks by the share $\\alpha\\lambda$. A weight only stays large if the data ask for it again and again.\n\n**Why does that help?** A network that wants to remember a single strange picture has to make a few weights very large, so that it can react to tiny differences. Small weights mean: *similar inputs, similar answers.* The function becomes smoother.\n\n**How strongly?** Look at the product $\\alpha \\cdot \\lambda \\cdot \\text{steps}$ (C2.3). With a short training, $\\lambda = 0.01$ does practically nothing.\n\n**In networks with normalization** (C2.6), weight decay has a different effect: there, the size of the weights doesn't change the output at all. It then works like a higher learning rate."
+            "body": "You know weight decay from ridge regression (B2.4) and AdamW (C2.3): every step shrinks each weight by $\\alpha\\lambda$. A weight stays large only if the data keep pushing for it.\n\n**Why does that help?** Memorizing one strange picture requires a few huge weights to catch tiny differences. Small weights mean *similar inputs give similar answers*, so the function stays smoother.\n\n**How strongly?** Check the product $\\alpha \\cdot \\lambda \\cdot \\text{steps}$ (C2.3). In a short training run, $\\lambda = 0.01$ does almost nothing.\n\n**In networks with normalization** (C2.6), weight size does not change the output at all, so weight decay acts like a higher learning rate instead."
           }
         },
         {
           "id": "u-we-decay",
           "type": "worked-example",
           "title": "Why large weights are suspicious",
+          "content": "Suppose $x_1$ and $x_2$ are nearly identical measurements of the same target $x_1$. Compare solution A ($0.5 \\cdot x_1 + 0.5 \\cdot x_2$) and solution B ($100 \\cdot x_1 - 99 \\cdot x_2$) on noisy new data and under weight decay.",
           "data": [
             {
               "label": "Two inputs that are nearly the same",
-              "content": "$x_1$ and $x_2$ are the same measurement from two devices, with tiny differences. The target is $x_1$."
+              "content": "Here $x_1$ and $x_2$ measure the same thing on two devices with tiny differences, and the target is $x_1$."
             },
             {
               "label": "Solution A",
-              "content": "$0.5 \\cdot x_1 + 0.5 \\cdot x_2$. Right, up to the small errors of measurement."
+              "content": "This gives $0.5 \\cdot x_1 + 0.5 \\cdot x_2$, which is right up to the small measurement errors."
             },
             {
               "label": "Solution B",
-              "content": "$100 \\cdot x_1 - 99 \\cdot x_2$. Also right, as long as the two are equal."
+              "content": "This gives $100 \\cdot x_1 - 99 \\cdot x_2$, which is also right as long as both measurements match."
             },
             {
               "label": "New data: a small difference of 0.1",
@@ -226,11 +230,11 @@
             },
             {
               "label": "What does weight decay say?",
-              "content": "Sum of the squares: $0.5$ for A, $19{,}801$ for B. So A wins by far."
+              "content": "The sum of squared weights is $0.5$ for A versus $19{,}801$ for B, so A wins easily."
             }
           ],
           "meta": {
-            "insight": "With training data alone, you can't distinguish A from B. Weight decay brings in the additional opinion: 'when in doubt, the calmer solution'."
+            "insight": "Training data alone cannot separate A from B. Weight decay adds a clear preference: when in doubt, pick the calmer solution."
           }
         },
         {
@@ -246,26 +250,27 @@
           "id": "u-we-drop",
           "type": "worked-example",
           "title": "Dropout, by hand",
+          "content": "A layer outputs $(2, \\; 4, \\; 1, \\; 3)$ and dropout is applied with $p = 0.5$, switching off the second and third units. How does inverted dropout rescale the remaining values?",
           "data": [
             {
               "label": "The outputs of a layer",
-              "content": "$(2, \\; 4, \\; 1, \\; 3)$, and $p = 0.5$."
+              "content": "The layer outputs $(2, \\; 4, \\; 1, \\; 3)$, and we set $p = 0.5$."
             },
             {
               "label": "The dice",
-              "content": "The second and third are switched off: $(2, \\; 0, \\; 0, \\; 3)$."
+              "content": "Switching off the second and third units leaves $(2, \\; 0, \\; 0, \\; 3)$."
             },
             {
               "label": "Make up for it",
-              "content": "Divide by $1 - p = 0.5$: $(4, \\; 0, \\; 0, \\; 6)$."
+              "content": "Dividing by $1 - p = 0.5$ scales them to $(4, \\; 0, \\; 0, \\; 6)$."
             },
             {
               "label": "Why?",
-              "content": "*On average*, each neuron should deliver the same as without dropout. With the probability $\\frac12$, it delivers $2 \\cdot 2 = 4$, and otherwise 0. Mean: $2$ ✓."
+              "content": "*On average*, each neuron should match its output without dropout. With chance $\\frac12$ it outputs $2 \\cdot 2 = 4$ and otherwise 0, giving mean $2$ ✓."
             },
             {
               "label": "On the way back",
-              "content": "The same mask, with the same factor. Whoever was switched off gets no blame, and learns nothing in this step."
+              "content": "Use the same mask and factor going backward. Any unit that was switched off gets no blame and learns nothing in this step."
             },
             {
               "label": "With $p = 0.1$",
@@ -273,7 +278,7 @@
             }
           ],
           "meta": {
-            "insight": "Divide during the TRAINING. Then you don't have to do anything in the examination. This is called inverted dropout, and everybody does it this way."
+            "insight": "Divide during training so nothing extra is needed at test time. This is called inverted dropout, and everybody does it this way."
           }
         },
         {
@@ -314,30 +319,31 @@
           "id": "u-we-drop-table",
           "type": "worked-example",
           "title": "What does the table say about p?",
+          "content": "Compare training and test behaviour as the dropout rate increases from zero toward most neurons being switched off on a wide network. How do you pick a good value of p?",
           "data": [
             {
               "label": "p = 0",
-              "content": "All the training labels are reproduced, including the wrong ones."
+              "content": "Every training label is reproduced, including the wrong ones."
             },
             {
               "label": "p = 0.2",
-              "content": "The same. Such a wide network easily makes up for this. Too little."
+              "content": "The same thing happens, because a wide network easily makes up for dropping so little."
             },
             {
               "label": "p = 0.5",
-              "content": "For the first time, it no longer manages to learn everything by heart. And exactly here, it's best on new digits."
+              "content": "For the first time, it stops memorizing everything — and right here it scores best on new digits."
             },
             {
               "label": "p = 0.8",
-              "content": "Only a fifth of the neurons are there. Now it also learns the *right* things badly."
+              "content": "Only a fifth of the neurons remain active, so it now struggles even on the *right* patterns."
             },
             {
               "label": "How do you find p?",
-              "content": "With three values: 0.1, 0.3, 0.5. And look at the training accuracy, too. It shows you from which side you're approaching the best value."
+              "content": "Test three values — 0.1, 0.3, and 0.5 — and check training accuracy too. It shows which side of the best value you are on."
             }
           ],
           "meta": {
-            "insight": "As with every method in this chapter: too little does nothing, and too much does harm. The best value depends on the amount and the quality of the data."
+            "insight": "Just like every method in this chapter, too little does nothing and too much hurts. The best value depends on how much clean data you have."
           }
         },
         {
@@ -392,34 +398,35 @@
           "id": "u-we-mix",
           "type": "worked-example",
           "title": "Two tricks with the labels",
+          "content": "Compare two ways of softening training labels: label smoothing across 5 classes and mixup blending two values like 2 and 10. What do both techniques tell the network?",
           "data": [
             {
               "label": "Label smoothing",
-              "content": "Instead of $(0, 1, 0, 0, 0)$, you demand $(0.02, \\; 0.92, \\; 0.02, \\; 0.02, \\; 0.02)$: 10% is spread over all 5 classes. $0.9 + \\frac{0.1}{5} = 0.92$."
+              "content": "Instead of $(0, 1, 0, 0, 0)$, ask for $(0.02, \\; 0.92, \\; 0.02, \\; 0.02, \\; 0.02)$, spreading 10% across all 5 classes ($0.9 + \\frac{0.1}{5} = 0.92$)."
             },
             {
               "label": "What's that good for?",
-              "content": "With a hard label, the scores would have to become infinitely large (A5.11). Now the network may be satisfied with 92%."
+              "content": "A hard label pushes scores toward infinity (A5.11), while smoothing lets the network settle at 92%."
             },
             {
               "label": "Mixup",
-              "content": "Mix two examples: $0.7 \\cdot \\text{picture A} + 0.3 \\cdot \\text{picture B}$. And the labels as well: 70% *three*, 30% *eight*."
+              "content": "Blend two examples as $0.7 \\cdot \\text{picture A} + 0.3 \\cdot \\text{picture B}$, and blend their labels to 70% *three* and 30% *eight*."
             },
             {
               "label": "An example with one number",
-              "content": "Values $2$ and $10$: $0.7 \\cdot 2 + 0.3 \\cdot 10 = 4.4$."
+              "content": "Blending $2$ and $10$ gives $0.7 \\cdot 2 + 0.3 \\cdot 10 = 4.4$."
             },
             {
               "label": "Does this make sense?",
-              "content": "To a human, the picture looks strange. But the network learns to change its answer *smoothly* between two examples, and not to jump."
+              "content": "The blended picture looks odd to a human, yet the network learns to change its answer *smoothly* between examples instead of jumping."
             },
             {
               "label": "The share",
-              "content": "Is drawn anew for each batch, from a beta distribution (A5.9). Usually close to 0 or 1, so that most pictures are hardly changed."
+              "content": "A fresh share is drawn per batch from a beta distribution (A5.9), usually near 0 or 1 so most pictures barely change."
             }
           ],
           "meta": {
-            "insight": "Both say the same thing to the network: don't be too sure."
+            "insight": "Both tricks send the network the same message: do not be too sure."
           }
         },
         {
@@ -533,34 +540,35 @@
           "id": "u-we-ways",
           "type": "worked-example",
           "title": "Read this table like a detective",
+          "content": "Compare several regularization methods on clean digit labels versus noisy wrong labels. Which methods help in each case, and why does shifting hurt clean digits?",
           "data": [
             {
               "label": "With clean labels",
-              "content": "Hardly any difference. The network learns everything by heart, and is *still* good on new digits. Learning by heart isn't bad in itself."
+              "content": "There is hardly any difference. The network memorizes everything and *still* scores well on new digits, showing memorization is not bad by itself."
             },
             {
               "label": "With 30% wrong labels",
-              "content": "Now it matters. Without regularization, it learns the wrong labels by heart as well, and pays for it. Early stopping, dropout and strong weight decay help by several percentage points."
+              "content": "Now regularization matters, because without it the network memorizes wrong labels too. Early stopping, dropout, and strong weight decay help by several percentage points."
             },
             {
               "label": "The training column",
-              "content": "The methods that help are those that *don't* reach 100% there. About 73% would be ideal: all the right ones (and the wrong ones that are right by chance)."
+              "content": "The helpful methods are those that do *not* hit 100% on training. About 73% is ideal: all right labels plus the wrong ones that match by chance."
             },
             {
               "label": "Shifting makes it worse for clean labels!",
-              "content": "All the digits in this data set are neatly in the middle. Shifted digits never occur in the test. So the network learns something that nobody asks for, with a picture of only 8 × 8 pixels."
+              "content": "All digits in this dataset sit neatly centered and shifted digits never appear in testing. Shifting teaches the network something nobody asks for on tiny 8 × 8 images."
             },
             {
               "label": "The small network",
-              "content": "Learns less by heart, and is still worst with clean labels. Making the network small is the clumsiest of all the methods."
+              "content": "It memorizes less, yet still scores worst on clean labels. Shrinking the network is the clumsiest method of all."
             },
             {
               "label": "Mixup and label smoothing",
-              "content": "Don't help here. With large picture collections, they often do."
+              "content": "These do not help here, though they often do on large photo collections."
             }
           ],
           "meta": {
-            "insight": "A method isn't good or bad. It fits a task, or it doesn't. So measure, with several random starts."
+            "insight": "No method is always good or bad; it either fits the task or does not. Always measure with several random starts."
           }
         },
         {
@@ -601,26 +609,27 @@
           "id": "u-we-more",
           "type": "worked-example",
           "title": "What more data are worth",
+          "content": "With 30% wrong labels, compare how dropout helps across different dataset sizes from 200 to 1,200 pictures. What would cleaning the labels achieve instead?",
           "data": [
             {
               "label": "Look at the first column",
-              "content": "With dirty labels and without dropout, it needs 1,200 pictures to get to where dropout gets with 200."
+              "content": "With dirty labels and no dropout, it takes 1,200 pictures to match what dropout reaches with just 200."
             },
             {
               "label": "And at the rows",
-              "content": "Dropout helps in every row, by about 7 to 10 points. So it doesn't *replace* data. It makes better use of it."
+              "content": "Dropout helps every row by about 7 to 10 points, so it makes better use of data rather than *replacing* it."
             },
             {
               "label": "Why do more data help against wrong labels?",
-              "content": "If 30% of all the threes are labelled wrongly, 70% still say *three*. With 120 threes, this majority is clear. With 10 threes, it's chance."
+              "content": "Even with 30% wrong threes, 70% still say *three*. That majority is clear with 120 threes and left to chance with 10."
             },
             {
               "label": "What would cleaning up cost?",
-              "content": "Checking 200 labels by hand: perhaps half an hour. With clean labels, the same network reaches over 90%, without any trick."
+              "content": "Checking 200 labels by hand takes maybe half an hour, and on clean labels the same network passes 90% with no tricks at all."
             }
           ],
           "meta": {
-            "insight": "Before you spend three days on tuning, spend half an hour on the labels."
+            "insight": "Before spending three days tuning, spend half an hour checking the labels."
           }
         },
         {
@@ -638,7 +647,7 @@
           "data": {
             "variant": "key-idea",
             "label": "In which order do you proceed?",
-            "body": "1. **Get it to learn by heart first.** If the network can't even do that, something else is wrong (C2.9).\n2. **Look at the data.** Wrong labels? Duplicates? Cleaning up often brings more than any method.\n3. **More data,** if it's possible in any way.\n4. **Augmentation** that fits the task.\n5. **Early stopping,** because it's free.\n6. **Weight decay and a little dropout.** Tune these two together, because they partly do the same thing.\n7. Only at the very end: a smaller network.\n\nEvery method makes the training harder. So they *add up*: if you use all of them at once, you end up with a network that no longer learns anything."
+            "body": "1. **Get it to memorize first.** If it cannot even do that, something else is broken (C2.9).\n2. **Inspect the data.** Fixing wrong labels or duplicates often helps more than any trick.\n3. **Get more data** if you can.\n4. **Add augmentation** that actually fits the task.\n5. **Use early stopping,** because it is free.\n6. **Tune weight decay and a little dropout together,** since they partly overlap.\n7. Only at the very end, try a smaller network.\n\nEvery method makes training harder, so they *add up*. Stack all of them at once and the network may stop learning altogether."
           }
         },
         {
