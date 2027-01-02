@@ -35,6 +35,22 @@
       "term": "support vector regression",
       "definition": "Regression with a tube: errors smaller than ε cost nothing, and larger ones cost their distance to the edge of the tube.",
       "latex": "\\max(0, |y - f(x)| - \\varepsilon)"
+    },
+    {
+      "term": "zero-one loss",
+      "definition": "The loss that simply counts mistakes: 1 for a wrong answer, and 0 for a right one."
+    },
+    {
+      "term": "surrogate loss",
+      "definition": "A loss that's easier to minimise than the number of mistakes, and that takes its place during training."
+    },
+    {
+      "term": "representer theorem",
+      "definition": "Among the best weights of a kernel method, there's always a mixture of the (lifted) training examples."
+    },
+    {
+      "term": "kernel regression",
+      "definition": "Least squares in the lifted space: each prediction is a sum of similarities, weighted by learned importances."
     }
   ],
   "stages": {
@@ -318,6 +334,188 @@
               ],
               "instructions": "Move the example. Right of 1, the hinge loss is exactly 0: the example no longer has any influence. The logistic loss never becomes quite 0. Between 0 and 1, the example is correct, but it still costs something, because it's inside the street. To the left, both grow in nearly the same way."
             }
+          }
+        },
+        {
+          "id": "u-surrogate",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Why not simply count the mistakes?",
+            "body": "What we really want is a border with as few mistakes as possible. Counting them is a loss as well, called the **[[zero-one loss]]**: a wrong answer costs 1, and a right one costs 0. Sadly, nobody can minimise it well, for two reasons:\n\n- **It gives no direction.** If you move the border a little, the number of mistakes usually stays the same. The slope is 0 nearly everywhere, so gradient descent doesn't know where to go.\n- **The search is hopeless.** If the classes can't be separated perfectly, finding the line with the fewest mistakes is NP-hard. No fast method is known that always succeeds, not even for straight lines.\n\nSo we minimise a stand-in that's easier to handle: a **[[surrogate loss]]**. A good one is *convex* (A6.5), so there are no false valleys, and it's high where the mistakes are.\n\nAll the common ones depend on a single number, the **margin** $m = y\\,f(\\mathbf{x})$ with $y = \\pm 1$. It's positive if the answer is right, and large if the model is sure. Choose another curve for the loss, and you get another famous method."
+          }
+        },
+        {
+          "id": "u-table-losses",
+          "type": "comparison",
+          "title": "One number m, six ways to punish",
+          "data": {
+            "headers": [
+              "Loss",
+              "Formula",
+              "Method",
+              "Margin 2",
+              "Margin 0.3",
+              "Margin −1"
+            ],
+            "items": [
+              [
+                "zero-one",
+                "1 if $m < 0$, otherwise 0",
+                "nobody can minimise it well",
+                "0",
+                "0",
+                "1"
+              ],
+              [
+                "perceptron",
+                "$\\max(0, -m)$",
+                "perceptron (C1.1)",
+                "0",
+                "0",
+                "1"
+              ],
+              [
+                "hinge",
+                "$\\max(0, 1 - m)$",
+                "SVM",
+                "0",
+                "0.70",
+                "2"
+              ],
+              [
+                "logistic",
+                "$\\ln(1 + e^{-m})$",
+                "logistic regression (B2.5)",
+                "0.13",
+                "0.55",
+                "1.31"
+              ],
+              [
+                "exponential",
+                "$e^{-m}$",
+                "AdaBoost (B4.2)",
+                "0.14",
+                "0.74",
+                "2.72"
+              ],
+              [
+                "squared",
+                "$(1 - m)^2$",
+                "least squares",
+                "1",
+                "0.49",
+                "4"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-viz-losses",
+          "type": "visualizer",
+          "title": "All the losses in one picture",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": -2,
+                "max": 4,
+                "label": "margin m = label times score"
+              },
+              "y": {
+                "min": 0,
+                "max": 5,
+                "label": "loss"
+              },
+              "params": [
+                {
+                  "name": "m",
+                  "min": -2,
+                  "max": 4,
+                  "step": 0.1,
+                  "value": 3,
+                  "label": "one example"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "(1 - x/abs(x))/2",
+                  "label": "zero-one",
+                  "color": "#94A3B8",
+                  "dashed": true
+                },
+                {
+                  "expr": "(abs(x) - x)/2",
+                  "label": "perceptron",
+                  "color": "#2A9D8F"
+                },
+                {
+                  "expr": "(1 - x + abs(1 - x))/2",
+                  "label": "hinge",
+                  "color": "#7B287D"
+                },
+                {
+                  "expr": "log(1 + exp(0-x))",
+                  "label": "logistic",
+                  "color": "#E07A5F"
+                },
+                {
+                  "expr": "(1 - x)^2",
+                  "label": "squared",
+                  "color": "#C9A227"
+                }
+              ],
+              "points": [
+                {
+                  "x": "m",
+                  "y": "(1 - m)^2",
+                  "label": "squared",
+                  "color": "#C9A227"
+                },
+                {
+                  "x": "m",
+                  "y": "(1 - m + abs(1 - m))/2",
+                  "label": "hinge",
+                  "color": "#7B287D"
+                }
+              ],
+              "instructions": "Move the example to the right, where the model is right and very sure. Every curve falls to 0 there, or close to it, except the squared one: it climbs again. Then move to the left, and see which losses punish a clear mistake."
+            }
+          }
+        },
+        {
+          "id": "u-we-squared",
+          "type": "worked-example",
+          "title": "Why least squares is a poor judge of classes",
+          "content": "Write the squared error $(f(\\mathbf{x}) - y)^2$ with the margin $m = y\\,f(\\mathbf{x})$, where $y = \\pm 1$. Then compare a customer with the score 4 on the right side with one who stands on the wrong side with the margin $-1$. Who is punished more?",
+          "data": [
+            {
+              "label": "Multiply out",
+              "content": "We start with $(f - y)^2 = f^2 - 2yf + y^2$."
+            },
+            {
+              "label": "Use the two labels",
+              "content": "Because $y$ is $+1$ or $-1$, $y^2 = 1$. For the same reason, $f^2 = (yf)^2 = m^2$."
+            },
+            {
+              "label": "Put it together",
+              "content": "What remains is $m^2 - 2m + 1 = (1 - m)^2$, so the squared error also depends only on the margin."
+            },
+            {
+              "label": "The sure and right customer",
+              "content": "With $m = 4$, the loss is $(1 - 4)^2 = 9$, although the answer couldn't be better."
+            },
+            {
+              "label": "The wrong customer",
+              "content": "With $m = -1$, the loss is $(1 + 1)^2 = 4$, which is less than half as much."
+            },
+            {
+              "label": "The consequence",
+              "content": "The line tilts towards the sure customers in order to please them, and it may lose others on the way. This is the same flaw as with the fan with 40 visits in B2.5."
+            }
+          ],
+          "meta": {
+            "insight": "Least squares wants every score to be exactly 1. The hinge loss only wants it to be at least 1, and that's the right question for classes."
           }
         },
         {
@@ -1037,6 +1235,165 @@
           }
         },
         {
+          "id": "u-kreg",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Kernel regression: least squares with the kernel trick",
+            "body": "The SVM isn't the only method that can use a kernel. Ordinary regression can do it, too.\n\nLift the examples with $\\varphi$, and fit a line up there: $f(\\mathbf{x}) = \\mathbf{w}^T\\varphi(\\mathbf{x})$. You can't write down $\\mathbf{w}$ if the space has infinitely many dimensions. But you don't have to, because you always find a best $\\mathbf{w}$ among the mixtures of the training examples:\n\n$$\\mathbf{w} = \\sum_i \\alpha_i\\,\\varphi(\\mathbf{x}_i).$$\n\nThis fact is called the **[[representer theorem]]**. Put it in, and only dot products are left, so the kernel can take over:\n\n$$f(\\mathbf{x}) = \\sum_i \\alpha_i\\,K(\\mathbf{x}_i, \\mathbf{x}).$$\n\n- $K(\\mathbf{x}_i, \\mathbf{x})$ says how **similar** the new example is to example $i$.\n- $\\alpha_i$ says how much example $i$ **counts**.\n\nTo find the $\\alpha_i$, write all the similarities between the training examples into a table $K$ and solve one system of equations:\n\n$$K\\boldsymbol\\alpha = \\mathbf{y}, \\qquad\\text{or better}\\qquad (K + \\lambda I)\\,\\boldsymbol\\alpha = \\mathbf{y}.$$\n\nThe first version is **[[kernel regression]]**. If $K$ can't be inverted, take its pseudo-inverse (A3.5). The second version adds the ridge penalty from B2.4, and is called **kernel ridge regression**. You'll nearly always want the second one, because without $\\lambda$, the curve runs through every point and learns the noise by heart.",
+            "proof": "**Why a mixture is enough.** Split any $\\mathbf{w}$ into a part $\\mathbf{u}$ that is a mixture of the $\\varphi(\\mathbf{x}_i)$, and a rest $\\mathbf{v}$ that is perpendicular to all of them. For each training example, $\\mathbf{v}^T\\varphi(\\mathbf{x}_i) = 0$, so $\\mathbf{v}$ changes none of the predictions. But it makes $\\mathbf{w}$ longer, because $\\lVert\\mathbf{w}\\rVert^2 = \\lVert\\mathbf{u}\\rVert^2 + \\lVert\\mathbf{v}\\rVert^2$. With a ridge penalty, the best choice is therefore $\\mathbf{v} = \\mathbf{0}$. **Where the system comes from.** With $\\mathbf{w} = \\sum_i \\alpha_i\\varphi(\\mathbf{x}_i)$, the loss is $\\lVert K\\boldsymbol\\alpha - \\mathbf{y}\\rVert^2 + \\lambda\\,\\boldsymbol\\alpha^T K\\boldsymbol\\alpha$. Its gradient is $2K\\big((K + \\lambda I)\\boldsymbol\\alpha - \\mathbf{y}\\big)$, and it's zero if $(K + \\lambda I)\\boldsymbol\\alpha = \\mathbf{y}$."
+          }
+        },
+        {
+          "id": "u-we-kreg",
+          "type": "worked-example",
+          "title": "Kernel regression by hand: how many guests at two o'clock?",
+          "content": "At noon ($x = 0$), 4 guests were waiting, and at one o'clock ($x = 1$), 5 were. As the kernel, take $K(x, z) = 2^{-(x - z)^2}$, which is an RBF kernel with $\\gamma = \\ln 2$. What does kernel regression predict for two o'clock, and what changes with $\\lambda = 0.5$?",
+          "data": [
+            {
+              "label": "The table of similarities",
+              "content": "Each example has the similarity 1 to itself, and the two are one hour apart, so $2^{-1} = 0.5$. This gives $K = \\begin{pmatrix} 1 & 0.5 \\\\ 0.5 & 1 \\end{pmatrix}$."
+            },
+            {
+              "label": "Solve the system",
+              "content": "We need $\\alpha_1 + 0.5\\,\\alpha_2 = 4$ and $0.5\\,\\alpha_1 + \\alpha_2 = 5$. The solution is $\\boldsymbol\\alpha = (2, 4)$."
+            },
+            {
+              "label": "Check it at one o'clock",
+              "content": "$2 \\cdot 0.5 + 4 \\cdot 1 = 5$. The curve runs exactly through the point."
+            },
+            {
+              "label": "Similarities for two o'clock",
+              "content": "Noon is two hours away, so its similarity is $2^{-4} = 0.0625$. One o'clock is one hour away, and has $0.5$."
+            },
+            {
+              "label": "Predict",
+              "content": "$2 \\cdot 0.0625 + 4 \\cdot 0.5 = 2.125$, so about 2 guests."
+            },
+            {
+              "label": "With the penalty",
+              "content": "Now the diagonal is $1.5$, and the solution shrinks to $\\boldsymbol\\alpha = (1.75,\\; 2.75)$. At one o'clock, the curve gives $1.75 \\cdot 0.5 + 2.75 = 3.625$ instead of 5: it no longer hits the point exactly."
+            },
+            {
+              "label": "A surprise far away",
+              "content": "For a time late at night, both similarities are nearly 0, so the prediction is nearly 0 as well. That's why you first subtract the mean from the targets, and add it again at the end."
+            }
+          ],
+          "meta": {
+            "insight": "Predicting means asking every known example: how similar are you, and how much do you count? Multiply the two, and add everything up."
+          }
+        },
+        {
+          "id": "u-viz-kreg",
+          "type": "visualizer",
+          "title": "The curve through two points",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": -2,
+                "max": 4,
+                "label": "hours after noon"
+              },
+              "y": {
+                "min": -1,
+                "max": 7,
+                "label": "guests"
+              },
+              "params": [
+                {
+                  "name": "g",
+                  "min": 0.1,
+                  "max": 5,
+                  "step": 0.05,
+                  "value": 0.7,
+                  "label": "gamma: how narrow is the kernel?"
+                },
+                {
+                  "name": "l",
+                  "min": 0,
+                  "max": 3,
+                  "step": 0.05,
+                  "value": 0,
+                  "label": "lambda: how strong is the penalty?"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "((4*(1+l) - 5*exp(0-g))*exp(0-g*x^2) + (5*(1+l) - 4*exp(0-g))*exp(0-g*(x-1)^2))/((1+l)^2 - exp(0-2*g))",
+                  "label": "kernel regression",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "0",
+                  "y": "4",
+                  "label": "noon",
+                  "color": "#E07A5F"
+                },
+                {
+                  "x": "1",
+                  "y": "5",
+                  "label": "one o'clock",
+                  "color": "#E07A5F"
+                }
+              ],
+              "instructions": "With lambda at 0, the curve hits both points, whatever gamma is. Raise gamma: each point now speaks only for its nearest surroundings, and two separate hills appear. Then raise lambda: the curve lets go of the points and sinks towards 0."
+            }
+          }
+        },
+        {
+          "id": "u-qc-kreg",
+          "type": "quick-check",
+          "data": {
+            "question": "A kernel regression with two examples has $\\boldsymbol\\alpha = (3, -1)$. A new example has the similarities $0.5$ and $0.2$ to them. What's the prediction?",
+            "format": "numeric",
+            "answer": "1.3",
+            "tolerance": 0.001,
+            "explanation": "$3 \\cdot 0.5 - 1 \\cdot 0.2 = 1.3$."
+          }
+        },
+        {
+          "id": "u-table-similar",
+          "type": "comparison",
+          "title": "Four methods that predict numbers by similarity",
+          "data": {
+            "headers": [
+              "",
+              "Who has a say?",
+              "How are the weights found?",
+              "Worth knowing"
+            ],
+            "items": [
+              [
+                "Weighted kNN (B3.1)",
+                "the $k$ nearest examples",
+                "from the distance, nothing is learned",
+                "ignores everybody beyond the $k$ nearest"
+              ],
+              [
+                "Nadaraya–Watson",
+                "all examples",
+                "similarity divided by the sum of all similarities, nothing is learned",
+                "also called *kernel regression* in some books; attention in language models works in the same way (D2.8)"
+              ],
+              [
+                "Kernel ridge regression",
+                "all examples",
+                "by solving one system of equations",
+                "has to keep all the examples; the system gets slow beyond some ten thousand of them"
+              ],
+              [
+                "SVR",
+                "only the support vectors",
+                "by an optimization like that of the SVM",
+                "hardly disturbed by typing errors"
+              ]
+            ]
+          }
+        },
+        {
           "id": "u-viz-moons",
           "type": "visualizer",
           "title": "Turn both knobs",
@@ -1144,7 +1501,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "What changes in the dual, and where else the trick works",
-          "content": "**A box for every example.** In the dual problem, the soft margin changes only one thing. Instead of $\\alpha_i \\ge 0$, we now have\n\n$$0 \\le \\alpha_i \\le C.$$\n\nNo single example may pull with more force than $C$. The three cases:\n\n- $\\alpha_i = 0$: outside the street, no influence.\n- $0 < \\alpha_i < C$: exactly on the edge.\n- $\\alpha_i = C$: inside the street or on the wrong side (in rare cases, just on the edge).\n\nThat's why $C$ limits the damage of an outlier.\n\n**The prediction** is a sum over the support vectors: $f(\\mathbf{x}) = \\sum_i \\alpha_i y_i K(\\mathbf{x}_i, \\mathbf{x}) + b$. With the RBF kernel, that's similar to a weighted vote of the neighbours (B3.1). But the SVM *learns* the weights, and most of them are 0.\n\n**Not only for SVMs.** Every method that needs only dot products can be \"kernelized\": ridge regression, PCA, and k-means. Gaussian processes also use kernels, and in addition tell you how uncertain they are.\n\n**A shortcut for large data.** *Random Fourier features* (Rahimi and Recht, 2007) approximate the RBF kernel with, for example, 500 random cosine features. Then a fast linear model is enough.",
+          "content": "**A box for every example.** In the dual problem, the soft margin changes only one thing. Instead of $\\alpha_i \\ge 0$, we now have\n\n$$0 \\le \\alpha_i \\le C.$$\n\nNo single example may pull with more force than $C$. The three cases:\n\n- $\\alpha_i = 0$: outside the street, no influence.\n- $0 < \\alpha_i < C$: exactly on the edge.\n- $\\alpha_i = C$: inside the street or on the wrong side (in rare cases, just on the edge).\n\nThat's why $C$ limits the damage of an outlier.\n\n**The prediction** is a sum over the support vectors: $f(\\mathbf{x}) = \\sum_i \\alpha_i y_i K(\\mathbf{x}_i, \\mathbf{x}) + b$. With the RBF kernel, that's similar to a weighted vote of the neighbours (B3.1). But the SVM *learns* the weights, and most of them are 0.\n\n**Not only for SVMs.** Every method that needs only dot products can be \"kernelized\": ridge regression (as above), PCA, and k-means. Gaussian processes also use kernels, and in addition tell you how uncertain they are.\n\n**A shortcut for large data.** *Random Fourier features* (Rahimi and Recht, 2007) approximate the RBF kernel with, for example, 500 random cosine features. Then a fast linear model is enough.",
           "data": {
             "level": "advanced"
           }
@@ -1163,17 +1520,20 @@
               "The soft margin allows violations, and C is their price.",
               "Small C: wide street, many support vectors, more bias. Large C: strict, more variance.",
               "An SVM is a linear model with the hinge loss and an L2 penalty.",
+              "Counting mistakes can't be minimised well, so every method minimises a surrogate loss of the margin.",
               "Lifting the data into more dimensions turns curved borders into straight ones.",
               "A kernel gives the dot product of the lifted examples without lifting them.",
               "The RBF kernel measures similarity. Gamma decides how far an example's influence reaches.",
               "Scale the features, and tune C and gamma together.",
-              "For numbers: support vector regression lays a tube around the curve. Errors inside the tube are free, and typing errors hardly pull."
+              "For numbers: support vector regression lays a tube around the curve. Errors inside the tube are free, and typing errors hardly pull.",
+              "Kernel regression predicts with similarity times importance. The importances come from one system of equations."
             ],
             "formulas": [
               "\\min \\tfrac12\\lVert\\mathbf{w}\\rVert^2 + C\\sum_i \\xi_i",
               "\\xi = \\max(0, 1 - y f(\\mathbf{x}))",
               "K = \\exp(-\\gamma\\lVert\\mathbf{x} - \\mathbf{z}\\rVert^2)",
-              "f = \\sum_i \\alpha_i y_i K(\\mathbf{x}_i, \\mathbf{x}) + b"
+              "f = \\sum_i \\alpha_i y_i K(\\mathbf{x}_i, \\mathbf{x}) + b",
+              "(K + \\lambda I)\\,\\boldsymbol\\alpha = \\mathbf{y}"
             ]
           }
         }
@@ -1407,6 +1767,19 @@
               "scikit-learn"
             ],
             "expectedOutput": "  epsilon   mean error   support vectors   of them typing errors\n      0.1         0.33               114                      12\n        1         0.43                52                      12\n        2         0.99                34                      12\n        4         2.58                28                      12\nwithout the model, only the mean: 4.95"
+          }
+        },
+        {
+          "id": "r-code-kreg",
+          "type": "runnable-code",
+          "title": "Kernel regression in two lines, and its two knobs",
+          "data": {
+            "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nx = np.sort(rng.uniform(0, 10, 40))                     # 40 measured days\ntruth = lambda x: 20 + 8 * np.sin(x)\ny = truth(x) + rng.normal(0, 2, 40)\nplaces = np.linspace(0.5, 9.5, 200)\n\ndef similarity(a, b, gamma):\n    return np.exp(-gamma * (a[:, None] - b[None, :]) ** 2)\n\ndef kernel_regression(gamma, lam):\n    K = similarity(x, x, gamma)\n    alpha = np.linalg.solve(K + lam * np.eye(len(x)), y - y.mean())       # one number for each example\n    return lambda new: y.mean() + similarity(new, x, gamma) @ alpha       # similarity times importance\n\nprint('gamma   lambda   error on the 40 days   distance to the true curve')\nfor gamma, lam in ((0.5, 1e-6), (0.5, 0.01), (0.5, 0.3), (0.5, 30), (0.001, 0.3), (50, 0.3)):\n    f = kernel_regression(gamma, lam)\n    print(f'{gamma:>5}   {lam:>6g}   {np.abs(f(x) - y).mean():>20.2f}   {np.abs(f(places) - truth(places)).mean():>26.2f}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "gamma   lambda   error on the 40 days   distance to the true curve\n  0.5    1e-06                   1.14                         1.75\n  0.5     0.01                   1.47                         1.20\n  0.5      0.3                   1.65                         0.68\n  0.5       30                   4.25                         4.09\n0.001      0.3                   4.77                         4.81\n   50      0.3                   1.30                         2.79"
           }
         },
         {
