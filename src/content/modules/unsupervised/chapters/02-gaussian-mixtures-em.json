@@ -956,6 +956,15 @@
           "content": "**Recognising voices.** For about twenty years, speech recognition was built on Gaussian mixtures: each sound was described by a mixture of bells. The same went for the question \"who's speaking?\".\n\n**Moving objects in a video.** A fixed camera stores a small mixture for each pixel: the wall in the sun, the wall in the shade. If a new value fits none of the bells, something is moving through the picture.\n\n**Finding strange cases.** A mixture gives each example a *density*. If it's extremely small, the example is unusual: a broken sensor, or a suspicious payment (B5.5).\n\n**Inventing data.** You can draw new examples from a mixture. That's the simplest *generative model*. Diffusion models and language models follow the same basic idea (learn the distribution, then draw from it), only with incomparably richer distributions.\n\n**Several answers at once.** A *mixture density network* doesn't predict one number, but a mixture: \"probably 5 minutes or 15, but not 10\". That's useful for robots that can pass an obstacle on the left *or* on the right.\n\n**Mixture of experts.** Some of the large language models have many expert networks, and a small network decides how much each one is responsible for the current word. The word \"mixture\" is no coincidence."
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: Gaussian mixtures",
+            "body": "- **EM:** `GaussianMixture(n_components=2, n_init=5).fit(X)`. It starts from a k-means result.\n- **The weights** $\\pi_k$: `weights_`.\n- **The means** $\\mu_k$: `means_`, one row per bell.\n- **The widths:** `covariances_`. Its shape depends on `covariance_type`: `'full'` (the default), `'tied'` (one shape for all), `'diag'` or `'spherical'`.\n- **The responsibilities** $r_{ik}$: `predict_proba(X)`. `predict(X)` takes the largest one.\n- **The density** $\\ln p(x)$: `score_samples(X)`. It's already a logarithm, and very negative values are strange cases.\n- **How many bells?** `bic(X)`, and smaller is better.\n- **Inventing data:** `sample(1000)`.\n\n**Four traps.** `covariances_` holds *variances*, so take the square root if you want a standard deviation. `n_init` is only 1 by default, so raise it. With `tol=1e-3`, the default, EM often stops a little too early: for exact numbers, use `tol=1e-6` and a larger `max_iter`. And give it decimals, `[[8.0]]` and not `[[8]]`: in at least one recent version (1.10.0), whole numbers lead to slightly wrong probabilities."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -1156,6 +1165,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": " 0  means 2.00 6.00  shares of A 0.95 0.73 0.05 0.01  log-likelihood -10.30\n 1  means 2.04 7.28  shares of A 0.99 0.88 0.00 0.00  log-likelihood -9.32\n 2  means 1.95 7.69  shares of A 1.00 0.99 0.00 0.00  log-likelihood -8.80\n 3  means 1.99 7.96  shares of A 1.00 1.00 0.00 0.00  log-likelihood -8.46\n11  means 2.00 8.00  shares of A 1.00 1.00 0.00 0.00  log-likelihood -8.45"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: choose the bells, and check one guest by hand",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.mixture import GaussianMixture\nrng = np.random.default_rng(0)\nminutes = np.r_[rng.normal(5, 2, 300), rng.normal(15, 4, 200)].reshape(-1, 1)     # quick guests and talkers, one column\n\nfor k in (1, 2, 3, 4):\n    gm = GaussianMixture(k, n_init=5, random_state=0).fit(minutes)\n    print(f'{k} bells: BIC {gm.bic(minutes):.0f}')\ngm = GaussianMixture(2, n_init=5, tol=1e-6, max_iter=1000, random_state=0).fit(minutes)\norder = gm.means_.ravel().argsort()                                               # sort the groups: the numbers are arbitrary\nweight, mean, spread = gm.weights_[order], gm.means_.ravel()[order], np.sqrt(gm.covariances_.ravel()[order])\nfor name, w, m, s in zip(('quick', 'talkers'), weight, mean, spread):\n    print(f'{name:<8} weight {w:.2f}   mean {m:4.1f}   standard deviation {s:.1f}')\n\nheight = weight * np.exp(-(8 - mean) ** 2 / (2 * spread ** 2)) / (spread * np.sqrt(2 * np.pi))\nprint('a guest with 8 minutes, by hand:', (height / height.sum()).round(2), '  predict_proba:', gm.predict_proba([[8.0]])[0, order].round(2))\nprint('log-density of 8 minutes: by hand', round(float(np.log(height.sum())), 2), '  score_samples:', gm.score_samples([[8.0]])[0].round(2))\nborder = np.quantile(gm.score_samples(minutes), 0.01)\nprint('strange guests among 2, 9 and 45 minutes:', (gm.score_samples([[2.0], [9.0], [45.0]]) < border).tolist())\nnew, group = gm.sample(1000)\nprint('1000 invented guests:', round(float((group == order[0]).mean()), 1), 'of them quick')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "1 bells: BIC 3181\n2 bells: BIC 2994\n3 bells: BIC 3010\n4 bells: BIC 3030\nquick    weight 0.59   mean  4.8   standard deviation 2.1\ntalkers  weight 0.41   mean 14.9   standard deviation 3.9\na guest with 8 minutes, by hand: [0.81 0.19]   predict_proba: [0.81 0.19]\nlog-density of 8 minutes: by hand -3.12   score_samples: -3.12\nstrange guests among 2, 9 and 45 minutes: [False, False, True]\n1000 invented guests: 0.6 of them quick"
           }
         },
         {
