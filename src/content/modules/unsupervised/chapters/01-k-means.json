@@ -1620,13 +1620,13 @@
               "id": "pcon-1",
               "question": "Two runs of k-means on the same data give different groups. Why?",
               "options": [
-                "The data has changed",
-                "k-means has random weights like a neural network",
-                "They started from different centres and ended in different local minima",
-                "That's impossible"
+                "One run didn't use all of the examples",
+                "The distances contain a little random noise",
+                "They started from different centres",
+                "The examples get random weights at the start"
               ],
               "correctAnswer": 2,
-              "explanation": "Take several starts, and keep the smallest inertia."
+              "explanation": "They ended in different local minima. Take several starts, and keep the smallest inertia."
             },
             {
               "id": "pcon-2",
@@ -1644,10 +1644,10 @@
               "id": "pcon-3",
               "question": "How do you know whether a clustering is good?",
               "options": [
-                "By its accuracy",
-                "By an inertia of 0",
-                "By the number of steps until it stops",
-                "It's compact and stable, and the groups are useful for your purpose"
+                "It has a high accuracy on new examples",
+                "Its inertia is as close to 0 as possible",
+                "It stops after only a few steps",
+                "Its groups are compact, stable and useful"
               ],
               "correctAnswer": 3,
               "explanation": "Without right answers, there's no accuracy. In the end, the use decides."
@@ -1713,13 +1713,13 @@
           "dimension": "Intuition",
           "question": "Why do we start k-means several times?",
           "options": [
-            "Because it runs too fast",
-            "To find more groups",
-            "Because the data changes",
-            "Because each start can end in a different local minimum"
+            "Because one start only uses a part of the data",
+            "Because every further start finds one more group",
+            "Because the centres don't move in the first run",
+            "Because a start can end in a poor local minimum"
           ],
           "correctAnswer": 3,
-          "explanation": "We keep the run with the smallest inertia."
+          "explanation": "Each start can end in a different local minimum. We keep the run with the smallest inertia."
         },
         {
           "id": "q6",
@@ -1737,13 +1737,13 @@
           "question": "Sometimes this code gives `nan` as a centre. When does that happen?",
           "code": "for j in range(k):\n    C[j] = X[labels == j].mean(axis=0)",
           "options": [
-            "When `k` is odd",
-            "When no example belongs to group `j`: the mean of nothing isn't defined; keep the old centre or choose a new one",
-            "When `X` is standardized",
-            "When two centres are close together"
+            "When `X` contains two identical rows",
+            "When no example belongs to group `j`",
+            "When `k` is larger than the number of columns",
+            "When all the examples of group `j` are equal"
           ],
           "correctAnswer": 1,
-          "explanation": "`if (labels == j).any():` protects you. This happens above all with bad starts and a large $k$."
+          "explanation": "The mean of nothing isn't defined. `if (labels == j).any():` protects you: keep the old centre, or choose a new one. This happens above all with bad starts and a large $k$."
         },
         {
           "id": "q8",
@@ -1751,10 +1751,10 @@
           "dimension": "Practical",
           "question": "The mean silhouette is $0.11$ for $k = 3$, and similar for all other $k$. What do you conclude?",
           "options": [
-            "$k = 3$ is excellent",
-            "You need more starts",
-            "There are probably no clear, separate groups in this data",
-            "The data must be sorted"
+            "Three groups are the best choice for this data",
+            "Every group should be split into smaller ones",
+            "The data probably has no clear groups",
+            "The algorithm stopped before it was finished"
           ],
           "correctAnswer": 2,
           "explanation": "Values near 0 mean that most examples lie between the groups. Or the features and the distance don't fit the question."
