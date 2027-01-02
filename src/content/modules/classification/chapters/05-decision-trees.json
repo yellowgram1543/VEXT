@@ -138,30 +138,31 @@
           "id": "u-we",
           "type": "worked-example",
           "title": "Ten customers, two possible first questions",
+          "content": "Ten customers are split evenly between chai and lassi ($G = 0.5$). Compare splitting on age versus temperature to pick the best first question.",
           "data": [
             {
               "label": "Before",
-              "content": "5 chai and 5 lassi: $G = 0.5$."
+              "content": "With 5 chai and 5 lassi, the starting Gini impurity is $G = 0.5$."
             },
             {
               "label": "Age ≤ 40?",
-              "content": "Left: 2 chai, 3 lassi, $G = 0.48$. Right: 3 chai, 2 lassi, $G = 0.48$. Gain: $0.5 - 0.48 = 0.02$."
+              "content": "The left group has 2 chai and 3 lassi ($G = 0.48$), and the right has 3 chai and 2 lassi ($G = 0.48$). The gain is $0.5 - 0.48 = 0.02$."
             },
             {
               "label": "Temperature ≤ 26?",
-              "content": "Left: 4 chai, $G = 0$. Right: 1 chai, 5 lassi, $G = 0.278$. After: $\\frac{4}{10} \\cdot 0 + \\frac{6}{10} \\cdot 0.278 \\approx 0.167$. Gain: $0.333$."
+              "content": "The left group has 4 chai ($G = 0$), and the right has 1 chai and 5 lassi ($G = 0.278$). The weighted Gini is $\\frac{4}{10} \\cdot 0 + \\frac{6}{10} \\cdot 0.278 \\approx 0.167$, giving gain $0.333$."
             },
             {
               "label": "Decision",
-              "content": "The temperature wins clearly. The left group is finished."
+              "content": "Temperature wins clearly, and the left group is already pure and finished."
             },
             {
               "label": "Next question",
-              "content": "Only for the right group, where one chai drinker is left. He's 70 years old. So \"age ≤ 62.5?\" makes both groups pure."
+              "content": "Only the right group needs another question, since one chai drinker (aged 70) remains. Splitting at \"age ≤ 62.5?\" makes both sides pure."
             }
           ],
           "meta": {
-            "insight": "The age was nearly useless as a first question, and perfect as a second one. A tree can use a feature only where it matters."
+            "insight": "Age was nearly useless as the first question, yet perfect as the second. A tree uses a feature only where it matters."
           }
         },
         {
@@ -268,34 +269,35 @@
           "id": "u-we-whole",
           "type": "worked-example",
           "title": "From the table to the finished tree",
+          "content": "From the table of eight customers, check the split at age ≤ 45 by hand and grow the rest of the tree until every leaf is pure.",
           "data": [
             {
               "label": "Check one row yourself",
-              "content": "Age ≤ 45: on the left 20, 25, 30, 35, 40 years: 1 chai, 4 lassi. $G_L = 1 - 0.2^2 - 0.8^2 = 0.32$. On the right 50, 60, 65: 3 chai, $G_R = 0$. Afterwards $\\frac58 \\cdot 0.32 + \\frac38 \\cdot 0 = 0.2$. Gain $0.3$ ✓."
+              "content": "For age ≤ 45, the left group (20, 25, 30, 35, 40) has 1 chai and 4 lassi, giving $G_L = 1 - 0.2^2 - 0.8^2 = 0.32$. The right group (50, 60, 65) has 3 chai ($G_R = 0$). Weighted Gini is $\\frac58 \\cdot 0.32 + \\frac38 \\cdot 0 = 0.2$, so gain is $0.3$ ✓."
             },
             {
               "label": "The first question",
-              "content": "It's the largest number in the table. So: *age ≤ 45?* On the right, everybody drinks chai: a finished leaf."
+              "content": "That is the largest number in the table, so we ask *age ≤ 45?*. Everyone on the right drinks chai, making a finished leaf."
             },
             {
               "label": "Now forget the right side",
-              "content": "In the left group, there are 5 people, and the whole search starts again *with only them*: 4 temperatures and 4 ages to try."
+              "content": "The left group has 5 people, so we restart the whole search using *only them*: 4 temperatures and 4 ages to try."
             },
             {
               "label": "The second question",
-              "content": "The only chai drinker there was at the stall at 16°, the coldest of the five. *Temperature ≤ 18?* makes both groups pure: gain $0.32$. No other question can do that."
+              "content": "The only chai drinker left visited at 16°, the coldest of the five. *Temperature ≤ 18?* makes both groups pure with gain $0.32$, and no other split matches it."
             },
             {
               "label": "The tree",
-              "content": "*Older than 45? Chai. Otherwise: up to 18°? Chai. Otherwise lassi.* All eight are right."
+              "content": "*Older than 45? Chai. Otherwise, up to 18°? Chai. Otherwise lassi.* All eight customers are classified right."
             },
             {
               "label": "Look at the 18°",
-              "content": "The neighbours were 16° and 20°, so 18° is the middle. With so few customers, it could just as well be 17° or 19°. Thresholds from small data look more exact than they are."
+              "content": "The neighbours were 16° and 20°, so 18° sits in the middle. With so few customers it could just as well be 17° or 19°, since small-data thresholds look more exact than they are."
             }
           ],
           "meta": {
-            "insight": "That's the entire training of a decision tree: fill in a table, take the largest number, and start again in both halves."
+            "insight": "That is the entire training loop of a decision tree: fill a table, pick the biggest gain, and repeat inside both halves."
           }
         },
         {
@@ -388,27 +390,27 @@
           "data": [
             {
               "label": "Before",
-              "content": "4 chai, 4 lassi: $-\\frac12\\log_2\\frac12 - \\frac12\\log_2\\frac12 = 1$ bit."
+              "content": "With 4 chai and 4 lassi, starting entropy is $-\\frac12\\log_2\\frac12 - \\frac12\\log_2\\frac12 = 1$ bit."
             },
             {
               "label": "Left (1 chai, 4 lassi)",
-              "content": "$-0.2 \\cdot \\log_2 0.2 - 0.8 \\cdot \\log_2 0.8 = 0.2 \\cdot 2.322 + 0.8 \\cdot 0.322 = 0.722$."
+              "content": "The entropy is $-0.2 \\cdot \\log_2 0.2 - 0.8 \\cdot \\log_2 0.8 = 0.2 \\cdot 2.322 + 0.8 \\cdot 0.322 = 0.722$."
             },
             {
               "label": "Right (3 chai)",
-              "content": "Pure: $0$."
+              "content": "This group is pure, so its entropy is $0$."
             },
             {
               "label": "Afterwards",
-              "content": "$\\frac58 \\cdot 0.722 + \\frac38 \\cdot 0 = 0.451$."
+              "content": "The weighted entropy is $\\frac58 \\cdot 0.722 + \\frac38 \\cdot 0 = 0.451$."
             },
             {
               "label": "Information gain",
-              "content": "$1 - 0.451 = 0.549$ bits. With Gini, it was $0.3$. The numbers are different, but the *order* of the questions is nearly always the same, and only the order counts."
+              "content": "The gain is $1 - 0.451 = 0.549$ bits, compared with $0.3$ for Gini. The numbers differ, yet the *order* of questions is nearly always identical — and only the order counts."
             }
           ],
           "meta": {
-            "insight": "Never compare a Gini gain with an entropy gain: they're two different units, like metres and feet."
+            "insight": "Never compare a Gini gain with an entropy gain, because they use different units like metres and feet."
           }
         },
         {
@@ -432,7 +434,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 3: When should it stop asking?",
-            "body": "Without a limit, a tree overfits nearly always. There are two ways out:\n\n**Stop early.** Set a limit in advance:\n\n- `max_depth`: at most so many questions in a row.\n- `min_samples_leaf`: at least so many examples in every leaf.\n\n**Cut back.** Grow a large tree first, and then remove the branches that hardly help. This is called **[[pruning]]**. In scikit-learn, the knob is `ccp_alpha`.\n\nChoose the limit by cross-validation (B1.7), as always."
+            "body": "Without a limit, a tree almost always overfits. There are two ways out:\n\n**Stop early** by setting a limit in advance:\n\n- `max_depth`: allow at most this many questions in a row.\n- `min_samples_leaf`: require at least this many examples in every leaf.\n\n**Cut back** by growing a large tree first and removing branches that barely help. This is called **[[pruning]]**, controlled by `ccp_alpha` in scikit-learn.\n\nAs always, choose the limit with cross-validation (B1.7)."
           }
         },
         {
@@ -492,38 +494,39 @@
           "id": "u-we-prune",
           "type": "worked-example",
           "title": "Pruning with a pencil",
+          "content": "A full four-leaf tree classifies 100 customers (60 chai, 40 lassi). Use weakest-link cost-complexity pruning by hand to find the penalty $\\alpha$ where each branch gets cut.",
           "data": [
             {
               "label": "The full tree",
-              "content": "100 customers, 60 chai and 40 lassi. The first question divides them into **L** (45 chai, 5 lassi) and **R** (15 chai, 35 lassi). L is divided again into (30, 0) and (15, 5), and R into (12, 3) and (3, 32). Four leaves."
+              "content": "We have 100 customers (60 chai, 40 lassi). The first split makes **L** (45 chai, 5 lassi) and **R** (15 chai, 35 lassi). L splits into (30, 0) and (15, 5), while R splits into (12, 3) and (3, 32), giving four leaves."
             },
             {
               "label": "Count the mistakes",
-              "content": "Each leaf predicts its majority: $0 + 5 + 3 + 3 = 11$ mistakes."
+              "content": "Each leaf predicts its majority class, giving $0 + 5 + 3 + 3 = 11$ mistakes."
             },
             {
               "label": "What does the question in L save?",
-              "content": "Without it, L is one leaf with 5 mistakes. With it: $0 + 5 = 5$. It saves *nothing*: $\\alpha = \\frac{5 - 5}{1} = 0$. (The groups did get purer, but the prediction is chai in both.) Off it goes, even for free."
+              "content": "Without this split, L is one leaf with 5 mistakes; with it, $0 + 5 = 5$. It saves nothing ($\\alpha = \\frac{5 - 5}{1} = 0$). Both sides predict chai, so cut it even for free."
             },
             {
               "label": "And the question in R?",
-              "content": "Without it 15 mistakes, with it $3 + 3 = 6$: $\\alpha = \\frac{15 - 6}{1} = 9$."
+              "content": "Without it there are 15 mistakes, and with it $3 + 3 = 6$, giving $\\alpha = \\frac{15 - 6}{1} = 9$."
             },
             {
               "label": "The first question",
-              "content": "After cutting L, there are 3 leaves with 11 mistakes. A single leaf would have 40: $\\alpha = \\frac{40 - 11}{2} = 14.5$."
+              "content": "After cutting L, 3 leaves remain with 11 mistakes, while one single leaf has 40, giving $\\alpha = \\frac{40 - 11}{2} = 14.5$."
             },
             {
               "label": "The weakest link first",
-              "content": "R falls at $\\alpha = 9$, leaving 2 leaves with $5 + 15 = 20$ mistakes. Then the first question at $\\frac{40 - 20}{1} = 20$."
+              "content": "R drops first at $\\alpha = 9$, leaving 2 leaves with $5 + 15 = 20$ mistakes. Then the root split drops at $\\frac{40 - 20}{1} = 20$."
             },
             {
               "label": "The list",
-              "content": "Price below 9: 3 leaves. From 9 to 20: 2 leaves. Above 20: only the root. Check for $\\alpha = 10$: $11 + 30 = 41$, $\\; 20 + 20 = \\mathbf{40}$, $\\; 40 + 10 = 50$ ✓."
+              "content": "Price below 9 keeps 3 leaves, from 9 to 20 keeps 2 leaves, and above 20 keeps only the root. At $\\alpha = 10$: $11 + 30 = 41$, $\\; 20 + 20 = \\mathbf{40}$, $\\; 40 + 10 = 50$ ✓."
             }
           ],
           "meta": {
-            "insight": "scikit-learn does the same, but it counts the Gini impurity instead of the mistakes. So its prices are small numbers such as 0.004."
+            "insight": "scikit-learn does the exact same thing using Gini impurity instead of mistake counts, so its penalties are small numbers like 0.004."
           }
         },
         {
@@ -569,30 +572,31 @@
           "id": "u-we-limits",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "A noisy rule predicts chai up to 24°, lassi above 24°, and chai for customers over 60 (best possible score $86\\%$). Compare an unlimited tree, a limited tree, and logistic regression.",
           "data": [
             {
               "label": "The world",
-              "content": "Up to 24°: chai. Above: lassi, but people over 60 stay with chai. Nobody keeps to it completely, so even somebody who knows the rule only gets $86\\%$."
+              "content": "Up to 24° people pick chai, and above that lassi, except people over 60 stay with chai. Nobody follows it strictly, so even knowing the rule only reaches $86\\%$."
             },
             {
               "label": "Without a limit",
-              "content": "$76$ leaves for a rule that needs 3! Perfect in training, and on new customers, ten points are lost."
+              "content": "The tree builds $76$ leaves for a rule needing just 3! It scores perfectly on training and loses ten points on new customers."
             },
             {
               "label": "With a limit",
-              "content": "Both ways get to about $85\\%$: nearly as good as knowing the rule."
+              "content": "Both ways reach about $85\\%$, which is nearly as good as knowing the true rule."
             },
             {
               "label": "Which of the two?",
-              "content": "Here it makes no difference. Pruning finds the smaller tree. The limit for the depth is easier to explain. Take whichever you like, but take one."
+              "content": "Here they tie. Pruning finds the smaller tree while a depth limit is easier to explain — pick either one, just pick one."
             },
             {
               "label": "Logistic regression",
-              "content": "Only $75\\%$. *Lassi if it's warm AND you're young* isn't a straight line. The tree finds such an \"and\" by itself."
+              "content": "It scores only $75\\%$, because *lassi if warm AND young* is not a straight line. A tree discovers that \"and\" on its own."
             }
           ],
           "meta": {
-            "insight": "If the truth really were a straight line, the result would be the other way round. So always try both."
+            "insight": "If the true rule were a straight line, the winner would flip. Always try both."
           }
         },
         {
@@ -752,30 +756,31 @@
           "id": "u-we-reg",
           "type": "worked-example",
           "title": "One row of this table by hand",
+          "content": "Given six sorted data points with squared error $13.83$ before splitting, check the cut separating $2, 2.5, 2$ from $5, 5.5, 5$ for a regression tree.",
           "data": [
             {
               "label": "Without a cut",
-              "content": "The mean of all six is $\\frac{22}{6} = 3.67$. The squared error: $13.83$."
+              "content": "The mean of all six points is $\\frac{22}{6} = 3.67$, giving squared error $13.83$."
             },
             {
               "label": "Cut after point 3, left",
-              "content": "$2, 2.5, 2$: mean $2.17$. Errors $-0.17, \\; 0.33, \\; -0.17$. Squared and added: $0.17$."
+              "content": "The points $2, 2.5, 2$ have mean $2.17$ and errors $-0.17, \\; 0.33, \\; -0.17$. Squaring and adding gives $0.17$."
             },
             {
               "label": "Right",
-              "content": "$5, 5.5, 5$: mean $5.17$, and again $0.17$."
+              "content": "The points $5, 5.5, 5$ have mean $5.17$, and again squared error $0.17$."
             },
             {
               "label": "Together",
-              "content": "$0.33$ instead of $13.83$. The smallest sum of all the rows, so this is the cut."
+              "content": "The total error drops from $13.83$ to $0.33$, which is the smallest sum across all rows, so this becomes the split."
             },
             {
               "label": "What the tree predicts",
-              "content": "Up to 3.5: $2.17$. Above: $5.17$. For $x = 100$, too: $5.17$. A tree has no idea of a trend."
+              "content": "Up to 3.5 it predicts $2.17$, and above it predicts $5.17$, even for $x = 100$ ($5.17$). A tree has no idea of a trend."
             }
           ],
           "meta": {
-            "insight": "It's the same table as before, only with \"squared error\" instead of \"impurity\". And the difference to the error without a cut is the gain."
+            "insight": "It is the same table as before, replacing \"impurity\" with \"squared error\", where the drop in error is the gain."
           }
         },
         {
@@ -811,56 +816,58 @@
           "id": "u-we-cat",
           "type": "worked-example",
           "title": "Four festivals, three cuts",
+          "content": "You have a categorical feature with four festivals (Holi, Diwali, Eid, and none) and their lassi shares. How do you find the best binary split without checking all 7 subsets?",
           "data": [
             {
               "label": "The data",
-              "content": "Share of lassi: Holi 80%, Diwali 20%, Eid 60%, no festival 10%."
+              "content": "The lassi shares are Holi 80%, Diwali 20%, Eid 60%, and no festival 10%."
             },
             {
               "label": "All the divisions",
-              "content": "$2^{4-1} - 1 = 7$: {Holi} against the rest, {Diwali} against the rest, {Holi, Diwali} against {Eid, none}, ..."
+              "content": "There are $2^{4-1} - 1 = 7$ ways to split: {Holi} vs. the rest, {Diwali} vs. the rest, {Holi, Diwali} vs. {Eid, none}, and so on."
             },
             {
               "label": "Sort",
-              "content": "None 10%, Diwali 20%, Eid 60%, Holi 80%."
+              "content": "Sorting by share gives none 10%, Diwali 20%, Eid 60%, and Holi 80%."
             },
             {
               "label": "Only cut this row",
-              "content": "{none} | {Diwali, Eid, Holi}, or {none, Diwali} | {Eid, Holi}, or {none, Diwali, Eid} | {Holi}. Three instead of seven."
+              "content": "Only three cuts remain: {none} | {Diwali, Eid, Holi}, {none, Diwali} | {Eid, Holi}, or {none, Diwali, Eid} | {Holi}. That is three instead of seven."
             },
             {
               "label": "Why is that enough?",
-              "content": "A division such as {none, Holi} | {Diwali, Eid} mixes the lowest with the highest. Swap Holi and Diwali, and both sides become purer."
+              "content": "A split like {none, Holi} | {Diwali, Eid} mixes the lowest with the highest. Swapping Holi and Diwali makes both sides purer."
             }
           ],
           "meta": {
-            "insight": "But be careful: a category with only 2 customers has a mean of 0%, 50% or 100% by pure chance, and lands at the edge of the row."
+            "insight": "Be careful with rare categories: a group with only 2 customers gets 0%, 50%, or 100% by pure chance and lands at the edge of the sorted row."
           }
         },
         {
           "id": "u-we-importance",
           "type": "worked-example",
           "title": "The importance in our tree of eight customers",
+          "content": "In our eight-customer tree, age splits all 8 customers with gain $0.3$, while temperature splits the remaining 5 with gain $0.32$. How do you compute each feature's importance?",
           "data": [
             {
               "label": "The first question",
-              "content": "Age, gain $0.3$. All 8 of 8 customers reach it: $1 \\cdot 0.3 = 0.3$."
+              "content": "Age has gain $0.3$ and all 8 of 8 customers reach it, contributing $1 \\cdot 0.3 = 0.3$."
             },
             {
               "label": "The second question",
-              "content": "Temperature, gain $0.32$. Only 5 of 8 reach it: $\\frac58 \\cdot 0.32 = 0.2$."
+              "content": "Temperature has gain $0.32$ and only 5 of 8 customers reach it, contributing $\\frac58 \\cdot 0.32 = 0.2$."
             },
             {
               "label": "Together",
-              "content": "$0.5$. That's exactly the impurity at the beginning, because all the leaves are pure in the end."
+              "content": "The sum is $0.5$, matching the starting impurity because every leaf ends up pure."
             },
             {
               "label": "Scale",
-              "content": "Age $\\frac{0.3}{0.5} = 60\\%$, temperature $\\frac{0.2}{0.5} = 40\\%$."
+              "content": "Scaling to percentages gives age $\\frac{0.3}{0.5} = 60\\%$ and temperature $\\frac{0.2}{0.5} = 40\\%$."
             }
           ],
           "meta": {
-            "insight": "It says how much this tree has used a feature, and not whether the feature is a cause."
+            "insight": "This shows how much the tree used each feature, not whether the feature is a true cause."
           }
         },
         {
@@ -979,7 +986,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Gini is no accident, and what a tree costs",
-          "content": "**Gini and the squared error.** Write the two classes as 0 and 1. The variance of a group is $p(1-p)$, and the Gini impurity is $2p(1-p)$. So Gini is exactly twice the variance! Classification and regression trees do the same thing.\n\n**Why the gain is never negative.** Gini and entropy are curved downwards (concave). The value for the mixed group is therefore always at least as large as the weighted mean of its parts. That's Jensen's inequality (A6.5).\n\n**How expensive is it?** Sort each feature, and then slide the threshold along while updating the counts. For $N$ examples and $d$ features, this costs about $d \\cdot N\\log N$ per level. A prediction needs only as many steps as the tree is deep.\n\n**Where it comes from.** *CART* by Breiman, Friedman, Olshen and Stone (1984) uses Gini and yes/no questions; scikit-learn builds on it. Ross Quinlan's *ID3* and *C4.5* use entropy.",
+          "content": "**Gini and the squared error.** Label the two classes 0 and 1. The group variance is $p(1-p)$ and Gini impurity is $2p(1-p)$, so Gini is exactly twice the variance. Classification and regression trees do the same thing.\n\n**Why the gain is never negative.** Gini and entropy curve downward (concave), so the mixed group's value is always at least the weighted average of its parts by Jensen's inequality (A6.5).\n\n**How expensive is it?** Sort each feature and slide the threshold while updating counts. For $N$ examples and $d$ features, each level costs about $d \\cdot N\\log N$, while predicting takes only one step per level of depth.\n\n**Where it comes from.** *CART* by Breiman, Friedman, Olshen and Stone (1984) uses Gini and binary questions, which scikit-learn builds on. Ross Quinlan's *ID3* and *C4.5* use entropy.",
           "data": {
             "level": "advanced"
           }
