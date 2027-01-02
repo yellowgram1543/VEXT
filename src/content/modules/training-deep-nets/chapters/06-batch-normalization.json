@@ -60,26 +60,27 @@
           "id": "u-we-bn",
           "type": "worked-example",
           "title": "Four examples, one neuron",
+          "content": "One neuron outputs the batch $z = 1, \\; 3, \\; 5, \\; 7$. Normalise these four values to mean 0 and spread 1, then apply the scale $\\gamma = 2$ and shift $\\beta = 10$.",
           "data": [
             {
               "label": "The batch",
-              "content": "$z = 1, \\; 3, \\; 5, \\; 7$."
+              "content": "The batch for one neuron is $z = 1, \\; 3, \\; 5, \\; 7$."
             },
             {
               "label": "Mean",
-              "content": "$\\mu = 4$."
+              "content": "The mean is $\\mu = 4$."
             },
             {
               "label": "Variance",
-              "content": "$\\frac{9 + 1 + 1 + 9}{4} = 5$. The root: $2.24$."
+              "content": "The variance is $\\frac{9 + 1 + 1 + 9}{4} = 5$, and its square root is $2.24$."
             },
             {
               "label": "Normalise",
-              "content": "$\\frac{1 - 4}{2.24} = -1.34$, $\\; -0.45$, $\\; 0.45$, $\\; 1.34$. Mean 0, spread 1 ✓."
+              "content": "Normalising gives $\\frac{1 - 4}{2.24} = -1.34$, $\\; -0.45$, $\\; 0.45$, and $\\; 1.34$, which have mean 0 and spread 1 ✓."
             },
             {
               "label": "The knobs",
-              "content": "Say, $\\gamma = 2$ and $\\beta = 10$: $7.32, \\; 9.11, \\; 10.89, \\; 12.68$."
+              "content": "With $\\gamma = 2$ and $\\beta = 10$, the outputs become $7.32, \\; 9.11, \\; 10.89, \\; 12.68$."
             },
             {
               "label": "What's been achieved?",
@@ -94,6 +95,7 @@
           "id": "u-we-table",
           "type": "worked-example",
           "title": "Three examples, two neurons: read the table in the right direction",
+          "content": "A layer outputs the matrix $Z = \\begin{pmatrix} 1 & 200 \\\\ 2 & 400 \\\\ 3 & 600 \\end{pmatrix}$ for three examples and two neurons. Normalise each column separately and compare the two resulting columns.",
           "data": [
             {
               "label": "The outputs of a layer",
@@ -101,15 +103,15 @@
             },
             {
               "label": "The first column",
-              "content": "Mean $2$, variance $\\frac23$, spread $0.816$. Normalised: $-1.22, \\; 0, \\; 1.22$."
+              "content": "The first column has mean $2$, variance $\\frac23$, and spread $0.816$, which normalises to $-1.22, \\; 0, \\; 1.22$."
             },
             {
               "label": "The second column",
-              "content": "Mean $400$, spread $163.3$. Normalised: $-1.22, \\; 0, \\; 1.22$."
+              "content": "The second column has mean $400$ and spread $163.3$, which also normalises to $-1.22, \\; 0, \\; 1.22$."
             },
             {
               "label": "Look!",
-              "content": "Both columns are the same now. The second neuron was 200 times as loud. For the next layer, this difference no longer exists."
+              "content": "Both columns are the same now. The second neuron used to be 200 times as loud, yet for the next layer that difference is gone."
             },
             {
               "label": "Is that a loss?",
@@ -183,6 +185,7 @@
           "id": "u-we-back",
           "type": "worked-example",
           "title": "Where do the three terms come from?",
+          "content": "Given $\\hat z_j = \\frac{z_j - \\mu}{s}$ with $s = \\sqrt{\\sigma^2}$, trace how changing $z_i$ affects all $\\hat z_j$ directly and through $\\mu$ and $s$, then check the formula on $z = 1, 3, 5, 7$ with $D = (1, 0, 0, 0)$.",
           "data": [
             {
               "label": "Write it down",
@@ -190,19 +193,19 @@
             },
             {
               "label": "The direct path",
-              "content": "$z_i$ only acts directly on $\\hat z_i$: $\\frac1s$. This gives $\\frac{D_i}{s}$."
+              "content": "Directly, $z_i$ only affects $\\hat z_i$ with slope $\\frac1s$, which gives $\\frac{D_i}{s}$."
             },
             {
               "label": "Through the mean",
-              "content": "$\\frac{\\partial\\mu}{\\partial z_i} = \\frac1B$, and $\\mu$ acts on every $\\hat z_j$ with $-\\frac1s$. Sum: $-\\frac1s \\cdot \\frac1B\\sum_j D_j = -\\frac{\\overline D}{s}$."
+              "content": "Here $\\frac{\\partial\\mu}{\\partial z_i} = \\frac1B$, and $\\mu$ affects every $\\hat z_j$ with $-\\frac1s$, giving the sum $-\\frac1s \\cdot \\frac1B\\sum_j D_j = -\\frac{\\overline D}{s}$."
             },
             {
               "label": "Through the variance",
-              "content": "$\\frac{\\partial s}{\\partial z_i} = \\frac{z_i - \\mu}{B s} = \\frac{\\hat z_i}{B}$, and $s$ acts on every $\\hat z_j$ with $-\\frac{\\hat z_j}{s}$. Sum: $-\\frac{\\hat z_i}{s} \\cdot \\frac1B \\sum_j D_j\\hat z_j$."
+              "content": "Here $\\frac{\\partial s}{\\partial z_i} = \\frac{z_i - \\mu}{B s} = \\frac{\\hat z_i}{B}$, and $s$ affects every $\\hat z_j$ with $-\\frac{\\hat z_j}{s}$, giving the sum $-\\frac{\\hat z_i}{s} \\cdot \\frac1B \\sum_j D_j\\hat z_j$."
             },
             {
               "label": "Add up",
-              "content": "All three together: the formula in the box ✓."
+              "content": "Adding all three paths together gives the formula in the box ✓."
             },
             {
               "label": "Check with numbers",
@@ -230,22 +233,23 @@
           "id": "u-we-stored",
           "type": "worked-example",
           "title": "How quickly does the stored value follow?",
+          "content": "A running mean starts at 0 and every batch has mean 4, updated with $0.9$ of the old value and $0.1$ of the new one. Track how quickly the stored mean catches up over 22 steps and beyond.",
           "data": [
             {
               "label": "The start",
-              "content": "Stored: 0. Every batch has the mean 4."
+              "content": "The stored mean starts at 0, while every batch has a mean of 4."
             },
             {
               "label": "After one step",
-              "content": "$0.9 \\cdot 0 + 0.1 \\cdot 4 = 0.4$."
+              "content": "After one step, the stored mean becomes $0.9 \\cdot 0 + 0.1 \\cdot 4 = 0.4$."
             },
             {
               "label": "After 22 steps",
-              "content": "$0.9^{22} = 0.1$: so $90\\%$ of 4, that's $3.6$."
+              "content": "Since $0.9^{22} = 0.1$, it has reached $90\\%$ of 4, which is $3.6$."
             },
             {
               "label": "After 50 steps",
-              "content": "$99.5\\%$. Good enough."
+              "content": "It reaches $99.5\\%$, which is good enough."
             },
             {
               "label": "The consequence",
@@ -264,6 +268,7 @@
           "id": "u-we-company",
           "type": "worked-example",
           "title": "One picture, three kinds of company",
+          "content": "A neuron outputs $z = 12$ for one picture, while the training mean is $10$ and spread is $2$. Check what batch normalization outputs when the picture is in a usual batch, in a louder batch with mean $20$ and spread $3$, alone, or in examination mode.",
           "data": [
             {
               "label": "The picture",
@@ -271,19 +276,19 @@
             },
             {
               "label": "In usual company",
-              "content": "The batch has about the same mean: $\\frac{12 - 10}{2} = 1$."
+              "content": "In usual company, the batch has about the same mean, giving $\\frac{12 - 10}{2} = 1$."
             },
             {
               "label": "Among louder ones",
-              "content": "The batch has the mean $20$ and the spread $3$: $\\frac{12 - 20}{3} = -2.7$. The *same* picture is now far below the average. Behind the ReLU: 0!"
+              "content": "With a batch mean of $20$ and spread of $3$, we get $\\frac{12 - 20}{3} = -2.7$. The *same* picture is now far below average, and behind the ReLU it becomes 0!"
             },
             {
               "label": "All alone",
-              "content": "Its own mean is $12$: $\\frac{0}{0}$, and thanks to $\\varepsilon$, 0. Nothing is left of it."
+              "content": "Alone, its own mean is $12$, giving $\\frac{0}{0}$ — or 0 thanks to $\\varepsilon$ — so nothing is left of it."
             },
             {
               "label": "In examination mode",
-              "content": "Always $\\frac{12 - 10}{2} = 1$, whatever the others are like."
+              "content": "In examination mode, it is always $\\frac{12 - 10}{2} = 1$, whatever the other pictures look like."
             }
           ],
           "meta": {
@@ -392,6 +397,7 @@
           "id": "u-we-rates",
           "type": "worked-example",
           "title": "What does it bring?",
+          "content": "Compare training with and without batch normalization across different learning rates, deeper networks (such as ten layers), and a bad starting setup.",
           "data": [
             {
               "label": "Compare rows 1 and 2",
@@ -399,11 +405,11 @@
             },
             {
               "label": "Rows 3 and 4",
-              "content": "With ten layers, without the box only the smallest rate works, and even that isn't great. With it: every rate up to 0.1."
+              "content": "With ten layers, only the smallest rate works without the box, and even that isn't great. With it, every rate up to 0.1 works."
             },
             {
               "label": "Rows 5 and 6",
-              "content": "The bad start from C2.1. Without the box: pure guessing, at any rate. With it: as if nothing had been wrong."
+              "content": "With the bad start from C2.1, leaving out the box gives pure guessing at any rate. With the box, it trains as if nothing had been wrong."
             },
             {
               "label": "So the gain is",
@@ -431,10 +437,11 @@
           "id": "u-we-scale",
           "type": "worked-example",
           "title": "How the learning rate regulates itself",
+          "content": "Suppose the weights $W$ of a layer before batch normalization double in size. Trace how the output, the gradient, and the relative step size change, and what weight decay does.",
           "data": [
             {
               "label": "The output doesn't depend on the size of W",
-              "content": "$\\text{BN}(2W) = \\text{BN}(W)$."
+              "content": "Doubling the weights leaves the output unchanged: $\\text{BN}(2W) = \\text{BN}(W)$."
             },
             {
               "label": "So what about the slope?",
@@ -442,7 +449,7 @@
             },
             {
               "label": "A step",
-              "content": "The change, compared with the size of $W$: slope half, size double. So only a *quarter*."
+              "content": "Compared with the size of $W$, the slope is half as large while the size is double, so the relative change is only a *quarter*."
             },
             {
               "label": "If a step was too long",
@@ -450,7 +457,7 @@
             },
             {
               "label": "And weight decay?",
-              "content": "Pulls $W$ back. It doesn't change the output at all! But it makes the steps relatively *longer* again. In networks with batch norm, weight decay is really a control for the learning rate."
+              "content": "Weight decay pulls $W$ back without changing the output at all, and makes the steps relatively *longer* again. In networks with batch norm, weight decay really acts as a control for the learning rate."
             }
           ],
           "meta": {
@@ -509,10 +516,11 @@
           "id": "u-we-image",
           "type": "worked-example",
           "title": "Image layers: who's averaged with whom?",
+          "content": "An image layer outputs a tensor of shape $(32, 64, 28, 28)$ for batch, channels, height, and width. Find which dimensions batch normalization averages over and how many numbers it averages per channel.",
           "data": [
             {
               "label": "The shape",
-              "content": "(batch, channels, height, width), for example $(32, 64, 28, 28)$."
+              "content": "The tensor has shape (batch, channels, height, width), for example $(32, 64, 28, 28)$."
             },
             {
               "label": "One pair of knobs per channel",
@@ -520,7 +528,7 @@
             },
             {
               "label": "The mean is taken over",
-              "content": "Batch, height and width: $32 \\cdot 28 \\cdot 28 = 25{,}088$ numbers per channel."
+              "content": "We average over batch, height, and width, which is $32 \\cdot 28 \\cdot 28 = 25{,}088$ numbers per channel."
             },
             {
               "label": "A pleasant consequence",
@@ -528,7 +536,7 @@
             },
             {
               "label": "In PyTorch",
-              "content": "`nn.BatchNorm2d(64)`: 64 pairs of knobs, so 128 numbers to learn, and another 128 that are stored."
+              "content": "In PyTorch, `nn.BatchNorm2d(64)` creates 64 pairs of knobs, which means 128 numbers to learn and another 128 that are stored."
             }
           ],
           "meta": {
@@ -548,6 +556,7 @@
           "id": "u-we-debug",
           "type": "worked-example",
           "title": "Good in training, bad in the examination: is it the normalization?",
+          "content": "A network performs well during training but poorly in examination mode. Describe how to test whether batch normalization is the cause, and list the common reasons it happens.",
           "data": [
             {
               "label": "The test",
@@ -582,6 +591,7 @@
           "id": "u-we-fuse",
           "type": "worked-example",
           "title": "For use: make it disappear",
+          "content": "In examination mode, $\\mu, \\sigma^2, \\gamma, \\beta$ are fixed numbers. Fold batch normalization into the linear layer before it, and check the fused layer on $w = 3$, $b = 0$, $\\mu = 4$, $s = 2$, $\\gamma = 6$, $\\beta = 1$ at $x = 2$.",
           "data": [
             {
               "label": "In the examination, everything is fixed",
@@ -589,15 +599,15 @@
             },
             {
               "label": "Put it into the layer before it",
-              "content": "$\\gamma\\frac{(\\mathbf x W + b) - \\mu}{s} + \\beta = \\mathbf x\\left(W\\frac\\gamma s\\right) + \\left(\\frac{(b - \\mu)\\gamma}{s} + \\beta\\right)$."
+              "content": "Putting it into the previous layer gives $\\gamma\\frac{(\\mathbf x W + b) - \\mu}{s} + \\beta = \\mathbf x\\left(W\\frac\\gamma s\\right) + \\left(\\frac{(b - \\mu)\\gamma}{s} + \\beta\\right)$."
             },
             {
               "label": "So",
-              "content": "New weights $W\\frac{\\gamma}{s}$, and a new bias. One layer instead of two, with *exactly* the same result."
+              "content": "This gives new weights $W\\frac{\\gamma}{s}$ and a new bias — one layer instead of two, with *exactly* the same result."
             },
             {
               "label": "With numbers",
-              "content": "$w = 3$, $b = 0$, $\\mu = 4$, $s = 2$, $\\gamma = 6$, $\\beta = 1$: new weight $9$, new bias $-12 + 1 = -11$. Check with $x = 2$: before $6 \\cdot \\frac{6 - 4}{2} + 1 = 7$, after $18 - 11 = 7$ ✓."
+              "content": "With $w = 3$, $b = 0$, $\\mu = 4$, $s = 2$, $\\gamma = 6$, and $\\beta = 1$, the new weight is $9$ and the new bias is $-12 + 1 = -11$. Checking at $x = 2$ gives $6 \\cdot \\frac{6 - 4}{2} + 1 = 7$ before fusing and $18 - 11 = 7$ after ✓."
             },
             {
               "label": "What's it good for?",
