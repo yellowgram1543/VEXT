@@ -97,22 +97,23 @@
           "id": "u-we-curve",
           "type": "worked-example",
           "title": "What the row tells you",
+          "content": "A dataset has 120 examples, two useful columns, and background noise of 1. What happens to the model's error when you drop a useful column or add many useless columns alongside the useful ones?",
           "data": [
             {
               "label": "One column",
-              "content": "One of the two useful columns is missing. The error is $2.05$."
+              "content": "When one of the two useful columns is missing, the error is $2.05$."
             },
             {
               "label": "Both of them",
-              "content": "$1.02$. The noise in the data itself is $1$. It can't get much better."
+              "content": "With both useful columns included, the error drops to $1.02$, which is right near the data's own noise floor of $1$, so it can't get much better."
             },
             {
               "label": "8 extra useless columns",
-              "content": "$1.09$ — barely any damage."
+              "content": "The error rises to $1.09$, which causes barely any damage."
             },
             {
               "label": "60 useless ones",
-              "content": "$2.09$ — more than double the error, even though *all* the useful information is still there!"
+              "content": "The error jumps to $2.09$, which is more than double, even though *all* the useful information is still there!"
             },
             {
               "label": "Why?",
@@ -206,26 +207,27 @@
           "id": "u-we-mi",
           "type": "worked-example",
           "title": "A relationship that the correlation doesn't see",
+          "content": "You record 2 cold days, 4 mild days, and 2 hot days coded as $-1, 0, 1$, where the stall is busy on cold and hot days but quiet on mild ones. How do correlation and mutual information score the link between temperature and busyness?",
           "data": [
             {
               "label": "Eight days",
-              "content": "Temperature: 2 cold days, 4 mild ones, 2 hot ones, as $-1, 0, 1$. The stall is busy on cold days (hot chai!) *and* on hot days (cold chai!), but not on mild ones."
+              "content": "Temperature takes the values $-1, 0, 1$ on 2 cold days, 4 mild ones, and 2 hot ones, and the stall is busy on cold days (hot chai!) *and* on hot days (cold chai!), while staying quiet on mild ones."
             },
             {
               "label": "The correlation",
-              "content": "On the left, it goes down, and on the right, up. In total: $0$. A filter with the correlation would throw out the temperature!"
+              "content": "Because the pattern goes down on the left and up on the right, the overall correlation is $0$, so a correlation filter would throw temperature out!"
             },
             {
               "label": "The entropy",
-              "content": "4 days were busy, and 4 weren't: $H(Y) = 1$ bit. One yes/no question."
+              "content": "Since 4 days were busy and 4 weren't, the entropy is $H(Y) = 1$ bit, which equals one yes/no question."
             },
             {
               "label": "If I know the temperature",
-              "content": "Cold: surely busy. Mild: surely not. Hot: surely busy. No uncertainty at all: $H(Y \\mid X) = 0$."
+              "content": "Once you know the temperature, there is no uncertainty left at all: cold days are definitely busy, mild days are definitely not, and hot days are definitely busy, so $H(Y \\mid X) = 0$."
             },
             {
               "label": "The mutual information",
-              "content": "$1 - 0 = 1$ bit. The temperature tells you *everything*."
+              "content": "Subtracting gives $1 - 0 = 1$ bit of mutual information, which means temperature tells you *everything*."
             }
           ],
           "meta": {
@@ -236,6 +238,7 @@
           "id": "u-we-mi2",
           "type": "worked-example",
           "title": "A column that helps a little",
+          "content": "Across 8 days, it rained on 4 days (3 of them busy) and stayed dry on 4 days (1 of them busy). How much mutual information does rain carry about whether the stall is busy?",
           "data": [
             {
               "label": "Rain",
@@ -243,23 +246,23 @@
             },
             {
               "label": "Without knowing the weather",
-              "content": "4 of 8: $H(Y) = 1$ bit."
+              "content": "Without knowing the weather, 4 of the 8 days are busy, so $H(Y) = 1$ bit."
             },
             {
               "label": "If it's raining",
-              "content": "The shares are $\\frac34$ and $\\frac14$: $H = -\\frac34\\log_2\\frac34 - \\frac14\\log_2\\frac14 \\approx 0.81$ bits."
+              "content": "When it's raining, the shares are $\\frac34$ and $\\frac14$, which gives $H = -\\frac34\\log_2\\frac34 - \\frac14\\log_2\\frac14 \\approx 0.81$ bits."
             },
             {
               "label": "If it's dry",
-              "content": "$\\frac14$ and $\\frac34$: also $0.81$."
+              "content": "When it's dry, the shares are $\\frac14$ and $\\frac34$, which also gives $0.81$."
             },
             {
               "label": "The mutual information",
-              "content": "$1 - 0.81 = 0.19$ bits. It helps, but only a little."
+              "content": "The mutual information is $1 - 0.81 = 0.19$ bits, so rain helps, but only a little."
             }
           ],
           "meta": {
-            "insight": "\"3 of 4\" sounds like a strong relationship. In bits, it's only a fifth of a question. Most columns in real life are like this one."
+            "insight": "\"3 of 4\" sounds like a strong link, yet in bits it is only a fifth of a question, and most real-world columns look like this."
           }
         },
         {
@@ -575,13 +578,14 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Wrappers",
-            "body": "A **[[wrapper method]]** asks the model itself: how good are you with *these* columns? The error in cross-validation decides. Two directions:\n\n**[[Forward selection]]:** start with nothing.\n\n1. Try each column on its own. Keep the best one.\n2. Try each of the remaining ones *in addition*. Keep the best one.\n3. Continue until no remaining column improves the score.\n\n**[[Recursive feature elimination]] (RFE):** start with everything. Train, throw out the column with the smallest weight (or importance), train again, and so on. (The columns must be scaled first, or else the sizes of the weights can't be compared.)\n\nWith 20 columns, forward selection needs at most $20 + 19 + \\dots + 1 = 210$ tests instead of a million. The price: both are *greedy*. They never take back a decision."
+            "body": "A **[[wrapper method]]** asks the model itself how well it performs with *these* columns, using the cross-validation error to decide. It works in two directions:\n\n**[[Forward selection]]:** start with no columns at all.\n\n1. Try each column on its own, and keep the best one.\n2. Try adding each remaining column *on top of* what you already have, and keep the best one.\n3. Continue until no remaining column improves the score.\n\n**[[Recursive feature elimination]] (RFE):** start with every column, then train, drop the column with the smallest weight (or importance), train again, and repeat. (The columns must be scaled first, or else the sizes of the weights can't be compared.)\n\nWith 20 columns, forward selection needs at most $20 + 19 + \\dots + 1 = 210$ tests instead of a million. The trade-off is that both methods are *greedy*, so they never take back an earlier decision."
           }
         },
         {
           "id": "u-we-forward",
           "type": "worked-example",
           "title": "Forward selection by hand",
+          "content": "You have three columns — temperature in °C, temperature in °F, and market day — and a baseline error of 100 with no columns. Which columns does forward selection pick, and how does that differ from a filter?",
           "data": [
             {
               "label": "Three columns",
@@ -589,11 +593,11 @@
             },
             {
               "label": "Round 1",
-              "content": "°C alone: 60. °F alone: 60. Market alone: 90. We take °C."
+              "content": "Trying each column alone gives an error of 60 for °C, 60 for °F, and 90 for market day, so we pick °C."
             },
             {
               "label": "Round 2",
-              "content": "°C and °F: 60. °C and market: 35. We take the market!"
+              "content": "Pairing °C with °F still gives 60, while pairing °C with market day drops the error to 35, so we pick market day!"
             },
             {
               "label": "Compare with a filter",
@@ -612,10 +616,11 @@
           "id": "u-we-greedy",
           "type": "worked-example",
           "title": "Where greedy goes wrong",
+          "content": "Three columns have individual errors of 50 for $A$, 80 for $B$, and 80 for $C$, while $B$ and $C$ *together* achieve an error of 10. Trace how forward selection picks columns here and why it can miss the cleaner pair.",
           "data": [
             {
               "label": "The situation",
-              "content": "$A$ alone: error 50. $B$ alone: 80. $C$ alone: 80. $B$ and $C$ *together*: 10."
+              "content": "On their own, $A$ gives an error of 50, $B$ gives 80, and $C$ gives 80, while $B$ and $C$ *together* reach an error of 10."
             },
             {
               "label": "Round 1",
@@ -627,11 +632,11 @@
             },
             {
               "label": "Round 3",
-              "content": "All three: 10. It takes $C$, too."
+              "content": "All three together reach 10, so it adds $C$ too."
             },
             {
               "label": "The result",
-              "content": "Three columns, although $B$ and $C$ would have been enough. And if $A$ and $B$ had been no better than $A$ alone, it would have stopped with 50."
+              "content": "You end up with three columns even though $B$ and $C$ alone would have been enough, and if $A$ with $B$ had been no better than $A$ alone, forward selection would have stopped at 50."
             }
           ],
           "meta": {
@@ -662,6 +667,7 @@
           "id": "u-we-perm",
           "type": "worked-example",
           "title": "Shuffle and measure",
+          "content": "A trained model achieves 90% accuracy on validation data, and you test feature importance by shuffling temperature, crows, or °C when °F is also in the model. What does each permutation score tell you?",
           "data": [
             {
               "label": "The finished model",
@@ -669,19 +675,19 @@
             },
             {
               "label": "Shuffle the temperature",
-              "content": "Three times: 70%, 72%, 68%. On average, 70%. Importance: $90 - 70 = 20$ points."
+              "content": "Shuffling temperature three times drops accuracy to 70%, 72%, and 68%, or 70% on average, giving an importance of $90 - 70 = 20$ points."
             },
             {
               "label": "Shuffle the crows",
-              "content": "90%, 91%, 89%. Importance: 0. (It can also be slightly negative. That's noise.)"
+              "content": "Shuffling the crows column gives 90%, 91%, and 89%, so its importance is 0. (It can even turn out slightly negative due to random noise.)"
             },
             {
               "label": "Shuffle °C, if °F is also in the model",
-              "content": "88%. Only 2 points! The model simply reads the temperature from the other column."
+              "content": "Shuffling °C when °F is still in the model only drops accuracy to 88%, a 2-point change, because the model simply reads the temperature from the other column."
             },
             {
               "label": "The danger",
-              "content": "The same happens with °F. Both look unimportant. If you throw out *both* of them, the model collapses."
+              "content": "The same thing happens with °F, so both columns look unimportant, and if you drop *both* of them, the model collapses."
             }
           ],
           "meta": {
@@ -750,6 +756,7 @@
           "id": "u-we-found",
           "type": "worked-example",
           "title": "What the table tells you",
+          "content": "Four selection methods (correlation, lasso, mutual information, and a forest with permutation importance) are run on a synthetic dataset containing linear, duplicate, curved, and two-column team signals plus noise columns. Which signals does each method catch, and which does it miss?",
           "data": [
             {
               "label": "Correlation and lasso",
@@ -757,11 +764,11 @@
             },
             {
               "label": "Mutual information",
-              "content": "It finds the curve. But not the team, because it looks at each column on its own."
+              "content": "Mutual information catches the curve, but it misses the team because it inspects each column on its own."
             },
             {
               "label": "The forest with permutation",
-              "content": "It finds the curve *and* the team. It can bend, and it can combine."
+              "content": "The forest with permutation importance catches both the curve *and* the team, because trees can bend and combine columns."
             },
             {
               "label": "And the twin?",
@@ -782,17 +789,18 @@
           "data": {
             "variant": "warning",
             "label": "Part 5: The great trap",
-            "body": "Now we'll do something absurd. We take 60 patients and 2,000 lab values, and *all of these are random numbers*. The diagnosis is a coin toss, too. There's nothing to find here.\n\n1. We calculate the correlation of each column with the diagnosis, and keep the 20 best ones.\n2. Using those 20 columns, we evaluate a logistic regression *carefully* with 5-fold cross-validation.\n\nThe result: **93% accuracy.**\n\nFor random numbers! How can that be? Step 1 used the diagnoses of *all* 60 patients, including those who are later in the test fold. Among 2,000 columns, some always fit the 60 diagnoses by chance, and we've picked out exactly those. The cross-validation then only checks whether they fit. Of course they do.\n\nIf you choose the columns again *inside* each fold, only from the training part, you get **51%**. That's the truth: a coin toss.\n\nThis isn't just a beginner's mistake — it has turned up repeatedly in published medical studies."
+            "body": "Now try an absurd experiment: take 60 patients and 2,000 lab values where *every number is pure random noise*, and the diagnosis is a coin toss too, so there is nothing real to find.\n\n1. Compute the correlation of each column with the diagnosis, and keep the 20 best ones.\n2. Using those 20 columns, evaluate a logistic regression *carefully* with 5-fold cross-validation.\n\nThe result is **93% accuracy** on pure random numbers!\n\nHow can that happen? Step 1 used the diagnoses of *all* 60 patients, including those who later end up in the test fold. Among 2,000 random columns, a few always line up with the 60 diagnoses by chance, and we hand-picked those exact columns, so cross-validation only confirms that they fit.\n\nIf instead you select the columns freshly *inside* each fold using only the training split, accuracy drops to **51%**, which is the honest coin-toss truth.\n\nThis isn't just a beginner's mistake — it has turned up repeatedly in published medical studies."
           }
         },
         {
           "id": "u-we-noise",
           "type": "worked-example",
           "title": "How large does a correlation get by chance?",
+          "content": "Suppose you have $n$ examples and $p$ pure-noise columns, such as 60 patients or 40 columns over 20 days. How large can the biggest spurious correlation get purely by chance?",
           "data": [
             {
               "label": "One column",
-              "content": "With $n$ examples, a noise column typically has a correlation of about $\\frac{1}{\\sqrt n}$. With 60, that's $0.13$. Harmless."
+              "content": "With $n$ examples, a noise column typically has a correlation of about $\\frac{1}{\\sqrt n}$, which is a harmless $0.13$ with 60 examples."
             },
             {
               "label": "The best of many",
@@ -800,11 +808,11 @@
             },
             {
               "label": "2,000 columns, 60 patients",
-              "content": "$\\sqrt{\\frac{2 \\cdot 7.6}{60}} \\approx 0.50$. In our experiment, it was $0.45$ on average."
+              "content": "The rule gives $\\sqrt{\\frac{2 \\cdot 7.6}{60}} \\approx 0.50$, and in our experiment the average was $0.45$."
             },
             {
               "label": "The helper's crows",
-              "content": "40 columns and 20 days: $\\sqrt{\\frac{2 \\cdot 3.69}{20}} \\approx 0.61$. Exactly what he found!"
+              "content": "For the helper's 40 columns over 20 days, it gives $\\sqrt{\\frac{2 \\cdot 3.69}{20}} \\approx 0.61$, which matches what he found!"
             }
           ],
           "meta": {
@@ -925,26 +933,27 @@
           "id": "u-we-stable",
           "type": "worked-example",
           "title": "Reading the bars",
+          "content": "A feature-selection method is repeated across 100 bootstrap rounds on three true columns and several noise columns. How often each column is chosen tells you which ones you can actually trust.",
           "data": [
             {
               "label": "Column 1",
-              "content": "Chosen in 100 of 100 rounds. You can rely on it."
+              "content": "It is chosen in 100 of 100 rounds, so you can rely on it."
             },
             {
               "label": "Column 2",
-              "content": "94 of 100. Quite certain, too."
+              "content": "It is chosen in 94 of 100 rounds, which is also quite certain."
             },
             {
               "label": "Column 3",
-              "content": "3 of 100. And yet it's *real*: we've built it in ourselves! But its influence is weak, and in these few examples, chance has covered it up. Several noise columns do better."
+              "content": "It is chosen in only 3 of 100 rounds, even though it's *real* because we built it in ourselves! Its influence is weak, so in these few examples chance covers it up and several noise columns do better."
             },
             {
               "label": "The best noise column",
-              "content": "23 of 100. So a frequency like this one proves nothing."
+              "content": "The best noise column appears in 23 out of 100 rounds, which shows that a frequency like that proves nothing on its own."
             },
             {
               "label": "The conclusion",
-              "content": "Keep the first two. For the third one, there's only one honest answer: \"With these data, we can't tell. We need more of them.\""
+              "content": "Keep the first two columns, and for the third one give the only honest answer: we can't tell from this data and need more examples."
             }
           ],
           "meta": {
