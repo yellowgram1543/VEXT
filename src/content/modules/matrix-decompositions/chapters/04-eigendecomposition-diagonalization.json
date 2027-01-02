@@ -878,6 +878,22 @@
               "question": "What is the smallest eigenvalue of $\\begin{bmatrix} 2 & -1 \\\\ -1 & 2 \\end{bmatrix}$? (Is it positive definite?)",
               "answer": "1",
               "hint": "Eigenvectors $(1, 1)$ and $(1, -1)$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "What's the geometric multiplicity of the eigenvalue 2 of $\\begin{bmatrix} 2 & 1 & 0 \\\\ 0 & 2 & 0 \\\\ 0 & 0 & 2 \\end{bmatrix}$?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "Subtract the eigenvalue on the diagonal, and find the rank of what's left."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "For which value of $k$ can $\\begin{bmatrix} 3 & 1 & k \\\\ 0 & 2 & 4 \\\\ 0 & 0 & 3 \\end{bmatrix}$ be diagonalised?",
+              "answer": "-4",
+              "tolerance": 0.001,
+              "hint": "Only the repeated eigenvalue can cause trouble. It needs two independent eigenvectors, so which rank does $A - \\lambda I$ have to have?"
             }
           ]
         },
@@ -907,6 +923,20 @@
               "hints": [
                 "`vals, Q = np.linalg.eigh(S)`.",
                 "`Q @ np.diag(f(vals)) @ Q.T`."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write two functions. `geometric(A, value)` returns the geometric multiplicity of the eigenvalue `value`. `can_diagonalise(A, algebraic)` returns `True` if `A` can be diagonalised with real numbers. `algebraic` is a dictionary with all the **real** eigenvalues of `A` and their algebraic multiplicities, such as `{2: 2, 3: 1}`.",
+              "initialCode": "import numpy as np\n\ndef geometric(A, value):\n    # TODO: n minus the rank of A - value * I\n    pass\n\ndef can_diagonalise(A, algebraic):\n    # TODO 1: are there n real eigenvalues, counted with multiplicity?\n    # TODO 2: are both multiplicities equal for EVERY eigenvalue?\n    pass\n\nprint(can_diagonalise([[3, 0, 1], [1, 2, 1], [0, 0, 2]], {2: 2, 3: 1}))\nprint(can_diagonalise([[3, 0, 1], [1, 2, 0], [0, 0, 2]], {2: 2, 3: 1}))",
+              "solution": "import numpy as np\n\ndef geometric(A, value):\n    n = len(A)\n    return int(n - np.linalg.matrix_rank(np.array(A, dtype=float) - value * np.eye(n)))\n\ndef can_diagonalise(A, algebraic):\n    if sum(algebraic.values()) != len(A):\n        return False\n    return all(geometric(A, value) == count for value, count in algebraic.items())\n\nprint(can_diagonalise([[3, 0, 1], [1, 2, 1], [0, 0, 2]], {2: 2, 3: 1}))\nprint(can_diagonalise([[3, 0, 1], [1, 2, 0], [0, 0, 2]], {2: 2, 3: 1}))",
+              "expected": "True\nFalse",
+              "tests": "assert geometric([[3, 0, 1], [1, 2, 1], [0, 0, 2]], 2) == 2, 'two independent eigenvectors'\nassert geometric([[3, 0, 1], [1, 2, 0], [0, 0, 2]], 2) == 1\nassert can_diagonalise([[3, 0, 1], [1, 2, 1], [0, 0, 2]], {2: 2, 3: 1}) is True\nassert can_diagonalise([[3, 0, 1], [1, 2, 0], [0, 0, 2]], {2: 2, 3: 1}) is False, 'the eigenvalue 2 has too few eigenvectors'\nassert can_diagonalise([[1, 1], [0, 1]], {1: 2}) is False, 'a shear'\nassert can_diagonalise([[1, 0], [0, 1]], {1: 2}) is True, 'the identity is already diagonal'\nassert can_diagonalise([[0, -1], [1, 0]], {}) is False, 'a rotation has no real eigenvalues at all'\nassert can_diagonalise([[2, 0, 0], [0, 0, -1], [0, 1, 0]], {2: 1}) is False, 'only one real eigenvalue, but three are needed'",
+              "hints": [
+                "`np.linalg.matrix_rank` gives the rank, and `np.eye(n)` the identity.",
+                "Check the number of real eigenvalues first. If some are missing, the answer is already clear.",
+                "`all(...)` is `True` only if the condition holds for every eigenvalue."
               ]
             }
           ]
