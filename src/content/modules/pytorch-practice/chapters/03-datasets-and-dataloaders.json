@@ -1177,7 +1177,7 @@
               "question": "And how many examples does the last batch have?",
               "answer": "40",
               "tolerance": 0.001,
-              "hint": "$1000 - 20 \\cdot 48$"
+              "hint": "Subtract all full batches from the total dataset size to find the leftover examples in the final batch."
             },
             {
               "id": "pm-3",
@@ -1185,7 +1185,7 @@
               "question": "Three batches with 32, 32 and 16 examples have the mean losses $0.5, \\; 0.7, \\; 1.0$. What's the mean loss of the epoch?",
               "answer": "0.68",
               "tolerance": 0.001,
-              "hint": "$\\frac{16 + 22.4 + 16}{80}$"
+              "hint": "Weight each batch loss $L_i$ by its batch size $n_i$, then divide by the total example count: $\\frac{\\sum n_i L_i}{\\sum n_i}$."
             },
             {
               "id": "pm-4",
@@ -1193,7 +1193,7 @@
               "question": "100 values have the sum 300, and the sum of their squares is 1,300. What's the standard deviation?",
               "answer": "2",
               "tolerance": 0.001,
-              "hint": "$\\sqrt{13 - 9}$"
+              "hint": "Use the identity $\\text{Var} = \\frac{\\sum x^2}{n} - \\left(\\frac{\\sum x}{n}\\right)^2$, then take the square root for standard deviation."
             },
             {
               "id": "pm-5",
@@ -1201,7 +1201,7 @@
               "question": "A batch contains sentences with 4, 10, 6 and 4 words. How many places in the table are empty?",
               "answer": "16",
               "tolerance": 0.001,
-              "hint": "$40 - 24$"
+              "hint": "Padding expands every sequence in a batch to the length $L_{\\max}$ of the longest sequence. Subtract the sum of real lengths from $B \\cdot L_{\\max}$."
             },
             {
               "id": "pm-6",
@@ -1209,7 +1209,7 @@
               "question": "A row in time has 500 values. Windows with 20 in the past, and the target is the next value. How many examples are there?",
               "answer": "480",
               "tolerance": 0.001,
-              "hint": "$500 - 20$"
+              "hint": "Each window of length $W$ predicts the next value, so a series of length $N$ yields $N - W$ valid examples."
             },
             {
               "id": "pm-7",
@@ -1217,7 +1217,7 @@
               "question": "1% of the examples are rare. What's the probability that there's at least one of them in a batch of 32? (2 decimals)",
               "answer": "0.28",
               "tolerance": 0.006,
-              "hint": "$1 - 0.99^{32}$"
+              "hint": "The chance of at least one hit equals 1 minus the chance that every draw in the batch misses: $1 - (1 - p)^B$."
             },
             {
               "id": "pm-8",
@@ -1225,7 +1225,7 @@
               "question": "A sampler draws 6,000 examples per epoch, and half of them from a class with 150 examples. How often is each of them drawn on average?",
               "answer": "20",
               "tolerance": 0.001,
-              "hint": "$\\frac{3000}{150}$"
+              "hint": "Divide the total number drawn from that class (draw count times class share) by the number of unique examples in that class."
             },
             {
               "id": "pm-9",
@@ -1233,7 +1233,7 @@
               "question": "Preparing a batch takes 300 ms, and the network needs 50 ms. How many helpers do you need at least so that it doesn't have to wait?",
               "answer": "6",
               "tolerance": 0.001,
-              "hint": "$\\frac{300}{50}$"
+              "hint": "Divide the batch preparation time by the network's step time so the GPU never sits idle waiting for data."
             }
           ]
         },

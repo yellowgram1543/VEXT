@@ -1027,7 +1027,7 @@
               "question": "12,000 examples, batch size 100, 25 epochs. How many steps are there altogether?",
               "answer": "3000",
               "tolerance": 0.001,
-              "hint": "$120 \\cdot 25$"
+              "hint": "Find steps per epoch by dividing dataset size by batch size, then multiply by the number of epochs."
             },
             {
               "id": "pm-2",
@@ -1035,7 +1035,7 @@
               "question": "The losses of two batches are $0.4$ (100 examples) and $0.9$ (25 examples). What's the mean over all the examples?",
               "answer": "0.5",
               "tolerance": 0.001,
-              "hint": "$\\frac{40 + 22.5}{125}$"
+              "hint": "Compute the example-weighted mean: $\\frac{n_1 L_1 + n_2 L_2}{n_1 + n_2}$, where $n_i$ is the batch size and $L_i$ is its mean loss."
             },
             {
               "id": "pm-3",
@@ -1043,7 +1043,7 @@
               "question": "The slope has the size 8, and `max_norm` is 2. By which factor is each slope multiplied?",
               "answer": "0.25",
               "tolerance": 0.0001,
-              "hint": "$\\frac28$: the direction stays"
+              "hint": "Gradient clipping scales the entire vector by $\\frac{M}{\\|g\\|}$, where $M$ is `max_norm` and $\\|g\\|$ is the slope size. The direction stays the same."
             },
             {
               "id": "pm-4",
@@ -1051,7 +1051,7 @@
               "question": "Of 50 real coats, 40 are called a coat, and altogether the network says *coat* 64 times. What's the precision?",
               "answer": "0.625",
               "tolerance": 0.0001,
-              "hint": "$\\frac{40}{64}$"
+              "hint": "Precision divides true positives by all predicted positives: $\\frac{\\text{TP}}{\\text{TP} + \\text{FP}}$."
             },
             {
               "id": "pm-5",
@@ -1059,7 +1059,7 @@
               "question": "And the recall?",
               "answer": "0.8",
               "tolerance": 0.0001,
-              "hint": "$\\frac{40}{50}$"
+              "hint": "Recall divides true positives by all actual positives: $\\frac{\\text{TP}}{\\text{TP} + \\text{FN}}$."
             },
             {
               "id": "pm-6",
@@ -1075,7 +1075,7 @@
               "question": "The validation losses are $0.9, 0.7, 0.6, 0.65, 0.62, 0.58, 0.6, 0.61, 0.59$. With patience 3, after which epoch does the training stop? (count from 1)",
               "answer": "9",
               "tolerance": 0.001,
-              "hint": "The lowest value is in epoch 6. Epochs 7, 8 and 9 don't beat it."
+              "hint": "Track the best (lowest) validation loss so far, reset the waiting counter whenever a new record appears, and stop once it hits the patience limit."
             },
             {
               "id": "pm-8",
@@ -1083,7 +1083,7 @@
               "question": "2,500 test examples, 90% right. How large is the spread due to chance, in percentage points?",
               "answer": "0.6",
               "tolerance": 0.001,
-              "hint": "$\\sqrt{\\frac{0.9 \\cdot 0.1}{2500}}$"
+              "hint": "The standard error of a proportion $p$ over $n$ examples is $\\sqrt{\\frac{p(1 - p)}{n}}$. Convert the result to percentage points."
             },
             {
               "id": "pm-9",
@@ -1091,7 +1091,7 @@
               "question": "The simple model makes 16% mistakes, and your network 12%. What share of the mistakes of the simple model is avoided, in per cent?",
               "answer": "25",
               "tolerance": 0.001,
-              "hint": "$\\frac{16 - 12}{16}$"
+              "hint": "Relative error reduction divides the drop in error by the baseline error: $\\frac{e_{\\text{base}} - e_{\\text{new}}}{e_{\\text{base}}}$, then convert to percent."
             }
           ]
         },

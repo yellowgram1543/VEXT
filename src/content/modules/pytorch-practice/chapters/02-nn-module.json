@@ -1203,7 +1203,7 @@
               "question": "How many numbers does `nn.Linear(100, 30)` learn?",
               "answer": "3030",
               "tolerance": 0.001,
-              "hint": "$100 \\cdot 30 + 30$"
+              "hint": "A `nn.Linear(d_in, d_out)` layer stores a weight matrix of size $d_{\\text{in}} \\cdot d_{\\text{out}}$ plus a bias vector of length $d_{\\text{out}}$."
             },
             {
               "id": "pm-2",
@@ -1219,7 +1219,7 @@
               "question": "`nn.Sequential(nn.Linear(10, 20), nn.ReLU(), nn.Linear(20, 5))`: how many numbers altogether?",
               "answer": "325",
               "tolerance": 0.001,
-              "hint": "$220 + 105$"
+              "hint": "Add weights plus biases for every `Linear` layer: $d_{\\text{in}} \\cdot d_{\\text{out}} + d_{\\text{out}}$. Activation layers like `ReLU` have no parameters."
             },
             {
               "id": "pm-4",
@@ -1243,7 +1243,7 @@
               "question": "The scores are $(0, 0, 0, 0)$, and class 2 is right. What does `F.cross_entropy` give? (2 decimals)",
               "answer": "1.39",
               "tolerance": 0.006,
-              "hint": "$\\ln 4$"
+              "hint": "Equal scores give equal probabilities $p = \\frac{1}{K}$ across all $K$ classes. Cross-entropy loss is $-\\ln p = \\ln K$."
             },
             {
               "id": "pm-7",
@@ -1251,7 +1251,7 @@
               "question": "`nn.Dropout(0.2)` in training: by which factor are the numbers multiplied that are kept?",
               "answer": "1.25",
               "tolerance": 0.001,
-              "hint": "$\\frac{1}{1 - 0.2}$: so that the mean stays the same."
+              "hint": "During training, inverted dropout divides surviving activations by the keep probability: $\\frac{1}{1 - p}$, so the mean stays unchanged."
             },
             {
               "id": "pm-8",
@@ -1259,7 +1259,7 @@
               "question": "SGD with momentum $0.5$ and rate $0.1$. The loss is $3w$, so the slope is always 3. Start at $w = 1$. Where is $w$ after 2 steps?",
               "answer": "0.25",
               "tolerance": 0.001,
-              "hint": "$v = 3$, then $4.5$. $\\; 1 - 0.3 - 0.45$"
+              "hint": "In PyTorch SGD with momentum, update $v \\leftarrow \\beta v + g$ and then $w \\leftarrow w - \\alpha v$ at each step, starting from $v = 0$."
             },
             {
               "id": "pm-9",

@@ -1027,7 +1027,7 @@
               "question": "A network has 2 million weights with 4 bytes each. How many MB does the file with its `state_dict` have?",
               "answer": "8",
               "tolerance": 0.001,
-              "hint": "$2 \\cdot 4$"
+              "hint": "Multiply the total number of weights by the bytes used per number to find the file size."
             },
             {
               "id": "pm-2",
@@ -1035,7 +1035,7 @@
               "question": "How many MB are needed for weights, slopes and the two averages of Adam?",
               "answer": "32",
               "tolerance": 0.001,
-              "hint": "$4 \\cdot 8$"
+              "hint": "Use the result of the previous question: multiply the size of one copy of the weights by the total number of stored tensors (weights, slopes, and both Adam averages)."
             },
             {
               "id": "pm-3",
@@ -1051,7 +1051,7 @@
               "question": "One example produces 5 MB of intermediate results. How many GB is that with a batch of 256?",
               "answer": "1.28",
               "tolerance": 0.001,
-              "hint": "$\\frac{1280}{1000}$"
+              "hint": "Multiply the memory per example by the batch size, then convert megabytes to gigabytes (divide by 1,000 here)."
             },
             {
               "id": "pm-5",
@@ -1059,7 +1059,7 @@
               "question": "12 GB are free, 2 GB of them go to weights, slopes and averages. One example needs 40 MB. How large can the batch be at most?",
               "answer": "250",
               "tolerance": 0.001,
-              "hint": "$\\frac{10{,}000}{40}$"
+              "hint": "Subtract the fixed memory used by weights, slopes, and averages from free memory, convert to MB, then divide by memory per example."
             },
             {
               "id": "pm-6",
@@ -1067,7 +1067,7 @@
               "question": "A model with 3 billion weights is saved with 2 bytes per number. How many GB does the file have?",
               "answer": "6",
               "tolerance": 0.001,
-              "hint": "$3 \\cdot 2$"
+              "hint": "Multiply the parameter count (in billions) by bytes per number to get the file size in GB."
             },
             {
               "id": "pm-7",
@@ -1083,7 +1083,7 @@
               "question": "The front part has 90,000 weights and is frozen. The new last layer is `nn.Linear(300, 4)`. How many numbers learn?",
               "answer": "1204",
               "tolerance": 0.001,
-              "hint": "$300 \\cdot 4 + 4$"
+              "hint": "Frozen weights do not learn, so count only weights plus biases in the new layer: $d_{\\text{in}} \\cdot d_{\\text{out}} + d_{\\text{out}}$."
             },
             {
               "id": "pm-9",
@@ -1091,7 +1091,7 @@
               "question": "A step takes 0.25 s, and saving 10 s. You save every 200 steps. What share of the whole time is spent on saving, in per cent? (round to a whole number)",
               "answer": "17",
               "tolerance": 0.5,
-              "hint": "$\\frac{10}{50 + 10}$. Too often!"
+              "hint": "Find the training time between saves ($k \\cdot t_{\\text{step}}$), then divide saving time by the full cycle time: $\\frac{t_{\\text{save}}}{k \\cdot t_{\\text{step}} + t_{\\text{save}}}$. Too frequent saving wastes time!"
             }
           ]
         },
