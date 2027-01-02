@@ -1360,7 +1360,7 @@
               "question": "A model says $\\hat y = 568 + 145 \\cdot \\text{degrees} - 99 \\cdot \\max(0, \\text{degrees} - 20)$. What does it forecast for 22 degrees?",
               "answer": "3560",
               "tolerance": 0.001,
-              "hint": "$568 + 3190 - 198$"
+              "hint": "Evaluate the hinge term $\\max(0, x - c)$ first, then plug both the temperature and hinge value into the forecast equation."
             },
             {
               "id": "pm-2",
@@ -1368,7 +1368,7 @@
               "question": "By how much does this forecast rise for one more degree above 20 degrees?",
               "answer": "46",
               "tolerance": 0.001,
-              "hint": "$145 - 99$"
+              "hint": "Above the bend point, the hinge increases by 1 for every extra degree, so add the slopes of the main term and the hinge term together."
             },
             {
               "id": "pm-3",
@@ -1376,7 +1376,7 @@
               "question": "Forecasts: 400, 500, 600. Really: 450, 480, 690. How large is the average miss? (2 decimals)",
               "answer": "53.33",
               "tolerance": 0.005,
-              "hint": "$\\frac{50 + 20 + 90}{3}$"
+              "hint": "Compute the absolute error $|y_i - \\hat y_i|$ for each day, then divide their sum by the number of days."
             },
             {
               "id": "pm-4",
@@ -1392,7 +1392,7 @@
               "question": "Memory: 50 days. What weight $e^{-\\text{age}/50}$ does a day have that was 100 days ago? (2 decimals)",
               "answer": "0.14",
               "tolerance": 0.005,
-              "hint": "$e^{-2}$"
+              "hint": "Substitute the given age into the exponential decay formula $e^{-\\text{age} / \\tau}$, where $\\tau$ is the memory length."
             },
             {
               "id": "pm-6",
@@ -1400,7 +1400,7 @@
               "question": "Three days with the values 10, 20, 40 and the weights 1, 1, 2. How large is the weighted mean?",
               "answer": "27.5",
               "tolerance": 0.001,
-              "hint": "$\\frac{10 + 20 + 80}{4}$"
+              "hint": "Multiply each value $x_i$ by its weight $w_i$, add the products together, and divide by the sum of the weights: $\\frac{\\sum w_i x_i}{\\sum w_i}$."
             },
             {
               "id": "pm-7",
@@ -1408,7 +1408,7 @@
               "question": "A second van costs 60 euros. Without it, 240 euros are lost on a busy day. From which probability on do you order it, in per cent?",
               "answer": "25",
               "tolerance": 0.001,
-              "hint": "$\\frac{60}{240}$"
+              "hint": "Order when the fixed cost $c$ is less than the expected loss $p \\cdot L$, giving threshold probability $\\frac{c}{L}$. Convert to percent."
             },
             {
               "id": "pm-8",
@@ -1416,7 +1416,7 @@
               "question": "The simple rule is wrong by 800, and the model by 600. How many per cent of the error are gone?",
               "answer": "25",
               "tolerance": 0.001,
-              "hint": "$1 - \\frac{600}{800}$"
+              "hint": "Relative error reduction is $1 - \\frac{e_{\\text{model}}}{e_{\\text{base}}}$. Convert the fraction to percent."
             },
             {
               "id": "pm-9",
@@ -1424,7 +1424,7 @@
               "question": "On average, the model is better by 40, with a standard error of 30. What's the lower end of the 95% range ($\\pm 2$ standard errors)?",
               "answer": "-20",
               "tolerance": 0.001,
-              "hint": "$40 - 60$. So it could also be chance."
+              "hint": "Subtract two standard errors from the average improvement: $\\mu - 2 \\cdot \\text{SE}$. If that falls below zero, the gain could still be chance!"
             }
           ]
         },
