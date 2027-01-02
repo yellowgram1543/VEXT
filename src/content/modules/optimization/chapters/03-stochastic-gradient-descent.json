@@ -1180,13 +1180,13 @@
           "dimension": "Intuition",
           "question": "Why does SGD usually get further than full-batch gradient descent for the same amount of computation?",
           "options": [
-            "Its gradients are more accurate",
-            "It uses a better loss function",
-            "It needs no learning rate",
-            "It takes many more steps, and the errors of the single steps largely average out"
+            "Its batch gradients are much more accurate",
+            "It optimizes a strictly better loss function",
+            "It works without picking any learning rate",
+            "It takes far more steps in the same time"
           ],
           "correctAnswer": 3,
-          "explanation": "Each step is less accurate, but there are $N/B$ times as many."
+          "explanation": "Each step is less accurate, but there are $N/B$ times as many, and the errors of the single steps largely average out."
         },
         {
           "id": "q6",
@@ -1204,13 +1204,13 @@
           "question": "The features and labels are shuffled before each epoch, but the model learns nothing useful. What's wrong?",
           "code": "for epoch in range(epochs):\n    X = X[rng.permutation(n)]\n    y = y[rng.permutation(n)]\n    for i in range(0, n, B):\n        w = w - lr * grad(w, X[i:i+B], y[i:i+B])",
           "options": [
-            "Shuffling should happen only once",
-            "`X` and `y` are shuffled in two different orders, so rows no longer match their labels; draw one permutation and use it for both",
-            "The learning rate must be negative",
+            "Rows should be shuffled only once total",
+            "`X` and `y` use different random orders",
+            "The learning rate needs to be negative",
             "`range(0, n, B)` skips the first batch"
           ],
           "correctAnswer": 1,
-          "explanation": "Use `order = rng.permutation(n)`, then `X[order]` and `y[order]`. This bug gives no error message."
+          "explanation": "Draw one permutation and use it for both: `order = rng.permutation(n)`, then `X[order]` and `y[order]`. This bug gives no error message."
         },
         {
           "id": "q8",
@@ -1218,10 +1218,10 @@
           "dimension": "Practical",
           "question": "The loss falls quickly, then jitters around 0.4. You divide the learning rate by 10, and within one epoch the loss drops to 0.25. What was going on?",
           "options": [
-            "The model was too small",
-            "The data contained errors",
-            "Training was sitting on the noise floor of the larger learning rate",
-            "The batch size was too large"
+            "The model lacked enough capacity to fit",
+            "The training labels contained many errors",
+            "Training hit the noise floor of the rate",
+            "The mini-batch size had grown too large"
           ],
           "correctAnswer": 2,
           "explanation": "Smaller steps mean less jumping around the minimum. That's why learning rate schedules lower the rate over time."

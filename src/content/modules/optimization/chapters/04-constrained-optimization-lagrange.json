@@ -750,13 +750,13 @@
               "id": "pcon-1",
               "question": "You move along a constraint and see that the path crosses a contour line of $f$. What do you know?",
               "options": [
-                "This is the maximum",
-                "This isn't an optimum, because one direction along the path improves $f$",
-                "The constraint is wrong",
-                "$\\nabla f = \\mathbf{0}$ here"
+                "The point must be a constrained maximum",
+                "The point cannot be a local optimum",
+                "The constraint equation must be wrong",
+                "The full gradient $\\nabla f$ is zero here"
               ],
               "correctAnswer": 1,
-              "explanation": "On one side of the contour $f$ is larger, and on the other it's smaller."
+              "explanation": "One direction along the path improves $f$. On one side of the contour $f$ is larger, and on the other it's smaller."
             },
             {
               "id": "pcon-2",
@@ -774,13 +774,13 @@
               "id": "pcon-3",
               "question": "Lagrange's equations have two solutions, with $f = 5$ and $f = -5$. What do you do?",
               "options": [
-                "Compare: 5 is the candidate for the maximum, and $-5$ for the minimum",
-                "Take the first one",
-                "Take the average",
-                "Throw both away"
+                "Compare them: 5 max, $-5$ min candidate",
+                "Keep the first solution listed by algebra",
+                "Average the two values together to get 0",
+                "Discard both solutions as invalid roots"
               ],
               "correctAnswer": 0,
-              "explanation": "The condition finds candidates for both. The values decide."
+              "explanation": "The condition finds candidates for both the maximum and the minimum. The values decide."
             }
           ]
         }
@@ -867,13 +867,13 @@
           "question": "This projected gradient descent should keep every weight between 0 and 1. The result still has weights below 0. Why?",
           "code": "for _ in range(steps):\n    w = np.clip(w, 0, 1)\n    w = w - lr * grad(w)\nreturn w",
           "options": [
-            "`np.clip` only works for one number",
-            "The projection comes before the step, so the last step can leave the allowed region; clip after the step",
-            "The learning rate must be 1",
-            "It should be `w + lr * grad(w)`"
+            "`np.clip` accepts only a single scalar",
+            "It clips before stepping, not after",
+            "The learning rate must equal exactly 1",
+            "It should update via `w + lr * grad(w)`"
           ],
           "correctAnswer": 1,
-          "explanation": "First the step, then the projection. Then every returned point is allowed."
+          "explanation": "The projection comes before the step, so the last step can leave the allowed region. First the step, then the projection, so every returned point is allowed."
         },
         {
           "id": "q8",
@@ -881,13 +881,13 @@
           "dimension": "Practical",
           "question": "A delivery plan has three limits, with these multipliers: vans 0, drivers 850, fuel 40 (rupees per extra unit). Where should the manager look first?",
           "options": [
-            "At the vans, because their multiplier is 0",
-            "At the fuel",
-            "At the drivers: one more driver improves the result the most",
-            "All three equally"
+            "At the vans, because their value is 0",
+            "At the fuel, which costs 40 per unit",
+            "At the drivers, the largest multiplier",
+            "At all three limits equally closely"
           ],
           "correctAnswer": 2,
-          "explanation": "Then compare the 850 rupees with what an extra driver costs. More vans would bring nothing."
+          "explanation": "One more driver improves the result the most (850 rupees). Then compare the 850 rupees with what an extra driver costs. More vans would bring nothing."
         },
         {
           "id": "q9",

@@ -950,13 +950,13 @@
           "dimension": "Intuition",
           "question": "Why are convex problems so pleasant to optimize?",
           "options": [
-            "They need no data",
-            "Their gradient is always large",
-            "They always have a solution with whole numbers",
-            "A downhill path can't end in a false minimum, so the starting point doesn't decide the result"
+            "They require no training data at all",
+            "Their gradients always remain large",
+            "Their solutions are always integers",
+            "Every local minimum is also global"
           ],
           "correctAnswer": 3,
-          "explanation": "Once you're at a local minimum, you're done."
+          "explanation": "A downhill path can't end in a false minimum, so the starting point doesn't decide the result. Once you're at a local minimum, you're done."
         },
         {
           "id": "q6",
@@ -974,13 +974,13 @@
           "question": "This check calls $x^2 + 3xy + y^2$ convex. What's wrong?",
           "code": "def is_convex(H):\n    return all(H[i, i] >= 0 for i in range(len(H)))",
           "options": [
-            "It should use `> 0` instead of `>= 0`",
-            "It only looks at the diagonal; all eigenvalues of the Hessian must be at least 0",
-            "`len(H)` is wrong for matrices",
-            "Convexity can't be read from the Hessian"
+            "It should test `> 0` instead of `>= 0`",
+            "It must check eigenvalues, not diagonal",
+            "`len(H)` gives the wrong matrix size",
+            "The Hessian never tells you convexity"
           ],
           "correctAnswer": 1,
-          "explanation": "Use `np.linalg.eigvalsh(H).min() >= -tol`, with a small tolerance for rounding errors."
+          "explanation": "All eigenvalues of the Hessian must be at least 0. Use `np.linalg.eigvalsh(H).min() >= -tol`, with a small tolerance for rounding errors."
         },
         {
           "id": "q8",
@@ -988,13 +988,13 @@
           "dimension": "Practical",
           "question": "Ridge regression, fully converged, has a validation error that's too high. Someone suggests ten new random starting points. What do you say?",
           "options": [
-            "Good idea, one of them may find a better minimum",
-            "Better use a hundred",
-            "It won't help: the loss is convex, so every start leads to the same solution. Change the features, the data or the regularization",
-            "Switch to a larger learning rate"
+            "Good idea; one start may find a deeper minimum",
+            "Good idea, though a hundred starts work better",
+            "Restarts won't help; change features or data",
+            "Keep one start, but raise the learning rate"
           ],
           "correctAnswer": 2,
-          "explanation": "Restarts are a tool for problems that aren't convex."
+          "explanation": "The loss is convex, so every start leads to the same solution. Change the features, the data or the regularization. Restarts are a tool for problems that aren't convex."
         },
         {
           "id": "q9",

@@ -1052,10 +1052,10 @@
               "id": "pcon-1",
               "question": "Your path jumps from side to side, but the jumps get smaller. What does this tell you about $\\alpha$?",
               "options": [
-                "It's between $1/\\lambda$ and $2/\\lambda$ for some direction",
-                "It's below $1/\\lambda$ in all directions",
-                "It's above $2/\\lambda$",
-                "Nothing"
+                "Between $1/\\lambda$ and $2/\\lambda$ in some direction",
+                "Below $1/\\lambda$ across every single direction",
+                "Strictly above $2/\\lambda$ in some direction",
+                "It could take any positive value at all"
               ],
               "correctAnswer": 0,
               "explanation": "A factor between $-1$ and 0: a change of sides, but convergence."
@@ -1145,13 +1145,13 @@
           "dimension": "Intuition",
           "question": "Why does momentum reduce the zigzag across a narrow valley?",
           "options": [
-            "It lowers the learning rate automatically",
-            "It ignores the steep directions",
-            "It computes the Hessian",
-            "Gradients that point in opposite directions in successive steps partly cancel in the velocity"
+            "It shrinks the learning rate automatically",
+            "It ignores every steep valley direction",
+            "It approximates the inverse Hessian matrix",
+            "Opposite gradients partly cancel in velocity"
           ],
           "correctAnswer": 3,
-          "explanation": "Only gradients are used. The cancelling happens in the running sum."
+          "explanation": "Gradients that point in opposite directions in successive steps partly cancel in the running sum. Only gradients are used."
         },
         {
           "id": "q6",
@@ -1169,13 +1169,13 @@
           "question": "This momentum code behaves exactly like plain gradient descent, whatever `beta` is. What's wrong?",
           "code": "for _ in range(steps):\n    v = np.zeros_like(x)\n    v = beta * v + grad(x)\n    x = x - lr * v",
           "options": [
-            "`beta` must be larger than 1",
-            "The velocity is reset to 0 in every step; create it once, before the loop",
-            "It should be `x + lr * v`",
-            "`np.zeros_like` returns random numbers"
+            "`beta` has to be strictly larger than 1",
+            "`v` is reset to zero inside the loop",
+            "The update should add `x + lr * v`",
+            "`np.zeros_like` fills `v` with noise"
           ],
           "correctAnswer": 1,
-          "explanation": "The memory is wiped before it can do anything."
+          "explanation": "Create `v` once, before the loop. Resetting it every step wipes the memory before it can do anything."
         },
         {
           "id": "q8",
@@ -1183,13 +1183,13 @@
           "dimension": "Practical",
           "question": "The loss falls nicely for 50 steps, then shoots up and becomes `nan`. What do you try first?",
           "options": [
-            "Train longer",
-            "Raise the learning rate, to get past the problem",
-            "Lower the learning rate (for example by a factor of 3 to 10) and run again",
-            "Remove half of the data"
+            "Keep training longer to let it settle",
+            "Raise the learning rate past the spike",
+            "Lower the learning rate and run again",
+            "Drop half of the training examples"
           ],
           "correctAnswer": 2,
-          "explanation": "That's divergence: the path reached a region where the step is too long for the curvature. Warm-up and clipping very long gradients help as well."
+          "explanation": "Lower it for example by a factor of 3 to 10. That's divergence: the path reached a region where the step is too long for the curvature. Warm-up and clipping very long gradients help as well."
         },
         {
           "id": "q9",

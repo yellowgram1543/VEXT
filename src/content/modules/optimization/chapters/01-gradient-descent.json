@@ -698,37 +698,37 @@
               "id": "pcon-1",
               "question": "The learning rate is fixed. Why do the steps still get shorter near a minimum?",
               "options": [
-                "The computer rounds the numbers",
-                "The learning rate shrinks automatically",
-                "The gradient gets shorter near a stationary point, and the step is proportional to it",
-                "They don't"
+                "Floating-point rounding truncates updates",
+                "The learning rate decays automatically",
+                "The gradient shrinks near the minimum",
+                "The steps actually stay constant size"
               ],
               "correctAnswer": 2,
-              "explanation": "Step = $\\alpha\\nabla f$, and $\\nabla f \\to \\mathbf{0}$ at the minimum."
+              "explanation": "Step = $\\alpha\\nabla f$, and $\\nabla f \\to \\mathbf{0}$ at a stationary point, so the proportional step shrinks."
             },
             {
               "id": "pcon-2",
               "question": "Why does standardising the features usually speed up training?",
               "options": [
-                "It makes the curvature similar in all directions, so that one learning rate suits them all",
-                "It makes the data set smaller",
-                "It removes the noise from the labels",
-                "It makes the loss 0"
+                "Curvature becomes similar across directions",
+                "The training dataset shrinks down in size",
+                "Label noise disappears from the targets",
+                "The lowest possible loss drops to zero"
               ],
               "correctAnswer": 0,
-              "explanation": "The condition number falls, and the narrow valley becomes a rounder bowl."
+              "explanation": "One learning rate then suits all directions: the condition number falls, and the narrow valley becomes a rounder bowl."
             },
             {
               "id": "pcon-3",
               "question": "Gradient descent stops at a point where the gradient is $\\mathbf{0}$. What do you know for certain?",
               "options": [
-                "It's the global minimum",
-                "It's a stationary point: a minimum, a maximum or a saddle",
+                "It reached the global minimum",
+                "It reached a stationary point",
                 "The learning rate was optimal",
-                "The loss is 0"
+                "The objective loss equals zero"
               ],
               "correctAnswer": 1,
-              "explanation": "To learn more, look at the Hessian (A4.8), or use what you know about the function, such as convexity."
+              "explanation": "A minimum, a maximum or a saddle. To learn more, look at the Hessian (A4.8), or use what you know about the function, such as convexity."
             }
           ]
         }
@@ -791,10 +791,10 @@
           "dimension": "Intuition",
           "question": "On a contour plot, the first step of gradient descent leaves the starting point…",
           "options": [
-            "along the contour line",
-            "straight towards the minimum",
-            "in a random direction",
-            "at a right angle to the contour line"
+            "directly along the contour line",
+            "straight towards the global minimum",
+            "in a uniformly random direction",
+            "perpendicular to the contour line"
           ],
           "correctAnswer": 3,
           "explanation": "The gradient is perpendicular to the line of equal height (A4.4)."
@@ -815,10 +815,10 @@
           "question": "The gradient formulas `dfx` and `dfy` are correct, but this code doesn't follow the path of gradient descent. What's wrong?",
           "code": "for _ in range(steps):\n    x = x - lr * dfx(x, y)\n    y = y - lr * dfy(x, y)",
           "options": [
-            "The signs should be `+`",
-            "`y` is updated with the **new** `x`; compute both derivatives first, then update",
-            "`lr` must be different for x and y",
-            "The loop needs `break`"
+            "The update signs should be `+` to move downhill",
+            "`y` uses the new `x`; save both gradients first",
+            "`lr` has to be different for `x` and for `y`",
+            "The loop needs a `break` after one update"
           ],
           "correctAnswer": 1,
           "explanation": "Compute `gx, gy = dfx(x, y), dfy(x, y)` first, or update both on one line."
@@ -829,13 +829,13 @@
           "dimension": "Practical",
           "question": "The training loss falls quickly, stays flat for 2,000 steps, and then suddenly falls again. What is the best explanation?",
           "options": [
-            "The loss function has a bug",
-            "The model had found the global minimum and then lost it",
-            "The path crossed a plateau or passed near a saddle point, where the gradient is very small",
-            "The learning rate was negative for a while"
+            "The loss function must contain a coding bug",
+            "The path hit the global minimum and escaped it",
+            "The path crossed a plateau or saddle point",
+            "The learning rate turned negative for a while"
           ],
           "correctAnswer": 2,
-          "explanation": "Small gradients mean small steps. That's also why \"the loss looks flat\" is a risky reason to stop early."
+          "explanation": "Where the gradient is very small, small gradients mean small steps. That's also why \"the loss looks flat\" is a risky reason to stop early."
         },
         {
           "id": "q9",
