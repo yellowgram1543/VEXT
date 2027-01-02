@@ -296,7 +296,7 @@
           "data": {
             "variant": "definition",
             "label": "Stacking: a boss who learns whom to trust",
-            "body": "**[[stacking]]** has two levels:\n\n1. The **[[base model]]**s make their predictions.\n2. The **[[meta-model]]** gets these predictions as *features*, and learns to make the final decision. Let's call it the boss.\n\nThe boss should be simple: for example, a logistic regression on three numbers. Its weights show whom it trusts.\n\nBut careful! What data does the boss learn from? If you use the predictions of the base models on *their own training data*, the boss is fooled. A 1-nearest-neighbour model knows its training data by heart (B3.1). It looks perfect, gets all the trust, and fails with new customers."
+            "body": "**[[stacking]]** works on two levels:\n\n1. The **[[base model]]**s make their predictions.\n2. The **[[meta-model]]** receives those predictions as *features* and learns the final decision. Let's call it the boss.\n\nKeep the boss simple, such as a logistic regression on three numbers, so its weights show whom it trusts.\n\nBe careful about what data the boss learns from! Using base-model predictions on *their own training data* fools the boss. A 1-nearest-neighbour model memorizes its training data (B3.1), so it looks perfect, gets all the trust, and fails on new customers."
           }
         },
         {
@@ -353,30 +353,31 @@
           "id": "u-we",
           "type": "worked-example",
           "title": "Six customers, three folds, two models",
+          "content": "You want to train a boss model using 6 customers, 3 folds, and 2 base models. How do you build an honest training table, and how many total trainings does it take?",
           "data": [
             {
               "label": "Folds",
-              "content": "Customers 1 and 4 are in fold 1, 2 and 5 in fold 2, and 3 and 6 in fold 3."
+              "content": "Customers 1 and 4 go into fold 1, customers 2 and 5 into fold 2, and customers 3 and 6 into fold 3."
             },
             {
               "label": "First round",
-              "content": "Train both models on the customers 2, 3, 5 and 6. Predict 1 and 4."
+              "content": "Train both models on customers 2, 3, 5, and 6, then predict customers 1 and 4."
             },
             {
               "label": "Second and third round",
-              "content": "Train on 1, 3, 4, 6 and predict 2 and 5. Then train on 1, 2, 4, 5 and predict 3 and 6."
+              "content": "Next, train on 1, 3, 4, and 6 to predict 2 and 5. Then train on 1, 2, 4, and 5 to predict 3 and 6."
             },
             {
               "label": "A new table",
-              "content": "It has 6 rows and 2 columns: for each customer, one honest prediction per model. The target is still the real drink. The boss learns from this table."
+              "content": "This gives a table with 6 rows and 2 columns containing one honest prediction per model for each customer. The target is still the real drink, and the boss learns from this table."
             },
             {
               "label": "Finish",
-              "content": "Train both models once more on all six. In total: $3 \\cdot 2 + 2 = 8$ trainings, plus the boss."
+              "content": "Finally, train both models once more on all six customers. That takes $3 \\cdot 2 + 2 = 8$ trainings in total, plus the boss."
             }
           ],
           "meta": {
-            "insight": "The old features don't appear in the new table. The boss sees only what the models say."
+            "insight": "The old features do not appear in the new table, so the boss sees only what the models say."
           }
         },
         {
@@ -470,7 +471,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Variations, and why the average is so hard to beat",
-          "content": "**Blending.** Instead of folds, set aside a part of the training data, for example 20%. The base models learn on the 80%, and the boss on their predictions for the 20%. It's simpler and faster, but the boss sees less data. This is called **[[blending]]**.\n\n**The gap for averages.** For the squared error, there's an exact equation (Krogh and Vedelsby, 1995):\n\n$$\\text{error of the mean} = \\text{mean error of the members} - \\text{mean disagreement}.$$\n\nThe disagreement is the mean squared distance of the members from their average. It's never negative. So the average is always at least as good as the members *on average* (not as the best one!). And the more they disagree, the greater the gain.\n\n**Greedy selection.** A popular alternative to a boss: start with the best model. Then add again and again the model (it may also be one that's already in the team) that improves the mean on the validation data the most. How often a model was chosen becomes its weight. This is robust, and often used by automatic tools.\n\n**The simple mean is a strong opponent.** Learned weights have their own errors of estimation. If all the members are about equally good, the plain mean is often better than learned weights. In economics, this has been known for decades as the *forecast combination puzzle*.\n\n**One model, many teams.** *Dropout* in neural networks (C2) can also be understood as a mean of very many small networks that share their weights.",
+          "content": "**Blending.** Instead of folds, set aside part of the training data, say 20%. The base models train on the 80%, and the boss learns from their predictions on the 20%. This is called **[[blending]]** — it is simpler and faster, though the boss sees less data.\n\n**The gap for averages.** For squared error, an exact equation holds (Krogh and Vedelsby, 1995):\n\n$$\\text{error of the mean} = \\text{mean error of the members} - \\text{mean disagreement}.$$\n\nDisagreement is the mean squared distance of the members from their average, so it is never negative. The average is always at least as good as the members *on average* (not the best one), and more disagreement means a bigger gain.\n\n**Greedy selection.** Start with the best model, then repeatedly add whichever model improves the validation mean most (repeats are allowed). How often each model is chosen becomes its weight. This is robust and widely used by automatic tools.\n\n**The simple mean is a strong opponent.** Learned weights carry estimation errors of their own. When members are about equally good, the plain mean often beats learned weights, known in economics as the *forecast combination puzzle*.\n\n**One model, many teams.** *Dropout* in neural networks (C2) can also be viewed as averaging very many small networks that share their weights.",
           "data": {
             "level": "advanced"
           }
@@ -479,7 +480,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**The million-dollar team.** In 2006, the film service Netflix offered a million dollars to whoever improved its recommendations by 10%. In 2009, a team won that had merged from several groups. Its solution combined hundreds of models. Netflix later reported that it had never put the full solution into use: the extra accuracy didn't justify the effort. Both parts of the story are instructive!\n\n**Weather forecasts.** Weather services run the same simulation many times with slightly different starting values, and combine several models. The mean is better than each single run, and the spread shows how certain the forecast is.\n\n**Automatic machine learning.** Tools such as AutoGluon train a handful of different models and stack them, often in several layers. With little work, you get very strong results on tables.\n\n**Different kinds of data.** One model reads the text of a complaint, another looks at the photo, and a third one at the customer's history. A small boss combines the three. This is often easier than one model for everything.\n\n**Language models too.** You can ask a chat model the same question several times and take the most frequent answer. For calculations, this helps noticeably (*self-consistency*). It's hard voting, nothing else."
+          "content": "**The million-dollar team.** In 2006, Netflix offered a million dollars to anyone who improved its recommendations by 10%. In 2009, a merged team won by combining hundreds of models, yet Netflix never deployed the full solution because the extra accuracy did not justify the effort. Both halves of that story are worth remembering.\n\n**Weather forecasts.** Weather services run the same simulation many times with slightly different starts and combine several models. The mean beats any single run, and the spread shows how certain the forecast is.\n\n**Automatic machine learning.** Tools such as AutoGluon train several different models and stack them, often in layers. With little effort, this gives very strong results on tables.\n\n**Different kinds of data.** One model can read complaint text, another a photo, and a third the customer's history, with a small boss combining all three. This is often easier than building one model for everything.\n\n**Language models too.** Asking a chat model the same question several times and taking the most frequent answer helps noticeably on calculations (*self-consistency*). That is simply hard voting."
         },
         {
           "id": "u-summary",
