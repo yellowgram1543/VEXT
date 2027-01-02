@@ -63,34 +63,35 @@
           "id": "u-we-pot",
           "type": "worked-example",
           "title": "The second pot, calculated",
+          "content": "Take a perceptron with inputs for cold ($x_1$) and market ($x_2$), and weights $w_1 = 2$, $w_2 = 1$, and $b = -2$. Check all four combinations to see when it fires.",
           "data": [
             {
               "label": "The inputs",
-              "content": "$x_1 = 1$ if it's cold, and $x_2 = 1$ if there's a market. Otherwise 0."
+              "content": "Set $x_1 = 1$ if it is cold and $x_2 = 1$ if there is a market; otherwise both are 0."
             },
             {
               "label": "The knobs",
-              "content": "$w_1 = 2$, $w_2 = 1$ and $b = -2$. So $z = 2x_1 + x_2 - 2$."
+              "content": "The knobs are $w_1 = 2$, $w_2 = 1$, and $b = -2$, giving $z = 2x_1 + x_2 - 2$."
             },
             {
               "label": "Warm, no market",
-              "content": "$z = 0 + 0 - 2 = -2$. Not above 0: silent."
+              "content": "Here $z = 0 + 0 - 2 = -2$, which is not above 0, so the neuron stays silent."
             },
             {
               "label": "Warm, market",
-              "content": "$z = 0 + 1 - 2 = -1$. Silent."
+              "content": "Here $z = 0 + 1 - 2 = -1$, so the neuron stays silent."
             },
             {
               "label": "Cold, no market",
-              "content": "$z = 2 + 0 - 2 = 0$. Exactly 0 isn't *above* 0, so: silent. It was close!"
+              "content": "Here $z = 2 + 0 - 2 = 0$. Since exactly 0 is not *above* 0, it stays silent, though it was close!"
             },
             {
               "label": "Cold and market",
-              "content": "$z = 2 + 1 - 2 = 1$. It fires: second pot!"
+              "content": "Here $z = 2 + 1 - 2 = 1$, so it fires for the second pot!"
             }
           ],
           "meta": {
-            "insight": "The neuron doesn't know any rule such as \"only if both\". It only adds and compares. The rule lies in the three numbers."
+            "insight": "The neuron doesn't know any rule like \"only if both\". It only adds and compares, and the rule lives in those three numbers."
           }
         },
         {
@@ -230,49 +231,50 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Learning from mistakes",
-            "body": "In 1958, Frank Rosenblatt published a rule with which the neuron finds its weights by itself. The **[[perceptron rule]]**:\n\nGo through the examples one by one. Let the neuron guess, and compare. The error is *truth minus guess*:\n\n- **Right:** the error is $0$. Change nothing.\n- **Should have fired, but didn't:** the error is $+1$. *Add* the example to the weights.\n- **Fired, but shouldn't have:** the error is $-1$. *Subtract* the example.\n\nIn one line:\n\n$$\\mathbf{w} \\leftarrow \\mathbf{w} + (y - \\hat y)\\,\\mathbf{x}, \\qquad b \\leftarrow b + (y - \\hat y).$$\n\nOne pass through all the examples is called an **[[epoch]]**. Repeat until a whole epoch passes without a mistake."
+            "body": "In 1958, Frank Rosenblatt published a rule letting the neuron find its own weights, called the **[[perceptron rule]]**.\n\nGo through the examples one by one, let the neuron guess, and compare. The error is *truth minus guess*:\n\n- **Right:** the error is $0$, so change nothing.\n- **Should have fired, but didn't:** the error is $+1$, so *add* the example to the weights.\n- **Fired, but shouldn't have:** the error is $-1$, so *subtract* the example.\n\nIn one line:\n\n$$\\mathbf{w} \\leftarrow \\mathbf{w} + (y - \\hat y)\\,\\mathbf{x}, \\qquad b \\leftarrow b + (y - \\hat y).$$\n\nOne pass through all the examples is called an **[[epoch]]**. Repeat until a whole epoch passes without a mistake."
           }
         },
         {
           "id": "u-we-or",
           "type": "worked-example",
           "title": "A neuron learns OR",
+          "content": "Start with $\\mathbf{w} = (0, 0)$ and $b = 0$, and loop through the four OR examples in fixed order. Trace each correction until a full epoch passes with no mistakes.",
           "data": [
             {
               "label": "Start",
-              "content": "It knows nothing: $\\mathbf{w} = (0, 0)$, $b = 0$. The order is always (0,0), (0,1), (1,0), (1,1)."
+              "content": "It starts knowing nothing: $\\mathbf{w} = (0, 0)$ and $b = 0$, checking (0,0), (0,1), (1,0), (1,1) in order."
             },
             {
               "label": "Epoch 1, (0,0)",
-              "content": "The score is 0: silent. Right."
+              "content": "The score is 0, so it stays silent, which is right."
             },
             {
               "label": "Epoch 1, (0,1)",
-              "content": "The score is 0: silent. But it should fire! Error $+1$: $\\mathbf{w} = (0, 1)$, $b = 1$."
+              "content": "The score is 0 and it stays silent, even though it should fire. With error $+1$, we update to $\\mathbf{w} = (0, 1)$ and $b = 1$."
             },
             {
               "label": "Epoch 1, the rest",
-              "content": "(1,0) has the score 1 and (1,1) the score 2. Both fire, both right."
+              "content": "Input (1,0) scores 1 and (1,1) scores 2. Both fire, and both are right."
             },
             {
               "label": "Epoch 2, (0,0)",
-              "content": "The score is now $b = 1$: it fires, but shouldn't. Error $-1$. The example is $(0, 0)$, so only the bias changes: $b = 0$."
+              "content": "Now the score is $b = 1$, so it fires when it shouldn't (error $-1$). Since the input is $(0, 0)$, only the bias moves to $b = 0$."
             },
             {
               "label": "Epoch 2, (1,0)",
-              "content": "The score is 0: silent, but wrong. $\\mathbf{w} = (1, 1)$, $b = 1$."
+              "content": "The score is 0, which is silent and wrong, so we update to $\\mathbf{w} = (1, 1)$ and $b = 1$."
             },
             {
               "label": "Epoch 3, (0,0)",
-              "content": "It fires again by mistake: $b = 0$. The other three are right."
+              "content": "It fires again by mistake, pulling $b = 0$. The other three are right."
             },
             {
               "label": "Epoch 4",
-              "content": "The scores are $0, 1, 1, 2$. Everything's right. Finished, with $\\mathbf{w} = (1, 1)$ and $b = 0$."
+              "content": "The scores are $0, 1, 1, 2$, so every example is right. We finish with $\\mathbf{w} = (1, 1)$ and $b = 0$."
             }
           ],
           "meta": {
-            "insight": "Four corrections in total. Notice the bias: it went up, down, up, down. One example pulled it upwards, and another one downwards, until the weights had grown large enough to satisfy both."
+            "insight": "There were four corrections in total. The bias went up, down, up, down as different examples pulled it in opposite directions until the weights satisfied both."
           }
         },
         {
@@ -490,6 +492,7 @@
           "id": "u-we-proof",
           "type": "worked-example",
           "title": "The idea of the proof: a race that has to end",
+          "content": "Using the OR gate with radius $R = \\sqrt3 \\approx 1.73$ and margin $\\gamma = \\frac13$, compare the lower bound on progress against the upper ceiling on arrow length. Why must the perceptron rule stop?",
           "data": [
             {
               "label": "The runner",
@@ -497,27 +500,27 @@
             },
             {
               "label": "The ceiling",
-              "content": "But the whole arrow can't be shorter than this piece. And its length grows slowly, because we only correct where the arrow pointed the wrong way: at most to $\\sqrt{k} \\cdot R$."
+              "content": "The whole arrow cannot be shorter than that component, yet its length only grows slowly to at most $\\sqrt{k} \\cdot R$ because we only correct mistakes."
             },
             {
               "label": "Numbers for OR",
-              "content": "The longest example is $(1, 1)$ with the additional 1, so $R = \\sqrt3 \\approx 1.73$. The good border $(2, 2, -1)$ divided by its length 3 has the safety distance $\\gamma = \\frac13$."
+              "content": "The longest example is $(1, 1)$ plus the extra 1, giving $R = \\sqrt3 \\approx 1.73$. Dividing the good border $(2, 2, -1)$ by its length 3 gives margin $\\gamma = \\frac13$."
             },
             {
               "label": "After 4 corrections",
-              "content": "Progress: at least $4 \\cdot \\frac13 \\approx 1.33$. Ceiling: at most $\\sqrt4 \\cdot 1.73 \\approx 3.46$. There's still room."
+              "content": "Progress is at least $4 \\cdot \\frac13 \\approx 1.33$, and the ceiling is at most $\\sqrt4 \\cdot 1.73 \\approx 3.46$. There is still room."
             },
             {
               "label": "After 28 corrections",
-              "content": "Progress: at least $9.33$. Ceiling: at most $9.17$. Impossible! So it must have stopped before."
+              "content": "Progress is at least $9.33$, while the ceiling is at most $9.17$. That is impossible, so learning must have stopped earlier."
             },
             {
               "label": "The limit",
-              "content": "$\\left(\\frac{1.73}{1/3}\\right)^2 = 27$. In reality, 4 corrections were enough. The limit is a guarantee, and not a forecast."
+              "content": "The bound is $\\left(\\frac{1.73}{1/3}\\right)^2 = 27$, though in practice 4 corrections were enough. The limit is a guarantee rather than a forecast."
             }
           ],
           "meta": {
-            "insight": "$k$ grows faster than $\\sqrt{k}$. That's the whole proof. Something that grows steadily must at some point overtake something that grows more and more slowly."
+            "insight": "Because $k$ grows faster than $\\sqrt{k}$, steady growth must eventually overtake slower growth. That is the entire proof."
           }
         },
         {
@@ -755,38 +758,39 @@
           "id": "u-we-two",
           "type": "worked-example",
           "title": "Part 5: Two neurons in front of a third one",
+          "content": "Build XOR (\"at least one, but not both\") using three neurons: OR and NAND in a hidden layer, followed by AND at the output. Check all four corners.",
           "data": [
             {
               "label": "The idea",
-              "content": "\"Exactly one\" means: *at least one, but not both*. We already have a neuron for each half of the sentence!"
+              "content": "\"Exactly one\" means *at least one, but not both*, and we already have a neuron for each half of that sentence."
             },
             {
               "label": "First neuron: OR",
-              "content": "$z = x_1 + x_2 - 0.5$. For the four corners: $0, 1, 1, 1$."
+              "content": "Use $z = x_1 + x_2 - 0.5$, which outputs $0, 1, 1, 1$ for the four corners."
             },
             {
               "label": "Second neuron: NAND",
-              "content": "$z = -x_1 - x_2 + 1.5$. For the four corners: $1, 1, 1, 0$."
+              "content": "Use $z = -x_1 - x_2 + 1.5$, which outputs $1, 1, 1, 0$ for the four corners."
             },
             {
               "label": "Third neuron: AND",
-              "content": "It doesn't see the inputs at all, only the answers of the first two: $z = h_1 + h_2 - 1.5$."
+              "content": "This neuron only reads the outputs of the first two: $z = h_1 + h_2 - 1.5$."
             },
             {
               "label": "Check (0, 0)",
-              "content": "OR says 0, NAND says 1. AND: silent ✓."
+              "content": "OR gives 0 and NAND gives 1, so AND stays silent ✓."
             },
             {
               "label": "Check (0, 1) and (1, 0)",
-              "content": "OR says 1, NAND says 1. AND: fires ✓✓."
+              "content": "OR gives 1 and NAND gives 1, so AND fires ✓✓."
             },
             {
               "label": "Check (1, 1)",
-              "content": "OR says 1, NAND says 0. AND: silent ✓."
+              "content": "OR gives 1 and NAND gives 0, so AND stays silent ✓."
             }
           ],
           "meta": {
-            "insight": "Three neurons solve what a single one can never do. This is the first real neural network in this course: two neurons in a *hidden layer*, and one at the output."
+            "insight": "Three neurons solve what one never can. This is our first real neural network, with two neurons in a *hidden layer* and one at the output."
           }
         },
         {
@@ -1032,7 +1036,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Relatives of the perceptron",
-          "content": "**A hidden gradient.** The perceptron rule is gradient descent after all, with the loss $\\max(0, -y f(\\mathbf{x}))$ for the labels $\\pm 1$ and one example at a time. Compare it with the hinge loss $\\max(0, 1 - y f(\\mathbf{x}))$ from B3.4: the only difference is the 1, the wish for a safety distance.\n\n**Kernels.** The final weights are a sum of the examples that were corrected: $\\mathbf{w} = \\sum_i c_i\\, y_i\\, \\mathbf{x}_i$, where $c_i$ counts the corrections. So the score needs only dot products, and you can put in a kernel. With $(\\mathbf{x}^T\\mathbf{z} + 1)^2$, even the simple perceptron learns XOR. This idea is from 1964, long before the support vector machine.\n\n**More than two classes.** Give each class its own weights. The class with the highest score wins. After a mistake, add the example to the weights of the right class, and subtract it from those of the wrong winner. It's softmax regression (B2.6) without probabilities.\n\n**Learning from a stream.** The rule needs only one example at a time, and it doesn't have to remember any. The guarantee from part 3 holds for data that arrives without end, even if an opponent chooses the order. This is the beginning of *online learning*.\n\n**How rare is separability?** With $d$ inputs and random labels, you can typically still separate about $2d$ points, but hardly more (Cover, 1965). So with many features, even nonsense can be learned by heart.",
+          "content": "**A hidden gradient.** The perceptron rule is actually gradient descent on one example at a time, using loss $\\max(0, -y f(\\mathbf{x}))$ for labels $\\pm 1$. Compared with the hinge loss $\\max(0, 1 - y f(\\mathbf{x}))$ from B3.4, the only difference is the 1 for a safety margin.\n\n**Kernels.** The final weights are a sum of corrected examples: $\\mathbf{w} = \\sum_i c_i\\, y_i\\, \\mathbf{x}_i$, where $c_i$ counts corrections. Since the score only needs dot products, you can plug in a kernel like $(\\mathbf{x}^T\\mathbf{z} + 1)^2$ and even learn XOR — an idea from 1964, long before support vector machines.\n\n**More than two classes.** Give each class its own weights, and let the highest score win. After a mistake, add the example to the right class and subtract it from the wrong winner. That is softmax regression (B2.6) without probabilities.\n\n**Learning from a stream.** The rule needs only one example at a time and remembers none. Part 3's guarantee holds even for an endless stream ordered by an opponent, marking the start of *online learning*.\n\n**How rare is separability?** With $d$ inputs and random labels, you can typically separate about $2d$ points and hardly more (Cover, 1965). With many features, even nonsense can be memorized.",
           "data": {
             "level": "advanced"
           }
@@ -1041,7 +1045,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**The smallest building block.** The largest networks of today have hundreds of billions of weights. But nearly all of their work consists of what you did by hand in part 1: multiply, add up, bend.\n\n**Error times input.** You've now seen this product three times: in linear regression, in logistic regression, and here. In backpropagation, it will appear in every single layer.\n\n**Language.** For a long time, the averaged perceptron was a standard tool for finding out the part of speech of each word (noun, verb, ...). It's tiny and extremely fast, and about as good as much more complicated methods of its time.\n\n**Feedback instead of rules.** Modern language models are also trained by a simple signal, \"this answer was better than that one\". The scale is different, but the thought is Rosenblatt's: don't explain the rule, only report the mistake.\n\n**A warning from history.** \"It will soon be conscious\" was written in 1958 about a machine that couldn't tell *either-or* from *both*. It's worth asking again and again: what can this system *provably* not do?"
+          "content": "**The smallest building block.** Today's largest networks hold hundreds of billions of weights, yet nearly all their work matches part 1: multiply, add up, and bend.\n\n**Error times input.** You have seen this product three times now — in linear regression, logistic regression, and here — and in backpropagation it appears in every layer.\n\n**Language.** For years, the averaged perceptron was a standard part-of-speech tagger. It is tiny, extremely fast, and nearly as accurate as far more complex methods of its time.\n\n**Feedback instead of rules.** Modern language models also learn from a simple signal: \"this answer was better than that one\". The scale is huge, while the core idea stays Rosenblatt's: report the mistake rather than explaining the rule.\n\n**A warning from history.** In 1958, headlines predicted a machine would soon be conscious — about a model that couldn't tell *either-or* from *both*. Always ask what a system can *provably* not do."
         },
         {
           "id": "u-summary",
