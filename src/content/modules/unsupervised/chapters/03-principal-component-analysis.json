@@ -2077,6 +2077,22 @@
               "answer": "0.64",
               "tolerance": 0.001,
               "hint": "Square them first."
+            },
+            {
+              "id": "pm-10",
+              "type": "math-numerical",
+              "question": "Four centred examples have a Gram matrix with the largest eigenvalue $36$ and the eigenvector $\\mathbf{a} = (0.5,\\; 0.5,\\; -0.5,\\; -0.5)$. What's the compressed number $z$ of the first example?",
+              "answer": "3",
+              "tolerance": 0.001,
+              "hint": "You don't need the component itself. Stretch the eigenvector by the square root of its eigenvalue."
+            },
+            {
+              "id": "pm-11",
+              "type": "math-numerical",
+              "question": "A kernel gives the table $\\begin{pmatrix} 5 & 1 \\\\ 1 & 1 \\end{pmatrix}$ for two examples. What stands at the top left after centring?",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "Subtract the mean of its row and the mean of its column, and add the mean of the whole table."
             }
           ]
         },
@@ -2117,6 +2133,20 @@
               "hints": [
                 "Each entry of the new vector is the dot product of one row of `S` with `u`.",
                 "Divide by the length after each multiplication, or the numbers become huge."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "Write `centre_table(K)` for kernel PCA: from each entry, subtract the mean of its row and the mean of its column, and add the mean of the whole table. `K` is a list of rows. Round to 6 decimals.",
+              "initialCode": "def centre_table(K):\n    n = len(K)\n    # TODO: the mean of each row, and the mean of the whole table\n    #       (K is symmetric, so the columns have the same means as the rows)\n    pass\n\nprint(centre_table([[5, 1], [1, 1]]))",
+              "solution": "def centre_table(K):\n    n = len(K)\n    row = [sum(r) / n for r in K]\n    total = sum(row) / n\n    return [[round(K[i][j] - row[i] - row[j] + total, 6) + 0.0 for j in range(n)] for i in range(n)]\n\nprint(centre_table([[5, 1], [1, 1]]))",
+              "expected": "[[1.0, -1.0], [-1.0, 1.0]]",
+              "tests": "_r = centre_table([[5, 1], [1, 1]])\nassert _r is not None, 'centre_table returns nothing yet'\nassert _r == [[1, -1], [-1, 1]]\n_c = centre_table([[1, 0, 1], [0, 0, 0], [1, 0, 1]])\nassert all(abs(a - b / 9) < 1e-5 for r, s in zip(_c, [[1, -2, 1], [-2, 4, -2], [1, -2, 1]]) for a, b in zip(r, s)), 'the three guests from the lesson'\nX = [[2, 1], [0, 3], [4, -1], [1, 1]]                # with the plain dot product, it must be the same as centring X\nm = [sum(c) / 4 for c in zip(*X)]\nC = [[a - b for a, b in zip(x, m)] for x in X]\ndot = lambda p, q: sum(a * b for a, b in zip(p, q))\n_t = centre_table([[dot(p, q) for q in X] for p in X])\nassert all(abs(_t[i][j] - dot(C[i], C[j])) < 1e-5 for i in range(4) for j in range(4)), 'compare with centring the examples themselves'",
+              "hints": [
+                "Calculate the list of row means once, before you start filling in the new table.",
+                "The mean of the whole table is the mean of the row means.",
+                "Entry $(i, j)$ needs the mean of row $i$ and the mean of column $j$."
               ]
             }
           ]
