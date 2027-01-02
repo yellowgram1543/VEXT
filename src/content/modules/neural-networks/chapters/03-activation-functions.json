@@ -606,7 +606,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 5: Which one do I take?",
-            "body": "**In the hidden layers:**\n\n1. Start with **ReLU**, because it's fast, simple, and works well nearly everywhere.\n2. If many neurons die, try a smaller learning rate or **leaky ReLU**.\n3. In large language models (transformers), use **GELU** or **SiLU**.\n4. Keep **tanh** and **sigmoid** for special jobs: tanh in some recurrent networks, and sigmoid as a *gate* that decides how much may pass (Part D).\n\n**In the output layer**, the choice depends on the task rather than taste (C1.2):\n\n- a number: no bend\n- yes or no: sigmoid\n- one of several classes: softmax\n\nThose are two separate questions, so \"never use the sigmoid\" only applies to hidden layers."
+            "body": "**In the hidden layers:**\n\n1. Start with **ReLU**, because it's fast, simple, and works well nearly everywhere.\n2. If many neurons die, try a smaller learning rate or **leaky ReLU**.\n3. In large language models (transformers), use **GELU** or **SiLU**.\n4. Keep **tanh** and **sigmoid** for special jobs: tanh in some recurrent networks, and sigmoid as a *gate* that decides how much may pass (D2.4).\n\n**In the output layer**, the choice depends on the task rather than taste (C1.2):\n\n- a number: no bend\n- yes or no: sigmoid\n- one of several classes: softmax\n\nThose are two separate questions, so \"never use the sigmoid\" only applies to hidden layers."
           }
         },
         {
@@ -788,7 +788,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "With ReLU, the vanishing gradient is solved once and for all.",
-            "correction": "ReLU only opens the door. But the *weights* are multiplied along the way, too. If they're too small on average, the message fades in spite of ReLU, and if they're too large, it explodes. So three things belong together: a bend with a slope near 1, weights with the right size at the start (C2.1), and layers that keep the values in order (C2.5). Very deep networks also have detours around the layers (Part D)."
+            "correction": "ReLU only opens the door. But the *weights* are multiplied along the way, too. If they're too small on average, the message fades in spite of ReLU, and if they're too large, it explodes. So three things belong together: a bend with a slope near 1, weights with the right size at the start (C2.1), and layers that keep the values in order (C2.5). Very deep networks also have detours around the layers (C2.8)."
           }
         },
         {
@@ -812,7 +812,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**The spark of 2012.** The network *AlexNet* won a major image-recognition competition by a wide margin, and the authors pointed out that it learned several times faster with ReLU than with tanh — without it, training would hardly have fit in the available time.\n\n**A riddle from 1991.** In his diploma thesis, Sepp Hochreiter analysed why learning signals fade in deep and recurrent networks, and the solution at the time was a special cell with a \"motorway\" for the signal: the LSTM (Part D).\n\n**First aid for a network that doesn't learn.** Inspect the hidden values: if nearly all of them sit close to 0 or 1 (sigmoid), they are saturated, and if many columns are 0 for every example (ReLU), they are dead. Those checks take two lines of code and can save days.\n\n**Saving energy.** Zeros don't need to be multiplied, so some chips and programs take advantage of silent ReLU neurons to save work.\n\n**A question of fashion?** New activation functions appear every year, and most are soon forgotten because the gain is often smaller than the gap between two random starts. Get everything else right first, and only then experiment with other bends."
+          "content": "**The spark of 2012.** The network *AlexNet* won a major image-recognition competition by a wide margin, and the authors pointed out that it learned several times faster with ReLU than with tanh — without it, training would hardly have fit in the available time.\n\n**A riddle from 1991.** In his diploma thesis, Sepp Hochreiter analysed why learning signals fade in deep and recurrent networks, and the solution at the time was a special cell with a \"motorway\" for the signal: the LSTM (D2.4).\n\n**First aid for a network that doesn't learn.** Inspect the hidden values: if nearly all of them sit close to 0 or 1 (sigmoid), they are saturated, and if many columns are 0 for every example (ReLU), they are dead. Those checks take two lines of code and can save days.\n\n**Saving energy.** Zeros don't need to be multiplied, so some chips and programs take advantage of silent ReLU neurons to save work.\n\n**A question of fashion?** New activation functions appear every year, and most are soon forgotten because the gain is often smaller than the gap between two random starts. Get everything else right first, and only then experiment with other bends."
         },
         {
           "id": "u-summary",

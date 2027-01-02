@@ -304,7 +304,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Ready-made parts",
-            "body": "You could build every layer yourself, and in the Apply stage you will. These are the ones you'll use most often:\n\n- `nn.Linear(in, out)`: weights and bias.\n- `nn.ReLU()`, `nn.GELU()`, `nn.Tanh()`: activations. There's also `F.relu(x)` as a simple function. Both do the same. Rule: whatever has something to *remember* (weights, a mode) is a module, and for the rest, take what reads better.\n- `nn.Dropout(p)`: sets a share `p` to 0, in training only (part 5).\n- `nn.Flatten()`: turns (batch, 1, 28, 28) into (batch, 784).\n- `nn.Embedding(words, width)`: a table. You give it the number of a word, and get its row. (D3)\n\nAll of them expect **the batch in front**: (batch, ...). If you have one single example, make a batch of one out of it: `x.unsqueeze(0)`."
+            "body": "You could build every layer yourself, and in the Apply stage you will. These are the ones you'll use most often:\n\n- `nn.Linear(in, out)`: weights and bias.\n- `nn.ReLU()`, `nn.GELU()`, `nn.Tanh()`: activations. There's also `F.relu(x)` as a simple function. Both do the same. Rule: whatever has something to *remember* (weights, a mode) is a module, and for the rest, take what reads better.\n- `nn.Dropout(p)`: sets a share `p` to 0, in training only (part 5).\n- `nn.Flatten()`: turns (batch, 1, 28, 28) into (batch, 784).\n- `nn.Embedding(words, width)`: a table. You give it the number of a word, and get its row. (D1.4)\n\nAll of them expect **the batch in front**: (batch, ...). If you have one single example, make a batch of one out of it: `x.unsqueeze(0)`."
           }
         },
         {
@@ -764,7 +764,7 @@
             }
           ],
           "meta": {
-            "insight": "With 200 pictures, you can't train 11 million weights. But you can train 66. More about this in D1."
+            "insight": "With 200 pictures, you can't train 11 million weights. But you can train 66. More about this in the later part on computer vision."
           }
         },
         {
@@ -1161,7 +1161,7 @@
           "id": "r-p1",
           "iconName": "calculator",
           "instruction": "A network for pictures of 28 × 28 pixels: `Flatten`, `Linear(784, 128)`, `ReLU`, `Dropout(0.2)`, `Linear(128, 64)`, `ReLU`, `Linear(64, 10)`. (a) How many numbers are learned? (b) Which share of them is in the first layer? (c) How much memory do weights, slopes and momentum need together with `float32`? (d) How many entries does `state_dict()` have? (e) You replace the last layer by one with 2 classes, and freeze the rest. How many numbers still learn?",
-          "solution": "**(a)** $784 \\cdot 128 + 128 = 100{,}480$. $\\; 128 \\cdot 64 + 64 = 8{,}256$. $\\; 64 \\cdot 10 + 10 = 650$. Together $109{,}386$.\n\n**(b)** $\\frac{100{,}480}{109{,}386} = 92\\%$. That's typical: whenever a large picture meets a `Linear`, nearly everything is there. One more reason for the image layers in D1.\n\n**(c)** Three times $109{,}386 \\cdot 4$ bytes: $1{,}312{,}632$ bytes, so about 1.3 MB.\n\n**(d)** 6: weight and bias for each of the three `Linear`. Flatten, ReLU and Dropout have nothing to save.\n\n**(e)** $64 \\cdot 2 + 2 = 130$."
+          "solution": "**(a)** $784 \\cdot 128 + 128 = 100{,}480$. $\\; 128 \\cdot 64 + 64 = 8{,}256$. $\\; 64 \\cdot 10 + 10 = 650$. Together $109{,}386$.\n\n**(b)** $\\frac{100{,}480}{109{,}386} = 92\\%$. That's typical: whenever a large picture meets a `Linear`, nearly everything is there. One more reason for the image layers in the later part on computer vision.\n\n**(c)** Three times $109{,}386 \\cdot 4$ bytes: $1{,}312{,}632$ bytes, so about 1.3 MB.\n\n**(d)** 6: weight and bias for each of the three `Linear`. Flatten, ReLU and Dropout have nothing to save.\n\n**(e)** $64 \\cdot 2 + 2 = 130$."
         },
         {
           "id": "r-p2",

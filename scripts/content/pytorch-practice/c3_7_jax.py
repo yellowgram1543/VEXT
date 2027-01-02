@@ -799,7 +799,7 @@ for batch in ...:
         ("Input 1", r"$0.288 + 0.2 = 0.488$."),
         ("Input 5", r"$0.3904 + 1 = 1.3904$ ✓."),
         ("Why not simply a `for` loop?", r"It works, too! But while tracing, it's *rolled out*: 10,000 steps become 10,000 pieces of plan, and the translation takes for ever. `scan` stays one piece."),
-        ("What else is that?", r"A state that's carried along from word to word: exactly this is a recurrent network (D2).")],
+        ("What else is that?", r"A state that's carried along from word to word: exactly this is a recurrent network (D2.2).")],
         "scan: state in, state out, and a note along the way. It's the same pattern as the whole training."),
     C_SAME,
     callout("u-func", "note", "You can have both: torch.func", r"""

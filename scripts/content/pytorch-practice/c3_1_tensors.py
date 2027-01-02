@@ -681,7 +681,7 @@ REINFORCE = ([
 
 **(d)** Matrix times vector: $(8)$.
 
-**(e)** $(16, 64)$ times $(64, 8)$ gives $(16, 8)$: all the dot products between two groups of vectors. This is the shape of *attention* (D3).
+**(e)** $(16, 64)$ times $(64, 8)$ gives $(16, 8)$: all the dot products between two groups of vectors. This is the shape of *attention* (E1.2).
 
 **(f)** `d` needs the shape $(16, 1, 1)$: `d.reshape(16, 1, 1)`, or `d[:, None, None]`."""),
     ("help", "A colleague trains a network for house prices. The loss falls from 9.1 to 4.0 and then stays there. He's tried three learning rates and a larger network. He shows you this: `pred = net(X)` with the shape `(256, 1)`, `y` with the shape `(256,)`, `loss = ((pred - y) ** 2).mean()`. All the predictions are around 5.2. What's happened, and how do you prove it to him?",

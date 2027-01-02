@@ -905,7 +905,7 @@ What you give up with this: no numbers, so no sampler, and no complete mixing. Y
         ("How many questions are in it?", r"Eight! After `i` comes `s`, after `is` comes a space, and so on. One window of length 8 trains 8 predictions at the same time."),
         ("How many windows?", r"$1{,}050{,}000 - 8 = 1{,}049{,}992$. They overlap, and that's fine."),
         ("And the labels?", r"Nobody has written any. The text itself is the answer. That's why language models can be trained with so much text.")],
-        "You'll meet this dataset again in D3: with longer windows, and with pieces of words instead of letters."),
+        "You'll meet this dataset again in E2.7: with longer windows, and with pieces of words instead of letters."),
     callout("u-workers", "key-idea", "Part 6: Helpers", r"""
 `DataLoader(data, batch_size=32, num_workers=4)` starts four separate programs that prepare batches *in advance*. While the network is calculating, the next ones are already being made.
 

@@ -306,7 +306,7 @@ Even with all the tricks, a table of words has limits. You should know them, so 
 3. **Several meanings.** The *bank* by the river and the *bank* with the money share one column.
 4. **No irony.** *"Great, cold chai again."* Here, even people sometimes fail.
 
-The way out is to give each word not a column of its own, but a *place in a space*, where similar words are close together: **embeddings** (Part D). They need much more data or a ready-made model.
+The way out is to give each word not a column of its own, but a *place in a space*, where similar words are close together: **embeddings** (D1.4). They need much more data or a ready-made model.
 
 But don't skip the simple way! It's ready in a minute, it runs on any computer, you can explain it, and with clear topics, it's often nearly as good. Whoever uses a language model without having tried TF-IDF doesn't know whether it was worth the money."""),
     fill("u-fill", "Your turn: weights by hand", [
@@ -322,7 +322,7 @@ But don't skip the simple way! It's ready in a minute, it runs on any computer, 
         ["Words + pairs", "\"not good\", fixed phrases", "several times as many columns", "ngram_range=(1, 2)"],
         ["Letter pieces", "typing errors, word endings", "hard to interpret", "analyzer='char_wb'"],
         ["Hashing", "endless vocabularies", "words share columns", "HashingVectorizer"],
-        ["Embeddings", "similar meanings", "large model, less explainable", "(Part D)"]]),
+        ["Embeddings", "similar meanings", "large model, less explainable", "(D1.4)"]]),
     pitfall("u-pitfall-leak", "I first calculate TF-IDF for all my texts, and then I split them into training and test data.",
         "Then the vocabulary and the idf values have already seen the test texts. In real life, new texts contain unknown words, and your test hides this from you. So split first. `fit_transform` is only for the training texts, and `transform` for all the others. The safest way is a pipeline (B6.3): `make_pipeline(TfidfVectorizer(), LogisticRegression())`. Then it's also right in cross-validation."),
     pitfall("u-pitfall-template", "My classifier recognises complaints with 99% accuracy. The most important word is \"ref\".",

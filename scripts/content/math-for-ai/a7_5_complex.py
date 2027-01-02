@@ -239,7 +239,7 @@ A rotation matrix changes the direction of *every* arrow. So it has no real eige
 
 If you apply it again and again, a spiral appears. $|\lambda| > 1$: outwards. $|\lambda| < 1$: inwards. $|\lambda| = 1$: a circle for ever. After 100 steps, the 3% have turned into a factor of 18!
 
-This decides whether a recurrent network forgets or explodes (Part D), and whether an optimizer with momentum swings (A6.2)."""),
+This decides whether a recurrent network forgets or explodes (D2.3), and whether an optimizer with momentum swings (A6.2)."""),
     predict("u-prediction-spiral", "A matrix has the eigenvalues $0.6 \\pm 0.8i$. What happens to an arrow that you multiply by it 1,000 times?", ["It shrinks to 0", "It grows without limit", "It becomes complex", "It goes on turning, and keeps its size"], 3,
         "$|\\lambda| = \\sqrt{0.36 + 0.64} = 1$. Per step, it turns by about 53°, without growing or shrinking. (If the matrix isn't a pure rotation, the path is an ellipse.)"),
 

@@ -280,7 +280,7 @@ Albert Einstein was tired of writing sum signs, and simply left them out in 1916
         ("Write it down", r"`einsum('bqd,bkd->bqk', Q, K)`. Finished."),
         ("Check it", r"$b$ appears everywhere: text by text. $d$ disappears: it's a scalar product. $q$ and $k$ stay: every question with every key."),
         ("The alternative", r"`Q @ K.transpose(0, 2, 1)`. It does the same, but you have to think for a moment about whether 1 and 2 are the right numbers.")],
-        "You'll meet exactly this line again in Part D. You already understand it now."),
+        "You'll meet exactly this line again in E1.2. You already understand it now."),
 
     callout("u-cost", "definition", "Part 5: What does it cost?", r"""
 The price of an einsum with two inputs is easy to read: **multiply the lengths of all the *different* letters.** There's one loop per letter!

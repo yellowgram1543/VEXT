@@ -425,7 +425,7 @@ A quick test: cover the leaf in the photos. If the network still gets 70% right,
 
 **3. Augmentation that imitates this difference, and not just any.** Look at the farmers' photos: what's different? Brightness and hard shadows (noon), blur and JPEG errors (old phones), drops and reflections (rain), other distances. So exactly these. Turning and mirroring as well: a leaf has no fixed direction. *Careful with the colour:* yellow spots are a symptom. Change the brightness, and the white balance only slightly.
 
-**4. The network.** With 900 photos, never from scratch. Take one that's been trained on millions of pictures, exchange the last layer, freeze the rest, and later release a few layers (C3.2, D1). That's a stronger regularization than everything in this chapter put together. In addition, a little dropout before the last layer, and early stopping. For this, use validation data from *other* fields.
+**4. The network.** With 900 photos, never from scratch. Take one that's been trained on millions of pictures, exchange the last layer, freeze the rest, and later release a few layers (C3.2, and the later part on computer vision). That's a stronger regularization than everything in this chapter put together. In addition, a little dropout before the last layer, and early stopping. For this, use validation data from *other* fields.
 
 **5. Use the second week for more data, and not for more methods.** Another 400 photos from the farmers, this time for the training. I'd expect that this brings more than all the augmentation. A learning curve (with 100, 200, 400 of them) shows whether it's worth asking for more.
 

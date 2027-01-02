@@ -739,7 +739,7 @@ When *using* the network, slopes and averages aren't needed at all, and each int
         ("With 2 bytes per number", r"$14$ GB. Now it fits, but only for *using* it. And it's tight."),
         ("With half a byte (4 bits)", r"$3.5$ GB. That's how such models run on laptops."),
         ("Training with Adam", r"$4 \cdot 28 = 112$ GB, plus the intermediate results."),
-        ("So how do people do it?", r"They only train small additional matrices, less than 1% of the weights. Then there are hardly any slopes and averages (LoRA, D3)."),
+        ("So how do people do it?", r"They only train small additional matrices, less than 1% of the weights. Then there are hardly any slopes and averages (LoRA, E2.2)."),
         ("Or", r"They share the weights among many cards.")],
         "Number of weights times 16 bytes: you should be able to do this calculation in your head before every training."),
     worked("u-we-wait", "Is a graphics card worth it?", [
@@ -840,7 +840,7 @@ weights = {k: v for k, v in weights.items() if k in own and v.shape == own[k].sh
         ("Shop 2, with 200 per class", "The advantage becomes smaller, and the frozen one is hardly better than starting from scratch: its front part would like to adapt, but isn't allowed to."),
         ("Shop 3", "Here, the old network even does harm! The photos are too different, and the old habits are in the way. Starting from scratch is better in every row."),
         ("A failed attempt of ours", "We first tried a network that had learned *other kinds of clothes*. It didn't help at all. A small network simply doesn't learn general features from 6,000 photos."),
-        ("And in real life?", "Large networks that have learned from millions of varied pictures have seen nearly everything. They help nearly always. You'll do that in D1.")],
+        ("And in real life?", "Large networks that have learned from millions of varied pictures have seen nearly everything. They help nearly always. You'll do that in the later part on computer vision.")],
         "Never simply believe that building on something helps. Training once from scratch as a comparison takes ten minutes."),
     callout("u-handover", "definition", "Part 6: Handing it over", r"""
 Whoever wants to *use* your network needs more than the weights. In one file, or in one folder:

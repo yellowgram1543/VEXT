@@ -270,7 +270,7 @@ The DFT assumes that your section repeats itself for ever. If a wave fits into i
     callout("u-filter", "definition", "Part 5: Filters and convolution", r"""
 **Cleaning:** calculate the spectrum, set everything unwanted to 0, and transform back. If you throw away the fast waves, you smooth. If you throw away the slow ones, only the edges are left. If you throw away the *weak* ones, you compress: JPEG and MP3 do essentially this.
 
-**The [[convolution theorem]]:** a convolution slides a small pattern over a signal and calculates a scalar product at each place. (It's the C in CNN, Part D.) For long patterns, that's expensive. But:
+**The [[convolution theorem]]:** a convolution slides a small pattern over a signal and calculates a scalar product at each place. (It's the C in CNN, the later part on computer vision.) For long patterns, that's expensive. But:
 
 $$\text{convolution in time} \; = \; \text{ordinary multiplication in frequency}$$
 

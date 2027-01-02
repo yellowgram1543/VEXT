@@ -338,7 +338,7 @@ None of these layers has a buffer. Their `state_dict` only contains $\gamma$ and
     deeper("u-deeper", "Spheres, attention, and networks without normalization", r"""
 **Geometry.** Layer norm is two projections, one after the other: first onto the plane on which the sum is 0 (that removes the mean), and then onto a sphere. RMSNorm only does the second one. So the hidden states of a language model live on a sphere with the radius $\sqrt n$, stretched by $\gamma$.
 
-**In attention** (D3), some new models also normalise the queries and keys before the dot products (*QK-norm*). Otherwise, single products can become so large that the softmax only looks at a single word.
+**In attention** (E1.2), some new models also normalise the queries and keys before the dot products (*QK-norm*). Otherwise, single products can become so large that the softmax only looks at a single word.
 
 **DeepNorm** makes post-norm usable for 1,000 layers by scaling up the road by a fixed factor, and starting the side streets smaller.
 

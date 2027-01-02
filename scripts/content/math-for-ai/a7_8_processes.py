@@ -288,7 +288,7 @@ The state is the last word (or the last two, three, ...). The transition matrix 
 **A language model does the same thing.** It gets the text so far, gives a probability for each possible next word, and draws one. The only difference is how the probabilities come about:
 
 - *Here:* count in a table. With 50,000 words and a memory of 3 words, the table would have $50{,}000^3 = 125{,}000$ billion rows, and nearly all of them would be empty.
-- *In a transformer* (Part D): a network *calculates* the row, for contexts that have never occurred before, and with a memory of many thousands of words."""),
+- *In a transformer* (Part E): a network *calculates* the row, for contexts that have never occurred before, and with a memory of many thousands of words."""),
     viz("u-viz-words", "What follows what? (from four short sentences)", "graph", {"layout": "manual", "viewBox": {"x": 0, "y": 0, "width": 600, "height": 270}, "nodes": [
         {"id": i, "x": x, "y": y, "label": i, "type": "circle", "size": 58, "color": c} for i, x, y, c in (("the", 60, 135, PURPLE), ("tea", 190, 60, BLUE), ("day", 190, 210, BLUE), ("is", 320, 135, PURPLE), ("hot", 440, 60, ORANGE), ("good", 440, 210, ORANGE), ("END", 550, 135, GREY))],
         "edges": [{"from": a, "to": b, "label": l, "directed": True} for a, b, l in (("the", "tea", "1/2"), ("the", "day", "1/2"), ("tea", "is", "1"), ("day", "is", "1/2"), ("is", "hot", "1/2"), ("is", "good", "1/2"), ("hot", "END", "1"), ("good", "END", "1/2"))]}),

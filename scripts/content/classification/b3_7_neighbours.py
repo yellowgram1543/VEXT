@@ -307,7 +307,7 @@ You met the curse of dimensionality in B3.1. Here you can *measure* it. We've sc
     quick("u-qc-border", r"You're searching with a KD-tree. Your best distance so far is $3$. The question has the $x$-value $10$, and the border is at $x = 6$. How many units is the border away? (And think about it: do you have to look on the other side?)", "4", r"$10 - 6 = 4$. That's more than 3, so the other side can be left out."),
 
     callout("u-approx", "definition", "Part 4: Give up a little, gain a lot", r"""
-A text is turned into a vector with several hundred numbers (you'll build such *embeddings* in Part D). So trees are of no help. The way out is Meena's: **the second-best plumber, but today.**
+A text is turned into a vector with several hundred numbers (you'll build such *embeddings* in D4.5). So trees are of no help. The way out is Meena's: **the second-best plumber, but today.**
 
 This is called **[[approximate nearest neighbour]]** search (ANN). It doesn't guarantee that you find the real neighbours. You measure how good it is with **[[recall@k]]**:
 
@@ -516,7 +516,7 @@ And even then, I'd first measure what recall and what waiting time are really ne
     ("help", "**An open problem. There's no recipe this time.** A museum has 3 million photos of artworks, and visitors shall take a picture with their phone and find out in under half a second which work it is. The photos of the visitors are crooked, dark, and partly covered. Every week, 5,000 works are added. Plan the search. How do you get from a picture to a vector? Which index? How do you notice that the *right* one isn't in there at all? How do you measure whether it works?",
      r"""There isn't only one right answer. A good plan contains these thoughts:
 
-**1. The vector is more important than the index.** The best search is of no use if a crooked photo and the original have different vectors. So use a network that's been trained to give similar vectors for the same work under different light and from different angles. Create training pairs yourself: turn, darken, cover, add reflections. (You'll learn how in Part D: contrastive learning.)
+**1. The vector is more important than the index.** The best search is of no use if a crooked photo and the original have different vectors. So use a network that's been trained to give similar vectors for the same work under different light and from different angles. Create training pairs yourself: turn, darken, cover, add reflections. (You'll learn how in D4.5: contrastive learning.)
 
 **2. The size.** 3 million × 512 numbers × 4 bytes ≈ 6 GB. Fits into the memory. HNSW with 16 to 32 friends per point: a few milliseconds per question. Brute force on a graphics card would even be possible, too (1.5 billion steps, a few milliseconds): exact, and new works are simply appended. Calculate both.
 

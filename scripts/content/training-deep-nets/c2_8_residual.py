@@ -286,7 +286,7 @@ In practice, usually the third one together with one of the first two.
         ("Solution 1: fill up with zeros", r"$x$ gets 64 zeros. Costs nothing, but half of the road is empty."),
         ("Solution 2: a matrix on the road", r"$xP + f(x)$ with $P$ of the shape $(64, 128)$. Called a *projection*. It's learned."),
         ("But that's a toll station!", r"Yes. So only use it where the size changes. In an image network with 50 layers, that's 4 places, and not 50."),
-        ("With pictures", r"If the height and width are halved as well, the road has to do the same: a $1 \times 1$ filter with step size 2 (D1)."),
+        ("With pictures", r"If the height and width are halved as well, the road has to do the same: a $1 \times 1$ filter with step size 2 (the later part on computer vision)."),
         ("In transformers", r"This question doesn't arise. All the blocks have the same width from the first to the last. That's one reason for it.")],
         "Keep the width the same for as long as possible. Every change costs a piece of the free road."),
     worked("u-we-loud", "How loud does it get on the road?", [
@@ -318,8 +318,8 @@ And the side street should have at least *two* layers with an activation in betw
         "The road solves the problem of the vanishing blame. It doesn't solve the problem of a step that's too large."),
     pitfall("u-pitfall-inplace", "I write `x += f(x)`. That's the same as `x = x + f(x)`, only shorter.", "For the result, yes. But `+=` overwrites the old x in the memory (C3.1). If the way back still needs the old values, PyTorch reports an error, and your own NumPy program doesn't: it silently calculates wrong slopes. And if the caller passed you this x, his data have changed as well. So with the road, always write `x = x + f(x)`."),
     compare("u-table-where", "Part 5: You'll meet the road everywhere", ["Where", "In what form"], [
-        ["Image networks (ResNet, ConvNeXt)", "A plus every two to three layers"], ["Transformers", "Two per block: one around the attention, and one around the small network (D3)"], ["U-Net, for cutting out objects and for image generators", "Long roads from the front to the back. There, the parts are often put next to each other, and not added"],
-        ["DenseNet", "Each layer gets the outputs of *all* the ones before it"], ["LSTM (D2)", "A road through *time*: the cell state. Invented as early as 1997"], ["Gradient boosting (B4.3)", "Each tree only learns the residual of those before it. The same idea, without slopes"]]),
+        ["Image networks (ResNet, ConvNeXt)", "A plus every two to three layers"], ["Transformers", "Two per block: one around the attention, and one around the small network (E1.5)"], ["U-Net, for cutting out objects and for image generators", "Long roads from the front to the back. There, the parts are often put next to each other, and not added"],
+        ["DenseNet", "Each layer gets the outputs of *all* the ones before it"], ["LSTM (D2.4)", "A road through *time*: the cell state. Invented as early as 1997"], ["Gradient boosting (B4.3)", "Each tree only learns the residual of those before it. The same idea, without slopes"]]),
     worked("u-we-transformer", "Count the roads in a language model", [
         ("One block", r"`x = x + attention(norm1(x))` and then `x = x + mlp(norm2(x))`. So two side streets, and two plus signs."),
         ("A small model with 12 blocks", r"$12 \cdot 2 = 24$ side streets in a row on *one* road."),

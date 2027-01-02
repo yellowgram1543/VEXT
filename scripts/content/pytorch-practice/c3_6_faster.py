@@ -847,7 +847,7 @@ This works up to a certain point. Beyond it, the slope is already so exact that 
     deeper("u-deeper", "Several cards, attention, memory order, and the limits of speed", r"""
 **Several cards.** With `DistributedDataParallel`, each card has a copy of the network, and gets a different part of the batch. After `backward`, the slopes are averaged. With 8 cards, that's nearly 8 times as fast, if the batch may be 8 times as large. If even *one* copy no longer fits on a card, the weights themselves are divided up (FSDP).
 
-**Attention.** In transformers, `F.scaled_dot_product_attention` is often the greatest gain of all: it calculates the same thing without storing the huge table in between (*Flash Attention*, D3).
+**Attention.** In transformers, `F.scaled_dot_product_attention` is often the greatest gain of all: it calculates the same thing without storing the huge table in between (*Flash Attention*, E3.3).
 
 **Fused optimizers.** `AdamW(..., fused=True)` updates all the weights in a few large operations instead of hundreds of small ones. One word, a few per cent.
 

@@ -845,7 +845,7 @@ You could build every layer yourself, and in the Apply stage you will. These are
 - `nn.ReLU()`, `nn.GELU()`, `nn.Tanh()`: activations. There's also `F.relu(x)` as a simple function. Both do the same. Rule: whatever has something to *remember* (weights, a mode) is a module, and for the rest, take what reads better.
 - `nn.Dropout(p)`: sets a share `p` to 0, in training only (part 5).
 - `nn.Flatten()`: turns (batch, 1, 28, 28) into (batch, 784).
-- `nn.Embedding(words, width)`: a table. You give it the number of a word, and get its row. (D3)
+- `nn.Embedding(words, width)`: a table. You give it the number of a word, and get its row. (D1.4)
 
 All of them expect **the batch in front**: (batch, ...). If you have one single example, make a batch of one out of it: `x.unsqueeze(0)`."""),
     C_LINEAR,
@@ -964,7 +964,7 @@ When examining, you normally want both. (You leave out `no_grad()` only if you n
         ("A new optimizer", r"With exactly these 66 numbers."),
         ("Later, perhaps, thaw", r"If that works, release the last block as well, with a rate that's 10 to 100 times smaller."),
         ("A trap", r"Frozen doesn't mean *in examination mode*. Dropout and batch normalization go on changing in the frozen part. So also call `eval()` for it.")],
-        "With 200 pictures, you can't train 11 million weights. But you can train 66. More about this in D1."),
+        "With 200 pictures, you can't train 11 million weights. But you can train 66. More about this in the later part on computer vision."),
     compare("u-table-err", "Messages that you'll meet", ["What it says", "What's behind it", "What to do"], [
         ["cannot assign module before Module.__init__() call", "`super().__init__()` is missing, or stands too far down", "Make it the first line"],
         ["mat1 and mat2 shapes cannot be multiplied (5x784 and 64x32)", "The data don't fit the layer", "The first pair is your data, the second one is the layer (in × out)"],
@@ -1014,7 +1014,7 @@ REINFORCE = ([
     ("calculator", r"A network for pictures of 28 × 28 pixels: `Flatten`, `Linear(784, 128)`, `ReLU`, `Dropout(0.2)`, `Linear(128, 64)`, `ReLU`, `Linear(64, 10)`. (a) How many numbers are learned? (b) Which share of them is in the first layer? (c) How much memory do weights, slopes and momentum need together with `float32`? (d) How many entries does `state_dict()` have? (e) You replace the last layer by one with 2 classes, and freeze the rest. How many numbers still learn?",
      r"""**(a)** $784 \cdot 128 + 128 = 100{,}480$. $\; 128 \cdot 64 + 64 = 8{,}256$. $\; 64 \cdot 10 + 10 = 650$. Together $109{,}386$.
 
-**(b)** $\frac{100{,}480}{109{,}386} = 92\%$. That's typical: whenever a large picture meets a `Linear`, nearly everything is there. One more reason for the image layers in D1.
+**(b)** $\frac{100{,}480}{109{,}386} = 92\%$. That's typical: whenever a large picture meets a `Linear`, nearly everything is there. One more reason for the image layers in the later part on computer vision.
 
 **(c)** Three times $109{,}386 \cdot 4$ bytes: $1{,}312{,}632$ bytes, so about 1.3 MB.
 

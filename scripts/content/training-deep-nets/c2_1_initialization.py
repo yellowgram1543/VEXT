@@ -428,7 +428,7 @@ Now the network says $2\%$ at the start, for everybody. The loss begins at $0.09
         ["Small fixed spread, 0.02", "Works because normalization follows after it", "Many language models"],
         ["Shortcuts with 1 / √(number of blocks)", "Many blocks are added up, so each one starts more quietly", "GPT-2 and its successors"],
         ["Zero for the last layer of a block", "At the start, each block does nothing, and the network is effectively shallow", "Very deep residual networks"],
-        ["Weights from a finished model", "The best start of all: don't start from scratch", "Fine-tuning (D1, D3)"]]),
+        ["Weights from a finished model", "The best start of all: don't start from scratch", "Fine-tuning (E2.2)"]]),
     worked("u-we-data", "Let the data decide, by hand", [
         ("The idea", r"No formula. Send a batch through, *measure* the spread of each layer, and correct it. This also works for strange layers that no formula exists for."),
         ("Measure", r"Four examples, one neuron: $z = 6, \; -2, \; 2, \; -6$. Mean 0, variance $\frac{36 + 4 + 4 + 36}{4} = 20$, spread $4.47$."),
@@ -438,11 +438,11 @@ Now the network says $2\%$ at the start, for everybody. The loss begins at $0.09
         ("What can go wrong?", r"If the batch isn't typical (only zeros, only one class), you adjust to the wrong thing. So take a mixed batch.")],
         "You'll program exactly this in the Apply stage. Together with orthogonal weights, it's known as LSUV."),
     worked("u-we-special", "Three layers that need some thought", [
-        ("An image layer (D1)", r"64 input channels, a window of $3 \times 3$. Each neuron sees $64 \cdot 9 = 576$ numbers. So $n_{in} = 576$, and not 64. Spread: $\sqrt{\frac{2}{576}} = 0.059$."),
+        ("An image layer (computer vision, later)", r"64 input channels, a window of $3 \times 3$. Each neuron sees $64 \cdot 9 = 576$ numbers. So $n_{in} = 576$, and not 64. Spread: $\sqrt{\frac{2}{576}} = 0.059$."),
         ("If you get it wrong", r"With $n = 64$: $0.177$, three times too large. In every layer."),
         ("Shortcuts (C2.8)", r"Each block *adds* something to the signal: $x + f(x)$. If each of 24 blocks adds the variance 1, the variance at the end is $1 + 24 = 25$. So the signal is 5 times as large."),
         ("The cure", r"Make the last weights of each block smaller by $\frac{1}{\sqrt{24}}$. Then all the blocks together add $24 \cdot \frac{1}{24} = 1$. At the end: $\sqrt2$ instead of 5."),
-        ("A table of word vectors (D3)", r"Here, nothing is added up. A row is simply looked up. So $n_{in}$ plays no role, and a small fixed spread such as $0.02$ is usual.")],
+        ("A table of word vectors (D1.4)", r"Here, nothing is added up. A row is simply looked up. So $n_{in}$ plays no role, and a small fixed spread such as $0.02$ is usual.")],
         "Always ask the same question: how many numbers are added up here? That's your n."),
     callout("u-check", "note", "The check that takes a second", r"""
 Before each long training run, send *one* batch through and look at three things:

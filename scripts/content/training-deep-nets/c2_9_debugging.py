@@ -421,7 +421,7 @@ REINFORCE = ([
 
 **What I'd tell the colleague:** the first number that's completely impossible is more valuable than ten experiments. 9% is such a number."""),
     ("help", "You take over a project. The network has been trained for 3 days, reaches 88%, and everybody is satisfied. You take the pulse and find: update ratios `0, 0, 2e-3, 1e-3, 4e-3` from the front to the back. What might be behind the two zeros, if it's *not* a mistake? What if it *is* one? How do you distinguish between the two, and how do you tell the team?",
-     r"""**If it's intentional:** the first two layers were taken over from a finished model and *frozen*, because there are only few data of your own (D1.5). Then 0 is exactly right.
+     r"""**If it's intentional:** the first two layers were taken over from a finished model and *frozen*, because there are only few data of your own (the later part on computer vision). Then 0 is exactly right.
 
 **If it's a mistake,** there are several possibilities:
 - The optimizer never got these weights. For example, the layers are in an ordinary Python list instead of in `nn.ModuleList` (C3.2).

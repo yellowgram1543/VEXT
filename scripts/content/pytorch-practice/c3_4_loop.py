@@ -707,7 +707,7 @@ You need C3.2, C3.3, C2.4 (timetables), C2.5 (early stopping) and B1.6 (recall a
         ("The simplest method", "Calculate the average photo of each class. A new photo gets the class of the most similar average. 67%! No network, no training, three lines."),
         ("Without a hidden layer", "A single `Linear` layer gets about 82%. You'll measure that in Apply."),
         ("What does this tell you?", "A network that gets 70% here isn't a success. It would be worse than one single layer."),
-        ("And at the top?", "Good networks with convolutions (D1) reach about 95% on these data. People about 84%! Shirts, pullovers and coats are hard to tell apart in 28 · 28 pixels."),
+        ("And at the top?", "Good networks with convolutions (the later part on computer vision) reach about 95% on these data. People about 84%! Shirts, pullovers and coats are hard to tell apart in 28 · 28 pixels."),
         ("So", "The interesting part lies between 82% and 95%. Every result only gets a meaning through such a scale.")],
         "Measure the simplest method FIRST. It takes five minutes, and without it you can't judge anything that comes later."),
     callout("u-step", "definition", "Part 1: One step", r"""
@@ -779,7 +779,7 @@ So write two functions: `train_epoch` and `evaluate`. Each one sets *its own* mo
         ("Boots", "98% found."),
         ("Shirts", "54% found. Nearly every second one is missed! Most of them are taken for T-shirts (44), coats (30) and pullovers (19)."),
         ("Is that bad?", "It depends. In a shop where customers search for shirts, yes. If the goal is only *upper body or shoes*, not at all: nearly all the mistakes stay within the upper body."),
-        ("What can be done?", "Larger photos, more shirts in the training, or a network that recognises small shapes such as collars and buttons (D1). Training for longer doesn't help."),
+        ("What can be done?", "Larger photos, more shirts in the training, or a network that recognises small shapes such as collars and buttons (the later part on computer vision). Training for longer doesn't help."),
         ("And maybe", "ask whether a human could tell them apart in this size. If not, the limit isn't in the network.")],
         "Ask after every training: which class is the worst, and what is it mistaken for? The answer usually tells you the next step."),
     callout("u-extras", "definition", "Part 4: Timetable, seat belt, patience", r"""

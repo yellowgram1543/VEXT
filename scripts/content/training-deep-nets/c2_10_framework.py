@@ -238,7 +238,7 @@ The layer writes into `slope`. The optimizer reads `slope` and changes `value`. 
 **An important detail: the layer *adds* its slope** (`+=`) and doesn't overwrite it. Why?"""),
     worked("u-we-add", "Why the slopes are added up", [
         ("Reason 1: a weight that's used twice", r"Then it gets blame from two places. By the chain rule, they're added (A4.7). With `=`, the second one would erase the first."),
-        ("Where does this happen?", r"In language models, the table for reading the words and the one for choosing the next word are often *the same* matrix (D3)."),
+        ("Where does this happen?", r"In language models, the table for reading the words and the one for choosing the next word are often *the same* matrix (E1.7)."),
         ("Reason 2: the memory is too small", r"You want a batch of 64, but only 16 fit. So calculate four times with 16, and let the slopes add up. Then take *one* step."),
         ("Be careful with the mean", r"Each portion gives a mean over 16. Example: the slopes $3, 5, 2, 6$. Added up: 16. Right is the mean: 4."),
         ("So", r"Multiply each portion by $\frac14$. Otherwise, the slope is four times too large."),

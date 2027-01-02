@@ -358,7 +358,7 @@ We've simulated it: 10 snacks. Nine of them are ordered by 5% of the people who 
         ("The result", rf"Only {LOOP[0][1]} of the time does the app find the best snack."),
         ("The remedy", rf"In 5% of the cases, show something random. That costs a little each time, but the best one is found in {LOOP[1][1]} of the cases, and in total, there are *more* orders ({LOOP[1][2]} instead of {LOOP[0][2]})."),
         ("The hidden profit", r"The random displays are also the only honest data. Every later model can be trained and tested with them.")],
-        "This share of trying things out is called exploration. In reinforcement learning (Part D), it becomes a subject of its own."),
+        "This share of trying things out is called exploration. In reinforcement learning (F1.1), it becomes a subject of its own."),
     counter("u-counter", "Better offline, worse online",
         "The new model has a better AUC on the old data. So the users will be happier with it.",
         "The old data were created by the OLD model. They only contain what it had shown. If the new one suggests something that has never been shown, the old data say: no click. So the offline test always prefers models that resemble the old one. In addition, the new one may be slower, or its AUC is better in a region that nobody ever sees. In many companies, a large part of the models that won offline show no profit in the A/B test. The offline test decides what may be TRIED OUT, and not what's better."),
