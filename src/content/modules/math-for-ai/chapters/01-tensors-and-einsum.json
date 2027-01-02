@@ -1297,37 +1297,37 @@
               "id": "pcon-1",
               "question": "What does `x.reshape(3, 2)` do with a matrix of the shape (2, 3)?",
               "options": [
-                "It swaps rows and columns",
-                "It throws an error",
-                "It cuts the same long line of numbers into rows of 2",
-                "It fills up with zeros"
+                "It transposes rows and columns directly",
+                "It raises a shape mismatch error",
+                "It re-wraps memory into rows of 2",
+                "It pads the extra slots with zeros"
               ],
               "correctAnswer": 2,
-              "explanation": "The order in the memory stays the same. To swap rows and columns, you need `transpose`."
+              "explanation": "It cuts the same long line of numbers into rows of 2. The order in the memory stays the same. To swap rows and columns, you need `transpose`."
             },
             {
               "id": "pcon-2",
               "question": "Your model always predicts the mean of the training values. What do you check first?",
               "options": [
-                "Whether prediction and truth have exactly the same shape",
-                "Whether the learning rate is small enough",
-                "Whether there are enough layers",
-                "Whether the data were shuffled"
+                "That `pred` and `y` share the exact shape",
+                "That the learning rate is set small enough",
+                "That the model uses enough hidden layers",
+                "That the rows were shuffled every epoch"
               ],
               "correctAnswer": 0,
-              "explanation": "(n, 1) minus (n,) becomes (n, n), and then the best answer for everybody is the mean."
+              "explanation": "`(n, 1)` minus `(n,)` becomes `(n, n)`, and then the best answer for everybody is the mean."
             },
             {
               "id": "pcon-3",
               "question": "Why should you test with a batch of 2, 3 words and 5 features instead of 4, 4 and 4?",
               "options": [
-                "Because 4 is a power of two",
-                "Because it's faster",
-                "Because primes are more accurate",
-                "Because swapped axes then lead to an error message instead of a wrong result"
+                "Because 4 is a power of two and slows math",
+                "Because odd lengths run much faster on CPUs",
+                "Because prime lengths avoid float rounding",
+                "So swapped axes crash instead of passing"
               ],
               "correctAnswer": 3,
-              "explanation": "If all the axes have the same length, every mix-up fits perfectly."
+              "explanation": "If all the axes have the same length, every mix-up fits perfectly. Different lengths catch swapped axes with an error message instead of a silent wrong result."
             }
           ]
         }
@@ -1413,13 +1413,13 @@
           "dimension": "Coding",
           "question": "The loss falls, but the model only ever predicts one value. What's wrong?",
           "correctAnswer": 1,
-          "explanation": "`model(X)` has the shape (n, 1), and `y` has (n,). The difference is (n, n). Remedy: `model(X)[:, 0] - y`.",
+          "explanation": "`model(X)` has the shape `(n, 1)`, and `y` has `(n,)`. Broadcasting turns the difference into an `(n, n)` table. Remedy: `model(X)[:, 0] - y`.",
           "code": "pred = model(X)          # shape (n, 1)\nloss = ((pred - y) ** 2).mean()   # y has the shape (n,)",
           "options": [
-            "The mean should be a sum",
-            "Broadcasting turns the difference into an (n, n) table",
-            "The square is missing",
-            "`y` must be a text"
+            "The mean should be replaced by a sum",
+            "Broadcasting makes an `(n, n)` table",
+            "The difference should be squared twice",
+            "The target `y` needs to be a string array"
           ]
         },
         {

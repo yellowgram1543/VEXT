@@ -1282,37 +1282,37 @@
               "id": "pcon-1",
               "question": "Two formulas are mathematically equal. Can their results differ greatly in the computer?",
               "options": [
-                "No, equal is equal",
-                "Only if there's a programming mistake",
-                "Yes: each rounds at different steps, and a late subtraction can wipe out all significant digits",
-                "Only with whole numbers"
+                "No; algebraically equal formulas always match",
+                "Only if the code contains a typo or type bug",
+                "Yes; rounding order and cancellation differ",
+                "Only when the inputs are exact integers"
               ],
               "correctAnswer": 2,
-              "explanation": "That's the core of the chapter. Compare the two variance formulas."
+              "explanation": "Each rounds at different steps, and a late subtraction can wipe out all significant digits. That's the core of the chapter. Compare the two variance formulas."
             },
             {
               "id": "pcon-2",
               "question": "Why should a loss function get the raw scores, and not the probabilities?",
               "options": [
-                "Because softmax and logarithm together can be calculated without overflow and without log(0)",
-                "Because probabilities are always wrong",
-                "Because it's shorter to write",
-                "Because scores are always positive"
+                "To avoid overflow and `log(0)` together",
+                "Because probabilities are never valid floats",
+                "Because raw scores are guaranteed positive",
+                "Because probabilities sum to zero instead"
               ],
               "correctAnswer": 0,
-              "explanation": "In one step, a log-sum-exp appears. In two steps, the probability may already have become 0."
+              "explanation": "Softmax and logarithm together can be calculated without overflow and without `log(0)`. In one step, a log-sum-exp appears. In two steps, the probability may already have become 0."
             },
             {
               "id": "pcon-3",
               "question": "The weights are $1$, and the updates are $10^{-4}$. Why does the training stand still in pure float16?",
               "options": [
-                "Because the learning rate is too large",
-                "Because float16 doesn't know negative numbers",
-                "Because $10^{-4}$ becomes 0 in float16",
-                "Because the next number after 1 is only 1.001, so the update is swallowed"
+                "Because the learning rate is far too large for float16",
+                "Because float16 cannot store any negative numbers",
+                "Because $10^{-4}$ itself underflows straight to 0",
+                "Because float16 rounds $1 + 10^{-4}$ right back to 1"
               ],
               "correctAnswer": 3,
-              "explanation": "$10^{-4}$ itself can be represented without any problem. But $1 + 10^{-4}$ is rounded back to 1. That's why the master copy stays in float32."
+              "explanation": "The next number after 1 in float16 is only 1.001, so the update is swallowed. $10^{-4}$ itself can be represented without any problem. But $1 + 10^{-4}$ is rounded back to 1. That's why the master copy stays in float32."
             }
           ]
         }
@@ -1375,12 +1375,12 @@
           "dimension": "Intuition",
           "question": "Why does adding up 10 million numbers of 0.1 in float32, one after the other, give a wrong result?",
           "correctAnswer": 3,
-          "explanation": "When the sum is large, each additional 0.1 is rounded noticeably, and all in the same direction for long stretches. NumPy's sum() adds in pairs and is much more accurate.",
+          "explanation": "When the sum is large, each additional 0.1 is rounded noticeably, and all in the same direction for long stretches. NumPy's `sum()` adds in pairs and is much more accurate.",
           "options": [
-            "0.1 is negative in binary",
-            "The sum becomes infinite",
-            "Because of an error in the processor",
-            "The large running sum has no digits left for the small added value"
+            "0.1 gets flipped to a negative value in binary",
+            "Adding 10 million small numbers hits infinity",
+            "The CPU skips every tenth loop iteration",
+            "The huge sum loses digits for adding 0.1"
           ]
         },
         {
@@ -1398,13 +1398,13 @@
           "dimension": "Coding",
           "question": "During training, the loss sometimes becomes nan. Which line is the reason?",
           "correctAnswer": 1,
-          "explanation": "`p` can become exactly 0. Use a log_softmax: `z - z.max() - log(sum(exp(z - z.max())))`.",
+          "explanation": "`p` can be rounded to exactly 0, and `log(0)` fails. Use `log_softmax`: `z - z.max() - log(sum(exp(z - z.max())))`.",
           "code": "p = softmax(z)                 # stable version\nloss = -np.log(p[target])\nloss = loss.mean()",
           "options": [
-            "The softmax",
-            "The logarithm: a probability can be rounded to 0",
-            "The mean",
-            "None of them"
+            "`softmax(z)` creates negative probabilities",
+            "`np.log(p[target])` receives a rounded 0",
+            "`loss.mean()` divides by a zero batch size",
+            "None of them; `nan` comes from `z` labels"
           ]
         },
         {
@@ -1415,10 +1415,10 @@
           "correctAnswer": 2,
           "explanation": "0.5 isn't a rounding error. (A forgotten factor of 2 or a missing term gives such values.)",
           "options": [
-            "Rounding error, ignore it",
-            "All the gradients are wrong",
-            "The derivative for this one parameter is wrong",
-            "The step h was too large"
+            "Normal rounding noise; safely ignore it",
+            "Every parameter's gradient is broken",
+            "Only this parameter's derivative is wrong",
+            "The step size `h` was clearly too large"
           ]
         },
         {

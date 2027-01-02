@@ -1232,10 +1232,10 @@
               "id": "pcon-1",
               "question": "Two models are tested on the same data sets. Why is a test for independent groups a bad choice?",
               "options": [
-                "It's forbidden",
-                "It gives p-values that are too small",
-                "The large differences between the data sets cover up the small difference between the models",
-                "It only works for exactly two data sets"
+                "Because paired models can never use a t-test",
+                "Because it produces p-values that are too small",
+                "Dataset differences drown out the model gap",
+                "Because it only works on exactly two datasets"
               ],
               "correctAnswer": 2,
               "explanation": "Pair by pair, the difficulty of each data set cancels out. In our experiment, this raised the hit rate from about 0% to over 70%."
@@ -1244,25 +1244,25 @@
               "id": "pcon-2",
               "question": "A test with 15 examples per group gives p = 0.4. What do you conclude?",
               "options": [
-                "With so few examples, a real difference could easily have been overlooked",
-                "There's no difference",
-                "The probability that there's a difference is 60%",
-                "The test was calculated wrongly"
+                "A real difference could be missed here",
+                "There is definitely no real difference",
+                "There is a 60% chance of a difference",
+                "The p-value must be computed wrongly"
               ],
               "correctAnswer": 0,
-              "explanation": "With 15 per group, even a medium effect (d = 0.5) is only found in about a quarter of the cases."
+              "explanation": "With so few examples, a real difference could easily have been overlooked. With 15 per group, even a medium effect (d = 0.5) is only found in about a quarter of the cases."
             },
             {
               "id": "pcon-3",
               "question": "A colleague tries out 40 prompts for a language model, and reports the best one: \"significantly better than the old one, p = 0.02\". What do you say?",
               "options": [
-                "Congratulations",
-                "p should be below 0.05, so it's fine",
-                "40 prompts are too few",
-                "Among 40 attempts, some lie below 0.05 by chance: test the winner once more with fresh examples"
+                "Accept it directly; p < 0.05 proves it works",
+                "Fine as is; trying more prompts can't hurt",
+                "Reject it because 40 prompts are too few",
+                "Re-test the winner once on fresh examples"
               ],
               "correctAnswer": 3,
-              "explanation": "On average, 2 of 40 useless prompts are below 0.05. A single confirmation with new data clears it up."
+              "explanation": "Among 40 attempts, some lie below 0.05 by chance. On average, 2 of 40 useless prompts are below 0.05. A single confirmation with new data clears it up."
             }
           ]
         }
@@ -1348,13 +1348,13 @@
           "dimension": "Coding",
           "question": "20 people rated both the old and the new app. What's wrong with this evaluation?",
           "correctAnswer": 1,
-          "explanation": "The same people: `stats.ttest_rel(old, new)`, or a one-sample test on the differences.",
+          "explanation": "The same people rated both apps: `stats.ttest_rel(old, new)`, or a one-sample test on the differences.",
           "code": "old, new = ratings['old'], ratings['new']     # person 0 to 19 in both\nresult = stats.ttest_ind(old, new, equal_var=False)\nprint(result.pvalue)",
           "options": [
-            "`equal_var` must be True",
-            "The values are pairs, so it needs a paired test",
-            "20 people are always too few",
-            "p-values must be rounded"
+            "`equal_var` should be changed to `True`",
+            "These are pairs; use a paired test",
+            "20 people are always far too few",
+            "The p-value must be rounded first"
           ]
         },
         {

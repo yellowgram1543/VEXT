@@ -2525,22 +2525,22 @@
               "id": "pcon-1",
               "question": "Why does a graph neural network with many layers often perform worse?",
               "options": [
-                "The gradients become too large",
-                "It runs out of memory",
-                "All the nodes gradually get the same vector, because it averages again and again",
-                "Because of too few edges"
+                "Gradients blow up on every single layer",
+                "Node vectors overflow floating-point RAM",
+                "Repeated averaging flattens node vectors",
+                "Sparse graphs lose edges after each layer"
               ],
               "correctAnswer": 2,
-              "explanation": "In the experiment, rescaling helped for up to 8 rounds. After 32, nothing was left except the number of friends."
+              "explanation": "All the nodes gradually get the same vector, because it averages again and again. In the experiment, rescaling helped for up to 8 rounds. After 32, nothing was left except the number of friends."
             },
             {
               "id": "pcon-2",
               "question": "What does it mean when the second-smallest eigenvalue of the Laplacian is nearly 0?",
               "options": [
-                "The graph almost falls into two pieces",
-                "The graph has hardly any nodes",
-                "Everybody knows everybody",
-                "The matrix contains an error"
+                "The graph almost splits in two pieces",
+                "The graph has almost zero total nodes",
+                "Every node connects to every other node",
+                "The Laplacian matrix has a sign error"
               ],
               "correctAnswer": 0,
               "explanation": "There's a division that cuts through very few edges."
@@ -2549,10 +2549,10 @@
               "id": "pcon-3",
               "question": "Why can the same GNN be applied to both a 10-node graph and a 10-million-node graph?",
               "options": [
-                "Because it fills up small graphs with zeros",
-                "Because the adjacency matrix is learned",
-                "Because it only looks at the first 10 nodes",
-                "Because the weights belong to the features, and not to the nodes"
+                "It pads smaller graphs up with extra zero nodes",
+                "The whole adjacency matrix is learned as weights",
+                "It reads only the first 10 nodes of any graph",
+                "Its weights act on features, not on node IDs"
               ],
               "correctAnswer": 3,
               "explanation": "$W$ has the size (features in × features out). The number of nodes doesn't appear in it."
@@ -2644,10 +2644,10 @@
           "explanation": "Node 1 already uses the NEW value of node 0. You need a separate list to store the updated values.",
           "code": "for node in range(n):\n    value[node] = np.mean([value[node]] + [value[k] for k in friends[node]])",
           "options": [
-            "The mean is the wrong function",
-            "The values are overwritten while others still need the old ones",
-            "A node must not include itself",
-            "range(n) starts at 0"
+            "`np.mean` should be replaced with `np.sum`",
+            "Values overwrite in place during the loop",
+            "Nodes should never include their own value",
+            "`range(n)` starts at 0 instead of 1"
           ]
         },
         {
@@ -2658,10 +2658,10 @@
           "correctAnswer": 2,
           "explanation": "Averaging over neighbours is mixing the classes together. Check what fraction of edges connect nodes with the same label.",
           "options": [
-            "The graph is too small",
-            "More rounds are needed",
-            "Neighbours often belong to different classes here",
-            "The logistic regression is overfitted"
+            "The graph has far too few total nodes",
+            "One round isn't enough; run many more",
+            "Neighbours often have different classes",
+            "The logistic model heavily overfit first"
           ]
         },
         {

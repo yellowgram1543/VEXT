@@ -3216,34 +3216,34 @@
               "id": "pcon-1",
               "question": "Why does a random walk need four times as many steps for twice the distance?",
               "options": [
-                "It gets tired",
-                "Because it changes direction four times",
-                "The variances of the steps add up, and the distance is their square root",
-                "Because there are four directions"
+                "Because the walk slows down over time",
+                "Because it reverses direction four times",
+                "Because variances add, so distance is $\\sqrt{n}$",
+                "Because a grid has only four directions"
               ],
               "correctAnswer": 2,
-              "explanation": "Variance $n$, so distance $\\sqrt n$."
+              "explanation": "The variances of the steps add up to $n$, so the typical distance is $\\sqrt n$."
             },
             {
               "id": "pcon-2",
               "question": "When does a Markov chain forget where it started?",
               "options": [
-                "If you can get from everywhere to everywhere, and it doesn't jump in a fixed rhythm",
-                "Always",
-                "Only if all the transitions are equally likely",
-                "Never"
+                "When it is irreducible and aperiodic",
+                "Always, for every finite Markov chain",
+                "Only when every transition is equal",
+                "Never, regardless of transition rules"
               ],
               "correctAnswer": 0,
-              "explanation": "Irreducible and aperiodic. The second-largest eigenvalue is then smaller than 1 in absolute value."
+              "explanation": "You can get from everywhere to everywhere (irreducible), and it doesn't jump in a fixed rhythm (aperiodic). The second-largest eigenvalue is then smaller than 1 in absolute value."
             },
             {
               "id": "pcon-3",
               "question": "Why do you add noise in many small steps with diffusion, and not all at once?",
               "options": [
-                "To save computing time",
-                "Because noise can't be added at once",
-                "So that the network needs fewer parameters",
-                "Because only a small step can be reversed well: there, it's nearly clear what was there before"
+                "Adding noise in small steps runs faster",
+                "Noise can't mathematically be added once",
+                "Small steps need far fewer net weights",
+                "Only small noisy steps reverse cleanly"
               ],
               "correctAnswer": 3,
               "explanation": "Out of pure noise, a million pictures are possible. From a slightly noisy picture, hardly more than one."
@@ -3311,10 +3311,10 @@
           "correctAnswer": 3,
           "explanation": "Detailed balance only compares $\\pi_i$ and $\\pi_j$ with each other. A common factor cancels out.",
           "options": [
-            "Because all states are equally likely",
-            "Because it only knows two states",
-            "Because it converges faster that way",
-            "Because the unknown total sum cancels out in it"
+            "Every state shares equal probability",
+            "The sampler only tracks two states",
+            "Ratios converge faster than differences",
+            "The unknown total sum cancels out"
           ]
         },
         {
@@ -3335,10 +3335,10 @@
           "explanation": "Without weakening, the variance grows by β with every step: a random walk. With `np.sqrt(1 - beta) * x`, it stays at 1.",
           "code": "for beta in betas:\n    x = x + np.sqrt(beta) * rng.normal(size=x.shape)",
           "options": [
-            "The square root has to go",
-            "x has to be multiplied by sqrt(1 − beta) first",
-            "The noise must always be the same",
-            "The loop has to run backwards"
+            "Drop the square root on `beta`",
+            "Scale `x` by `sqrt(1 - beta)` first",
+            "Reuse the exact same noise draw",
+            "Run the `betas` schedule backwards"
           ]
         },
         {
@@ -3347,12 +3347,12 @@
           "dimension": "Practical",
           "question": "Three MCMC chains with different starting points show the means 2.1, 2.0 and 7.8 after 5,000 steps. What do you conclude?",
           "correctAnswer": 2,
-          "explanation": "They haven't mixed. Probably there are two far-off peaks. An average of the three would be meaningless.",
+          "explanation": "They haven't mixed, so the results can't be used yet. Probably there are two far-off peaks. An average of the three would be meaningless.",
           "options": [
-            "The mean is about 4",
-            "The third chain has a bug and is deleted",
-            "At least one chain is stuck: the results can't be used yet",
-            "2.0 is right, because it's in the majority"
+            "Average them: the mean is about 4",
+            "Delete chain three as a coding bug",
+            "At least one chain looks stuck here",
+            "Trust 2.0 since two chains agree"
           ]
         },
         {
