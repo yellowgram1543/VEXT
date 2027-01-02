@@ -62,14 +62,15 @@
           "id": "u-we-baseline",
           "type": "worked-example",
           "title": "First of all, something simple",
+          "content": "Before training a deep network on a ten-class 28 · 28 clothing dataset, build a simple accuracy scale from random guessing up to a single `Linear` layer and human accuracy.",
           "data": [
             {
               "label": "Guessing",
-              "content": "Ten classes, all about equally frequent: 10%."
+              "content": "With ten equally frequent classes, guessing gives 10%."
             },
             {
               "label": "The simplest method",
-              "content": "Calculate the average photo of each class. A new photo gets the class of the most similar average. 67%! No network, no training, three lines."
+              "content": "Calculate the average photo of each class and assign each new photo to the closest average. That already reaches 67% with no network, no training, and three lines of code."
             },
             {
               "label": "Without a hidden layer",
@@ -81,7 +82,7 @@
             },
             {
               "label": "And at the top?",
-              "content": "Good networks with convolutions (the later part on computer vision) reach about 95% on these data. People about 84%! Shirts, pullovers and coats are hard to tell apart in 28 · 28 pixels."
+              "content": "Good convolutional networks (from the later part on computer vision) reach about 95%, while people reach about 84%. Shirts, pullovers, and coats are hard to tell apart in 28 · 28 pixels."
             },
             {
               "label": "So",
@@ -138,10 +139,11 @@
           "id": "u-we-curve",
           "type": "worked-example",
           "title": "Read the output",
+          "content": "Track training loss, validation loss, and accuracy before training and over several epochs to see why validation looks better at first and when overfitting begins.",
           "data": [
             {
               "label": "Before the training",
-              "content": "$2.33$, close to $\\ln 10 = 2.30$ ✓ (C2.9)."
+              "content": "Before training starts, the loss is $2.33$, close to $\\ln 10 = 2.30$ ✓ (C2.9)."
             },
             {
               "label": "Epoch 1",
@@ -149,11 +151,11 @@
             },
             {
               "label": "Epoch 4",
-              "content": "$0.38$ and $0.45$. Now the order is the usual one."
+              "content": "Now training loss is $0.38$ and validation loss is $0.45$, which is the usual order."
             },
             {
               "label": "Epoch 8",
-              "content": "$0.29$ and $0.46$. Training goes on falling, and validation no longer does: learning by heart is beginning."
+              "content": "Training loss drops to $0.29$ while validation loss rises to $0.46$, showing that learning by heart is beginning."
             },
             {
               "label": "But the accuracy stays at 84%!",
@@ -184,6 +186,7 @@
           "id": "u-we-item",
           "type": "worked-example",
           "title": "Why does the memory fill up?",
+          "content": "Explain why accumulating `total = total + loss` inside a training loop fills up GPU memory after 1,000 batches, and how `loss.item()` fixes it.",
           "data": [
             {
               "label": "A loss isn't an ordinary number",
@@ -274,6 +277,7 @@
           "id": "u-we-cost",
           "type": "worked-example",
           "title": "Read the table",
+          "content": "Compare three silent training-loop bugs — forgetting `zero_grad`, stepping the schedule in the wrong place, and forgetting `eval()` — and see how to catch each one.",
           "data": [
             {
               "label": "None of the rows gave an error message",
@@ -325,18 +329,19 @@
           "id": "u-we-shirt",
           "type": "worked-example",
           "title": "The shirt problem",
+          "content": "A clothing classifier reaches 84% overall accuracy, yet only finds 54% of shirts. Break down what shirts are confused with and decide what actually helps.",
           "data": [
             {
               "label": "All together",
-              "content": "84%. That sounds all right."
+              "content": "Overall accuracy is 84%, which sounds all right."
             },
             {
               "label": "Boots",
-              "content": "98% found."
+              "content": "For boots, 98% are found."
             },
             {
               "label": "Shirts",
-              "content": "54% found. Nearly every second one is missed! Most of them are taken for T-shirts (44), coats (30) and pullovers (19)."
+              "content": "For shirts, only 54% are found — nearly every second one is missed! Most are taken for T-shirts (44), coats (30), and pullovers (19)."
             },
             {
               "label": "Is that bad?",
@@ -380,18 +385,19 @@
           "id": "u-we-schedule",
           "type": "worked-example",
           "title": "Work out the timetable",
+          "content": "With $6{,}000$ photos, batch size 64, five epochs, a $47$-step warm-up, and highest rate $0.1$, check the learning rate after one epoch and at the end, and see what happens if `schedule.step()` is called only once per epoch.",
           "data": [
             {
               "label": "The plan",
-              "content": "$6{,}000$ photos, batch 64: $94$ steps per epoch. Five epochs: $470$ steps. Warm-up: $47$ steps, highest rate $0.1$."
+              "content": "With $6{,}000$ photos and batch size 64, we get $94$ steps per epoch, or $470$ steps over five epochs, with a $47$-step warm-up and highest rate $0.1$."
             },
             {
               "label": "After epoch 1",
-              "content": "Step $94$. Since the warm-up, $47$ of $423$ steps have passed: $0.1 \\cdot \\frac{1 + \\cos(\\pi \\cdot 0.111)}{2} = 0.097$ ✓."
+              "content": "At step $94$, $47$ of the $423$ post-warmup steps have passed, giving $0.1 \\cdot \\frac{1 + \\cos(\\pi \\cdot 0.111)}{2} = 0.097$ ✓."
             },
             {
               "label": "At the end",
-              "content": "$0$ ✓."
+              "content": "At the end of the schedule, the rate reaches $0$ ✓."
             },
             {
               "label": "And with the mistake?",
@@ -438,22 +444,23 @@
           "id": "u-we-clip",
           "type": "worked-example",
           "title": "What exactly does the clipping do?",
+          "content": "Two weights have slopes $3$ and $4$, and the gradient clipping limit is $1$. Compute the clipped slopes, check that the direction stays the same, and see how clipping protects against a broken photo with norm $203$.",
           "data": [
             {
               "label": "Two weights",
-              "content": "The slopes are $3$ and $4$. The size of both together: $\\sqrt{9 + 16} = 5$."
+              "content": "The two slopes are $3$ and $4$, so their combined size is $\\sqrt{9 + 16} = 5$."
             },
             {
               "label": "The limit is 1",
-              "content": "Factor $\\frac15$. New slopes: $0.6$ and $0.8$. Size: $1$ ✓."
+              "content": "Scaling by $\\frac15$ gives new slopes $0.6$ and $0.8$, with a combined size of $1$ ✓."
             },
             {
               "label": "The direction",
-              "content": "$3 : 4$ before, and $0.6 : 0.8$ afterwards. The same."
+              "content": "The ratio was $3 : 4$ before and is $0.6 : 0.8$ afterwards — the exact same direction."
             },
             {
               "label": "Our broken photo",
-              "content": "Size $203$ instead of $2$. Without a belt, this single step would be 100 times as long as usual, and the work of many epochs would be lost."
+              "content": "The broken photo gives a size of $203$ instead of $2$. Without a belt, that single step would be 100 times as long as usual, wiping out the work of many epochs."
             },
             {
               "label": "And if the size is always above the limit?",
@@ -511,6 +518,7 @@
           "id": "u-we-inside",
           "type": "worked-example",
           "title": "94%, and nobody cheated",
+          "content": "A network trained on 20,000 photos scores 94% on 2,000 validation photos but only 87.6% on the test set. Find the data leak and show how to prevent it.",
           "data": [
             {
               "label": "A true story",
@@ -518,7 +526,7 @@
             },
             {
               "label": "The result",
-              "content": "94%! On the test photos, the same network got 87.6%."
+              "content": "Validation accuracy jumped to 94%, yet on the test photos the same network got 87.6%."
             },
             {
               "label": "What was wrong?",
@@ -545,10 +553,11 @@
           "id": "u-we-noise",
           "type": "worked-example",
           "title": "How exact is 84%?",
+          "content": "Calculate the 95% uncertainty range around an 85% accuracy score measured on 2000 validation photos, and compare it with random-start variation across five runs.",
           "data": [
             {
               "label": "2,000 validation photos",
-              "content": "The standard error: $\\sqrt{\\frac{0.85 \\cdot 0.15}{2000}} = 0.8$ points (A5.9). The true value lies with about 95% certainty within *twice* this: $85\\% \\pm 1.6$ points."
+              "content": "The standard error is $\\sqrt{\\frac{0.85 \\cdot 0.15}{2000}} = 0.8$ points (A5.9), so with about 95% certainty the true value lies within *twice* that: $85\\% \\pm 1.6$ points."
             },
             {
               "label": "So",
@@ -556,15 +565,15 @@
             },
             {
               "label": "10,000 test photos",
-              "content": "$0.36$ points. Much more exact."
+              "content": "The standard error shrinks to $0.36$ points, which is much more exact."
             },
             {
               "label": "And the random start?",
-              "content": "Our network for Apply, with five different starts: between $87.5\\%$ and $87.9\\%$."
+              "content": "Across five different random starts, our Apply network lands between $87.5\\%$ and $87.9\\%$."
             },
             {
               "label": "The simple model",
-              "content": "Between $83.8\\%$ and $84.0\\%$. The distance of nearly 4 points is ten times larger than both kinds of chance. *This* is a real improvement."
+              "content": "The simple model lands between $83.8\\%$ and $84.0\\%$. The gap of nearly 4 points is ten times larger than both kinds of chance, so *this* is a real improvement."
             }
           ],
           "meta": {
