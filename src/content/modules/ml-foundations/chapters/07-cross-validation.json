@@ -162,6 +162,7 @@
           "id": "u-we-full",
           "type": "worked-example",
           "title": "A whole cross-validation by hand",
+          "content": "Run 3-fold cross-validation by hand on six shuffled days ($2, 8 \\;|\\; 6, 12 \\;|\\; 4, 10$) using a model that simply predicts the training mean, and compare the CV error with training and testing on all six days.",
           "data": [
             {
               "label": "The data",
@@ -169,19 +170,19 @@
             },
             {
               "label": "Round 1: hold back 2 and 8",
-              "content": "Train on $6, 12, 4, 10$: mean $8$. Errors on the held-back days: $(2 - 8)^2 = 36$ and $(8 - 8)^2 = 0$. So $E_1 = 18$."
+              "content": "Training on $6, 12, 4, 10$ gives mean $8$, with errors $(2 - 8)^2 = 36$ and $(8 - 8)^2 = 0$ on the held-back days, so $E_1 = 18$."
             },
             {
               "label": "Round 2: hold back 6 and 12",
-              "content": "Train on $2, 8, 4, 10$: mean $6$. Errors $0$ and $36$: $E_2 = 18$."
+              "content": "Training on $2, 8, 4, 10$ gives mean $6$, with errors $0$ and $36$, so $E_2 = 18$."
             },
             {
               "label": "Round 3: hold back 4 and 10",
-              "content": "Train on $2, 8, 6, 12$: mean $7$. Errors $9$ and $9$: $E_3 = 9$."
+              "content": "Training on $2, 8, 6, 12$ gives mean $7$, with errors $9$ and $9$, so $E_3 = 9$."
             },
             {
               "label": "The result",
-              "content": "$\\frac{18 + 18 + 9}{3} = 15$."
+              "content": "Averaging the three folds gives $\\frac{18 + 18 + 9}{3} = 15$."
             },
             {
               "label": "Compare with cheating",
@@ -340,14 +341,15 @@
           "id": "u-we-strat",
           "type": "worked-example",
           "title": "How often does it go wrong without stratifying?",
+          "content": "Suppose 100 examples contain 5 positives and are split randomly into 5 folds of 20 without stratifying. Calculate how often every fold gets one positive and how often at least one fold ends up with none.",
           "data": [
             {
               "label": "The situation",
-              "content": "100 examples, 5 positive, 5 folds of 20."
+              "content": "We have 100 examples with 5 positives, split into 5 folds of 20."
             },
             {
               "label": "What we'd like",
-              "content": "Exactly one positive in each fold."
+              "content": "Ideally, we want exactly one positive in each fold."
             },
             {
               "label": "Count",
@@ -379,6 +381,7 @@
           "id": "u-we-group",
           "type": "worked-example",
           "title": "Three patients, twelve rows",
+          "content": "Three patients — Anna (ill), Ben, and Cem — each have four measurements. Compare splitting by shuffled rows versus splitting by patient to see why row-level splits leak.",
           "data": [
             {
               "label": "The data",
@@ -394,7 +397,7 @@
             },
             {
               "label": "By groups",
-              "content": "Anna completely held back. Now it has to recognize the illness in somebody it has never seen."
+              "content": "When splitting by group, Anna is held back completely, so the model must recognize the illness in someone it has never seen."
             },
             {
               "label": "How do you know what the group is?",
@@ -436,6 +439,7 @@
           "id": "u-we-measured",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "Compare shuffled cross-validation against grouped splits (for patients) and growing-window splits (for time-ordered days) to see how leakage inflates accuracy.",
           "data": [
             {
               "label": "The patients",
@@ -575,6 +579,7 @@
           "id": "u-we-pair",
           "type": "worked-example",
           "title": "Is B really better than A?",
+          "content": "Two models score $11.0 \\pm 2.2$ and $10.2 \\pm 1.9$ across the same five folds, with fold-by-fold differences $1, 1, 0, 1, 1$. Decide whether B is truly better than A using paired fold differences.",
           "data": [
             {
               "label": "At first sight",
@@ -586,11 +591,11 @@
             },
             {
               "label": "So compare fold by fold",
-              "content": "The differences: $1, 1, 0, 1, 1$. Mean $0.8$, spread $0.45$. B is never worse!"
+              "content": "The fold-by-fold differences are $1, 1, 0, 1, 1$, with mean $0.8$ and spread $0.45$ — B is never worse!"
             },
             {
               "label": "The margin",
-              "content": "$\\frac{0.45}{\\sqrt 5} = 0.2$. So $0.8 \\pm 0.2$: clearly more than 0."
+              "content": "The standard error is $\\frac{0.45}{\\sqrt 5} = 0.2$, giving $0.8 \\pm 0.2$, which is clearly above 0."
             },
             {
               "label": "Be a bit more careful",
@@ -657,6 +662,7 @@
           "id": "u-we-nested",
           "type": "worked-example",
           "title": "What has happened there?",
+          "content": "With only 60 examples and 100 candidate settings tested by 5-fold cross-validation, compare the apparent score of the best setting against an honest nested cross-validation score.",
           "data": [
             {
               "label": "Each single setting",
@@ -672,7 +678,7 @@
             },
             {
               "label": "The bill",
-              "content": "5 outer × 4 inner folds × 100 settings = 2,000 small trainings, plus 5."
+              "content": "The cost is 5 outer × 4 inner folds × 100 settings = 2,000 small trainings, plus 5 final ones."
             },
             {
               "label": "When do you need this?",
