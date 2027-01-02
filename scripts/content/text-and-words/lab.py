@@ -2,9 +2,12 @@
 The measurements behind the tables of D1. Needs the internet (once), scikit-learn and nltk.
 
 Data: Sentence Polarity Dataset v1.0 (Bo Pang and Lillian Lee, 2005), 10,662 sentences from film reviews, CC BY 4.0.
+      Three novels by Jane Austen (1811 to 1817) from Project Gutenberg. Their copyright has expired.
 """
+import collections
 import functools
 import io
+import math
 import os
 import re
 import tempfile
@@ -61,6 +64,108 @@ def cleaning():
             scores = cross_val_score(pipe, texts, y, cv=RepeatedStratifiedKFold(n_splits=5, n_repeats=3, random_state=0))
             out[name, pairs] = (scores.reshape(3, 5).mean(axis=1), len(pipe.fit(texts, y)[0].vocabulary_))
     return out
+
+
+# ---------- D1.2: n-gram models ----------
+def novel(name):
+    """A novel as a list of sentences, each one a list of small-letter words and punctuation."""
+    text = corpus("gutenberg").read(f"gutenberg/austen-{name}.txt").decode("latin-1").lower()
+    parts = re.split(r"(?<=[.!?])[\"')]*\s+", re.sub(r"[_*\[\]]", " ", text))
+    return [t for t in (re.findall(r"\w+(?:'\w+)*|[^\w\s]", p) for p in parts) if t]
+
+
+def prepare(train, *others, least=2):
+    """Words that occur fewer than `least` times in the training become <unk>. Returns the texts and the vocabulary."""
+    count = collections.Counter(w for s in train for w in s)
+    known = {w for w, c in count.items() if c >= least}
+    return [[[w if w in known else "<unk>" for w in s] + ["</s>"] for s in t] for t in (train, *others)], known | {"<unk>", "</s>"}
+
+
+class NGram:
+    """kind: laplace (add k) | mix (fixed weights, `k` is the weight of the longer context) | discount | kn"""
+
+    def __init__(self, sentences, vocab, n, kind, k=1.0):
+        self.n, self.kind, self.k, self.V = n, kind, k, len(vocab)
+        raw = [collections.Counter() for _ in range(n + 1)]
+        for s in sentences:
+            s = ["<s>"] * (n - 1) + s
+            for i in range(n - 1, len(s)):
+                for m in range(1, n + 1):
+                    raw[m][tuple(s[i - m + 1:i + 1])] += 1
+        self.c = raw
+        if kind == "kn":  # shorter orders count in how many different contexts something occurs
+            for m in range(1, n):
+                self.c[m] = collections.Counter(g[1:] for g in raw[m + 1])
+        self.total, self.kinds = [None], [None]
+        for m in range(1, n + 1):
+            t, d = collections.Counter(), collections.Counter()
+            for g, c in self.c[m].items():
+                t[g[:-1]] += c
+                d[g[:-1]] += 1
+            self.total.append(t)
+            self.kinds.append(d)
+
+    def p(self, h, w):
+        if self.kind == "laplace":
+            return (self.c[self.n][h + (w,)] + self.k) / (self.total[self.n][h] + self.k * self.V)
+        t = self.total[len(h) + 1][h]
+        below = self.p(h[1:], w) if h else 1 / self.V
+        if t == 0:
+            return below
+        c = self.c[len(h) + 1][h + (w,)]
+        if self.kind == "mix":
+            return self.k * c / t + (1 - self.k) * below
+        return max(c - self.k, 0) / t + self.k * self.kinds[len(h) + 1][h] / t * below
+
+    def perplexity(self, sentences):
+        loss = n = 0
+        for s in sentences:
+            s = ["<s>"] * (self.n - 1) + s
+            for i in range(self.n - 1, len(s)):
+                loss -= math.log(self.p(tuple(s[i - self.n + 1:i]), s[i]))
+                n += 1
+        return math.exp(loss / n)
+
+
+@functools.lru_cache(maxsize=None)
+def novels():
+    """Train on Emma and Sense and Sensibility. Persuasion: the first half for choosing, the second half for the test."""
+    train, last = novel("emma") + novel("sense"), novel("persuasion")
+    return train, last[:len(last) // 2], last[len(last) // 2:]
+
+
+GRID = {"laplace": (1.0, 0.1, 0.01, 0.001), "mix": (0.3, 0.5, 0.7), "discount": (0.5, 0.7, 0.8, 0.9), "kn": (0.5, 0.7, 0.8, 0.9)}
+
+
+@functools.lru_cache(maxsize=None)
+def ngram_table():
+    """{(kind, n): (best k on the validation half, perplexity on the test half)}, plus Laplace with exactly 1."""
+    (train, valid, test), vocab = prepare(*novels())
+    out = {}
+    for n in (1, 2, 3, 4):
+        for kind, ks in GRID.items():
+            best = min(ks, key=lambda k: NGram(train, vocab, n, kind, k).perplexity(valid))
+            out[kind, n] = (best, NGram(train, vocab, n, kind, best).perplexity(test))
+        out["one", n] = (1.0, NGram(train, vocab, n, "laplace", 1.0).perplexity(test))
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def ngram_facts():
+    """Sizes, the share of unseen n-grams in the test, and the perplexity for other vocabularies and amounts of data."""
+    (train, valid, test), vocab = prepare(*novels())
+    words = lambda t: sum(map(len, t))
+    f = {"train": words(train), "test": words(test), "vocab": len(vocab), "unk": sum(w == "<unk>" for s in test for w in s) / words(test), "new": {}, "least": {}, "size": {}}
+    for n in (1, 2, 3, 4):
+        grams = lambda t: [tuple((["<s>"] * (n - 1) + s)[i:i + n]) for s in t for i in range(len(s))]
+        seen = set(grams(train))
+        f["new"][n] = float(np.mean([g not in seen for g in grams(test)]))
+    for least in (2, 5, 20, 100):
+        (a, _, b), v = prepare(*novels(), least=least)
+        f["least"][least] = (len(v), sum(w == "<unk>" for s in b for w in s) / words(b), NGram(a, v, 3, "kn", 0.8).perplexity(b))
+    for part in (16, 4, 1):
+        f["size"][part] = (words(train) // part, [NGram(train[::part], vocab, n, "kn", 0.8).perplexity(test) for n in (1, 2, 3, 4)])
+    return f
 
 
 if __name__ == "__main__":
