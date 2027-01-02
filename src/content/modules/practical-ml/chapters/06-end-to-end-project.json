@@ -93,7 +93,7 @@
           "data": {
             "variant": "definition",
             "label": "Step 1: Ask before you type",
-            "body": "Four questions, answered in writing:\n\n- **Which decision?** Recognize offers that are far too expensive.\n- **What's known at that moment?** Area, year, district. *Not* the commission, which only exists after the sale.\n- **How is success measured?** Meena thinks in shares: \"off by a tenth\". So we take the **[[percent error]]**:\n\n$$\\frac{100}{n} \\sum_{i=1}^{n} \\frac{|\\hat{y}_i - y_i|}{y_i}$$\n\n- **What's good enough?** About 10%. And what happens if it's wrong?\n\nOften, the answer is: \"For that, you don't need a model at all.\" That's a good result, too!"
+            "body": "Start by answering four questions in writing:\n\n- **Which decision?** Spot offers that are far too expensive.\n- **What's known at that moment?** Area, year, and district, but *not* the commission, because that only exists after the sale.\n- **How is success measured?** Meena thinks in shares, like \"off by a tenth\", so we use the **[[percent error]]**:\n\n$$\\frac{100}{n} \\sum_{i=1}^{n} \\frac{|\\hat{y}_i - y_i|}{y_i}$$\n\n- **What's good enough?** About 10%, and we also ask what happens when the model is wrong.\n\nOften, the answer is that you don't need a model at all, and that is a good result too!"
           }
         },
         {
@@ -129,7 +129,7 @@
           "data": {
             "variant": "definition",
             "label": "Step 2: Look at the data",
-            "body": "Before anything else, look at a few rows. Then ask the table some questions. In our 1,040 rows, that brings to light:\n\n- **40 exact copies.** If one lands in the training and one in the test, you're testing from memory.\n- **An area of 1,862 square metres.** A palace? No: some people typed square *feet*. $1862 / 10.764 \\approx 173$.\n- **Gaps** in the distance and in the condition.\n- **A correlation of 1.0** between the commission and the price. Too good to be true: it's calculated *from* the price. A leak!\n- The area is only weakly related to the price (0.09)? That can't be. The wrong units have hidden the connection.\n\nEach of these five discoveries is worth more than a night of tuning."
+            "body": "Before anything else, look at a few rows and ask the table some basic questions. In our 1,040 rows, that quickly reveals five issues:\n\n- **40 exact copies.** If one copy lands in training and the other in the test set, you are only testing memory.\n- **An area of 1,862 square metres.** It looks like a palace, but some entries were typed in square *feet* instead, since $1862 / 10.764 \\approx 173$.\n- **Gaps** in the distance and condition columns.\n- **A correlation of 1.0** between commission and price, which is too good to be true because the commission is calculated *from* the price, making it a leak.\n- **Weak correlation between area and price (0.09).** That can't be right, because the mixed units are hiding the real connection.\n\nEach of these five discoveries is worth more than a whole night of tuning."
           }
         },
         {
@@ -153,7 +153,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Steps 3 and 4: Put away, and start simply",
-            "body": "**Split.** Set 20% aside and don't look at it any more. Even looking at pictures of the test data influences your ideas. (Remove the exact copies first!)\n\n**[[baseline]].** What does the simplest solution achieve? Always answer with the median price: 45% error.\n\nThis number gives everything else a meaning. \"13% error\" sounds good or bad only in comparison. And sometimes, the baseline is a person or a simple rule, such as \"area times the usual price per square metre in the district\". If your model can't clearly beat this rule, use the rule."
+            "body": "**Split.** Set 20% of the data aside and don't look at it again, because even plotting the test data can bias your ideas. (Make sure to remove the exact copies first!)\n\n**[[baseline]].** Check what the simplest solution achieves: always predicting the median price gives 45% error.\n\nThis number gives every later result meaning, because \"13% error\" only sounds good or bad when you have something to compare it to. Sometimes the baseline is a person or a simple rule, such as \"area times the usual price per square metre in the district\", and if your model can't clearly beat that rule, you should use the rule instead."
           }
         },
         {
@@ -162,7 +162,7 @@
           "data": {
             "variant": "definition",
             "label": "Step 5: Build the pipeline",
-            "body": "Everything that touches the data goes into *one* object (B6.3):\n\n- repair the units, and turn the year into an age\n- fill gaps, scale numbers, encode categories\n- the model\n\n**And the target?** Prices work with factors: a lake view makes a house 30% more expensive, and not \"by 50,000\". So let the model learn $\\log(\\text{price})$ (B6.1). Then factors become sums. `TransformedTargetRegressor` converts the predictions back.\n\nGet everything running with a *simple* model first. A complete chain with a ridge is worth more than half a chain with a neural network."
+            "body": "Everything that touches the data goes into *one* object (B6.3):\n\n- fix the units and turn the year into an age\n- fill gaps, scale numbers, and encode categories\n- fit the model\n\n**And the target?** Prices work by factors, so a lake view makes a house 30% more expensive rather than adding a flat 50,000. Letting the model learn $\\log(\\text{price})$ (B6.1) turns those factors into sums, and `TransformedTargetRegressor` converts the predictions back.\n\nGet everything running with a *simple* model first, because a complete chain with a ridge model is worth more than half a chain with a neural network."
           }
         },
         {
@@ -212,7 +212,7 @@
           "data": {
             "variant": "definition",
             "label": "Step 6: Compare a few different ones",
-            "body": "Try models of *different kinds*, each with cross-validation:\n\n- ridge: 13.1%\n- random forest: 13.1%\n- gradient boosting: 11.5%\n\nBoosting wins. Why? In this town, very old houses in the center are especially expensive. That's an interaction (B6.1), and a linear model can't see it.\n\nOnly then comes tuning (B6.5), and only as long as it's worth it."
+            "body": "Try models of *different kinds*, each evaluated with cross-validation:\n\n- ridge: 13.1%\n- random forest: 13.1%\n- gradient boosting: 11.5%\n\nBoosting wins because very old houses in the center are especially expensive in this town, which is an interaction (B6.1) that a linear model can't see.\n\nOnly after comparing model families should you start tuning (B6.5), and only while it is still paying off."
           }
         },
         {
@@ -268,7 +268,7 @@
           "data": {
             "variant": "definition",
             "label": "The most useful hour: error analysis",
-            "body": "An average hides a lot. In an **[[error analysis]]**, you look at the errors group by group. In our project, by district:\n\n- center, lake, north, south: 8% to 11%\n- **island: 35%**\n\nOn the island, the model is practically guessing! There are only a few houses there, and the price depends on something that isn't in the table (the sea view, perhaps).\n\nNow you have choices: collect more island houses, add the missing column, or tell Meena honestly: \"I can't say anything about the island.\" Also look at the twenty largest errors one by one. Behind many of them, there's a mistake in the data."
+            "body": "An overall average hides a lot, so in an **[[error analysis]]** you check the errors group by group. In our project, breaking them down by district shows:\n\n- center, lake, north, south: 8% to 11%\n- **island: 35%**\n\nOn the island, the model is practically guessing because there are very few island houses and their prices depend on something missing from the table, such as a sea view.\n\nNow you have clear choices: collect more island houses, add the missing column, or tell Meena honestly that you can't predict prices on the island. You should also inspect the twenty largest errors one by one, since a mistake in the data often sits behind them."
           }
         },
         {
@@ -375,7 +375,7 @@
           "data": {
             "variant": "definition",
             "label": "Step 8: Write it up on one page",
-            "body": "A **[[model card]]** for our project:\n\n- **For what:** to recognize offers that are far too expensive. Not for loans or taxes.\n- **Data:** 1,200 houses, invented for this course. Copies removed, square feet repaired.\n- **Method:** gradient boosting on the log of the price, 5-fold cross-validation.\n- **Result:** 10.3% error (plus or minus 1.3) on 240 untouched houses. Always the median: 45%.\n- **Limits:** the island (35% error). Houses above 300 square metres never occurred.\n- **Next step:** collect the view and the noise level.\n\nStart with the *result*, not with your struggle. A reader with one minute should know what the model can do, and what it can't."
+            "body": "Here is a **[[model card]]** for our project:\n\n- **For what:** Spotting offers that are far too expensive, not setting loans or taxes.\n- **Data:** 1,200 houses created for this course, with duplicates removed and square feet converted.\n- **Method:** Gradient boosting on the log of the price, evaluated with 5-fold cross-validation.\n- **Result:** 10.3% error (plus or minus 1.3) on 240 untouched houses, compared with 45% when always guessing the median.\n- **Limits:** High error on the island (35%), and the model has never seen houses larger than 300 square metres.\n- **Next step:** Collect data on the view and the noise level.\n\nStart with the *result* rather than your struggle, so a reader with one minute immediately knows what the model can and can't do."
           }
         },
         {
@@ -462,7 +462,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "From a project to a product",
-          "content": "**A range instead of a number.** \"Between 280 and 340 thousand\" is often more useful than \"310\". Train boosting with the quantile loss for 10% and 90%, or use conformal prediction.\n\n**Explaining single predictions.** Permutation importance shows which columns matter overall (B4.1). SHAP values explain one single house: \"+40 thousand because of the lake, -25 because of the condition\".\n\n**The choice of measure.** The percent error punishes guesses that are too high more than guesses that are too low: at most 100% too low, but without a limit too high. So models that minimize it guess a bit low. The error of the logarithm treats both sides the same.\n\n**The log and the mean.** If you average in the log world and convert back, you get something like the *median* and not the mean. For Meena's question, that's fine. For the sum of a thousand houses, the total would be too low.\n\n**Time.** If the data covers several years, train on the old ones and test on the new ones. A random split would let the model look into the future.\n\n**Fairness.** House prices contain old injustices, for example about who was allowed to live where. A model learns them, too. Check the errors for different neighbourhoods, and ask who has a disadvantage.\n\n**Projects for you.** Use a public dataset that you really care about: rents, football, weather, your own running times. For an application, one finished small project with a clear write-up counts more than ten half-finished ones.",
+          "content": "**A range instead of a number.** \"Between 280 and 340 thousand\" is often more useful than \"310\", so you can train boosting with the quantile loss for 10% and 90%, or use conformal prediction.\n\n**Explaining single predictions.** Permutation importance shows which columns matter overall (B4.1), while SHAP values explain one single house, such as \"+40 thousand because of the lake, -25 because of the condition\".\n\n**The choice of measure.** Percent error punishes guesses that are too high more than guesses that are too low, because a guess can be at most 100% too low but arbitrarily too high, so models that minimize it tend to guess a bit low. The error on the logarithm treats both sides the same.\n\n**The log and the mean.** If you average in log space and convert back, you get something close to the *median* rather than the mean. That works well for Meena's question, but if you summed a thousand houses, the total would be too low.\n\n**Time.** If the data covers several years, train on the older years and test on the newer ones, because a random split would let the model peek into the future.\n\n**Fairness.** House prices reflect past injustices, such as who was allowed to live where, and a model will learn those patterns too. Check the errors across different neighbourhoods and ask who is put at a disadvantage.\n\n**Projects for you.** Pick a public dataset you genuinely care about, like rents, football, weather, or your own running times. For job applications, one finished small project with a clear write-up counts more than ten half-finished ones.",
           "data": {
             "level": "advanced"
           }
@@ -471,7 +471,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**An expensive lesson.** A large property website once used its price model to buy thousands of houses itself. When the market turned, the predictions were too high, and it sat on houses that it could only sell at a loss. The company closed this business. Being off by a few percent is harmless for information on a website. It isn't if you buy on the strength of it.\n\n**The seller chooses.** There was a second effect, too: whoever is offered too much says yes, and whoever is offered too little says no. So you mainly get the houses that your model *overestimates*. A test on old data never shows this.\n\n**Job interviews.** \"Tell me about a project\" is one of the most frequent questions. People want to hear exactly these eight steps: the question, the data problems, the baseline, the errors, and what you'd do differently.\n\n**The largest part isn't the model.** Many teams report that most of the time goes into understanding, cleaning and checking the data. You've now seen why."
+          "content": "**An expensive lesson.** A large property website once used its price model to buy thousands of houses directly. When the market turned, its predictions stayed too high, leaving it with houses it could only sell at a loss, and the company shut that business down. Being off by a few percent is harmless when showing estimates on a website, but not when you buy houses based on them.\n\n**The seller chooses.** There was a second effect too: sellers offered too much say yes, while sellers offered too little say no, so you mostly end up buying the houses your model *overestimates*. A test on old data never reveals this.\n\n**Job interviews.** \"Tell me about a project\" is one of the most common interview questions, and interviewers want to hear these eight steps: the question, the data problems, the baseline, the errors, and what you'd do differently.\n\n**The largest part isn't the model.** Many teams report that most of their time goes into understanding, cleaning, and checking the data, and you've now seen why."
         },
         {
           "id": "u-summary",
