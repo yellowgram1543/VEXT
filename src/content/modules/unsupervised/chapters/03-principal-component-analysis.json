@@ -30,6 +30,14 @@
     {
       "term": "whitening",
       "definition": "Dividing each PCA coordinate by its standard deviation, so that all have the variance 1."
+    },
+    {
+      "term": "Gram matrix",
+      "definition": "The table of all the dot products between examples, $K_{ij} = \\mathbf{x}_i^T\\mathbf{x}_j$. With a kernel instead of the dot product, it's also called the kernel matrix."
+    },
+    {
+      "term": "kernel PCA",
+      "definition": "PCA in a lifted space, calculated only from a centred table of kernel values. It can find curved structures."
     }
   ],
   "stages": {
@@ -46,8 +54,8 @@
           "type": "callout",
           "data": {
             "variant": "key-idea",
-            "label": "Five parts, from the shadow to the matrix",
-            "body": "PCA connects nearly everything from Part A: projections, covariance, eigenvectors, Lagrange, SVD. So it's a good test of how firmly these are in place, and a good moment to refresh them. Five parts:\n\n1. **The shadow:** four days on three different walls, measured by hand.\n2. **The covariance matrix:** one small table that knows the shadow in *every* direction.\n3. **Eigenvectors:** the special directions, found in three ways.\n4. **Compress and rebuild:** a complete example, real images, and the SVD.\n5. **Traps:** units, lost classes, and curved data.\n\nIf eigenvectors feel far away, read A3.2 again before part 3. A good place for a break is after part 2."
+            "label": "Six parts, from the shadow to the kernel",
+            "body": "PCA connects nearly everything from Part A: projections, covariance, eigenvectors, Lagrange, SVD. So it's a good test of how firmly these are in place, and a good moment to refresh them. Six parts:\n\n1. **The shadow:** four days on three different walls, measured by hand.\n2. **The covariance matrix:** one small table that knows the shadow in *every* direction.\n3. **Eigenvectors:** the special directions, found in three ways.\n4. **Compress and rebuild:** a complete example, real images, and the SVD.\n5. **Traps:** units, lost classes, and curved data.\n6. **Kernel PCA:** what to do with very many features, and with curves.\n\nIf eigenvectors feel far away, read A3.2 again before part 3. Good places for a break are after part 2 and after part 4. For part 6, you need the kernel trick from B3.4."
           }
         },
         {
@@ -272,7 +280,7 @@
             "variant": "theorem",
             "label": "Part 3: The answer is eigenvectors",
             "body": "The best directions are the **eigenvectors** of the covariance matrix (A3), and the variances along them are the **eigenvalues**:\n\n$$S\\,\\mathbf{u}_k = \\lambda_k\\,\\mathbf{u}_k, \\qquad \\lambda_1 \\ge \\lambda_2 \\ge \\dots$$\n\nThe recipe:\n\n1. Subtract the mean of each feature.\n2. Compute the covariance matrix $S$.\n3. Find its eigenvalues and eigenvectors.\n4. Keep the $k$ directions with the largest eigenvalues.\n\nSince $S$ is symmetric, the directions are always perpendicular to each other.",
-            "proof": "Maximize $\\mathbf{u}^TS\\mathbf{u}$ with the constraint $\\mathbf{u}^T\\mathbf{u} = 1$. The Lagrange condition (A6.4) is $2S\\mathbf{u} = 2\\lambda\\mathbf{u}$: an eigenvector! And the variance there is $\\mathbf{u}^TS\\mathbf{u} = \\lambda\\mathbf{u}^T\\mathbf{u} = \\lambda$. So take the largest eigenvalue."
+            "proof": "Maximize $\\mathbf{u}^TS\\mathbf{u}$ with the constraint $\\mathbf{u}^T\\mathbf{u} = 1$. The Lagrange condition (A6.4) is $2S\\mathbf{u} = 2\\lambda\\mathbf{u}$: an eigenvector! And the variance there is $\\mathbf{u}^TS\\mathbf{u} = \\lambda\\mathbf{u}^T\\mathbf{u} = \\lambda$. So take the largest eigenvalue. **The next directions** are explained in the next example, and the general argument is the same. Write a direction as a mixture of the eigenvectors, $\\mathbf{u} = \\sum_j c_j\\mathbf{u}_j$. Then its variance is $\\sum_j c_j^2\\lambda_j$, and the $c_j^2$ add up to 1. If $\\mathbf{u}$ has to be perpendicular to $\\mathbf{u}_1, \\dots, \\mathbf{u}_{k-1}$, the first $k - 1$ of the $c$'s are 0. What's left is an average of $\\lambda_k, \\lambda_{k+1}, \\dots$, and it can't be larger than $\\lambda_k$. **No other $k$ directions are better together, either:** for any $k$ perpendicular directions, the variances add up to $\\sum_j p_j\\lambda_j$ with $0 \\le p_j \\le 1$ and $\\sum_j p_j = k$. That's largest if the first $k$ eigenvalues get the full share of 1."
           }
         },
         {
@@ -436,6 +444,41 @@
           ],
           "meta": {
             "insight": "With two features, this always works with sum and product. With 64 features, nobody does it by hand. Then the computer uses a trick that's even simpler."
+          }
+        },
+        {
+          "id": "u-we-second",
+          "type": "worked-example",
+          "title": "Why is the second-best direction the second eigenvector?",
+          "content": "A covariance matrix for three features has the eigenvalues $6$, $3$ and $1$ with the perpendicular directions $\\mathbf{u}_1, \\mathbf{u}_2, \\mathbf{u}_3$. How much variance can *any* direction have? And what's the best one if it has to be perpendicular to $\\mathbf{u}_1$?",
+          "data": [
+            {
+              "label": "Mix the three directions",
+              "content": "The eigenvectors form a basis, so every direction is a mixture $\\mathbf{u} = c_1\\mathbf{u}_1 + c_2\\mathbf{u}_2 + c_3\\mathbf{u}_3$. Its length is 1 if $c_1^2 + c_2^2 + c_3^2 = 1$."
+            },
+            {
+              "label": "Its variance",
+              "content": "Each part is only stretched, and the mixed terms disappear because the directions are perpendicular. What remains is $\\mathbf{u}^TS\\mathbf{u} = 6c_1^2 + 3c_2^2 + 1c_3^2$."
+            },
+            {
+              "label": "Read it as an average",
+              "content": "The $c^2$ are shares that add up to 1. So the variance is a *weighted average* of $6$, $3$ and $1$. With the shares $0.5$, $0.3$ and $0.2$, it's $3 + 0.9 + 0.2 = 4.1$."
+            },
+            {
+              "label": "The best one",
+              "content": "An average is never larger than the largest number. You only reach $6$ if $\\mathbf{u}_1$ gets everything."
+            },
+            {
+              "label": "Now perpendicular to the first",
+              "content": "This means $c_1 = 0$. What's left is an average of $3$ and $1$, and the best you can get is $3$, with $\\mathbf{u}_2$."
+            },
+            {
+              "label": "And so on",
+              "content": "For the third direction, $c_1 = c_2 = 0$, and only $\\mathbf{u}_3$ is left."
+            }
+          ],
+          "meta": {
+            "insight": "No direction can have more variance than the largest eigenvalue, or less than the smallest one. Each new component takes the largest value that's still available."
           }
         },
         {
@@ -659,6 +702,82 @@
           ],
           "meta": {
             "insight": "On an average day, the loss is as large as the second eigenvalue, 1. This day loses more, because it's unusual: much chai, but hardly more samosas. In B5.5, such a large loss becomes an alarm signal."
+          }
+        },
+        {
+          "id": "u-storage",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "How much memory does it save?",
+            "body": "You have $N$ examples with $d$ features, so you store $N \\cdot d$ numbers. There are two ways to save:\n\n- **You only need the compressed data,** for example to train a classifier. Then it's $k$ numbers per example, and the ratio is $\\frac{k}{d}$.\n- **You want to rebuild the data later.** Then you also have to keep the $k$ directions with $d$ numbers each. That's $Nk + kd = k(N + d)$ numbers, and the ratio is\n\n$$\\frac{k(N + d)}{Nd} = \\frac{k}{d} + \\frac{k}{N}.$$\n\n(You need the mean as well, which is $d$ more numbers. That hardly ever matters.)\n\nTake 2,000 images with $28 \\times 28 = 784$ pixels, and keep 20 components. Instead of $1{,}568{,}000$ numbers, you store $20 \\cdot 2{,}784 = 55{,}680$. That's $\\frac{20}{784} + \\frac{20}{2000} \\approx 3.6\\%$.\n\nThe second part, $\\frac{k}{N}$, is a fixed price for the directions. With many examples, it's shared by all of them. With only a few, it can eat up the whole saving."
+          }
+        },
+        {
+          "id": "u-qc-storage",
+          "type": "quick-check",
+          "data": {
+            "question": "You have 1,000 examples with 100 features, and you keep 5 components. How many numbers do you store for the compressed data and the directions together (without the mean)?",
+            "format": "numeric",
+            "answer": "5500",
+            "tolerance": 0.001,
+            "explanation": "$5 \\cdot (1000 + 100) = 5500$ instead of $100{,}000$, so it's $5.5\\%$."
+          }
+        },
+        {
+          "id": "u-opt-basis",
+          "type": "go-deeper",
+          "title": "PCA as a change of basis",
+          "content": "This box looks at PCA from the side of linear algebra (A1.7). You can skip it, and nothing later depends on it.",
+          "data": {
+            "level": "optional",
+            "blocks": [
+              {
+                "id": "u-opt-basis-idea",
+                "type": "callout",
+                "data": {
+                  "variant": "key-idea",
+                  "label": "New axes for the same points",
+                  "body": "Nobody says that a point has to be described by *chai* and *samosas*. These are only the axes that the notebook happens to use. PCA turns the axes until they fit the data.\n\nPut all $d$ eigenvectors into the columns of a matrix $W$. They're perpendicular and have the length 1, so $W$ is orthogonal (A2.4). The new coordinates of a centred example $\\mathbf{x}$ are\n\n$$\\mathbf{z} = W^T\\mathbf{x}, \\qquad\\text{and back again:}\\qquad \\mathbf{x} = W\\mathbf{z}.$$\n\nAs long as you keep **all** $d$ of them, nothing is lost. Every length and every distance stays the same, because it's only a rotation (perhaps with a reflection). Two things get better, though:\n\n- **The new features are uncorrelated.** Their covariance matrix is $W^TSW = \\operatorname{diag}(\\lambda_1, \\dots, \\lambda_d)$.\n- **They're sorted by importance.** The total variance is the same as before, $\\lambda_1 + \\dots + \\lambda_d$, but most of it sits in the first few.\n\nOnly now comes the compressing: you drop the last coordinates. So PCA consists of two steps, a harmless rotation and a cut.",
+                  "proof": "The covariance matrix of $\\mathbf{z} = W^T\\mathbf{x}$ is $W^TSW$ (A5.6). The columns of $SW$ are $\\lambda_j\\mathbf{w}_j$, so entry $(i, j)$ of $W^TSW$ is $\\lambda_j\\,\\mathbf{w}_i^T\\mathbf{w}_j$. That's $\\lambda_j$ for $i = j$, and 0 otherwise. The total variance is the trace, and $\\operatorname{tr}(W^TSW) = \\operatorname{tr}(SWW^T) = \\operatorname{tr}(S)$."
+                }
+              },
+              {
+                "id": "u-opt-basis-we",
+                "type": "worked-example",
+                "title": "One point, two descriptions",
+                "content": "The four days from above have the covariance matrix $S = \\begin{pmatrix} 2.5 & 2 \\\\ 2 & 2.5 \\end{pmatrix}$ and the directions $\\mathbf{w}_1 = \\frac{1}{\\sqrt2}(1, 1)$ and $\\mathbf{w}_2 = \\frac{1}{\\sqrt2}(1, -1)$. Describe the centred day $(2, 1)$ with the new axes, and go back again.",
+                "data": [
+                  {
+                    "label": "The new coordinates",
+                    "content": "$z_1 = \\frac{2 + 1}{\\sqrt2} \\approx 2.12$ and $z_2 = \\frac{2 - 1}{\\sqrt2} \\approx 0.71$."
+                  },
+                  {
+                    "label": "The length stays the same",
+                    "content": "Before: $2^2 + 1^2 = 5$. After: $4.5 + 0.5 = 5$ ✓."
+                  },
+                  {
+                    "label": "Back again",
+                    "content": "$2.12\\,\\mathbf{w}_1 + 0.71\\,\\mathbf{w}_2 = (1.5, 1.5) + (0.5, -0.5) = (2, 1)$ ✓."
+                  },
+                  {
+                    "label": "The new covariance matrix",
+                    "content": "It's $\\begin{pmatrix} 4.5 & 0 \\\\ 0 & 0.5 \\end{pmatrix}$. The two new features have nothing to do with each other any more, and the total is still 5."
+                  },
+                  {
+                    "label": "What do the new axes mean?",
+                    "content": "$z_1 = 0.71 \\cdot \\text{chai} + 0.71 \\cdot \\text{samosas}$ is *how busy the day was*. $z_2 = 0.71 \\cdot \\text{chai} - 0.71 \\cdot \\text{samosas}$ is *more chai or more samosas*."
+                  },
+                  {
+                    "label": "And the cut",
+                    "content": "If you drop $z_2$, you get $(1.5, 1.5)$ instead of $(2, 1)$. You lose $0.5$, exactly $z_2^2$."
+                  }
+                ],
+                "meta": {
+                  "insight": "The old axes were chosen by a person, and the new ones are chosen by the data."
+                }
+              }
+            ]
           }
         },
         {
@@ -994,7 +1113,264 @@
           "type": "pitfall",
           "meta": {
             "misconception": "PCA finds every structure in the data.",
-            "correction": "It only knows *straight* directions. If the points lie on a spiral or a rolled-up sheet of paper, no flat shadow can unroll it. For curved structures, there's kernel PCA (with the trick from B3.4), autoencoders (the later part on generative models), and for pictures t-SNE and UMAP (B5.4). A frequent combination: first PCA down to 50 features, then one of these methods."
+            "correction": "It only knows *straight* directions. If the points lie on a spiral or a rolled-up sheet of paper, no flat shadow can unroll it. For curved structures, there's kernel PCA (part 6 below), autoencoders (the later part on generative models), and for pictures t-SNE and UMAP (B5.4). A frequent combination: first PCA down to 50 features, then one of these methods."
+          }
+        },
+        {
+          "id": "u-two-limits",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 6: Two problems, and one table that solves both",
+            "body": "PCA has two weak points that seem to have nothing in common:\n\n1. **Very many features.** With $d$ features, the covariance matrix has $d^2$ entries, and finding its eigenvectors takes about $d^3$ steps. Gene data easily has $d = 20{,}000$, but only 100 patients. That's 400 million entries and trillions of steps, for 100 rows!\n2. **Curves.** PCA can only draw straight lines through the data. If the points lie on rings, there's no good direction at all.\n\nBoth are solved by the same change of view. So far, we've compared *features* with each other: how do chai and samosas vary together? Now we compare *examples* with each other: how similar are Monday and Tuesday?\n\nFor this, we need the **[[Gram matrix]]** $K$, a table with one row and one column per example. Its entries are all the dot products:\n\n$$K_{ij} = \\mathbf{x}_i^T\\mathbf{x}_j, \\qquad\\text{or in one go}\\qquad K = XX^T.$$\n\nHere, $X$ is the centred data with one example per row. The table has $N \\times N$ entries, no matter how many features there are."
+          }
+        },
+        {
+          "id": "u-gram",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "PCA from the table of examples",
+            "body": "Let $\\mathbf{a}$ be an eigenvector of $K = XX^T$ with the length 1 and the eigenvalue $\\mu > 0$. Then\n\n- $\\mathbf{u} = \\frac{1}{\\sqrt\\mu}\\,X^T\\mathbf{a}$ is a **principal component** with the length 1,\n- its variance is $\\lambda = \\frac{\\mu}{N}$,\n- the **compressed numbers** of all the examples are simply $\\mathbf{z} = \\sqrt\\mu\\;\\mathbf{a}$.\n\nLook at the last line: to compress the data, you don't even have to calculate the components!\n\nThe first line contains something surprising, too. Written out, it says $\\mathbf{u} = \\frac{1}{\\sqrt\\mu}\\sum_i a_i\\,\\mathbf{x}_i$. **Every principal component is a mixture of the examples.** You've already met this idea in B3.4, where it was called the representer theorem.\n\nThe work now takes about $N^3$ steps instead of $d^3$. So use the small table if you have fewer examples than features, and the covariance matrix otherwise.",
+            "proof": "The covariance matrix is $S = \\frac1N X^TX$. Start from $XX^T\\mathbf{a} = \\mu\\mathbf{a}$ and multiply by $X^T$: $X^TX(X^T\\mathbf{a}) = \\mu(X^T\\mathbf{a})$. Divide by $N$: $S(X^T\\mathbf{a}) = \\frac{\\mu}{N}(X^T\\mathbf{a})$. So $X^T\\mathbf{a}$ is an eigenvector of $S$ with the eigenvalue $\\frac{\\mu}{N}$. (This is the connection between $A^TA$ and $AA^T$ from A3.5.) Its squared length is $\\mathbf{a}^TXX^T\\mathbf{a} = \\mu\\,\\mathbf{a}^T\\mathbf{a} = \\mu$, so you divide by $\\sqrt\\mu$. The compressed numbers are $X\\mathbf{u} = \\frac{1}{\\sqrt\\mu}XX^T\\mathbf{a} = \\frac{\\mu}{\\sqrt\\mu}\\mathbf{a} = \\sqrt\\mu\\,\\mathbf{a}$."
+          }
+        },
+        {
+          "id": "u-we-gram",
+          "type": "worked-example",
+          "title": "Three days, four products, and only a 3 × 3 table",
+          "content": "For three days, Meena has written down four products. Minus the mean, the rows are $(1, 1, 1, 1)$, $(1, -1, 1, -1)$ and $(-2, 0, -2, 0)$. Find the first component without the $4 \\times 4$ covariance matrix.",
+          "data": [
+            {
+              "label": "All the dot products",
+              "content": "Day 1 with itself gives $4$, and day 1 with day 2 gives $1 - 1 + 1 - 1 = 0$. All together, $K = \\begin{pmatrix} 4 & 0 & -4 \\\\ 0 & 4 & -4 \\\\ -4 & -4 & 8 \\end{pmatrix}$."
+            },
+            {
+              "label": "Its eigenvalues",
+              "content": "Try $(1, 1, -2)$: $K$ turns it into $(12, 12, -24)$, so $\\mu_1 = 12$. And $(1, -1, 0)$ becomes $(4, -4, 0)$, so $\\mu_2 = 4$. The trace is 16, so the third one is 0."
+            },
+            {
+              "label": "The variances",
+              "content": "Divide by $N = 3$: $\\lambda_1 = 4$ and $\\lambda_2 \\approx 1.33$. The first component keeps $\\frac{12}{16} = 75\\%$."
+            },
+            {
+              "label": "The compressed days",
+              "content": "$\\mathbf{a}$ needs the length 1, so $\\mathbf{a} = \\frac{1}{\\sqrt6}(1, 1, -2)$. Then $\\mathbf{z} = \\sqrt{12}\\,\\mathbf{a} = \\sqrt2\\,(1, 1, -2) \\approx (1.41,\\; 1.41,\\; -2.83)$. Done!"
+            },
+            {
+              "label": "And the component itself?",
+              "content": "Mix the days with the numbers $1, 1, -2$: $(1, 1, 1, 1) + (1, -1, 1, -1) - 2 \\cdot (-2, 0, -2, 0) = (6, 0, 6, 0)$. With the length 1, that's $\\mathbf{u} = (0.71,\\; 0,\\; 0.71,\\; 0)$."
+            },
+            {
+              "label": "Check it",
+              "content": "Day 1 has the shadow $(1, 1, 1, 1) \\cdot \\mathbf{u} = 1.41$ ✓."
+            }
+          ],
+          "meta": {
+            "insight": "Here, it only saves a little: a 3 × 3 table instead of a 4 × 4 one. With 100 patients and 20,000 genes, it's 10,000 entries instead of 400 million."
+          }
+        },
+        {
+          "id": "u-qc-gram",
+          "type": "quick-check",
+          "data": {
+            "question": "For 10 centred examples, the largest eigenvalue of the Gram matrix is $50$. How large is the variance of the first component?",
+            "format": "numeric",
+            "answer": "5",
+            "tolerance": 0.001,
+            "explanation": "$\\lambda = \\frac{\\mu}{N} = \\frac{50}{10} = 5$."
+          }
+        },
+        {
+          "id": "u-kpca",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Kernel PCA: bend first, then do PCA",
+            "body": "Now comes the second problem, the curves. In B3.4, you solved it by lifting the data into a space with more features, where a curve becomes straight. We do the same here: lift with $\\varphi$, and then run ordinary PCA up there.\n\nThe space may have millions of features, or infinitely many. But as you've just seen, that doesn't matter. PCA only needs the *dot products* between examples, and a **kernel** gives you these without ever lifting anything:\n\n$$K_{ij} = \\varphi(\\mathbf{x}_i)^T\\varphi(\\mathbf{x}_j) = k(\\mathbf{x}_i, \\mathbf{x}_j).$$\n\nThis is **[[kernel PCA]]** (Schölkopf, Smola and Müller, 1998):\n\n1. Choose a kernel, and fill in the table $K$.\n2. **Centre the table** (see the next box).\n3. Find its eigenvalues $\\mu_1 \\ge \\mu_2 \\ge \\dots$ and eigenvectors $\\mathbf{a}_1, \\mathbf{a}_2, \\dots$ with the length 1.\n4. The new numbers for the examples are $\\mathbf{z}_k = \\sqrt{\\mu_k}\\;\\mathbf{a}_k$.\n\nFor a **new** example $\\mathbf{x}$, compare it with all the old ones: $z_k = \\frac{1}{\\sqrt{\\mu_k}}\\sum_i a_{ki}\\,k(\\mathbf{x}_i, \\mathbf{x})$, where the kernel values are centred in the same way. So you have to keep all the training examples, as with every kernel method."
+          }
+        },
+        {
+          "id": "u-kcenter",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "How do you centre something that you never see?",
+            "body": "PCA needs centred data. But centring $\\mathbf{x}$ isn't enough: the *lifted* examples $\\varphi(\\mathbf{x}_i)$ must have the mean 0, and we never calculate them. Luckily, you can do it with the table alone:\n\n$$K^c_{ij} = K_{ij} - (\\text{mean of row } i) - (\\text{mean of column } j) + (\\text{mean of the whole table}).$$\n\nAfterwards, every row and every column adds up to 0. In matrix form, with $J$ for the $N \\times N$ table in which every entry is $\\frac1N$:\n\n$$K^c = K - JK - KJ + JKJ.$$",
+            "proof": "Let $\\mathbf{m} = \\frac1N\\sum_l \\varphi(\\mathbf{x}_l)$ be the mean of the lifted examples. We want $K^c_{ij} = (\\varphi(\\mathbf{x}_i) - \\mathbf{m})^T(\\varphi(\\mathbf{x}_j) - \\mathbf{m})$. Multiply out: $\\varphi(\\mathbf{x}_i)^T\\varphi(\\mathbf{x}_j) - \\varphi(\\mathbf{x}_i)^T\\mathbf{m} - \\mathbf{m}^T\\varphi(\\mathbf{x}_j) + \\mathbf{m}^T\\mathbf{m}$. The first term is $K_{ij}$. The second one is $\\frac1N\\sum_l K_{il}$, the mean of row $i$. The third one is the mean of column $j$, and the last one is $\\frac{1}{N^2}\\sum_{l, l'} K_{ll'}$, the mean of the whole table."
+          }
+        },
+        {
+          "id": "u-we-kpca",
+          "type": "worked-example",
+          "title": "A complete kernel PCA by hand",
+          "content": "Three guests come at $x = -1$, $0$ and $1$ (one hour before the rush, in the middle of it, and one hour after). You want *one* number that separates the middle from the two sides. Ordinary PCA can't do it, because its number is just $x$ itself. Use the kernel $k(x, z) = (xz)^2$.",
+          "data": [
+            {
+              "label": "Fill in the table",
+              "content": "$(-1 \\cdot -1)^2 = 1$, $(-1 \\cdot 1)^2 = 1$, and everything with $0$ gives $0$. So $K = \\begin{pmatrix} 1 & 0 & 1 \\\\ 0 & 0 & 0 \\\\ 1 & 0 & 1 \\end{pmatrix}$."
+            },
+            {
+              "label": "The means",
+              "content": "The rows have the means $\\frac23$, $0$ and $\\frac23$, and the columns have the same ones. The whole table has the mean $\\frac49$."
+            },
+            {
+              "label": "Centre it",
+              "content": "Top left: $1 - \\frac23 - \\frac23 + \\frac49 = \\frac19$. Next to it: $0 - \\frac23 - 0 + \\frac49 = -\\frac29$. In the middle: $0 - 0 - 0 + \\frac49 = \\frac49$. Together, $K^c = \\frac19\\begin{pmatrix} 1 & -2 & 1 \\\\ -2 & 4 & -2 \\\\ 1 & -2 & 1 \\end{pmatrix}$."
+            },
+            {
+              "label": "The eigenvector",
+              "content": "Every row is a multiple of $(1, -2, 1)$, so that's the direction. $K^c$ stretches it by $\\frac{1 + 4 + 1}{9} = \\frac23$, so $\\mu_1 = \\frac23$. The other eigenvalues are 0."
+            },
+            {
+              "label": "The new numbers",
+              "content": "With the length 1, $\\mathbf{a} = \\frac{1}{\\sqrt6}(1, -2, 1)$. So $\\mathbf{z} = \\sqrt{\\tfrac23}\\;\\mathbf{a} = \\left(\\tfrac13,\\; -\\tfrac23,\\; \\tfrac13\\right)$."
+            },
+            {
+              "label": "Read the result",
+              "content": "Both sides get the same number, and the middle gets another one. One threshold at 0 is enough to separate them ✓."
+            },
+            {
+              "label": "Look behind the curtain",
+              "content": "This kernel belongs to the new feature $\\varphi(x) = x^2$, with the values $1, 0, 1$ and the mean $\\frac23$. Minus the mean, they're $\\frac13, -\\frac23, \\frac13$. That's exactly our result, although we've never calculated $x^2$."
+            }
+          ],
+          "meta": {
+            "insight": "With this small kernel, you can check everything by hand. With the RBF kernel, the hidden features are infinitely many, but the table is still 3 × 3 and the steps are the same."
+          }
+        },
+        {
+          "id": "u-table-rings",
+          "type": "comparison",
+          "title": "Two rings with 200 points: how well does ONE number separate the inner from the outer one?",
+          "data": {
+            "headers": [
+              "Method",
+              "Separated correctly"
+            ],
+            "items": [
+              [
+                "Ordinary PCA, first component",
+                "74%"
+              ],
+              [
+                "Kernel PCA, RBF with gamma 0.01",
+                "74%"
+              ],
+              [
+                "Kernel PCA, RBF with gamma 0.3",
+                "100%"
+              ],
+              [
+                "Kernel PCA, RBF with gamma 30",
+                "74%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-rings",
+          "type": "worked-example",
+          "title": "Reading the table: why does gamma matter so much?",
+          "content": "An inner group of points is surrounded by a ring. You compress every point to one number, and then look for the best single threshold. Why is the result perfect for only one of the three values of gamma?",
+          "data": [
+            {
+              "label": "Ordinary PCA",
+              "content": "Every direction is as good as any other, because a ring looks the same from all sides. In the shadow, the inner group lies in the middle of the outer one, and no threshold can cut it out."
+            },
+            {
+              "label": "Gamma too small",
+              "content": "With $\\gamma = 0.01$, all the points are similar to each other. The kernel hardly bends the space, and you get ordinary PCA back."
+            },
+            {
+              "label": "Gamma just right",
+              "content": "With $\\gamma = 0.3$, neighbours are similar and points on opposite sides aren't. The inner points are all close together, so they form a group of their own, and the first component shows *inside or outside?*"
+            },
+            {
+              "label": "Gamma too large",
+              "content": "With $\\gamma = 30$, every point is only similar to itself. Then all the examples are equally far apart, and there's nothing left to find."
+            },
+            {
+              "label": "How do you choose it?",
+              "content": "Without labels, there's no clear test. Look at several values, or judge by the task that comes afterwards: if a classifier follows, choose $\\gamma$ by cross-validation (B1.7)."
+            }
+          ],
+          "meta": {
+            "insight": "Kernel PCA doesn't find curves by magic. You tell it with the kernel what similar means, and it can only be as good as this choice."
+          }
+        },
+        {
+          "id": "u-pred-linear",
+          "type": "prediction-prompt",
+          "content": "You run kernel PCA with the *linear* kernel $k(\\mathbf{x}, \\mathbf{z}) = \\mathbf{x}^T\\mathbf{z}$. What do you get?",
+          "data": {
+            "options": [
+              "An error, because the table can't be inverted",
+              "Exactly the same numbers as with ordinary PCA (perhaps with the opposite sign)",
+              "A curved component",
+              "Random numbers"
+            ],
+            "answer": "Exactly the same numbers as with ordinary PCA.",
+            "explanation": "The linear kernel doesn't lift anything, so the table is just $XX^T$. That's the small table from above, and it gives the same components. Ordinary PCA is a special case of kernel PCA."
+          }
+        },
+        {
+          "id": "u-table-three",
+          "type": "comparison",
+          "title": "Three ways to do PCA",
+          "data": {
+            "headers": [
+              "",
+              "Covariance matrix",
+              "Gram matrix",
+              "Kernel PCA"
+            ],
+            "items": [
+              [
+                "Size of the table",
+                "$d \\times d$",
+                "$N \\times N$",
+                "$N \\times N$"
+              ],
+              [
+                "Work",
+                "about $d^3$",
+                "about $N^3$",
+                "about $N^3$"
+              ],
+              [
+                "Good for",
+                "many examples, few features",
+                "few examples, many features",
+                "curved structures"
+              ],
+              [
+                "Number of components",
+                "at most $d$",
+                "at most $d$ and at most $N - 1$",
+                "up to $N - 1$, even if $d$ is small"
+              ],
+              [
+                "Can you read the components?",
+                "yes",
+                "yes",
+                "no, they live in the lifted space"
+              ],
+              [
+                "Can you rebuild the data?",
+                "yes",
+                "yes",
+                "only approximately, with extra work"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-pitfall-kpca",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "Kernel PCA always makes the data smaller.",
+            "correction": "It can even make it larger. With 2 features and 500 examples, ordinary PCA has 2 components, but kernel PCA with an RBF kernel has up to 499. The data has to be spread out so that the curves become straight. You only save something if you keep the first few. Think of the cost as well: for 50,000 examples, the table has 2.5 billion entries. In that case, take a sample, or use the random features from B3.4."
           }
         },
         {
@@ -1032,13 +1408,16 @@
               "The SVD of the centred data gives the same result, and more accurately.",
               "The error is the sum of the eigenvalues that you leave out.",
               "Standardize features with different units, and fit the PCA on the training data only.",
-              "PCA doesn't know your target and can't unroll curved structures."
+              "PCA doesn't know your target and can't unroll curved structures.",
+              "With more features than examples, use the table of dot products between the examples. The compressed numbers are the square root of an eigenvalue times its eigenvector.",
+              "Kernel PCA replaces the dot product with a kernel and centres the table. Then it finds curved structures, too."
             ],
             "formulas": [
               "z = \\mathbf{u}^T(\\mathbf{x} - \\bar{\\mathbf{x}})",
               "S\\mathbf{u}_k = \\lambda_k\\mathbf{u}_k",
               "\\frac{\\lambda_1 + \\dots + \\lambda_k}{\\sum_j \\lambda_j}",
-              "\\hat{\\mathbf{x}} = \\bar{\\mathbf{x}} + \\sum_k z_k\\mathbf{u}_k"
+              "\\hat{\\mathbf{x}} = \\bar{\\mathbf{x}} + \\sum_k z_k\\mathbf{u}_k",
+              "K\\mathbf{a} = \\mu\\mathbf{a} \\;\\Rightarrow\\; \\mathbf{z} = \\sqrt\\mu\\,\\mathbf{a}, \\quad \\lambda = \\tfrac{\\mu}{N}"
             ]
           }
         }
@@ -1438,6 +1817,19 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "first  component keeps 97.2% of the variance and tells the types apart in 51% of the cases\nsecond component keeps  2.8% of the variance and tells the types apart in 100% of the cases"
+          }
+        },
+        {
+          "id": "r-code-kpca",
+          "type": "runnable-code",
+          "title": "Kernel PCA in six lines: a group inside a ring",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\n\ndef kernel_pca(K, k):\n    N = len(K)\n    row = K.mean(axis=1, keepdims=True)\n    Kc = K - row - row.T + K.mean()                     # centre the table, not the examples\n    mu, A = np.linalg.eigh(Kc)                          # smallest eigenvalue first\n    mu, A = mu[::-1][:k], A[:, ::-1][:, :k]\n    return A * np.sqrt(mu), mu / N                      # the new numbers, and the variances\n\nangle = rng.uniform(0, 2 * np.pi, 200)                  # an inner group, and a ring around it\ninner = np.arange(200) < 100\nradius = np.where(inner, 0.5, 3.0) + rng.normal(0, 0.15, 200)\nX = np.c_[radius * np.cos(angle), radius * np.sin(angle)]\nX = X - X.mean(axis=0)\n\ndef best_cut(z):                                        # the best single threshold on one number\n    return max(max(np.mean((z > t) == inner), np.mean((z <= t) == inner)) for t in z)\n\nw = np.linalg.eigh(X.T @ X)[1][:, -1]\nZ, variance = kernel_pca(X @ X.T, 2)                    # the plain dot product as the kernel\nprint('linear kernel = ordinary PCA:', np.allclose(abs(Z[:, 0]), abs(X @ w)))\n\nsquares = ((X[:, None] - X[None]) ** 2).sum(axis=2)\nprint(f'first component, ordinary PCA:            {best_cut(X @ w):.0%} separated')\nfor gamma in (0.01, 0.3, 30):\n    Z, variance = kernel_pca(np.exp(-gamma * squares), 2)\n    print(f'first component, RBF with gamma = {gamma:<5}:  {best_cut(Z[:, 0]):.0%} separated')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "linear kernel = ordinary PCA: True\nfirst component, ordinary PCA:            74% separated\nfirst component, RBF with gamma = 0.01 :  74% separated\nfirst component, RBF with gamma = 0.3  :  100% separated\nfirst component, RBF with gamma = 30   :  74% separated"
           }
         },
         {
