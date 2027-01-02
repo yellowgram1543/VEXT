@@ -59,6 +59,7 @@
           "id": "u-we",
           "type": "worked-example",
           "title": "Four days, two trees",
+          "content": "Four days from cool to hot have 10, 14, 26, and 30 cups sold. Starting from the mean, fit two gradient-boosted stumps with learning rate $\\eta = 0.5$ and track how the error falls.",
           "data": [
             {
               "label": "Data",
@@ -66,19 +67,19 @@
             },
             {
               "label": "What's missing",
-              "content": "$-10,\\; -6,\\; 6,\\; 10$. The mean squared error is 68."
+              "content": "The residuals are $-10,\\; -6,\\; 6,\\; 10$, giving a mean squared error of 68."
             },
             {
               "label": "First tree",
-              "content": "The best cut is in the middle. Left: the mean $-8$. Right: $+8$."
+              "content": "The best cut sits in the middle, giving mean $-8$ on the left and $+8$ on the right."
             },
             {
               "label": "Half a step",
-              "content": "With $\\eta = 0.5$: $16, 16, 24, 24$. Still missing: $-6, -2, 2, 6$. The error is now 20."
+              "content": "Taking half a step with $\\eta = 0.5$ gives predictions $16, 16, 24, 24$ and residuals $-6, -2, 2, 6$, dropping the error to 20."
             },
             {
               "label": "Second tree",
-              "content": "Same cut, now $-4$ and $+4$. The new predictions are $14, 14, 26, 26$, and the error is 8."
+              "content": "The second tree makes the same cut with $-4$ and $+4$, giving new predictions $14, 14, 26, 26$ and an error of 8."
             }
           ],
           "meta": {
@@ -89,6 +90,7 @@
           "id": "u-we-cut",
           "type": "worked-example",
           "title": "How did the first tree find its cut?",
+          "content": "Given the four residuals $-10,\\ -6,\\ 6,\\ 10$ from cool to hot, test all three possible cuts to see which one leaves the smallest sum of squared errors.",
           "data": [
             {
               "label": "The residuals",
@@ -96,15 +98,15 @@
             },
             {
               "label": "Cut after day 1",
-              "content": "Left: $-10$. Right: the mean of $-6, 6, 10$ is $3.33$. What's left on the right: $(-9.33)^2 + 2.67^2 + 6.67^2 \\approx 138.7$. On the left: 0."
+              "content": "On the left we have $-10$ (leaving 0), and on the right the mean of $-6, 6, 10$ is $3.33$, leaving $(-9.33)^2 + 2.67^2 + 6.67^2 \\approx 138.7$."
             },
             {
               "label": "Cut after day 2",
-              "content": "Left: the mean is $-8$, and $4 + 4 = 8$ is left. Right: the mean is $8$, and again $8$ is left. Together: $16$."
+              "content": "On the left the mean is $-8$ (leaving $4 + 4 = 8$), and on the right the mean is $8$ (leaving $8$ again), for $16$ together."
             },
             {
               "label": "Cut after day 3",
-              "content": "The mirror image of the first one: $138.7$."
+              "content": "This cut is the mirror image of the first one, leaving $138.7$."
             },
             {
               "label": "Decision",
@@ -119,6 +121,7 @@
           "id": "u-we-third",
           "type": "worked-example",
           "title": "The third tree does something different",
+          "content": "After two trees, the predictions are $14, 14, 26, 26$ and the residuals are $-4,\\ 0,\\ 0,\\ 4$. Find the best cut for the third tree, update the predictions by half a step, and check the new error.",
           "data": [
             {
               "label": "Where we are",
@@ -126,7 +129,7 @@
             },
             {
               "label": "Cut in the middle",
-              "content": "Left: the mean $-2$, right $+2$. What's left: $4 \\cdot 4 = 16$."
+              "content": "Cutting in the middle gives mean $-2$ on the left and $+2$ on the right, leaving $4 \\cdot 4 = 16$."
             },
             {
               "label": "Cut after day 1",
@@ -134,11 +137,11 @@
             },
             {
               "label": "Half a step",
-              "content": "Day 1: $14 - 2 = 12$. The others: $+0.67$. New predictions: $12,\\ 14.67,\\ 26.67,\\ 26.67$."
+              "content": "Day 1 moves to $14 - 2 = 12$ and the other three rise by $+0.67$, giving new predictions $12,\\ 14.67,\\ 26.67,\\ 26.67$."
             },
             {
               "label": "The error",
-              "content": "$68 \\to 20 \\to 8 \\to 4$."
+              "content": "The error drops as $68 \\to 20 \\to 8 \\to 4$."
             },
             {
               "label": "Look at the staircase",
@@ -153,6 +156,7 @@
           "id": "u-we-new",
           "type": "worked-example",
           "title": "And how does the model predict a new day?",
+          "content": "Use the three trained trees (with learning rate half) to predict sales for a new day with the same temperature as day 3, starting from the mean $20$.",
           "data": [
             {
               "label": "Tomorrow",
@@ -160,7 +164,7 @@
             },
             {
               "label": "Start",
-              "content": "The mean: $20$."
+              "content": "We start at the mean, $20$."
             },
             {
               "label": "Ask tree 1",
@@ -168,15 +172,15 @@
             },
             {
               "label": "Ask tree 2",
-              "content": "Also on the right: $+4$, half of it is $+2$."
+              "content": "It lands on the right again for $+4$, and half of that is $+2$."
             },
             {
               "label": "Ask tree 3",
-              "content": "Warmer than day 1, so $+1.33$. Half: $+0.67$."
+              "content": "It is warmer than day 1 for $+1.33$, and half of that is $+0.67$."
             },
             {
               "label": "Add up",
-              "content": "$20 + 4 + 2 + 0.67 = 26.67$ cups."
+              "content": "Adding all pieces gives $20 + 4 + 2 + 0.67 = 26.67$ cups."
             }
           ],
           "meta": {
@@ -286,6 +290,7 @@
           "id": "u-we-nudge",
           "type": "worked-example",
           "title": "Feel the slope with your fingers",
+          "content": "Suppose 26 cups were sold and our current prediction is $F = 20$. Nudge $F$ to $20.01$ under squared error to see why the negative gradient equals the residual.",
           "data": [
             {
               "label": "One day",
@@ -297,7 +302,7 @@
             },
             {
               "label": "The slope",
-              "content": "$\\frac{17.94 - 18}{0.01} = -6$. For each unit upwards, the loss falls by about 6."
+              "content": "The slope is $\\frac{17.94 - 18}{0.01} = -6$, so for each unit upwards the loss falls by about 6."
             },
             {
               "label": "So where to?",
@@ -397,6 +402,7 @@
           "id": "u-we-losses",
           "type": "worked-example",
           "title": "Change the loss, change the leftovers",
+          "content": "Three days land in the same leaf with residuals $2$, $-1$, and a typing error of $3000$. Compare the leaf value under squared error, absolute error, and Huber loss (with limit 5).",
           "data": [
             {
               "label": "Three days in one leaf",
@@ -412,7 +418,7 @@
             },
             {
               "label": "Huber with the limit 5",
-              "content": "The tree sees $2, -1, 5$. The leaf value is $2$. Small differences count exactly, and huge ones are cut off."
+              "content": "With Huber loss, the tree sees $2, -1, 5$, giving a leaf value of $2$: small differences count exactly, while huge ones are cut off."
             }
           ],
           "meta": {
@@ -631,6 +637,7 @@
           "id": "u-we-gain",
           "type": "worked-example",
           "title": "How XGBoost judges a cut",
+          "content": "Score the cuts of the four residuals $-10, -6, 6, 10$ using XGBoost's regularized leaf score with $\\lambda = 1$, and compute the resulting leaf values.",
           "data": [
             {
               "label": "The idea",
@@ -642,19 +649,19 @@
             },
             {
               "label": "Cut in the middle",
-              "content": "Left: the sum is $-16$. With $\\lambda = 1$: $\\frac{256}{3} \\approx 85.3$. The same on the right."
+              "content": "Cutting in the middle gives a left sum of $-16$, so with $\\lambda = 1$ the score is $\\frac{256}{3} \\approx 85.3$, and the right side gives the same."
             },
             {
               "label": "The gain",
-              "content": "$\\frac12 (85.3 + 85.3 - 0) = 85.3$."
+              "content": "The split gain is $\\frac12 (85.3 + 85.3 - 0) = 85.3$."
             },
             {
               "label": "Cut after day 1",
-              "content": "Left: $\\frac{100}{2} = 50$. Right: $\\frac{10^2}{4} = 25$. The gain is only $\\frac12 (50 + 25) = 37.5$."
+              "content": "The left leaf scores $\\frac{100}{2} = 50$ and the right scores $\\frac{10^2}{4} = 25$, giving a gain of only $\\frac12 (50 + 25) = 37.5$."
             },
             {
               "label": "The leaf values",
-              "content": "Left: $\\frac{-16}{3} \\approx -5.33$, and not $-8$. The penalty holds back."
+              "content": "The left leaf value is $\\frac{-16}{3} \\approx -5.33$ instead of $-8$. The penalty holds it back."
             },
             {
               "label": "Is it worth it at all?",
