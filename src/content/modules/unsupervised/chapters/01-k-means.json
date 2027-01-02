@@ -1548,6 +1548,14 @@
               "answer": "6",
               "tolerance": 0.001,
               "hint": "$\\frac{24}{4}$"
+            },
+            {
+              "id": "pm-10",
+              "type": "math-numerical",
+              "question": "Two centres are at $(1, 2)$ and $(5, 4)$. At which $y$ does the border between the two groups cross the line $x = 2$?",
+              "answer": "5",
+              "tolerance": 0.001,
+              "hint": "Every point on the border is equally far from both centres. Write down this equation, and put in $x$."
             }
           ]
         },
@@ -1588,6 +1596,20 @@
               "hints": [
                 "For each point, the `min` over all centres.",
                 "Then divide by the sum."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "Write `border(m1, m2)`: the border between two centres, as a pair `(w, b)`, so that $\\mathbf{w}^T\\mathbf{x} + b$ is negative for points that are nearer to `m1` and positive for points that are nearer to `m2`. The centres are lists with any number of coordinates. Use the formula from the lesson.",
+              "initialCode": "def border(m1, m2):\n    # TODO: w points from m1 to m2\n    # TODO: b is half the difference of the squared lengths\n    pass\n\nprint(border([1, 1], [5, 3]))",
+              "solution": "def border(m1, m2):\n    w = [b - a for a, b in zip(m1, m2)]\n    b = (sum(a * a for a in m1) - sum(c * c for c in m2)) / 2\n    return w, b\n\nprint(border([1, 1], [5, 3]))",
+              "expected": "([4, 2], -16.0)",
+              "tests": "_r = border([1, 1], [5, 3])\nassert _r is not None, 'border returns nothing yet'\nw, b = _r\nassert list(w) == [4, 2] and b == -16, 'the two carts from the lesson'\ndef side(x, m1, m2):\n    w, b = border(m1, m2)\n    return sum(p * q for p, q in zip(w, x)) + b\nassert side([3, 2], [1, 1], [5, 3]) == 0, 'the middle lies exactly on the border'\nimport random\nrandom.seed(1)\nfor d in (1, 2, 4):\n    for _ in range(50):\n        x, p, q = ([random.gauss(0, 3) for _ in range(d)] for _ in range(3))\n        far = lambda m: sum((s - t) ** 2 for s, t in zip(x, m))\n        assert (side(x, p, q) > 0) == (far(q) < far(p)), 'positive must mean: nearer to m2'",
+              "hints": [
+                "`zip(m1, m2)` gives you the coordinates in pairs.",
+                "The squared length of a list is the sum of its squares.",
+                "Check the sign: the middle between the two centres must give 0."
               ]
             }
           ]
