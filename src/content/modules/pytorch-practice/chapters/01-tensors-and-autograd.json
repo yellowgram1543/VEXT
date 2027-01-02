@@ -84,6 +84,7 @@
           "id": "u-we-dtype",
           "type": "worked-example",
           "title": "The kind of number, and what can go wrong",
+          "content": "Compare how PyTorch picks tensor data types from Python lists and NumPy arrays, when `.float()` or `.long()` is needed, and how much memory one million weights take in `float32`, `float64`, and `bfloat16`.",
           "data": [
             {
               "label": "Without a point",
@@ -91,7 +92,7 @@
             },
             {
               "label": "With a point",
-              "content": "`[1.0, 2.0, 3.0]` gives `float32`."
+              "content": "Adding decimal points as in `[1.0, 2.0, 3.0]` gives `float32`."
             },
             {
               "label": "From NumPy",
@@ -103,7 +104,7 @@
             },
             {
               "label": "How much memory?",
-              "content": "One million weights: 4 MB with `float32`, 8 MB with `float64`, 2 MB with the halved `bfloat16` (C3.6)."
+              "content": "One million weights take 4 MB with `float32`, 8 MB with `float64`, and 2 MB with the halved `bfloat16` (C3.6)."
             }
           ],
           "meta": {
@@ -180,6 +181,7 @@
           "id": "u-we-stride",
           "type": "worked-example",
           "title": "Strides: why transposing costs nothing",
+          "content": "Take the tensor $\\begin{pmatrix} 0 & 1 & 2 \\\\ 3 & 4 & 5 \\end{pmatrix}$ stored in memory as `0 1 2 3 4 5`. Find its strides, see why transposing swaps strides without copying, and explain why `view` fails afterwards.",
           "data": [
             {
               "label": "In the memory",
@@ -187,11 +189,11 @@
             },
             {
               "label": "The strides",
-              "content": "One place to the right: 1 further in the row. One place down: 3 further. So the strides are $(3, 1)$."
+              "content": "Moving one place to the right steps 1 further in memory, and moving one place down steps 3 further, so the strides are $(3, 1)$."
             },
             {
               "label": "Where is entry [1, 2]?",
-              "content": "$1 \\cdot 3 + 2 \\cdot 1 = 5$ ✓."
+              "content": "Its memory position is $1 \\cdot 3 + 2 \\cdot 1 = 5$ ✓."
             },
             {
               "label": "Transpose",
@@ -251,6 +253,7 @@
           "id": "u-we-dim",
           "type": "worked-example",
           "title": "The direction that disappears",
+          "content": "Use the rule that the named dimension disappears to predict the output shapes when reducing $(2, 3)$ or $(8, 5, 16)$ along a chosen dimension, with `dim=-1`, and with `einsum`.",
           "data": [
             {
               "label": "The question everybody asks",
@@ -262,15 +265,15 @@
             },
             {
               "label": "dim=1",
-              "content": "Removes the 3. What's left is $(2)$: one sum per row."
+              "content": "Reducing along that axis removes the 3, leaving $(2)$ — one sum per row."
             },
             {
               "label": "With three places",
-              "content": "$(8, 5, 16)$ and `mean(dim=1)`: $(8, 16)$. One mean over the words, for each sentence."
+              "content": "Calling `mean(dim=1)` on $(8, 5, 16)$ gives $(8, 16)$, which is one mean over the words for each sentence."
             },
             {
               "label": "dim=-1",
-              "content": "Counts from the back: the last place. That's what you usually want for softmax, and it's still right if a place is added in front."
+              "content": "Negative indexing counts from the back to the last place. That's usually what you want for softmax, and it stays right even if a dimension is added in front."
             },
             {
               "label": "And einsum?",
@@ -297,6 +300,7 @@
           "id": "u-we-broadcast",
           "type": "worked-example",
           "title": "Broadcasting: line them up on the right",
+          "content": "Apply PyTorch's right-aligned broadcasting rule to pairs like $(32, 10)$ with $(10)$, $(32, 10)$ with $(32)$, and $(32, 1)$ with $(32)$, and see how `unsqueeze` and `keepdim=True` keep shapes safe.",
           "data": [
             {
               "label": "The rule",
@@ -304,15 +308,15 @@
             },
             {
               "label": "(32, 10) and (10)",
-              "content": "$10 = 10$, and $32$ meets nothing. Result $(32, 10)$. The 10 numbers are added to each row: exactly what a bias does."
+              "content": "Here $10 = 10$ and $32$ meets nothing, giving $(32, 10)$. The 10 numbers are added to each row, which is exactly what a bias does."
             },
             {
               "label": "(32, 10) and (32)",
-              "content": "$10$ meets $32$: an error message. Good!"
+              "content": "Here $10$ meets $32$, which raises an error message — good!"
             },
             {
               "label": "(32, 1) and (32)",
-              "content": "$1$ meets $32$: fine. $32$ meets nothing: fine. Result $(32, 32)$. *Bad!* No error message, and it's nonsense."
+              "content": "Here $1$ meets $32$ and $32$ meets nothing, so PyTorch quietly produces $(32, 32)$. *Bad!* There's no error message, and the result is nonsense."
             },
             {
               "label": "How do you add a place?",
@@ -513,18 +517,19 @@
           "id": "u-we-back",
           "type": "worked-example",
           "title": "Check it by hand",
+          "content": "Compute the forward loss $(3 \\cdot 2 + 1 - 10)^2$ and its gradients with respect to $w$ and $b$ by hand, and see why `x` has no gradient and what `grad_fn` records.",
           "data": [
             {
               "label": "Forwards",
-              "content": "$3 \\cdot 2 + 1 - 10 = -3$, and $(-3)^2 = 9$."
+              "content": "Forwards, we compute $3 \\cdot 2 + 1 - 10 = -3$, and squaring gives $(-3)^2 = 9$."
             },
             {
               "label": "The outer part",
-              "content": "$2 \\cdot (-3) = -6$."
+              "content": "The outer derivative is $2 \\cdot (-3) = -6$."
             },
             {
               "label": "For w and b",
-              "content": "$-6 \\cdot x = -12$ and $-6 \\cdot 1 = -6$ ✓."
+              "content": "That gives $-6 \\cdot x = -12$ for the weight and $-6 \\cdot 1 = -6$ for the bias ✓."
             },
             {
               "label": "Why does x have none?",
@@ -543,6 +548,7 @@
           "id": "u-we-step",
           "type": "worked-example",
           "title": "A whole network, one step, with a pencil",
+          "content": "Given one example $X = (1, 2)$ with target $1$, $W_1 = \\begin{pmatrix} 0.5 & -1 \\\\ 1 & 0 \\end{pmatrix}$, ReLU, and $W_2 = \\begin{pmatrix} 1 \\\\ 2 \\end{pmatrix}$, compute one full forward pass, backward pass, and gradient step by hand.",
           "data": [
             {
               "label": "The network",
@@ -550,11 +556,11 @@
             },
             {
               "label": "Forwards",
-              "content": "$Z = X W_1 = (1 \\cdot 0.5 + 2 \\cdot 1, \\; 1 \\cdot (-1) + 2 \\cdot 0) = (2.5, \\; -1)$. ReLU: $H = (2.5, \\; 0)$. Output: $2.5 \\cdot 1 + 0 \\cdot 2 = 2.5$. Loss: $1.5^2 = 2.25$."
+              "content": "Forwards, $Z = X W_1 = (1 \\cdot 0.5 + 2 \\cdot 1, \\; 1 \\cdot (-1) + 2 \\cdot 0) = (2.5, \\; -1)$, and ReLU gives $H = (2.5, \\; 0)$. The output is $2.5 \\cdot 1 + 0 \\cdot 2 = 2.5$, so the loss is $1.5^2 = 2.25$."
             },
             {
               "label": "Blame at the output",
-              "content": "$2 \\cdot 1.5 = 3$."
+              "content": "The blame at the output is $2 \\cdot 1.5 = 3$."
             },
             {
               "label": "Slopes for the second layer",
@@ -562,15 +568,15 @@
             },
             {
               "label": "Blame for the hidden layer",
-              "content": "$3 \\cdot W_2^\\top = (3, \\; 6)$. Through the ReLU: $(3, \\; 0)$."
+              "content": "Multiplying gives $3 \\cdot W_2^\\top = (3, \\; 6)$, which becomes $(3, \\; 0)$ after passing through the ReLU."
             },
             {
               "label": "Slopes for the first layer",
-              "content": "$X^\\top \\cdot (3, 0) = \\begin{pmatrix} 3 & 0 \\\\ 6 & 0 \\end{pmatrix}$."
+              "content": "The slopes for the first layer are $X^\\top \\cdot (3, 0) = \\begin{pmatrix} 3 & 0 \\\\ 6 & 0 \\end{pmatrix}$."
             },
             {
               "label": "The step, rate 0.1",
-              "content": "First column of $W_1$: $(0.2, \\; 0.4)$. $W_2$: $(0.25, \\; 2)$. New: $Z_1 = 0.2 + 0.8 = 1$, output $0.25$, loss $0.75^2 = 0.5625$. Down from $2.25$ ✓."
+              "content": "The first column of $W_1$ becomes $(0.2, \\; 0.4)$ and $W_2$ becomes $(0.25, \\; 2)$. Now $Z_1 = 0.2 + 0.8 = 1$, output is $0.25$, and the loss drops from $2.25$ to $0.75^2 = 0.5625$ ✓."
             }
           ],
           "meta": {
@@ -629,18 +635,19 @@
           "id": "u-we-nograd",
           "type": "worked-example",
           "title": "Three ways to say: don't write this down",
+          "content": "Compare `torch.no_grad()`, `.detach()`, and `.item()` for stopping autograd tracking, and see why `total += loss` leaks memory and why in-place ops can fail.",
           "data": [
             {
               "label": "with torch.no_grad():",
-              "content": "Nothing in this block gets a graph. For the *step* (changing the weights isn't part of the network) and for predictions. It saves a lot of memory."
+              "content": "Nothing inside this block builds a graph, which saves a lot of memory. Use it for the *step* (changing weights isn't part of the network) and for predictions."
             },
             {
               "label": "x.detach()",
-              "content": "The same numbers, but cut off from the graph. For a value that's to be treated as a fixed number."
+              "content": "This returns the same numbers cut off from the graph, when you want a value treated as a fixed number."
             },
             {
               "label": "x.item()",
-              "content": "Makes a plain Python number out of a tensor with one entry. For printing and adding up."
+              "content": "This turns a single-entry tensor into a plain Python number for printing and adding up."
             },
             {
               "label": "The classic memory leak",
@@ -746,6 +753,7 @@
           "id": "u-we-debug",
           "type": "worked-example",
           "title": "A program that doesn't learn: in which order do you look?",
+          "content": "Walk through five quick checks in order — shapes, `.grad` presence, gradient size, weight updates, and memorizing ten examples — to debug a PyTorch program that isn't learning.",
           "data": [
             {
               "label": "Shapes",
@@ -757,7 +765,7 @@
             },
             {
               "label": "Are the slopes reasonable?",
-              "content": "Print `w.grad.abs().mean()`. Exactly 0: dead neurons. `nan`: a root or logarithm of 0. Growing from step to step: not cleared."
+              "content": "Print `w.grad.abs().mean()`. Exactly 0 points to dead neurons, `nan` points to a root or logarithm of 0, and growing values mean gradients aren't cleared."
             },
             {
               "label": "Do the weights change?",
