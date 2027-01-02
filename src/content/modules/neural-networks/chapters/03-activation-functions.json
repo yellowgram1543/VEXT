@@ -47,7 +47,7 @@
           "data": {
             "variant": "key-idea",
             "label": "A small curve with great consequences",
-            "body": "An activation function is one line of code. But for a long time, the choice of this line decided whether deep networks could be trained at all. Five parts:\n\n1. **What's the bend for?** And what makes a good one?\n2. **Sigmoid and tanh:** values, slopes, and the flat ends.\n3. **The vanishing message:** what happens in a chain of many layers.\n4. **ReLU and its family:** simple, fast, and sometimes dead.\n5. **Which one do I take?** With a real test.\n\nYou need the derivative (A4.1), the chain rule (A4.2), and the forward pass from C1.2. A good place for a break is after part 3."
+            "body": "An activation function is just one line of code, yet for a long time the choice of that line decided whether deep networks could be trained at all. We'll cover five parts:\n\n1. **What's the bend for?** Why we need one, and what makes it good.\n2. **Sigmoid and tanh:** their values, slopes, and flat ends.\n3. **The vanishing message:** what happens across a chain of many layers.\n4. **ReLU and its family:** simple, fast, and sometimes dead.\n5. **Which one do I take?** Tested on a real example.\n\nYou need the derivative (A4.1), the chain rule (A4.2), and the forward pass from C1.2, and a good place for a break is after part 3."
           }
         },
         {
@@ -56,25 +56,26 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: What's the bend for?",
-            "body": "In C1.2, you saw it: without an **[[activation function]]**, all the layers collapse into one weighted sum. So we need *some* bend. But which one?\n\nA good bend has to do two jobs, in two directions:\n\n- **Forwards** (predicting): it has to be *not a straight line*, so that layers can build something new.\n- **Backwards** (learning): its *slope* has to let the message through that says how the weights should change.\n\nThe step function from C1.1 does the first job perfectly, and the second one not at all: its slope is 0. For everything else in this chapter, remember this one question: **how large is the slope, and where?**"
+            "body": "As you saw in C1.2, without an **[[activation function]]** all the layers collapse into a single weighted sum, so we need *some* bend — the question is which one.\n\nA good bend has to do two jobs, one in each direction:\n\n- **Forwards** (predicting): it must *not be a straight line*, so that layers can build something new.\n- **Backwards** (learning): its *slope* has to let through the message telling the weights how to change.\n\nThe step function from C1.1 does the first job perfectly, but fails completely at the second because its slope is 0. For everything else in this chapter, keep one question in mind: **how large is the slope, and where?**"
           }
         },
         {
           "id": "u-we-slope",
           "type": "worked-example",
           "title": "Why does the slope decide about learning?",
+          "content": "Consider a single neuron with input $x = 2$, weight $w = 0.5$, no bias, score $z = 1$, and output $h = f(z)$. If you nudge $w$ up by $0.01$, how does the slope of $f$ control how much the output moves and whether the network can learn?",
           "data": [
             {
               "label": "One neuron",
-              "content": "Input $x = 2$, weight $w = 0.5$, no bias. The score is $z = 1$, and the output is $h = f(z)$."
+              "content": "Start with input $x = 2$, weight $w = 0.5$, and no bias, so the score is $z = 1$ and the output is $h = f(z)$."
             },
             {
               "label": "Turn the weight a little",
-              "content": "$w$ rises by $0.01$. The score rises by $0.01 \\cdot 2 = 0.02$."
+              "content": "If $w$ rises by $0.01$, the score increases by $0.01 \\cdot 2 = 0.02$."
             },
             {
               "label": "What does the output do?",
-              "content": "It rises by about *slope times* $0.02$. If the slope of $f$ at the place $z = 1$ is $1$, then by $0.02$. If it's $0.1$, by $0.002$."
+              "content": "The output then rises by about *slope times* $0.02$: if the slope of $f$ at $z = 1$ is $1$, it rises by $0.02$, whereas if the slope is $0.1$, it rises by only $0.002$."
             },
             {
               "label": "If the slope is 0",
@@ -82,7 +83,7 @@
             },
             {
               "label": "In a chain",
-              "content": "The next neuron multiplies by its own weight and its own slope, and so does the next one. So all the slopes on the way are multiplied with each other (the chain rule, A4.2)."
+              "content": "In a chain, each neuron multiplies by its own weight and slope, so all the slopes along the way get multiplied together (the chain rule, A4.2)."
             }
           ],
           "meta": {
@@ -93,22 +94,23 @@
           "id": "u-we-two",
           "type": "worked-example",
           "title": "What two bends can do together",
+          "content": "Two neurons both read the same input $x$, computing $\\max(0, x)$ and $\\max(0, -x)$. What function do you get when you add their outputs together for $x = 3$, $x = -2$, and $x = 0$, compared to leaving the bends out?",
           "data": [
             {
               "label": "Two neurons",
-              "content": "Both see the same input $x$. The first one calculates $\\max(0, x)$, and the second one $\\max(0, -x)$."
+              "content": "Both neurons see the same input $x$, with the first computing $\\max(0, x)$ and the second computing $\\max(0, -x)$."
             },
             {
               "label": "Add them up",
-              "content": "$x = 3$: $3 + 0 = 3$. $x = -2$: $0 + 2 = 2$. $x = 0$: $0$."
+              "content": "Adding their outputs gives $3 + 0 = 3$ for $x = 3$, $0 + 2 = 2$ for $x = -2$, and $0$ for $x = 0$."
             },
             {
               "label": "Do you recognize it?",
-              "content": "That's the absolute value $\\lvert x\\rvert$: a V. No straight line can do that."
+              "content": "That's the absolute value $\\lvert x\\rvert$ — a sharp V shape that no straight line can make."
             },
             {
               "label": "Without the bends",
-              "content": "$x + (-x) = 0$. Nothing at all remains."
+              "content": "Without the bends, $x + (-x) = 0$, so nothing at all remains."
             }
           ],
           "meta": {
@@ -128,22 +130,23 @@
           "id": "u-we-sig",
           "type": "worked-example",
           "title": "Three places on the sigmoid",
+          "content": "Check the sigmoid output $\\sigma$ and its slope at the middle, a little further out, and far out on the curve. What happens to the learning signal when a sigmoid neuron is wrong while sitting in its flat tail?",
           "data": [
             {
               "label": "In the middle: z = 0",
-              "content": "$\\sigma = 0.5$. The slope is $0.5 \\cdot 0.5 = 0.25$. The best case."
+              "content": "Here $\\sigma = 0.5$ and the slope is $0.5 \\cdot 0.5 = 0.25$, which is the best case."
             },
             {
               "label": "A little further out: z = 2",
-              "content": "$\\sigma \\approx 0.881$. The slope is $0.881 \\cdot 0.119 \\approx 0.105$. Only a tenth is left."
+              "content": "Here $\\sigma \\approx 0.881$ and the slope is $0.881 \\cdot 0.119 \\approx 0.105$, so only a tenth is left."
             },
             {
               "label": "Far out: z = 5",
-              "content": "$\\sigma \\approx 0.993$. The slope is about $0.0066$. The door is practically shut."
+              "content": "Here $\\sigma \\approx 0.993$ and the slope drops to about $0.0066$, leaving the door practically shut."
             },
             {
               "label": "What does that mean?",
-              "content": "Suppose this neuron is completely wrong: it says $0.993$ and should say 0. Then it would have to learn a lot. But precisely here, almost no message gets through."
+              "content": "Suppose this neuron is completely wrong — it outputs $0.993$ when it should output 0. It needs to learn a lot, yet precisely here almost no message gets through."
             }
           ],
           "meta": {
@@ -280,6 +283,7 @@
           "id": "u-we-chain",
           "type": "worked-example",
           "title": "Three layers, by hand",
+          "content": "Suppose three hidden layers all have weights equal to 1 and a score of $z = 2$ in every layer. Compare how much of the learning signal survives through all three layers with sigmoid, tanh, and ReLU.",
           "data": [
             {
               "label": "The setting",
@@ -287,19 +291,19 @@
             },
             {
               "label": "Sigmoid",
-              "content": "The slope is $0.105$ each time. Three layers: $0.105^3 \\approx 0.0012$."
+              "content": "For sigmoid, the slope is $0.105$ at each layer, so across three layers it shrinks to $0.105^3 \\approx 0.0012$."
             },
             {
               "label": "Tanh",
-              "content": "The slope at 2 is $1 - 0.964^2 \\approx 0.071$. Three layers: $0.0004$. Even worse!"
+              "content": "For tanh, the slope at 2 is $1 - 0.964^2 \\approx 0.071$, so across three layers it drops to $0.0004$, which is even worse!"
             },
             {
               "label": "ReLU",
-              "content": "For a positive score, the slope is exactly 1. Three layers: $1 \\cdot 1 \\cdot 1 = 1$."
+              "content": "For ReLU on a positive score, the slope is exactly 1, so across three layers it stays $1 \\cdot 1 \\cdot 1 = 1$."
             },
             {
               "label": "Consequence",
-              "content": "If the last layer changes its weights by $0.1$, the first one changes them by $0.0001$ with the sigmoid. For it, a thousand steps are like a single one."
+              "content": "If the last layer changes its weights by $0.1$, the first layer under sigmoid changes them by only $0.0001$, so a thousand steps feel like a single one."
             }
           ],
           "meta": {
@@ -432,33 +436,34 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: ReLU, the simple solution",
-            "body": "$$\\text{ReLU}(z) = \\max(0, z), \\qquad \\text{slope} = \\begin{cases} 1 & z > 0 \\\\ 0 & z < 0 \\end{cases}$$\n\nThe **[[ReLU]]** (*rectified linear unit*) was known for a long time, but it was regarded as too crude: it has a corner, and half of it is flat. Around 2010, it turned out that it makes deep networks much easier to train.\n\n- **Open door:** above 0, the slope is exactly 1, in every layer. It never gets saturated there.\n- **Fast:** no $e^z$, only a comparison.\n- **Sparse:** for each example, a part of the neurons is silent. So different examples use different parts of the network.\n\nAnd the corner at 0? There, the slope isn't defined. In practice, one simply takes 0. A score is hardly ever *exactly* 0 anyway."
+            "body": "$$\\text{ReLU}(z) = \\max(0, z), \\qquad \\text{slope} = \\begin{cases} 1 & z > 0 \\\\ 0 & z < 0 \\end{cases}$$\n\nThe **[[ReLU]]** (*rectified linear unit*) was known for a long time, though people regarded it as too crude because it has a corner and half of it is flat. Around 2010, it turned out to make deep networks much easier to train:\n\n- **Open door:** above 0, the slope is exactly 1 in every layer, so it never saturates there.\n- **Fast:** it uses only a comparison instead of computing $e^z$.\n- **Sparse:** for each example, part of the neurons stay silent, so different examples use different parts of the network.\n\nAs for the corner at 0 where the slope isn't defined, practice simply uses 0, since a score is hardly ever *exactly* 0 anyway."
           }
         },
         {
           "id": "u-we-dead",
           "type": "worked-example",
           "title": "How a neuron dies",
+          "content": "Take a healthy ReLU neuron $h = \\max(0, wx + b)$ with $w = 1$ and $b = 0$ receiving inputs 1, 2, and 3. What happens if one oversized update pushes it to $w = -2$ and $b = -1$?",
           "data": [
             {
               "label": "A healthy neuron",
-              "content": "$h = \\max(0, wx + b)$ with $w = 1$ and $b = 0$. The inputs are 1, 2 and 3. It passes on 1, 2 and 3."
+              "content": "With $w = 1$ and $b = 0$, the neuron $h = \\max(0, wx + b)$ receives inputs 1, 2, and 3 and passes on 1, 2, and 3."
             },
             {
               "label": "One huge step",
-              "content": "Somebody has made a typing error in the data, and the learning rate is large. The step is so big that $w$ becomes $-2$, and $b$ becomes $-1$."
+              "content": "Suppose a typo in the data and a large learning rate cause one huge step that pushes $w$ to $-2$ and $b$ to $-1$."
             },
             {
               "label": "Now",
-              "content": "The scores are $-3$, $-5$ and $-7$. All negative: the neuron says 0 for every example."
+              "content": "Now the scores are $-3$, $-5$, and $-7$ — all negative, so the neuron outputs 0 for every example."
             },
             {
               "label": "Can it recover?",
-              "content": "Its slope is 0 for every example. So for all of them, the message is \"change by 0\". It stays like this for ever: a **[[dead neuron]]**."
+              "content": "Because its slope is 0 for every example, every update says \"change by 0\", so it stays stuck like this forever as a **[[dead neuron]]**."
             },
             {
               "label": "How bad is that?",
-              "content": "One dead neuron out of 100 hardly matters. But with a learning rate that's too large, half of the network can die, and you only notice that it gets no better."
+              "content": "One dead neuron out of 100 hardly matters, but if the learning rate is too large, half the network can die and you'll only notice that training stops improving."
             }
           ],
           "meta": {
@@ -478,14 +483,15 @@
           "id": "u-we-gelu",
           "type": "worked-example",
           "title": "GELU in a few numbers",
+          "content": "Evaluate GELU at $z = 3$, $z = 1$, $z = 0$, $z = -1$, and $z = -3$ by multiplying each input by the share of the normal distribution below it. Where does GELU differ noticeably from ReLU?",
           "data": [
             {
               "label": "z = 3",
-              "content": "99.9% of the normal distribution lie below 3. $3 \\cdot 0.999 \\approx 3.0$. Practically ReLU."
+              "content": "Since 99.9% of the normal distribution lies below 3, GELU gives $3 \\cdot 0.999 \\approx 3.0$, which is practically ReLU."
             },
             {
               "label": "z = 1",
-              "content": "84% lie below 1. $1 \\cdot 0.84 = 0.84$. A little less than ReLU."
+              "content": "Since 84% lies below 1, GELU gives $1 \\cdot 0.84 = 0.84$, which is a little less than ReLU."
             },
             {
               "label": "z = 0",
@@ -493,7 +499,7 @@
             },
             {
               "label": "z = -1",
-              "content": "16% lie below $-1$. $-1 \\cdot 0.16 = -0.16$. Negative! ReLU would say 0."
+              "content": "Since 16% lies below $-1$, GELU gives $-1 \\cdot 0.16 = -0.16$ — negative, whereas ReLU would return 0!"
             },
             {
               "label": "z = -3",
@@ -501,11 +507,11 @@
             },
             {
               "label": "Strange",
-              "content": "So the curve goes down to $-0.17$ at first (near $z = -0.75$), and then up to 0 again. It's not even monotonic."
+              "content": "Surprisingly, the curve dips down to $-0.17$ near $z = -0.75$ before rising back up to 0, so it isn't even monotonic."
             }
           ],
           "meta": {
-            "insight": "Why should this be better? Nobody has a complete proof. Two things probably help: there's no corner, and slightly negative scores still get a message. In large models, it's a small but measurable gain. In small ones, you usually don't notice any difference."
+            "insight": "Why does this help? Nobody has a complete proof, though two things probably matter: there's no corner, and slightly negative scores still receive a learning signal. In large models it gives a small, measurable gain, while in small ones you usually won't notice any difference."
           }
         },
         {
@@ -600,7 +606,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 5: Which one do I take?",
-            "body": "**In the hidden layers:**\n\n1. Start with **ReLU**. It's fast, simple, and good nearly everywhere.\n2. If many neurons die: a smaller learning rate, or **leaky ReLU**.\n3. In models like the large language models (transformers): **GELU** or **SiLU**.\n4. **Tanh** and **sigmoid** only for special jobs: tanh in some recurrent networks, and the sigmoid as a *gate* that decides how much may pass (Part D).\n\n**In the output layer**, it's not a matter of taste, but of the task (C1.2):\n\n- a number: no bend\n- yes or no: sigmoid\n- one of several classes: softmax\n\nThese are two different questions! \"Never use the sigmoid\" is only meant for the hidden layers."
+            "body": "**In the hidden layers:**\n\n1. Start with **ReLU**, because it's fast, simple, and works well nearly everywhere.\n2. If many neurons die, try a smaller learning rate or **leaky ReLU**.\n3. In large language models (transformers), use **GELU** or **SiLU**.\n4. Keep **tanh** and **sigmoid** for special jobs: tanh in some recurrent networks, and sigmoid as a *gate* that decides how much may pass (Part D).\n\n**In the output layer**, the choice depends on the task rather than taste (C1.2):\n\n- a number: no bend\n- yes or no: sigmoid\n- one of several classes: softmax\n\nThose are two separate questions, so \"never use the sigmoid\" only applies to hidden layers."
           }
         },
         {
@@ -806,7 +812,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**The spark of 2012.** The network *AlexNet* won a large competition for recognising images by a wide margin. In the paper, the authors point out that it learned several times faster with ReLU than with tanh. Without this, the training would hardly have been feasible in the available time.\n\n**A riddle from 1991.** In his diploma thesis, Sepp Hochreiter analysed why the messages fade in deep and recurrent networks. The solution at that time was a special cell with a \"motorway\" for the message: the LSTM (Part D).\n\n**First aid for a network that doesn't learn.** Look at the hidden values. Are nearly all of them close to 0 or 1 (sigmoid)? Saturated. Are many columns 0 for all the examples (ReLU)? Dead. These are two lines of code, and they save days.\n\n**Saving energy.** Zeros don't have to be multiplied. There are chips and programs that take advantage of the silent ReLU neurons.\n\n**A question of fashion?** Every year, new activation functions appear, and most of them are forgotten again. The gain is often smaller than the difference between two random starts. So first get everything else right, and then try other bends."
+          "content": "**The spark of 2012.** The network *AlexNet* won a major image-recognition competition by a wide margin, and the authors pointed out that it learned several times faster with ReLU than with tanh — without it, training would hardly have fit in the available time.\n\n**A riddle from 1991.** In his diploma thesis, Sepp Hochreiter analysed why learning signals fade in deep and recurrent networks, and the solution at the time was a special cell with a \"motorway\" for the signal: the LSTM (Part D).\n\n**First aid for a network that doesn't learn.** Inspect the hidden values: if nearly all of them sit close to 0 or 1 (sigmoid), they are saturated, and if many columns are 0 for every example (ReLU), they are dead. Those checks take two lines of code and can save days.\n\n**Saving energy.** Zeros don't need to be multiplied, so some chips and programs take advantage of silent ReLU neurons to save work.\n\n**A question of fashion?** New activation functions appear every year, and most are soon forgotten because the gain is often smaller than the gap between two random starts. Get everything else right first, and only then experiment with other bends."
         },
         {
           "id": "u-summary",
