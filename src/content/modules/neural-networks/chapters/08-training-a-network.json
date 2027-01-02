@@ -104,30 +104,31 @@
           "id": "u-we-words",
           "type": "worked-example",
           "title": "Steps, batches, epochs",
+          "content": "You have 1,078 training images and train with a mini-batch size of 32 for 20 epochs. How many steps make one epoch, and how many total steps happen?",
           "data": [
             {
               "label": "The data",
-              "content": "We have 1,078 images for training. For each step, we take 32 of them: a **[[mini-batch]]**."
+              "content": "We have 1,078 training images and pick 32 at a time — one **[[mini-batch]]**."
             },
             {
               "label": "How many steps for all the images?",
-              "content": "$33 \\cdot 32 = 1056$. There are 22 left, and they form a smaller batch. So 34 steps."
+              "content": "Multiplying $33 \\cdot 32 = 1056$ leaves 22 images for a smaller final batch, giving 34 steps total."
             },
             {
               "label": "This is one epoch",
-              "content": "After 34 steps, every image has been seen once. That's an **[[epoch]]**."
+              "content": "After 34 steps, every image has been seen once, completing one **[[epoch]]**."
             },
             {
               "label": "Twenty epochs",
-              "content": "$20 \\cdot 34 = 680$ steps, and $20 \\cdot 1078 = 21{,}560$ looks at an image."
+              "content": "That gives $20 \\cdot 34 = 680$ steps and $20 \\cdot 1078 = 21{,}560$ image views."
             },
             {
               "label": "And between the epochs?",
-              "content": "Shuffle! Otherwise the same 32 images always come together, and the network notices patterns that are only in the order."
+              "content": "Always shuffle between epochs, or the same 32 images travel together and the network picks up patterns from the order alone."
             }
           ],
           "meta": {
-            "insight": "When somebody says \"trained for 20 epochs\", also ask about the batch size. 20 epochs can mean 20 steps or 20,000."
+            "insight": "When someone says \"trained for 20 epochs\", ask for the batch size too — 20 epochs can mean 20 steps or 20,000."
           }
         },
         {
@@ -154,34 +155,35 @@
           "id": "u-we-noise",
           "type": "worked-example",
           "title": "How wrong is a small sample?",
+          "content": "Measure how far batch slopes sit from the true full-dataset slopes when using one image, ten images, or a hundred images. What scaling rule appears?",
           "data": [
             {
               "label": "One evening",
-              "content": "In C1.7, two evenings gave the slopes $-6$ and $12$ for the same weight. The mean was $3$. If you had only seen the first one, you'd have gone in the *wrong direction*."
+              "content": "In C1.7, two evenings gave slopes $-6$ and $12$ for the same weight (mean $3$). Seeing only the first would have pushed you the *wrong way*."
             },
             {
               "label": "A real network",
-              "content": "We've measured it with the digits: how far are the slopes of a small batch from the slopes of all the images? (Compared with the length of the true slopes.)"
+              "content": "On the digits, we measured how far a small batch's slopes sit from the full-dataset slopes, relative to the true slope length."
             },
             {
               "label": "One image",
-              "content": "$8.7$ times as far off as the true slopes are long. That's nearly only noise!"
+              "content": "One image sits $8.7$ times farther off than the true slopes are long — nearly pure noise!"
             },
             {
               "label": "Ten images",
-              "content": "$2.7$ times."
+              "content": "Ten images cut that to $2.7$ times."
             },
             {
               "label": "A hundred images",
-              "content": "$0.9$ times."
+              "content": "A hundred images drop it to $0.9$ times."
             },
             {
               "label": "Do you see the pattern?",
-              "content": "Ten times as many images make the noise only about *three* times smaller: $\\sqrt{10} \\approx 3.2$."
+              "content": "Ten times more images shrink the noise by only about *three* times: $\\sqrt{10} \\approx 3.2$."
             }
           ],
           "meta": {
-            "insight": "This is the square-root law from A5.8. The second half of the images costs as much as the first one, but it brings much less. That's why it isn't worth asking everybody before each step."
+            "insight": "This is the square-root law from A5.8. The second half of the images costs as much as the first while bringing far less, so asking everyone per step isn't worth it."
           }
         },
         {
@@ -339,30 +341,31 @@
           "id": "u-we-solution",
           "type": "worked-example",
           "title": "A solution, and why training goes on after it",
+          "content": "Check a hand-built two-neuron ReLU solution for XOR ($h_1 = \\max(0, x_1 + x_2)$, $h_2 = \\max(0, x_1 + x_2 - 1)$). Why does cross-entropy keep pushing the weights up even after reaching 100% accuracy?",
           "data": [
             {
               "label": "Hidden neurons",
-              "content": "$h_1 = \\max(0, x_1 + x_2)$ and $h_2 = \\max(0, x_1 + x_2 - 1)$."
+              "content": "The hidden neurons are $h_1 = \\max(0, x_1 + x_2)$ and $h_2 = \\max(0, x_1 + x_2 - 1)$."
             },
             {
               "label": "Two scores",
-              "content": "Class 0 always gets $0.5$, and class 1 gets $h_1 - 2h_2$."
+              "content": "Class 0 always scores $0.5$, while class 1 scores $h_1 - 2h_2$."
             },
             {
               "label": "All four points",
-              "content": "$h_1 - 2h_2$ is $0,\\ 1,\\ 1$, and $2 - 2 = 0$. The larger score wins: class 0, 1, 1, 0. All right!"
+              "content": "The scores $h_1 - 2h_2$ are $0,\\ 1,\\ 1$, and $2 - 2 = 0$, so the larger score picks class 0, 1, 1, and 0 — all right!"
             },
             {
               "label": "And the loss?",
-              "content": "The scores are only $0.5$ apart, so the right class gets $\\sigma(0.5) \\approx 0.62$. The loss is $0.474$. The network is right, but unsure."
+              "content": "Because scores sit only $0.5$ apart, the right class gets $\\sigma(0.5) \\approx 0.62$ and loss is $0.474$ — right, yet unsure."
             },
             {
               "label": "Ten times the output weights",
-              "content": "Now the scores are 5 apart. Still the same answers, but the loss is only $0.0067$."
+              "content": "Now the scores sit 5 apart. Predictions stay identical, while loss plunges to $0.0067$."
             }
           ],
           "meta": {
-            "insight": "The accuracy can't get any better than 100%, but the loss can. So the weights go on growing, and the network becomes surer and surer. That's typical of cross-entropy (C1.5)."
+            "insight": "Accuracy tops out at 100%, yet loss can keep falling — so weights keep growing as the network grows surer, typical of cross-entropy (C1.5)."
           }
         },
         {
@@ -402,30 +405,31 @@
           "id": "u-we-stuck",
           "type": "worked-example",
           "title": "Two are enough. So why do 78 of 100 fail?",
+          "content": "Two hidden neurons can solve XOR in theory, yet 78 out of 100 random starts fail. Why do runs stall at loss $0.347$, and how do extra neurons help?",
           "data": [
             {
               "label": "They exist, but ...",
-              "content": "Do you remember the universal approximation theorem (C1.4)? Good weights *exist* with 2 neurons. That doesn't mean that you'll find them."
+              "content": "By the universal approximation theorem (C1.4), good weights *exist* with 2 neurons — that does not guarantee training will find them."
             },
             {
               "label": "Bad luck at the start",
-              "content": "If a neuron happens to be silent for all four points, it's dead (C1.3). Then only one is left, and one isn't enough."
+              "content": "If one neuron starts silent for all four points, it dies (C1.3), leaving just one neuron — which cannot solve XOR."
             },
             {
               "label": "What a stuck network looks like",
-              "content": "In many failed runs, the loss stops at $0.347$. That's exactly half of $\\ln 2$: two points are right, and for the other two, the network guesses 50:50."
+              "content": "Many failed runs stall at $0.347$, exactly half of $\\ln 2$: two points are right, and the other two are guessed 50:50."
             },
             {
               "label": "More steps?",
-              "content": "We gave one of them 5,000 steps instead of 1,000. The loss was still $0.347$."
+              "content": "Giving one stuck run 5,000 steps instead of 1,000 left the loss frozen at $0.347$."
             },
             {
               "label": "What helps",
-              "content": "More neurons: with 16, all 100 starts succeed. Each neuron is another ticket in the lottery."
+              "content": "With 16 neurons, all 100 starts succeed — every extra neuron acts like another lottery ticket."
             }
           ],
           "meta": {
-            "insight": "Networks are nearly always larger than would be necessary. This isn't wasted: it makes the *search* easier. After the training, you can often throw many of the neurons away."
+            "insight": "Networks are almost always bigger than strictly needed to make the *search* easier; afterward, you can often prune many neurons away."
           }
         },
         {
@@ -455,6 +459,7 @@
           "id": "u-we-zero",
           "type": "worked-example",
           "title": "The worst start of all: only zeros",
+          "content": "Initialize every weight and bias of the network to zero. Trace the forward pass and backward slopes to see why training never moves.",
           "data": [
             {
               "label": "Everything is 0",
@@ -462,23 +467,23 @@
             },
             {
               "label": "Predictions",
-              "content": "50:50 for each point. The loss is $\\ln 2 \\approx 0.693$."
+              "content": "Every point gets 50:50, giving loss $\\ln 2 \\approx 0.693$."
             },
             {
               "label": "Blame of the output",
-              "content": "For class 1: $+0.5$ for the two points of class 0, and $-0.5$ for the two others. The sum is 0. So the bias has the slope 0."
+              "content": "For class 1, blame is $+0.5$ on the two class-0 points and $-0.5$ on the other two, summing to 0, so the bias slope is 0."
             },
             {
               "label": "Output weights",
-              "content": "Blame times hidden value: everything times 0. So 0."
+              "content": "Blame times hidden value multiplies everything by 0, giving 0."
             },
             {
               "label": "First layer",
-              "content": "The message is blame times output weight: 0 again."
+              "content": "Blame times output weight multiplies by 0 again."
             }
           ],
           "meta": {
-            "insight": "Every single slope is 0. The network stands perfectly still, and will do so for ever. Randomness at the start isn't a nuisance. It's necessary (C1.6: twins)."
+            "insight": "Every slope is 0, so the network freezes forever. Random initialization isn't a nuisance — it is essential (C1.6: twins)."
           }
         },
         {
@@ -787,34 +792,35 @@
           "id": "u-we-run",
           "type": "worked-example",
           "title": "The diary of a training run",
+          "content": "Follow a digit-classifier training run from before the first step until the end on 719 new test images. How quickly do loss and accuracy improve?",
           "data": [
             {
               "label": "Before the first step",
-              "content": "The loss is $2.34$. Expected: $\\ln 10 \\approx 2.30$. The network knows nothing, and that's as it should be."
+              "content": "Loss starts at $2.34$ against the expected $\\ln 10 \\approx 2.30$, meaning the network knows nothing yet — right as it should be."
             },
             {
               "label": "After 1 epoch (34 steps)",
-              "content": "Loss $1.64$, and 60% of the *new* images are right. Guessing would be 10%."
+              "content": "Loss drops to $1.64$, and 60% of *new* images are right (versus 10% guessing)."
             },
             {
               "label": "After 5 epochs",
-              "content": "Loss $0.40$, and 91%."
+              "content": "Loss falls to $0.40$, and accuracy hits 91%."
             },
             {
               "label": "After 20 epochs",
-              "content": "Loss $0.12$, and 95%."
+              "content": "Loss falls to $0.12$, and accuracy hits 95%."
             },
             {
               "label": "After 40 epochs",
-              "content": "Loss $0.07$, and 97%. Of 719 new images, only 20 are wrong."
+              "content": "Loss reaches $0.07$ and accuracy hits 97%, missing only 20 of 719 new images."
             },
             {
               "label": "Which ones?",
-              "content": "The most frequent mistake: an 8 that's taken for a 1 (5 times). Such images are really hard, even for people."
+              "content": "The most common error is confusing an 8 for a 1 (5 times) — genuinely tough even for humans."
             }
           ],
           "meta": {
-            "insight": "All of this takes less than a second on a normal computer. Nobody told the network what a circle or a line is. It only heard \"a little more\" and \"a little less\", 1,360 times."
+            "insight": "All of this runs in under a second on a normal computer. Nobody explained circles or lines; it only heard \"a little more\" or \"a little less\" 1,360 times."
           }
         },
         {
@@ -1020,34 +1026,35 @@
           "id": "u-we-ten",
           "type": "worked-example",
           "title": "The ten-image test",
+          "content": "Train on a tiny fixed batch of just 10 images (one per digit) with learning rate $0.1$, repeating the same batch over and over. What should the loss do as a sanity check?",
           "data": [
             {
               "label": "The task",
-              "content": "One image of each digit. A batch of 10, a rate of $0.1$, and always the same ten images."
+              "content": "Take one image of each digit as a fixed batch of 10, with rate $0.1$, repeating those exact same ten images."
             },
             {
               "label": "At the start",
-              "content": "The loss is about $2.3$, as expected."
+              "content": "Loss starts near $2.3$, just as expected."
             },
             {
               "label": "After 20 steps",
-              "content": "$1.32$."
+              "content": "Loss falls to $1.32$."
             },
             {
               "label": "After 50 and 100 steps",
-              "content": "$0.48$, and then $0.13$."
+              "content": "Loss drops to $0.48$, and then to $0.13$."
             },
             {
               "label": "After 200 steps",
-              "content": "$0.04$. Passed! The path from the image to the weights and back is free."
+              "content": "Loss hits $0.04$ — passed! The path from image to weights and back works cleanly."
             },
             {
               "label": "And if it stops at 2.3?",
-              "content": "Then there's a mistake somewhere, and you've found out after one second instead of after three days."
+              "content": "Then something is broken, and you caught it in one second instead of after three days."
             }
           ],
           "meta": {
-            "insight": "Here, overfitting is the *goal*. You don't want to know whether the network is clever, but whether it's plugged in."
+            "insight": "Here overfitting is the *goal*, testing whether the network is wired up rather than whether it is clever."
           }
         },
         {
@@ -1136,7 +1143,7 @@
           "title": "The same code, a different result?",
           "meta": {
             "misconception": "I ran my training twice and got 96.1% and then 95.4%. So there must be a mistake in the code.",
-            "correction": "No, that's normal. The starting weights are random, and so is the order of the batches. Each run ends at a slightly different place. This has two consequences. First: if you want to repeat a run exactly, fix the seed of the random generator. Second, and more important: if a new idea makes your network better by half a percent, this may simply be luck. Run both versions with several seeds, and compare the means. Many \"improvements\" vanish in this way."
+            "correction": "No — that is completely normal, because starting weights and batch order are both random, so each run lands slightly differently. Two consequences follow: first, fix the random seed if you need exact repeatability; second, and more importantly, a half-percent gain might be pure luck. Always run both versions with several seeds and compare their averages — many \"improvements\" vanish that way."
           }
         },
         {
@@ -1250,7 +1257,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**1989, a post office.** Yann LeCun and his colleagues trained a network with backpropagation on handwritten postcodes from real letters. In the 1990s, successors of it read a considerable part of all the cheques in the USA. The principle was the one you've used today, with one additional idea: the neurons only looked at small pieces of the image (the later part on computer vision).\n\n**The same loop, much larger.** A large language model runs through the same five steps. Only the numbers differ: billions of weights, thousands of chips, and months instead of a second. Because the data is so huge there, it's often seen only once or a few times.\n\n**A diary.** In real projects, each run is recorded automatically: all the settings, the seed, the curves, the version of the code. Tools like TensorBoard or MLflow do that. Whoever doesn't, has 40 folders after two weeks, called `final`, `final2` and `really_final`.\n\n**Saving in between.** Long runs *will* be interrupted: power cuts, full disks, somebody pulls out a plug. So you save the weights regularly (*checkpoints*), and can go on from there.\n\n**The most honest number.** Before you're happy about 97%, ask what a simple method achieves. With these small digits, looking for the most similar training image (k-NN, B3.1) is excellent, too. A network has to earn its complexity."
+          "content": "**1989, a post office.** Yann LeCun and colleagues trained a backpropagation network on handwritten postcodes from real letters. In the 1990s, its successors read a huge share of US cheques, adding one extra trick: neurons looked only at small image patches (computer vision, later).\n\n**The same loop, much larger.** A large language model runs the exact same five steps — just billions of weights, thousands of chips, and months instead of a second. With data that huge, each example is often seen only once or a few times.\n\n**A diary.** Real projects log every run automatically (settings, seed, curves, code version) using tools like TensorBoard or MLflow. Without that, two weeks later you have 40 folders named `final`, `final2`, and `really_final`.\n\n**Saving in between.** Long runs *will* be interrupted by power cuts, full disks, or bumped plugs, so save weights regularly (*checkpoints*) to resume cleanly.\n\n**The most honest number.** Before celebrating 97%, check what a simple baseline gets. On tiny digits, k-NN (B3.1) is very strong too — every network must earn its complexity."
         },
         {
           "id": "u-summary",
