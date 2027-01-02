@@ -38,6 +38,10 @@
     {
       "term": "gap statistic",
       "definition": "Compares the inertia with the one of evenly scattered points. Can also say that there's only one group."
+    },
+    {
+      "term": "Voronoi region",
+      "definition": "The area of all the points that are nearer to one centre than to any other. Its borders are straight, and it's always convex."
     }
   ],
   "stages": {
@@ -264,8 +268,69 @@
           "data": {
             "variant": "theorem",
             "label": "What k-means minimizes",
-            "body": "The goal is a small **[[inertia]]**: the sum of the squared distances of all examples to their centres,\n\n$$J = \\sum_i \\lVert\\mathbf{x}_i - \\boldsymbol\\mu_{c(i)}\\rVert^2.$$\n\nIn our example, at the end: $1 + 1 + 4 + 0 + 4 = 10$.\n\nNeither of the two steps can ever make $J$ larger. So the algorithm must come to a stop at some point.",
-            "proof": "**Assign:** each example takes the nearest centre, so its own term gets smaller or stays the same. **Move:** for a fixed group, the mean is the point with the smallest sum of squared distances (B1.4, B2.1). There are only finitely many ways to divide $N$ examples into $k$ groups, and $J$ never rises, so there has to be an end."
+            "body": "The goal is a small **[[inertia]]**: the sum of the squared distances of all examples to their centres,\n\n$$J = \\sum_i \\lVert\\mathbf{x}_i - \\boldsymbol\\mu_{c(i)}\\rVert^2.$$\n\nIn our example, at the end: $1 + 1 + 4 + 0 + 4 = 10$.\n\nNeither of the two steps can ever make $J$ larger. That's why the algorithm must come to a stop at some point, as you'll see in the next box.",
+            "proof": "**Assign:** each example takes the nearest centre, so its own term gets smaller or stays the same. **Move:** for a fixed group, the mean is the point with the smallest sum of squared distances (B1.4, B2.1). So neither step can raise $J$."
+          }
+        },
+        {
+          "id": "u-stop",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Why it always stops",
+            "body": "*The cost never rises* isn't quite enough for a proof. The algorithm could go round in circles, at the same cost for ever. Two facts together rule this out:\n\n1. **There are only finitely many groupings.** Each of the $N$ examples can be in one of $k$ groups, so there are $k^N$ possibilities.\n2. **Whenever somebody changes the group, the cost really falls.** Nobody moves without a reason: an example only changes to a centre that's *strictly* nearer. With a tie, it stays where it is.\n\nSo the algorithm can never come back to a grouping that it has already left, because that grouping had a higher cost. And if you can't repeat anything in a finite list, you reach the end at some point. At the end, nobody changes any more, and that's exactly when k-means stops.\n\nThe number $k^N$ also explains why nobody simply tries out all the groupings. And it tells you *that* it stops, but not *where*: it may still be a poor solution, as you'll see in part 2.",
+            "proof": "Let $c$ be the grouping before a round, $\\boldsymbol\\mu$ its means, and $c'$ the grouping afterwards with the new means $\\boldsymbol\\mu'$. Suppose that at least one example has changed its group. **Assign:** every example that moved is now strictly closer to its centre, and for all the others, nothing has changed. So $J(c', \\boldsymbol\\mu) < J(c, \\boldsymbol\\mu)$. **Move:** in each group, the mean has the smallest sum of squared distances, so $J(c', \\boldsymbol\\mu') \\le J(c', \\boldsymbol\\mu)$. Together, $J(c', \\boldsymbol\\mu') < J(c, \\boldsymbol\\mu)$. The cost of a grouping with its own means depends only on the grouping. It falls strictly in every round with a change, so no grouping can appear twice. There are $k^N$ groupings, so there are at most $k^N$ such rounds. (In practice, it's usually a few dozen.)"
+          }
+        },
+        {
+          "id": "u-we-kn",
+          "type": "worked-example",
+          "title": "How many groupings are there?",
+          "content": "You want to divide people into groups and are looking for the best solution. How many possibilities would you have to try for 5 people and 2 carts? And for 100 customers and 4 groups?",
+          "data": [
+            {
+              "label": "The first person",
+              "content": "He can go to cart 1 or to cart 2, so there are 2 possibilities."
+            },
+            {
+              "label": "The second person",
+              "content": "For each of these, there are 2 more. That's $2 \\cdot 2 = 4$."
+            },
+            {
+              "label": "All five",
+              "content": "$2^5 = 32$. You could still check these by hand. (Cart 1 and cart 2 are only names, so each real division appears twice.)"
+            },
+            {
+              "label": "100 customers, 4 groups",
+              "content": "$4^{100} \\approx 1.6 \\cdot 10^{60}$."
+            },
+            {
+              "label": "How long would that take?",
+              "content": "A computer that tests a billion groupings per second would need about $5 \\cdot 10^{43}$ years."
+            }
+          ],
+          "meta": {
+            "insight": "That's why we use a method that quickly finds a good solution instead of one that certainly finds the best one."
+          }
+        },
+        {
+          "id": "u-qc-kn",
+          "type": "quick-check",
+          "data": {
+            "question": "How many ways are there to assign 4 examples to 3 groups (empty groups are allowed)?",
+            "format": "numeric",
+            "answer": "81",
+            "tolerance": 0.001,
+            "explanation": "$3^4 = 81$: three possibilities for each of the four examples."
+          }
+        },
+        {
+          "id": "u-special",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Two special cases that every program has to handle",
+            "body": "**A tie.** An example is equally far from two centres. Then you need a fixed rule, so that the result doesn't depend on chance. The cleanest one is: if the old group is among the nearest, *stay there*. Otherwise, take the one with the smallest number. Many programs simply always take the first one in the list. With real measurements, exact ties hardly ever happen.\n\n**An empty group.** Sometimes a cart loses all its people to the others. Then there's no mean to calculate: you'd divide by 0. Three ways out:\n\n- leave the centre where it was,\n- drop the group and go on with $k - 1$,\n- put the centre on the example that's farthest away from its own centre. That's what scikit-learn does.\n\nIf this happens often, it's a hint that $k$ is too large or that the start was poor.\n\nApart from that, k-means is **deterministic**: with the same start, you always get the same result. Only the start is random. So set `random_state` if somebody else should be able to repeat your work."
           }
         },
         {
@@ -617,6 +682,129 @@
           }
         },
         {
+          "id": "u-border",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "What do the borders between the groups look like?",
+            "body": "Take two centres, $\\boldsymbol\\mu_1$ and $\\boldsymbol\\mu_2$. The border consists of all the points that are equally far from both. It's always **straight**: the line through the middle between the two centres, at a right angle to the line that connects them. In geometry, it's called the *perpendicular bisector*. With $d$ features, it's a hyperplane:\n\n$$\\mathbf{w}^T\\mathbf{x} + b = 0 \\quad\\text{with}\\quad \\mathbf{w} = \\boldsymbol\\mu_2 - \\boldsymbol\\mu_1, \\quad b = \\tfrac12\\big(\\lVert\\boldsymbol\\mu_1\\rVert^2 - \\lVert\\boldsymbol\\mu_2\\rVert^2\\big).$$\n\nWhere the left side is negative, group 1 is nearer, and where it's positive, group 2 is.\n\n**With more centres,** each group needs to win against *all* the others. So its area is what's left when you cut with one straight line per rival, which makes $k - 1$ cuts. These areas are called **[[Voronoi region]]s**. The map of a city looks like this if everybody goes to the nearest post office.\n\n**Every region is convex** (A6.5): if two points belong to a group, so does everything on the straight line between them. Each cut leaves a convex half, and whatever several convex halves have in common is convex again. That's the real reason why k-means can't find the two moons: a crescent isn't convex. The same goes for a ring around a group. With $k = 2$, no start can change that.",
+            "proof": "$\\lVert\\mathbf{x} - \\boldsymbol\\mu_1\\rVert^2 = \\lVert\\mathbf{x} - \\boldsymbol\\mu_2\\rVert^2$. Multiply out: $\\lVert\\mathbf{x}\\rVert^2 - 2\\boldsymbol\\mu_1^T\\mathbf{x} + \\lVert\\boldsymbol\\mu_1\\rVert^2 = \\lVert\\mathbf{x}\\rVert^2 - 2\\boldsymbol\\mu_2^T\\mathbf{x} + \\lVert\\boldsymbol\\mu_2\\rVert^2$. The term $\\lVert\\mathbf{x}\\rVert^2$ is on both sides and disappears, and that's why the border is straight. What remains is $2(\\boldsymbol\\mu_2 - \\boldsymbol\\mu_1)^T\\mathbf{x} + \\lVert\\boldsymbol\\mu_1\\rVert^2 - \\lVert\\boldsymbol\\mu_2\\rVert^2 = 0$. Divide by 2. The midpoint $\\frac12(\\boldsymbol\\mu_1 + \\boldsymbol\\mu_2)$ satisfies the equation, and $\\mathbf{w}$ points from one centre to the other, so the border is perpendicular to this connection."
+          }
+        },
+        {
+          "id": "u-we-border",
+          "type": "worked-example",
+          "title": "Draw the border between two carts",
+          "content": "Two carts stand at $(1, 1)$ and $(5, 3)$ on the map. Where's the border between their customers? And which cart is nearer for the house at $(4, 1)$?",
+          "data": [
+            {
+              "label": "The direction w",
+              "content": "$\\mathbf{w} = (5, 3) - (1, 1) = (4, 2)$."
+            },
+            {
+              "label": "The number b",
+              "content": "$\\lVert\\boldsymbol\\mu_1\\rVert^2 = 2$ and $\\lVert\\boldsymbol\\mu_2\\rVert^2 = 34$, so $b = \\frac12(2 - 34) = -16$."
+            },
+            {
+              "label": "The border",
+              "content": "$4x + 2y - 16 = 0$, or more simply $2x + y = 8$."
+            },
+            {
+              "label": "Check the middle",
+              "content": "Halfway between the carts is $(3, 2)$, and $2 \\cdot 3 + 2 = 8$ ✓."
+            },
+            {
+              "label": "The house",
+              "content": "$4 \\cdot 4 + 2 \\cdot 1 - 16 = 2 > 0$, so cart 2 is nearer."
+            },
+            {
+              "label": "Check with the distances",
+              "content": "To cart 1, it's $3^2 + 0^2 = 9$, and to cart 2, it's $1^2 + 2^2 = 5$ ✓."
+            }
+          ],
+          "meta": {
+            "insight": "Assigning to the nearest centre is a linear classifier in disguise (B2.5). Nobody gave any labels, but the result is the same kind of straight border."
+          }
+        },
+        {
+          "id": "u-viz-border",
+          "type": "visualizer",
+          "title": "The two carts and the border 2x + y = 8",
+          "data": {
+            "lens": "geometry",
+            "visualizerData": {
+              "range": {
+                "x": [
+                  0,
+                  7
+                ],
+                "y": [
+                  0,
+                  6
+                ]
+              },
+              "lines": [
+                {
+                  "m": -2,
+                  "c": 8,
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": 1,
+                  "y": 1,
+                  "color": "#E07A5F",
+                  "radius": 7
+                },
+                {
+                  "x": 5,
+                  "y": 3,
+                  "color": "#E07A5F",
+                  "radius": 7
+                },
+                {
+                  "x": 3,
+                  "y": 2,
+                  "color": "#94A3B8",
+                  "radius": 4
+                },
+                {
+                  "x": 4,
+                  "y": 1,
+                  "color": "#2A9D8F",
+                  "radius": 5
+                }
+              ],
+              "segments": [
+                {
+                  "from": [
+                    1,
+                    1
+                  ],
+                  "to": [
+                    5,
+                    3
+                  ],
+                  "color": "#94A3B8",
+                  "width": 2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-qc-border",
+          "type": "quick-check",
+          "data": {
+            "question": "Two centres are at $(0, 0)$ and $(6, 8)$. The border is $6x + 8y = \\;?$",
+            "format": "numeric",
+            "answer": "50",
+            "tolerance": 0.001,
+            "explanation": "$b = \\frac12(0 - 100) = -50$, so $6x + 8y = 50$. The middle $(3, 4)$ gives $18 + 32 = 50$ ✓."
+          }
+        },
+        {
           "id": "u-table-scale",
           "type": "comparison",
           "title": "Three kinds of customers: age, visits, rupees. Agreement with the truth (1 = perfect, 0 = chance)",
@@ -771,7 +959,9 @@
               "It assumes round groups of similar size, and features with comparable scales.",
               "It always delivers k groups, even if there are none.",
               "The gap statistic also asks whether there are any groups at all. The silhouette can't.",
-              "Describe groups in the original units, name them, and check them with something that wasn't used."
+              "Describe groups in the original units, name them, and check them with something that wasn't used.",
+              "It always stops: there are only $k^N$ groupings, and the cost really falls whenever somebody changes the group.",
+              "The border between two groups is the perpendicular bisector of their centres, so every group is a convex region."
             ],
             "formulas": [
               "J = \\sum_i \\lVert\\mathbf{x}_i - \\boldsymbol\\mu_{c(i)}\\rVert^2",
