@@ -1398,6 +1398,15 @@
           }
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: PCA",
+            "body": "- **The number of components** $k$: `PCA(n_components=10)`. You can also give a share: `PCA(n_components=0.95)` takes as many as are needed for 95% of the variance.\n- **The mean** $\\bar{\\mathbf{x}}$: `mean_`. PCA subtracts it by itself.\n- **The directions** $\\mathbf{u}_k$: the *rows* of `components_`.\n- **The eigenvalues** $\\lambda_k$: `explained_variance_`, and as shares `explained_variance_ratio_`.\n- **Compressing** $z = \\mathbf{u}^T(\\mathbf{x} - \\bar{\\mathbf{x}})$: `transform(X)`.\n- **Rebuilding** $\\hat{\\mathbf{x}}$: `inverse_transform(Z)`.\n- **Kernel PCA:** `KernelPCA(n_components=2, kernel='rbf', gamma=0.3)`. It centres the table by itself.\n\n**Four traps.**\n\n- **PCA centres, but it doesn't scale.** With different units, put a `StandardScaler()` in front.\n- **It divides by $N - 1$,** while this chapter divides by $N$. The directions and the shares are the same, and only the variances are a little larger.\n- **The signs are arbitrary.** Another computer may give you $-\\mathbf{u}$ instead of $\\mathbf{u}$. So never build a rule on *positive means busy* without checking.\n- **In front of a model, it belongs into the pipeline,** so that it learns only from the training data."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -1830,6 +1839,20 @@
               "numpy"
             ],
             "expectedOutput": "linear kernel = ordinary PCA: True\nfirst component, ordinary PCA:            74% separated\nfirst component, RBF with gamma = 0.01 :  74% separated\nfirst component, RBF with gamma = 0.3  :  100% separated\nfirst component, RBF with gamma = 30   :  74% separated"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: digits with fewer and fewer numbers",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_digits, make_circles\nfrom sklearn.decomposition import PCA, KernelPCA\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nX, y = load_digits(return_X_y=True)                                               # 1,797 images with 8 x 8 pixels\ntrain, test = slice(0, 1200), slice(1200, None)\n\npca = PCA(n_components=0.90).fit(X[train])                                        # a share instead of a number\nprint('pixels:', X.shape[1], '  components for 90% of the variance:', pca.n_components_)\nprint('components_ has the shape', pca.components_.shape, '= components x pixels')\nz = (X[test] - pca.mean_) @ pca.components_.T                                     # minus the mean, then the shadows\nprint('transform is exactly this:', np.allclose(z, pca.transform(X[test])))\nvalues = np.linalg.eigvalsh(np.cov(X[train].T))[::-1]                             # np.cov divides by N - 1\nprint('explained_variance_:', pca.explained_variance_[:3].round(1), '  eigenvalues:', values[:3].round(1))\nback = pca.inverse_transform(pca.transform(X[test]))\nprint(f'lost when rebuilding new images: {((X[test] - back) ** 2).sum() / ((X[test] - pca.mean_) ** 2).sum():.0%}')\n\nfor k in (2, 10, 21, 64):\n    model = make_pipeline(PCA(k, random_state=0), LogisticRegression(max_iter=5000)).fit(X[train], y[train])\n    print(f'{k:>2} components: {model.score(X[test], y[test]):.0%} of the new digits recognised')\n\nrings, inner = make_circles(300, factor=0.2, noise=0.05, random_state=0)\nfor name, m in (('PCA', PCA(1)), ('KernelPCA', KernelPCA(1, kernel='rbf', gamma=2))):\n    one = m.fit_transform(rings)[:, 0]\n    best = max(max(np.mean((one > t) == inner), np.mean((one <= t) == inner)) for t in one)\n    print(f'{name:<10} one number separates the two rings with {best:.0%}')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "pixels: 64   components for 90% of the variance: 21\ncomponents_ has the shape (21, 64) = components x pixels\ntransform is exactly this: True\nexplained_variance_: [171.9 159.3 144.3]   eigenvalues: [171.9 159.3 144.3]\nlost when rebuilding new images: 11%\n 2 components: 54% of the new digits recognised\n10 components: 89% of the new digits recognised\n21 components: 90% of the new digits recognised\n64 components: 91% of the new digits recognised\nPCA        one number separates the two rings with 70%\nKernelPCA  one number separates the two rings with 100%"
           }
         },
         {
