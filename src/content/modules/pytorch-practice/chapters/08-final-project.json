@@ -92,6 +92,7 @@
           "id": "u-we-detective",
           "type": "worked-example",
           "title": "Four finds",
+          "content": "Inspect the bank call table for data quality issues: 8,597 `unknown` entries under default, `999` values for days since last contact, 4,110 contradictory rows, and 12 duplicates. Decide how to handle each one before splitting.",
           "data": [
             {
               "label": "No empty fields",
@@ -103,7 +104,7 @@
             },
             {
               "label": "`pdays = 999`",
-              "content": "Days since the last contact. 999 means: *never*. A model that calculates with it believes that it was nearly three years ago. So: a column of its own, *already contacted: yes or no*, and 0 for the days."
+              "content": "This column gives the days since the last contact, where 999 means *never*. A model that calculates with it thinks it was nearly three years ago, so add a separate *already contacted: yes or no* column and set the days to 0."
             },
             {
               "label": "999, but contacted in an earlier campaign?",
@@ -111,7 +112,7 @@
             },
             {
               "label": "12 duplicates",
-              "content": "Hardly any. But if one of them is in the training and its twin in the test, that's a small leak. So out with them, *before* splitting."
+              "content": "There are hardly any, yet if one lands in training and its twin in the test set, that's a small leak. Remove them *before* splitting."
             },
             {
               "label": "How long does this take?",
@@ -138,10 +139,11 @@
           "id": "u-we-leak",
           "type": "worked-example",
           "title": "The column that knows the answer",
+          "content": "The call duration column alone reaches an AUC of 0.82 (and pushes online solutions to 0.94). Explain why it scores so well and why it must be dropped.",
           "data": [
             {
               "label": "`duration`",
-              "content": "How long the call lasted. On its own, it reaches an AUC of 0.82. No other column comes anywhere near."
+              "content": "This column records how long the call lasted, and on its own it reaches an AUC of 0.82. No other column comes anywhere near."
             },
             {
               "label": "Why is it so good?",
@@ -254,6 +256,7 @@
           "id": "u-we-time",
           "type": "worked-example",
           "title": "What happened there?",
+          "content": "Between 2008 and the end of the dataset, the bank's call results shifted sharply. Compare random splits with and without call duration against a realistic past-to-future split.",
           "data": [
             {
               "label": "At the beginning, 3% say yes, and at the end 51%",
@@ -265,11 +268,11 @@
             },
             {
               "label": "Without the duration: 0.73",
-              "content": "Already more honest. But the model still knows the future."
+              "content": "Dropping duration is more honest, yet a random split still lets the model peek into the future."
             },
             {
               "label": "Past → future: 0.63",
-              "content": "That's what it can really do. 0.5 would be chance."
+              "content": "This is what the model can really do, where 0.5 would be chance."
             },
             {
               "label": "Is 0.63 bad?",
@@ -297,6 +300,7 @@
           "id": "u-we-auc",
           "type": "worked-example",
           "title": "What does a grade of 0.63 mean?",
+          "content": "Given two yes-scores ($0.9$ and $0.3$) and two no-scores ($0.8$ and $0.1$), compute the AUC by comparing all four pairs, and interpret what an AUC of 63 out of 100 means for picking the best 300 calls.",
           "data": [
             {
               "label": "The question behind the AUC",
@@ -304,11 +308,11 @@
             },
             {
               "label": "An example",
-              "content": "Scores of the yes: $0.9$ and $0.3$. Scores of the no: $0.8$ and $0.1$."
+              "content": "Suppose the yes cases get scores $0.9$ and $0.3$, while the no cases get $0.8$ and $0.1$."
             },
             {
               "label": "All four pairs",
-              "content": "$0.9 > 0.8$ ✓, $0.9 > 0.1$ ✓, $0.3 > 0.8$ ✗, $0.3 > 0.1$ ✓."
+              "content": "Checking all four pairs gives $0.9 > 0.8$ ✓, $0.9 > 0.1$ ✓, $0.3 > 0.8$ ✗, and $0.3 > 0.1$ ✓."
             },
             {
               "label": "The AUC",
@@ -331,22 +335,23 @@
           "id": "u-we-walk",
           "type": "worked-example",
           "title": "One walk, step by step",
+          "content": "Walk forward through the bank calls in 14 chronological blocks starting from calls 1 to 28,000, calling the top 300 in each 1,000-call block. Count the total calls made and check what must be recomputed in every block.",
           "data": [
             {
               "label": "Block 1",
-              "content": "Learn from calls 1 to 28,000. Judge calls 28,001 to 29,000. Call the best 300, and count the yes."
+              "content": "Train on calls 1 to 28,000, score calls 28,001 to 29,000, call the best 300, and count how many say yes."
             },
             {
               "label": "Block 2",
-              "content": "Now the results of block 1 are known. Learn from calls 1 to 29,000. Judge the next 1,000."
+              "content": "Now the results of block 1 are known, so train on calls 1 to 29,000 and score the next 1,000."
             },
             {
               "label": "And so on",
-              "content": "14 blocks. The last one only has 176 calls, so 52 are made there."
+              "content": "This continues for 14 blocks, and since the last one has only 176 calls, 52 calls are made there."
             },
             {
               "label": "How many calls are made altogether?",
-              "content": "$13 \\cdot 300 + 52 = 3{,}952$."
+              "content": "Altogether, the bank makes $13 \\cdot 300 + 52 = 3{,}952$ calls."
             },
             {
               "label": "What's calculated anew in each block?",
@@ -493,6 +498,7 @@
           "id": "u-we-found",
           "type": "worked-example",
           "title": "Read this table twice",
+          "content": "Compare neural networks trained once on the first 28,000 calls, networks retrained before each block, a human rule, and logistic regression. Explain why retraining helps and which model wins.",
           "data": [
             {
               "label": "Trained once: a gamble",
@@ -527,6 +533,7 @@
           "id": "u-we-lift",
           "type": "worked-example",
           "title": "Three names that you should know",
+          "content": "Retrained logistic regression gets 1,369 yeses out of 3952 calls (versus 947 by chance) out of $3{,}168$ possible yeses. Compute precision at k, lift, recall, and the 95% uncertainty range.",
           "data": [
             {
               "label": "Precision among those called",
@@ -542,7 +549,7 @@
             },
             {
               "label": "How certain is 1,369?",
-              "content": "$\\sqrt{3952 \\cdot 0.35 \\cdot 0.65} = 30$. So about $\\pm 60$ (95% range)."
+              "content": "The standard error is $\\sqrt{3952 \\cdot 0.35 \\cdot 0.65} = 30$, giving a 95% range of about $\\pm 60$."
             },
             {
               "label": "What follows from this?",
@@ -578,6 +585,7 @@
           "id": "u-we-calibration",
           "type": "worked-example",
           "title": "The order is right, and the numbers aren't",
+          "content": "At the end of the dataset, 51% of called customers say yes, while the old model predicts 8% and the retrained model predicts 45%. Explain why this miscalibration is fine for picking the top 300 calls yet dangerous with a fixed 30% threshold.",
           "data": [
             {
               "label": "The old model at the end",
@@ -585,7 +593,7 @@
             },
             {
               "label": "And the fresh one",
-              "content": "45%. Much better, but still behind: it learns from the past 4,000 calls, and in the meantime, the world has gone on."
+              "content": "The fresh model predicts 45% — much better, yet still behind: it learns from the past 4,000 calls, and in the meantime the world has moved on."
             },
             {
               "label": "Is that bad for us?",
@@ -620,6 +628,7 @@
           "id": "u-we-groups",
           "type": "worked-example",
           "title": "Is that fair?",
+          "content": "The model calls people up to 30 and over 60 more often than those aged 46 to 60, finding only 38% of the yeses in the 46 to 60 group. Assess whether this gap is a fairness problem for a marketing offer versus a loan.",
           "data": [
             {
               "label": "What the table says",
