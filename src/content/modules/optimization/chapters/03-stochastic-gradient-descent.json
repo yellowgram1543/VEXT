@@ -51,7 +51,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "Nearly every neural network in the world has been trained with the idea of this chapter: *don't look at everything, look at a few, and take a step.* Five parts:\n\n1. **The idea,** by hand, with every possible batch.\n2. **How noisy is it?** The square-root rule.\n3. **Travelling and landing:** the noise floor, and three ways to get below it.\n4. **How large should a batch be?** Steps, examples and time.\n5. **At work:** order, too little memory, several machines, files that are too large.\n\nYou need A6.1 and A6.2, and the square-root rule (A5.9). A good place for a break is after part 3."
+            "body": "Nearly every neural network in the world trains with one idea: *don't look at everything — look at a few examples, and take a step.* Five parts:\n\n1. **The idea,** by hand, with every possible batch.\n2. **How noisy is it?** The square-root rule.\n3. **Travelling and landing:** the noise floor, and three ways to get below it.\n4. **How large should a batch be?** Steps, examples, and time.\n5. **At work:** order, too little memory, several machines, and files that are too large.\n\nYou need A6.1, A6.2, and the square-root rule (A5.9). A good place for a break is after part 3."
           }
         },
         {
@@ -69,7 +69,7 @@
           "data": {
             "variant": "definition",
             "label": "Mini-batch SGD",
-            "body": "In every step of **[[stochastic gradient descent]]**, take a random [[mini-batch]] $\\mathcal{B}$ with $B$ examples and use only their average gradient:\n\n$$\\mathbf{g} = \\frac1B \\sum_{i \\in \\mathcal{B}} \\nabla \\ell_i(\\mathbf{w}), \\qquad \\mathbf{w} \\leftarrow \\mathbf{w} - \\alpha\\,\\mathbf{g}.$$\n\nThe usual recipe:\n\n1. Shuffle the data.\n2. Cut it into batches of $B$ examples.\n3. Take one step per batch.\n4. When all the data has been used, one **[[epoch]]** is over. Shuffle again and repeat."
+            "body": "At every step of **[[stochastic gradient descent]]**, pick a random [[mini-batch]] $\\mathcal{B}$ of $B$ examples and use only their average gradient:\n\n$$\\mathbf{g} = \\frac1B \\sum_{i \\in \\mathcal{B}} \\nabla \\ell_i(\\mathbf{w}), \\qquad \\mathbf{w} \\leftarrow \\mathbf{w} - \\alpha\\,\\mathbf{g}.$$\n\nThe usual recipe has four steps:\n\n1. Shuffle the data.\n2. Cut it into batches of $B$ examples.\n3. Take one step per batch.\n4. Once every example is used, one **[[epoch]]** is done — shuffle again and repeat."
           }
         },
         {
@@ -113,34 +113,35 @@
           "id": "u-we-all",
           "type": "worked-example",
           "title": "Check it: every batch of two that's possible",
+          "content": "Four customers want $1, 2, 4, 9$, with individual slopes $6, \\; 4, \\; 0, \\; -10$ at $w = 4$ (full gradient $0$). Check all six pairs of two to see unbiasedness and variance.",
           "data": [
             {
               "label": "Four slopes",
-              "content": "The four customers want $1, 2, 4, 9$. At $w = 4$, their slopes are $6, \\; 4, \\; 0, \\; -10$. The full gradient is $0$: we're already at the minimum."
+              "content": "Four customers want $1, 2, 4, 9$. At $w = 4$ their slopes are $6, \\; 4, \\; 0, \\; -10$, so the full gradient is $0$ (already at the minimum)."
             },
             {
               "label": "All six pairs",
-              "content": "Averages: $5, \\; 3, \\; -2, \\; 2, \\; -3, \\; -5$."
+              "content": "Their averages are $5, \\; 3, \\; -2, \\; 2, \\; -3, \\; -5$."
             },
             {
               "label": "Right on average",
-              "content": "Their sum is $0$. ✓ So the mean over all the batches is the full gradient."
+              "content": "Their sum is $0$ ✓, so the mean across all batches equals the full gradient."
             },
             {
               "label": "But not one of them is 0",
-              "content": "Although we're at the best place, *every* batch pushes us away. That's why SGD never comes to rest."
+              "content": "Even at the exact minimum, *every* single batch pushes us away. That is why SGD never comes to rest."
             },
             {
               "label": "How strong is the noise?",
-              "content": "The variance of a single slope: $\\frac{36 + 16 + 0 + 100}{4} = 38$. Of a pair: $\\frac{25 + 9 + 4 + 4 + 9 + 25}{6} = 12.7$."
+              "content": "A single slope has variance $\\frac{36 + 16 + 0 + 100}{4} = 38$, while a pair has variance $\\frac{25 + 9 + 4 + 4 + 9 + 25}{6} = 12.7$."
             },
             {
               "label": "Shouldn't it be 38 / 2 = 19?",
-              "content": "That holds if you put the customer back after drawing. Without putting back, it's a bit less: $19 \\cdot \\frac{N - B}{N - 1} = 19 \\cdot \\frac23 = 12.7$ ✓. With a million examples, nobody notices the difference."
+              "content": "That holds with replacement. Drawing without replacement lowers it to $19 \\cdot \\frac{N - B}{N - 1} = 19 \\cdot \\frac23 = 12.7$ ✓, though on a million examples nobody notices."
             }
           ],
           "meta": {
-            "insight": "Unbiased doesn't mean correct. It means: the mistakes cancel out in the long run."
+            "insight": "Unbiased does not mean exact; it means mistakes cancel out in the long run."
           }
         },
         {
@@ -379,30 +380,31 @@
           "id": "u-we-ema",
           "type": "worked-example",
           "title": "Averaging, by hand",
+          "content": "The minimum sits at $10$, and SGD bounces through $12, \\; 8, \\; 11, \\; 9$. Track a running average step by step to see how much closer it lands.",
           "data": [
             {
               "label": "The walk",
-              "content": "The minimum is at $10$. SGD jumps: $12, \\; 8, \\; 11, \\; 9$."
+              "content": "The minimum is at $10$, while SGD bounces through $12, \\; 8, \\; 11, \\; 9$."
             },
             {
               "label": "Start",
-              "content": "The average starts at the first value: $12$. We take $0.5$ and $0.5$ here, so that something happens."
+              "content": "The average starts at the first value, $12$. Here we mix $0.5$ and $0.5$ so the average moves noticeably."
             },
             {
               "label": "Step by step",
-              "content": "$\\frac{12 + 8}{2} = 10$. $\\; \\frac{10 + 11}{2} = 10.5$. $\\; \\frac{10.5 + 9}{2} = 9.75$."
+              "content": "We get $\\frac{12 + 8}{2} = 10$, then $\\; \\frac{10 + 11}{2} = 10.5$, and then $\\; \\frac{10.5 + 9}{2} = 9.75$."
             },
             {
               "label": "Compare",
-              "content": "The last position is off by $1$, the average by $0.25$."
+              "content": "The last raw position is off by $1$, while the average is off by only $0.25$."
             },
             {
               "label": "What to be careful about",
-              "content": "If you're still *travelling*, the average lags behind. After one epoch, it's worse in the table above, too. So only use it at the end."
+              "content": "If you are still *travelling*, the average lags behind — which is why it looked worse after one epoch above. Save it for the end."
             }
           ],
           "meta": {
-            "insight": "The average forgets slowly: with 0.99, it remembers about the last 100 steps."
+            "insight": "The average forgets slowly: with 0.99, it remembers roughly the last 100 steps."
           }
         },
         {
@@ -531,30 +533,31 @@
           "id": "u-we-size",
           "type": "worked-example",
           "title": "Three numbers, three different winners",
+          "content": "Compare small, medium, and large batch sizes across three goals: fewest examples seen, fewest steps taken, and least wall-clock time. Which batch size wins each?",
           "data": [
             {
               "label": "Fewest examples",
-              "content": "The small batches. Each example is used for a step of its own."
+              "content": "Small batches win, because every example gets its own update step."
             },
             {
               "label": "Fewest steps",
-              "content": "The large batches. But look: from 64 to 512, *eight times* the work per step saves only a few steps."
+              "content": "Large batches win, yet jumping from 64 to 512 does *eight times* the work per step to save only a few steps."
             },
             {
               "label": "Least time",
-              "content": "Somewhere in the middle, because every step also has fixed costs."
+              "content": "Somewhere in the middle wins, because every step also pays a fixed overhead cost."
             },
             {
               "label": "The rule",
-              "content": "Make the batch larger as long as the number of steps still falls about as fast as the batch grows. After that, you're paying for accuracy that nobody needs."
+              "content": "Grow the batch as long as step count drops roughly as fast as batch size grows. Past that, you are paying for accuracy nobody needs."
             },
             {
               "label": "In practice",
-              "content": "32 to 256 is a good start for most problems. Then test one size above and one below, each with its *own* rate."
+              "content": "Start between 32 and 256 for most problems, then test one size above and one below, each with its *own* learning rate."
             }
           ],
           "meta": {
-            "insight": "Never compare batch sizes with the same learning rate for all of them. That only tells you which one the rate happened to suit."
+            "insight": "Never compare batch sizes under one shared learning rate, because that only reveals which size the rate happened to fit."
           }
         },
         {
@@ -570,48 +573,50 @@
           "id": "u-we-accumulate",
           "type": "worked-example",
           "title": "Part 5: Too little memory? Collect gradients",
+          "content": "You want an effective batch of 64, though your GPU only fits 16 examples. How does gradient accumulation get the same update, and what happens if chunks differ in size?",
           "data": [
             {
               "label": "The wish",
-              "content": "A batch of 64. But the graphics card only has room for 16."
+              "content": "You want a batch of 64, yet your graphics card holds only 16."
             },
             {
               "label": "The trick",
-              "content": "Calculate the gradients of 4 small batches one after the other, *without* taking a step. Add them up. Then take one step."
+              "content": "Compute gradients for 4 small batches in a row *without* stepping, add them up, and then take one single step."
             },
             {
               "label": "Don't forget to divide",
-              "content": "Each part is already an average over 16. So the sum has to be divided by 4. Otherwise, your learning rate is 4 times as large as you think."
+              "content": "Each part is already an average over 16, so divide the sum by 4 — otherwise your learning rate is 4 times larger than you think."
             },
             {
               "label": "If the parts aren't equally large",
-              "content": "Averages: 4 examples give $2$, and 1 example gives $10$. The mean of the two is $6$. The right answer is $\\frac{4 \\cdot 2 + 1 \\cdot 10}{5} = 3.6$. So weight with the number of examples."
+              "content": "If 4 examples average $2$ and 1 example gives $10$, averaging the two gives $6$, while the true answer is $\\frac{4 \\cdot 2 + 1 \\cdot 10}{5} = 3.6$. Always weight by example count."
             },
             {
               "label": "The price",
-              "content": "Four times as long per step. The result is the same (except for layers that look at the whole batch, such as batch normalization, C2)."
+              "content": "Each step takes four times as long. The result matches one large batch (except for layers like batch normalization, C2, that inspect the full batch)."
             }
           ],
           "meta": {
-            "insight": "This is called gradient accumulation. The batch size is no longer limited by the memory."
+            "insight": "This is gradient accumulation, freeing batch size from GPU memory limits."
           }
         },
         {
           "id": "u-we-machines",
           "type": "worked-example",
           "title": "Eight machines at once",
+          "content": "Eight machines each hold a copy of the weights and process 32 different examples per step. How does data-parallel training scale the effective batch size and learning rate?",
           "data": [
             {
               "label": "The set-up",
-              "content": "Each machine has a copy of the weights and gets 32 *different* examples."
+              "content": "Each machine holds a copy of the weights and receives 32 *different* examples."
             },
             {
               "label": "One step",
-              "content": "Everybody calculates their gradient. Then all of them are averaged, and everybody takes the same step. So the copies stay equal."
+              "content": "Every machine computes its gradient, all gradients get averaged, and every machine takes the exact same step so all copies stay identical."
             },
             {
               "label": "What is it really?",
-              "content": "One batch of $8 \\cdot 32 = 256$."
+              "content": "Together they process one batch of $8 \\cdot 32 = 256$."
             },
             {
               "label": "The learning rate",
@@ -619,7 +624,7 @@
             },
             {
               "label": "Where the rule ends",
-              "content": "At $\\frac{2}{\\lambda_{max}}$ (A6.2). The noise gets smaller with the batch, but the curvature doesn't. That's why 1,000 machines don't make it 1,000 times faster."
+              "content": "The rule ends at $\\frac{2}{\\lambda_{max}}$ (A6.2). Larger batches lower noise, not curvature — so 1,000 machines never give a 1,000-times speedup."
             }
           ],
           "meta": {
@@ -673,7 +678,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**It makes large data possible.** The cost of one step depends on $B$, not on $N$. Ten million new examples don't make a step any slower.\n\n**The training loop you'll write a hundred times.** For each epoch, for each batch: compute the loss, compute the gradient, take a step. In PyTorch, a `DataLoader` with `shuffle=True` cuts the batches for you (C3).\n\n**Reading noisy curves.** The loss per batch always jitters, so judge a smoothed curve or the loss per epoch. If you lower the learning rate and the curve suddenly drops, you've just lowered the noise floor.\n\n**Noise isn't only bad.** It can push a path off a saddle point, where the full gradient is almost 0. Many people also find that small batches lead to models that do better on new data. How strong this effect is, and why it occurs, is still debated.\n\n**Out of memory?** Compute the gradients of several small batches, average them, and then take one step. This is called gradient accumulation, and it acts like one large batch."
+          "content": "**It makes large data possible.** One step's cost depends on $B$, not on $N$, so ten million extra examples never slow down a step.\n\n**The training loop you'll write a hundred times.** For each epoch and each batch, compute the loss, compute the gradient, and take a step. In PyTorch, `DataLoader` with `shuffle=True` builds the batches for you (C3).\n\n**Reading noisy curves.** Loss per batch always jitters, so judge a smoothed curve or epoch loss. If lowering the learning rate makes the curve suddenly drop, you just lowered the noise floor.\n\n**Noise isn't only bad.** It can nudge paths off saddle points where the full gradient is nearly 0. Many practitioners also find small batches generalize better, though why and how strongly is still debated.\n\n**Out of memory?** Compute gradients on several small batches, average them, and take one step — gradient accumulation acts like one large batch."
         },
         {
           "id": "u-summary",
