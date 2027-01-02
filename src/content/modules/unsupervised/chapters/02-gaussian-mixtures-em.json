@@ -592,6 +592,69 @@
           }
         },
         {
+          "id": "u-mstep",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Where do the formulas of the M-step come from?",
+            "body": "*Count each guest as much as he belongs to the group* sounds sensible. But it isn't just an idea: these formulas are exactly the maximum of the lower bound.\n\nAfter the E-step, the shares $r_{ik}$ are fixed numbers. Write out the bound for all the guests:\n\n$$\\sum_i\\sum_k r_{ik}\\,\\Big[\\ln\\pi_k + \\ln\\mathcal{N}(x_i \\mid \\mu_k, \\sigma_k) - \\ln r_{ik}\\Big].$$\n\nCompare this with the log-likelihood. The logarithm now stands directly in front of each bell, and no longer in front of a sum. So the problem falls apart into small ones that you can solve separately: one for the weights, and one for each bell. With $N_k = \\sum_i r_{ik}$, the size of group $k$, the solutions are\n\n$$\\mu_k = \\frac{1}{N_k}\\sum_i r_{ik}x_i, \\qquad \\sigma_k^2 = \\frac{1}{N_k}\\sum_i r_{ik}(x_i - \\mu_k)^2, \\qquad \\pi_k = \\frac{N_k}{N}.$$\n\nIf all the shares are 0 or 1, these are the ordinary formulas for the mean, the variance and the share (B1.4)."
+          }
+        },
+        {
+          "id": "u-we-mstep",
+          "type": "worked-example",
+          "title": "Maximise the bound, one piece at a time",
+          "content": "Derive the three formulas. Then test the one for the mean with the three guests from part 2, who stayed for 2, 5 and 10 minutes with the shares $1$, $0.5$ and $0$.",
+          "data": [
+            {
+              "label": "Keep what depends on the bell",
+              "content": "$\\ln\\mathcal{N}(x \\mid \\mu, \\sigma) = -\\ln\\sigma - \\frac{(x - \\mu)^2}{2\\sigma^2} + \\text{const}$. So for bell $k$, we maximise $\\sum_i r_{ik}\\left[-\\ln\\sigma_k - \\frac{(x_i - \\mu_k)^2}{2\\sigma_k^2}\\right]$."
+            },
+            {
+              "label": "The mean: take the derivative",
+              "content": "$\\frac{\\partial}{\\partial\\mu_k}$ gives $\\frac{1}{\\sigma_k^2}\\sum_i r_{ik}(x_i - \\mu_k)$. Set it to 0: $\\sum_i r_{ik}x_i = \\mu_k\\sum_i r_{ik}$."
+            },
+            {
+              "label": "Solve for the mean",
+              "content": "$\\mu_k = \\frac{\\sum_i r_{ik}x_i}{N_k}$ ✓. The width $\\sigma_k$ has disappeared, so the best mean doesn't depend on it."
+            },
+            {
+              "label": "The width",
+              "content": "$\\frac{\\partial}{\\partial\\sigma_k}$ gives $-\\frac{N_k}{\\sigma_k} + \\frac{1}{\\sigma_k^3}\\sum_i r_{ik}(x_i - \\mu_k)^2$. Set it to 0 and multiply by $\\sigma_k^3$: $\\sigma_k^2 = \\frac{1}{N_k}\\sum_i r_{ik}(x_i - \\mu_k)^2$ ✓."
+            },
+            {
+              "label": "The weights have a constraint",
+              "content": "They must add up to 1. So we maximise $\\sum_k N_k\\ln\\pi_k$ with Lagrange (A6.4): $\\frac{N_k}{\\pi_k} = \\nu$ for every group, with the same number $\\nu$."
+            },
+            {
+              "label": "Find the number",
+              "content": "So $\\pi_k = \\frac{N_k}{\\nu}$. Add up all the groups: $1 = \\frac{N}{\\nu}$, because the shares of each guest add up to 1. So $\\nu = N$ and $\\pi_k = \\frac{N_k}{N}$ ✓."
+            },
+            {
+              "label": "Test it",
+              "content": "$N_k = 1.5$, and the mean is $\\frac{1 \\cdot 2 + 0.5 \\cdot 5}{1.5} = 3$, as before. The slope there is $1 \\cdot (2 - 3) + 0.5 \\cdot (5 - 3) + 0 = 0$ ✓."
+            },
+            {
+              "label": "Put the whole round together",
+              "content": "Write $\\ell$ for the log-likelihood. Then $\\ell_{\\text{old}} = \\text{bound}_{\\text{old}}$ (the E-step makes them touch) $\\le \\text{bound}_{\\text{new}}$ (the M-step maximises the bound) $\\le \\ell_{\\text{new}}$ (a lower bound is never above the curve)."
+            }
+          ],
+          "meta": {
+            "insight": "The E-step turns a sum inside a logarithm into a sum of logarithms. After that, the M-step is school maths: take the derivative, and set it to 0."
+          }
+        },
+        {
+          "id": "u-qc-pi",
+          "type": "quick-check",
+          "data": {
+            "question": "In a mixture with 120 guests, the shares of group 1 add up to $N_1 = 30$. What's its new weight $\\pi_1$?",
+            "format": "numeric",
+            "answer": "0.25",
+            "tolerance": 0.001,
+            "explanation": "$\\pi_1 = \\frac{N_1}{N} = \\frac{30}{120} = 0.25$."
+          }
+        },
+        {
           "id": "u-prediction",
           "type": "prediction-prompt",
           "content": "**Part 4: traps.** One bell of the mixture sits exactly on a single guest, and becomes narrower and narrower. What happens to the likelihood?",
@@ -901,6 +964,7 @@
               "The group of each example is hidden. The responsibilities say how much it belongs to each one.",
               "EM alternates: compute the responsibilities (E), then the bells (M).",
               "The likelihood never falls, but it can end in a local maximum.",
+              "With fixed responsibilities, the lower bound has a simple maximum: the weighted mean, the weighted variance, and the share of the group.",
               "Prevent needles with a smallest width.",
               "BIC weighs the fit against the number of parameters.",
               "Unlike k-means, it handles long groups of different sizes, and it can invent new data."
