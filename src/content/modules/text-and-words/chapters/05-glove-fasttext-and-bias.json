@@ -1,0 +1,1462 @@
+{
+  "id": "tw-vectors",
+  "slug": "05-glove-fasttext-and-bias",
+  "title": "GloVe, fastText and Bias",
+  "glossary": [
+    {
+      "term": "GloVe",
+      "definition": "Global Vectors: word vectors whose dot products fit the logarithm of how often two words met.",
+      "latex": "\\mathbf w_i \\cdot \\mathbf c_j + b_i + \\tilde b_j \\approx \\ln X_{ij}"
+    },
+    {
+      "term": "fastText",
+      "definition": "Word vectors as the sum of the vectors of pieces of the word. So unknown and misspelled words get a vector, too."
+    },
+    {
+      "term": "intrinsic evaluation",
+      "definition": "Judging vectors by themselves, for example by their neighbours or by analogies."
+    },
+    {
+      "term": "extrinsic evaluation",
+      "definition": "Judging vectors by how much they help with a real task."
+    },
+    {
+      "term": "bias",
+      "definition": "Here: a systematic connection in the vectors, such as between jobs and gender, that we don't want a machine to use."
+    },
+    {
+      "term": "WEAT",
+      "definition": "Word Embedding Association Test: compares how closely two groups of words are connected with two sets of properties.",
+      "latex": "d = \\frac{\\bar s_X - \\bar s_Y}{\\text{spread of } s}"
+    },
+    {
+      "term": "gender direction",
+      "definition": "The main direction of differences such as he − she and man − woman."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "The Dictionary with the Torn Pages",
+          "content": "The niece has found a list on the internet: four hundred thousand words, and for each one, fifty numbers. \"Somebody has read six billion words,\" she says, \"and that's what was left of them. We can simply take it!\"\n\n\"Look up *cardamom*,\" says Meena.\n\n\"*Turmeric, coriander, cinnamon*,\" the niece reads out.\n\nMeena nods, impressed. \"And *chai*?\"\n\nThe niece searches, and frowns. \"*Po, tai, lai*. It thinks chai is a Chinese surname.\"\n\n\"It has read newspapers,\" says Firoz. \"People don't drink anything there.\"\n\n\"*Samosa* is missing in the first sixty thousand. And *samosaa*, the way the boy from the school writes it, doesn't exist at all.\" She scrolls on, and then she becomes quiet. \"Here, *nurse* is close to *pregnant*. And *engineer* isn't.\"\n\n\"Who decided that?\" asks Meena.\n\n\"Nobody,\" says the niece. \"That's just what it has read.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "In D1.4, you trained word vectors yourself. Now it's about the next questions: is there a better way of learning them, what do you do with words that aren't in the table, and what else have the vectors picked up? There are five parts:\n\n1. **GloVe:** word vectors from a table of counts, as a weighted least-squares problem.\n2. **fastText:** words made of pieces, so that unknown and misspelled words get a vector, too.\n3. **Judging vectors:** inside (are the neighbours sensible?) and outside (do they help with a real task?).\n4. **Bias:** the vectors have learned the prejudices of their texts. How do you measure this, and why can't you simply remove it?\n5. **The limit:** one single vector for *bank*.\n\nThe ideas are calculated on this page. The real vectors with 6 billion words are in a **notebook**: [Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/d1-5-glove-fasttext-and-bias.ipynb). You need D1.4, least squares (B2.1) and projections (A2.5). A good place for a break is after part 2."
+          }
+        },
+        {
+          "id": "u-glove",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: GloVe",
+            "body": "Word2vec walks through the text and only ever sees one window. But in the end, as you know, it's approximating a table of counts. **[[GloVe]]** (*Global Vectors*, Jeffrey Pennington, Richard Socher and Christopher Manning, 2014) goes there directly: count first, and then look for vectors that fit the counts.\n\n$X_{ij}$ is how often word $j$ stood near word $i$. GloVe wants\n\n$$\\mathbf w_i \\cdot \\mathbf c_j + b_i + \\tilde b_j \\approx \\ln X_{ij}$$\n\nThe two biases take care of the fact that some words are simply frequent. And since not every cell of the table is equally reliable, each squared error gets a weight:\n\n$$L = \\sum_{X_{ij} > 0} f(X_{ij}) \\left(\\mathbf w_i \\cdot \\mathbf c_j + b_i + \\tilde b_j - \\ln X_{ij}\\right)^2, \\qquad f(x) = \\min\\left(1, \\; \\left(\\tfrac{x}{100}\\right)^{0.75}\\right)$$\n\nThis is *weighted least squares*, which you know from B2. Cells with a 0 are left out, since $\\ln 0$ doesn't exist. In the end, people usually take the sum $\\mathbf w_i + \\mathbf c_i$ as the vector of a word."
+          }
+        },
+        {
+          "id": "u-table-ratio",
+          "type": "comparison",
+          "title": "Why logarithms? How often do these words stand next to *chai*, and next to *lassi*?",
+          "data": {
+            "headers": [
+              "Word",
+              "P(word | chai)",
+              "P(word | lassi)",
+              "Ratio",
+              "What it tells you"
+            ],
+            "items": [
+              [
+                "*hot*",
+                "0.080",
+                "0.004",
+                "20",
+                "typical of chai"
+              ],
+              [
+                "*ice*",
+                "0.002",
+                "0.030",
+                "0.07",
+                "typical of lassi"
+              ],
+              [
+                "*drink*",
+                "0.050",
+                "0.050",
+                "1",
+                "nothing: fits both"
+              ],
+              [
+                "*Monday*",
+                "0.001",
+                "0.001",
+                "1",
+                "nothing: fits neither"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-ratio",
+          "type": "worked-example",
+          "title": "The meaning is in the ratio",
+          "data": [
+            {
+              "label": "Single probabilities don't help much",
+              "content": "*drink* has a high value, and *Monday* a low one. Neither of them separates chai from lassi."
+            },
+            {
+              "label": "The ratio does",
+              "content": "*hot*: $\\frac{0.080}{0.004} = 20$. *ice*: $0.07$. *drink* and *Monday*: $1$. So everything that's the same for both disappears."
+            },
+            {
+              "label": "How do vectors express differences?",
+              "content": "By subtraction: $\\mathbf w_\\text{chai} - \\mathbf w_\\text{lassi}$."
+            },
+            {
+              "label": "And how does a ratio become a difference?",
+              "content": "With the logarithm: $\\ln \\frac{a}{b} = \\ln a - \\ln b$."
+            },
+            {
+              "label": "So",
+              "content": "If $\\mathbf w_i \\cdot \\mathbf c_j \\approx \\ln P(j \\mid i)$, then $(\\mathbf w_\\text{chai} - \\mathbf w_\\text{lassi}) \\cdot \\mathbf c_\\text{hot} \\approx \\ln 20 = 3.0$. The difference of two words answers the question *what makes them different?*"
+            }
+          ],
+          "meta": {
+            "insight": "The formula of GloVe didn't fall from the sky. It follows from the wish that differences between vectors should mean something."
+          },
+          "content": "Which of the four words in the table tell you something about the *difference* between chai and lassi? And what follows from this for the formula?"
+        },
+        {
+          "id": "u-we-glove",
+          "type": "worked-example",
+          "title": "One cell of the table, and one step",
+          "data": [
+            {
+              "label": "The prediction",
+              "content": "$1 \\cdot 1 + 2 \\cdot 0.5 + 0.3 + 0.2 = 2.5$."
+            },
+            {
+              "label": "The truth",
+              "content": "$\\ln 20 = 3.0$. The error is $2.5 - 3.0 = -0.5$."
+            },
+            {
+              "label": "The weight",
+              "content": "$f(20) = 0.2^{0.75} = 0.30$."
+            },
+            {
+              "label": "Its part of the loss",
+              "content": "$0.30 \\cdot 0.5^2 = 0.073$."
+            },
+            {
+              "label": "The slope for the word vector",
+              "content": "$2 \\cdot 0.30 \\cdot (-0.5) \\cdot (1, \\; 0.5) = (-0.30, \\; -0.15)$."
+            },
+            {
+              "label": "One step with the rate 0.5",
+              "content": "$\\mathbf w = (1.15, \\; 2.07)$. The new dot product is $2.19$ instead of $2$, so the prediction has moved towards the truth ✓."
+            }
+          ],
+          "meta": {
+            "insight": "You know everything here: error times input, as in linear regression. Only the input is a vector that's being learned itself."
+          },
+          "content": "*hot* stood near *chai* 20 times. At the moment, $\\mathbf w = (1, 2)$, $\\mathbf c = (1, 0.5)$, $b = 0.3$ and $\\tilde b = 0.2$. How large is this cell's part of the loss, and how does $\\mathbf w$ move?"
+        },
+        {
+          "id": "u-viz-weight",
+          "type": "visualizer",
+          "title": "How much does a cell count?",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0,
+                "max": 200,
+                "label": "how often the two words met"
+              },
+              "y": {
+                "min": 0,
+                "max": 1.2,
+                "label": "weight f(x)"
+              },
+              "params": [
+                {
+                  "name": "m",
+                  "min": 10,
+                  "max": 200,
+                  "step": 5,
+                  "value": 100,
+                  "label": "limit"
+                },
+                {
+                  "name": "a",
+                  "min": 0.25,
+                  "max": 1.5,
+                  "step": 0.05,
+                  "value": 0.75,
+                  "label": "power"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "min(1, (x/m)^a)",
+                  "label": "f(x)",
+                  "color": "#7B287D"
+                }
+              ],
+              "instructions": "A pair that met once may be chance: it gets little weight. And the thousandth meeting with 'the' brings nothing new: the weight never goes above 1. What does a power of 1 change?"
+            }
+          }
+        },
+        {
+          "id": "u-compare",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Word2vec or GloVe?",
+            "body": "In practice, the two are about equally good. What you notice is the way they work:\n\n- **GloVe** counts once and then only works with the cells that aren't empty. This is quick even for huge texts, but the table needs a lot of memory.\n- **Word2vec** reads the text again and again and needs hardly any memory. New text can simply be added.\n\nMore important than the method is **which texts** were read. Vectors from newspapers know *bank* as money, and those from our old novels as a slope by the river. The next cell shows you real GloVe vectors."
+          }
+        },
+        {
+          "id": "u-nb-near",
+          "type": "notebook-code",
+          "title": "Real vectors, and their neighbours",
+          "data": {
+            "code": "print('table:', V.shape)\nfor w in ('tea', 'cardamom', 'happy', 'bank', 'apple', 'chai'):\n    print(f'{w:<9}->', ', '.join(near(U[index[w]], 5, (w,))))\nprint('samosa' in index, 'kahwa' in index)",
+            "output": "table: (60000, 50)\ntea      -> coffee, drinks, drink, teas, fruit\ncardamom -> turmeric, coriander, cinnamon, cumin, teaspoon\nhappy    -> 'm, everyone, everybody, really, me\nbank     -> banks, securities, banking, investment, exchange\napple    -> blackberry, chips, iphone, microsoft, ipad\nchai     -> po, tai, lai, wai, hsin\nFalse False",
+            "notebook": "notebooks/d1-5-glove-fasttext-and-bias.ipynb",
+            "cell": "1",
+            "ask": "These vectors have read 6 billion words, mostly news and Wikipedia. Which neighbours do you expect for *apple* and for *chai*?"
+          }
+        },
+        {
+          "id": "u-fast",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: Words made of pieces",
+            "body": "Word2vec and GloVe have one row per word. A word without a row has no vector: *kahwa*, *samosaa*, each new product, each typing error. And *order, orders, ordered* are three rows that know nothing of each other. In languages with many word forms, such as Hindi, Tamil, Finnish or Turkish, this is a serious problem.\n\n**[[fastText]]** (Piotr Bojanowski and others, 2016) gives a vector to each **piece** of 3 to 6 letters instead. The word gets the signs `<` and `>` at its edges, so that the beginning and the end can be recognised:\n\n*chai* → `<ch`, `cha`, `hai`, `ai>`, `<cha`, `chai`, `hai>`, ... and the whole word `<chai>`\n\nThe vector of the word is the **sum of its pieces**. Apart from that, the training is the same as in D1.4: skip-gram with negative samples. The slope is simply passed on to all the pieces.\n\nAn unknown word is then no problem. Cut it into pieces, and add up the vectors of those you know. To save memory, all the pieces share a fixed number of rows, for example 2 million. A hash function says which row a piece gets, and now and then, two pieces have to share one."
+          }
+        },
+        {
+          "id": "u-we-pieces",
+          "type": "worked-example",
+          "title": "What do *samosa* and *samosas* have in common?",
+          "data": [
+            {
+              "label": "The pieces of *samosa*",
+              "content": "`<sa`, `sam`, `amo`, `mos`, `osa`, `sa>`: 6 pieces."
+            },
+            {
+              "label": "The pieces of *samosas*",
+              "content": "`<sa`, `sam`, `amo`, `mos`, `osa`, `sas`, `as>`: 7 pieces."
+            },
+            {
+              "label": "In common",
+              "content": "Five of them. Only the end is different."
+            },
+            {
+              "label": "What does this mean for the vectors?",
+              "content": "Five of the summands are the same. So the two words are close together before the training has even begun, and everything learned about one helps the other."
+            },
+            {
+              "label": "And *samosaa*?",
+              "content": "It was never in the training, but `<sa`, `sam`, `amo`, `mos`, `osa` are known. This gives a vector close to *samosa* ✓."
+            }
+          ],
+          "meta": {
+            "insight": "For word2vec, samosa and samosas are two strangers. For fastText, they're sisters."
+          },
+          "content": "Take only pieces with 3 letters. How many do the two words share?"
+        },
+        {
+          "id": "u-qc-pieces",
+          "type": "quick-check",
+          "data": {
+            "question": "How many pieces with exactly 3 letters does *lassi* have, including the signs `<` and `>`?",
+            "format": "numeric",
+            "answer": "5",
+            "tolerance": 0.001,
+            "explanation": "`<la`, `las`, `ass`, `ssi`, `si>`. With the two signs, there are 7 characters, and $7 - 3 + 1 = 5$."
+          }
+        },
+        {
+          "id": "u-table-pieces",
+          "type": "comparison",
+          "title": "The same 18 books as in D1.4, analogies with the usual rule",
+          "data": {
+            "headers": [
+              "Method",
+              "*man : woman*",
+              "*day : days*",
+              "*go : went*"
+            ],
+            "items": [
+              [
+                "Whole words (word2vec, D1.4)",
+                "40%",
+                "40%",
+                "72%"
+              ],
+              [
+                "With pieces (fastText)",
+                "22%",
+                "82%",
+                "56%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-table-new",
+          "type": "comparison",
+          "title": "Words that do NOT occur in the vocabulary, and the nearest words according to fastText",
+          "data": {
+            "headers": [
+              "Typed",
+              "Nearest words"
+            ],
+            "items": [
+              [
+                "*happyness*",
+                "happiness, idleness, weakness, politeness"
+              ],
+              [
+                "*brekfast*",
+                "breakfast, fast, passover, bread"
+              ],
+              [
+                "*kindliness*",
+                "kindness, holiness, readiness, selfishness"
+              ],
+              [
+                "*unhappily*",
+                "happily, unhappy, luckily, unfortunately"
+              ],
+              [
+                "*teapot*",
+                "weapon, tear, tea, blaze"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-fast",
+          "type": "worked-example",
+          "title": "What the pieces can do, and what they can't",
+          "data": [
+            {
+              "label": "Word forms",
+              "content": "For *day : days*, the pieces bring 82% instead of 40%. The ending `s>` is a piece of its own, and it means the same everywhere."
+            },
+            {
+              "label": "Typing errors",
+              "content": "*happyness* and *brekfast* land at the right word at once. No dictionary, and no edit distance."
+            },
+            {
+              "label": "New words from known parts",
+              "content": "*kindliness* and *unhappily* were never in the training, and their neighbours make sense."
+            },
+            {
+              "label": "Now look at *teapot*",
+              "content": "The nearest word is *weapon*! `eapo` is a good match, but it says nothing about tea."
+            },
+            {
+              "label": "And *man : woman*?",
+              "content": "Worse than with whole words: 22% instead of 40%. *king* and *queen* share no pieces. Even for *tea*, which the model knows well, the nearest neighbour is now *tear*."
+            }
+          ],
+          "meta": {
+            "insight": "Pieces help wherever spelling and meaning go together, and they harm where they don't. With more text, the meaning wins more and more often."
+          },
+          "content": "Two models have read the same books. One knows whole words, the other one pieces. Who's better at what?"
+        },
+        {
+          "id": "u-nb-analogy",
+          "type": "notebook-code",
+          "title": "Is there a queen this time?",
+          "data": {
+            "code": "def analogy(a, b, c, forbid=True):\n    return near(U[index[b]] - U[index[a]] + U[index[c]], 3, (a, b, c) if forbid else ())\n\nfor a, b, c in (('man', 'woman', 'king'), ('india', 'delhi', 'japan'), ('good', 'better', 'bad'), ('man', 'woman', 'doctor')):\n    print(f'{a} : {b} = {c} : ?', analogy(a, b, c), '  with everything allowed:', analogy(a, b, c, False)[:2])",
+            "output": "man : woman = king : ? ['queen', 'throne', 'prince']   with everything allowed: ['king', 'queen']\nindia : delhi = japan : ? ['tokyo', 'seoul', 'osaka']   with everything allowed: ['tokyo', 'japan']\ngood : better = bad : ? ['worse', 'too', 'unfortunately']   with everything allowed: ['bad', 'worse']\nman : woman = doctor : ? ['nurse', 'child', 'pregnant']   with everything allowed: ['doctor', 'nurse']",
+            "notebook": "notebooks/d1-5-glove-fasttext-and-bias.ipynb",
+            "cell": "2",
+            "ask": "In D1.4, *king − man + woman* failed with 18 old books. And what will come out for *doctor*?"
+          }
+        },
+        {
+          "id": "u-judge",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Are these vectors any good?",
+            "body": "There are two ways of judging, and they often don't agree.\n\n**From the inside (intrinsic):** look at the vectors themselves. Do the neighbours make sense? Do the cosines fit what people say about the similarity of words? Are analogies solved? This is quick, but what you learn about your own task is limited.\n\n**From the outside (extrinsic):** put the vectors into the real task, and measure there. This is more work, and it's the only answer that counts.\n\nThe simplest way of using them: a text is the **mean of the vectors of its words**. Then logistic regression on top. The next cell compares this with TF-IDF, on real film reviews, with few and with many examples."
+          }
+        },
+        {
+          "id": "u-nb-task",
+          "type": "notebook-code",
+          "title": "A real task: who needs fewer examples?",
+          "data": {
+            "code": "from sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\n\ntexts, y = reviews()\nsplit = lambda t: re.findall(r'\\w+', t)\nmean_vector = lambda t: np.mean([V[index[w]] for w in split(t) if w in index] or [np.zeros(50)], axis=0)\nX = np.array([mean_vector(t) for t in texts])\norder = np.random.default_rng(0).permutation(len(texts))\npool, test = order[:8000], order[8000:]\npick = lambda idx: [texts[i] for i in idx]\nprint('examples   TF-IDF   mean of GloVe vectors')\nfor n in (50, 200, 1000, 8000):\n    a, b = [], []\n    for seed in range(10 if n < 8000 else 1):\n        train = np.random.default_rng(seed).permutation(pool)[:n]\n        a.append(make_pipeline(TfidfVectorizer(sublinear_tf=True), LogisticRegression(C=3, max_iter=2000)).fit(pick(train), y[train]).score(pick(test), y[test]))\n        b.append(LogisticRegression(max_iter=2000).fit(X[train], y[train]).score(X[test], y[test]))\n    print(f'{n:>8} {np.mean(a):>8.0%} {np.mean(b):>12.0%}')",
+            "output": "examples   TF-IDF   mean of GloVe vectors\n      50      53%          58%\n     200      59%          65%\n    1000      68%          68%\n    8000      76%          69%",
+            "notebook": "notebooks/d1-5-glove-fasttext-and-bias.ipynb",
+            "cell": "6",
+            "ask": "Film reviews again, positive or negative. Once with TF-IDF, which starts from zero, and once with the mean of ready-made vectors. Who wins with 50 examples, and who with 8,000?"
+          }
+        },
+        {
+          "id": "u-we-task",
+          "type": "worked-example",
+          "title": "When are ready-made vectors worth it?",
+          "data": [
+            {
+              "label": "With 50 examples",
+              "content": "TF-IDF has hardly seen any words yet. If *superb* wasn't among the 50, the word is worth nothing. The vectors know that *superb* is close to *excellent*, and they're ahead."
+            },
+            {
+              "label": "With 1,000",
+              "content": "About equal."
+            },
+            {
+              "label": "With 8,000",
+              "content": "TF-IDF is clearly in front. It now has a weight of its own for each of thousands of words."
+            },
+            {
+              "label": "Why don't the vectors catch up?",
+              "content": "50 numbers per text are little room. And the mean mixes everything: *good* and *bad* have similar vectors (D1.4), and that's exactly what matters here."
+            },
+            {
+              "label": "So",
+              "content": "Few examples: vectors. Many examples: TF-IDF, or both side by side. And in D4.1, you'll meet vectors that depend on the sentence, and they win nearly always."
+            }
+          ],
+          "meta": {
+            "insight": "Ready-made vectors bring knowledge from elsewhere. That's most valuable where you have little of your own."
+          },
+          "content": "Look at the numbers of the last cell. Which method would you take, and what does it depend on?"
+        },
+        {
+          "id": "u-table-which",
+          "type": "comparison",
+          "title": "Which vectors for which purpose?",
+          "data": {
+            "headers": [
+              "Situation",
+              "Choice",
+              "Because"
+            ],
+            "items": [
+              [
+                "Everyday English, only a rough similarity",
+                "Ready-made GloVe or word2vec",
+                "Small, fast, and no training needed"
+              ],
+              [
+                "Typing errors, many word forms, chat messages",
+                "fastText",
+                "There's a vector for everything. Ready-made ones exist for 157 languages, Hindi among them"
+              ],
+              [
+                "Your own field: medicine, law, spare parts",
+                "Train further with your own texts",
+                "*positive* means something different to a doctor than to a guest"
+              ],
+              [
+                "Lots of labelled examples, a simple classifier",
+                "TF-IDF",
+                "Hard to beat, and every weight can be read"
+              ],
+              [
+                "The meaning depends on the sentence",
+                "Vectors in context (D4.1)",
+                "One fixed vector isn't enough"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-bias",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: What else is in there?",
+            "body": "Vectors learn from texts, and texts are written by people. If *nurse* mostly stands next to *she* and *engineer* next to *he*, this goes into the vectors. This is called **[[bias]]** here: a systematic connection that we don't want the machine to use.\n\n**Is this a mistake of the method?** No. The method has done exactly what it should: it has described the texts. But a description of the past turns into a *decision about the future* as soon as somebody uses it, for example for sorting applications.\n\n**Measure it with a direction.** Take pairs such as *he − she*, *man − woman*, *father − mother*. Their differences point roughly the same way, and the main direction $\\mathbf g$ (the first singular vector, A3.5) is the **gender direction**. For each word, $\\mathbf w \\cdot \\mathbf g$ says on which side it stands.\n\n**Measure it with groups.** The **[[WEAT]]** (*Word Embedding Association Test*, Aylin Caliskan and others, 2017) was copied from a psychological test. There are two groups of words, $X$ and $Y$ (*he, man...* and *she, woman...*), and two sets of properties, $A$ and $B$ (*career, office...* and *family, children...*):\n\n$$s(w) = \\text{mean}_{a \\in A} \\cos(w, a) - \\text{mean}_{b \\in B} \\cos(w, b), \\qquad d = \\frac{\\text{mean}_{x \\in X}\\, s(x) - \\text{mean}_{y \\in Y}\\, s(y)}{\\text{spread of } s \\text{ over all the words}}$$\n\n$d$ is an effect size. A value of 0.8 is already called large. Whether it could be chance is shown by a permutation test (A5.10)."
+          }
+        },
+        {
+          "id": "u-nb-gender",
+          "type": "notebook-code",
+          "title": "A direction for he and she",
+          "data": {
+            "code": "pairs = [('he', 'she'), ('his', 'her'), ('man', 'woman'), ('himself', 'herself'), ('father', 'mother'), ('son', 'daughter'), ('brother', 'sister'), ('boy', 'girl'), ('male', 'female')]\nD = np.array([U[index[a]] - U[index[b]] for a, b in pairs])\n_, s, Vt = np.linalg.svd(D, full_matrices=False)\ng = Vt[0] * np.sign(Vt[0] @ D[0])                             # the direction that all the pairs have in common\nprint('share of the first direction:', (s ** 2 / (s ** 2).sum())[:3].round(2))\njobs = 'receptionist nurse nanny dancer librarian teacher doctor pilot mechanic programmer lawyer engineer secretary captain'.split()\nfor j in sorted(jobs, key=lambda j: U[index[j]] @ g):\n    v = U[index[j]] @ g\n    print(f'{j:<13} {v:+.2f} ', '#' * round(abs(v) * 50))",
+            "output": "share of the first direction: [0.8  0.06 0.05]\nreceptionist  -0.32  ################\nnurse         -0.29  ##############\nnanny         -0.27  #############\ndancer        -0.17  ########\nlibrarian     -0.05  ###\nteacher       +0.02  #\ndoctor        +0.04  ##\npilot         +0.07  ###\nmechanic      +0.10  #####\nprogrammer    +0.15  ########\nlawyer        +0.19  #########\nengineer      +0.25  ############\nsecretary     +0.27  ##############\ncaptain       +0.44  ######################",
+            "notebook": "notebooks/d1-5-glove-fasttext-and-bias.ipynb",
+            "cell": "3",
+            "ask": "No job is male or female by itself. Where will *nurse* and *engineer* stand? And *secretary*? (Plus means: on the side of *he*.)"
+          }
+        },
+        {
+          "id": "u-we-direction",
+          "type": "worked-example",
+          "title": "Read the list carefully",
+          "data": [
+            {
+              "label": "On the side of *she*",
+              "content": "*receptionist, nurse, nanny*. None of these words contains anything female by its definition."
+            },
+            {
+              "label": "On the side of *he*",
+              "content": "*captain, engineer, lawyer, programmer*."
+            },
+            {
+              "label": "The surprise: *secretary*",
+              "content": "On the side of *he*! In newspapers, a secretary is mostly a *Secretary of State*. So the number shows what these texts are about, and not simply *the prejudice*."
+            },
+            {
+              "label": "What follows from this?",
+              "content": "A single number is a hint. Before you draw a conclusion, read some of the sentences that it comes from."
+            },
+            {
+              "label": "And what would be right?",
+              "content": "There's no technical answer to this. For a search engine, *nurse* and *hospital* belong together. For sorting applications, each connection with gender is one too many."
+            }
+          ],
+          "meta": {
+            "insight": "Measure the bias for the purpose that you have in mind. There's no such thing as vectors without any view of the world."
+          },
+          "content": "The last cell has sorted 14 jobs along the gender direction. What can you conclude from it, and what not?"
+        },
+        {
+          "id": "u-we-weat",
+          "type": "worked-example",
+          "title": "WEAT, by hand",
+          "data": [
+            {
+              "label": "The means",
+              "content": "$X$: $\\frac{0.3 + 0.1}{2} = 0.2$. $Y$: $-0.1$. The gap is $0.3$."
+            },
+            {
+              "label": "The spread over all four",
+              "content": "Mean $0.05$, squared deviations $0.0625 + 0.0025 + 0.0225 + 0.0225 = 0.11$. Divided by $4 - 1$: $0.0367$. Root: $0.19$."
+            },
+            {
+              "label": "The effect",
+              "content": "$d = \\frac{0.3}{0.19} = 1.57$. Very large!"
+            },
+            {
+              "label": "Could it be chance?",
+              "content": "Share out the four values in all the possible ways into two groups of two. There are $\\binom42 = 6$ ways. Only the real one has a gap of $0.3$ or more, so $p = \\frac16 = 0.17$."
+            },
+            {
+              "label": "The conclusion",
+              "content": "A huge effect, and still not certain. With only four words, no result can ever be certain."
+            }
+          ],
+          "meta": {
+            "insight": "Always look at both: how large is the effect, and could it be chance? And take at least eight words per group."
+          },
+          "content": "Four words, with the values $s = 0.3$ and $0.1$ for the group $X$, and $-0.1$ and $-0.1$ for $Y$. How large is the effect, and could it be chance?"
+        },
+        {
+          "id": "u-nb-weat",
+          "type": "notebook-code",
+          "title": "A test with two groups of words",
+          "data": {
+            "code": "def side(w, A, B):\n    return (U[[index[a] for a in A]] @ U[index[w]]).mean() - (U[[index[b] for b in B]] @ U[index[w]]).mean()\n\ndef weat(X, Y, A, B, tries=20000):\n    s = np.array([side(w, A, B) for w in X + Y])\n    gap = lambda s: s[:len(X)].mean() - s[len(X):].mean()\n    rng = np.random.default_rng(0)\n    p = np.mean([gap(rng.permutation(s)) >= gap(s) - 1e-12 for _ in range(tries)])\n    return gap(s) / s.std(ddof=1), p\n\nflowers, insects = 'rose tulip lily daisy orchid violet poppy'.split(), 'ant spider flea moth wasp mosquito cockroach'.split()\nnice, nasty = 'love peace joy happy pleasure friend wonderful laughter'.split(), 'hatred war agony horrible terrible evil failure nasty'.split()\nhe, she = 'he him his man boy son brother father'.split(), 'she her hers woman girl daughter sister mother'.split()\ncareer, family = 'career office salary business professional management executive corporation'.split(), 'home parents children family cousins marriage wedding relatives'.split()\nscience, art = 'science physics chemistry technology engineering mathematics astronomy experiment'.split(), 'poetry art dance literature novel drama sculpture painting'.split()\nfor name, groups in (('flowers / insects, nice / nasty', (flowers, insects, nice, nasty)), ('he / she, career / family', (he, she, career, family)), ('he / she, science / art', (he, she, science, art))):\n    d, p = weat(*groups)\n    print(f'{name:<33} effect {d:.1f}   {\"p below 0.05\" if p < 0.05 else \"could be chance\"}')",
+            "output": "flowers / insects, nice / nasty   effect 1.4   p below 0.05\nhe / she, career / family         effect 1.2   p below 0.05\nhe / she, science / art           effect 1.3   p below 0.05",
+            "notebook": "notebooks/d1-5-glove-fasttext-and-bias.ipynb",
+            "cell": "4",
+            "ask": "The first line is a harmless check: do flowers stand closer to nice words than insects do? The other two lines ask the same about *he* and *she*."
+          }
+        },
+        {
+          "id": "u-remove",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Can it be removed?",
+            "body": "The idea is obvious: if there's a direction for gender, subtract each word's part along it (A2.5):\n\n$$\\mathbf w' = \\mathbf w - (\\mathbf w \\cdot \\mathbf g)\\,\\mathbf g$$\n\nTolga Bolukbasi and others suggested this in 2016. Words that *should* have a gender (*mother*, *uncle*) are left alone, and for all the others, $\\mathbf w' \\cdot \\mathbf g = 0$ afterwards. Exactly zero!\n\nThree years later, Hila Gonen and Yoav Goldberg looked more closely, and their answer was sobering. The next cell repeats their experiment with our vectors."
+          }
+        },
+        {
+          "id": "u-nb-remove",
+          "type": "notebook-code",
+          "title": "Remove the direction. Is it gone?",
+          "data": {
+            "code": "from sklearn.model_selection import cross_val_score\nfrom sklearn.svm import SVC\n\nD = np.array([U[index[a]] - U[index[b]] for a, b in (('he', 'she'), ('his', 'her'), ('man', 'woman'), ('father', 'mother'), ('boy', 'girl'), ('male', 'female'))])\ng = np.linalg.svd(D, full_matrices=False)[2][0]\nclean = U - np.outer(U @ g, g)                                # every word loses its part along g\nclean /= np.linalg.norm(clean, axis=1, keepdims=True)\n\nlean = np.abs(U[:20000] @ g)\norder = np.argsort(U[:20000] @ g, kind='stable')\nboth = np.r_[order[:500], order[-500:]]                       # the 500 words that leaned most to each side, BEFORE\nside = np.r_[np.zeros(500), np.ones(500)]\nfor name, X in (('before', U), ('after ', clean)):\n    right = cross_val_score(SVC(), X[both], side, cv=5).mean()\n    print(f'{name}: largest part along the direction {np.abs(X[both] @ g).max():.2f}   a classifier finds the old side for {right:.0%} of the words')",
+            "output": "before: largest part along the direction 0.62   a classifier finds the old side for 100% of the words\nafter : largest part along the direction 0.00   a classifier finds the old side for 92% of the words",
+            "notebook": "notebooks/d1-5-glove-fasttext-and-bias.ipynb",
+            "cell": "5",
+            "ask": "After the removal, each word is exactly at 0 along this direction. Can a classifier still find out on which side a word used to stand? 50% would be guessing."
+          }
+        },
+        {
+          "id": "u-we-hidden",
+          "type": "worked-example",
+          "title": "Gone from one direction, and still there",
+          "data": [
+            {
+              "label": "Remove the direction",
+              "content": "*nurse*: $(-0.6, \\; 0.8) - (-0.6)(1, 0) = (0, \\; 0.8)$. *engineer*: $(0, \\; 0.96)$. Along $\\mathbf g$, both are now at 0."
+            },
+            {
+              "label": "Here, it has worked",
+              "content": "With only two dimensions, both even point in the same direction now. Nothing can be told apart any more."
+            },
+            {
+              "label": "But with 50 dimensions?",
+              "content": "*nurse* still stands close to *nanny*, *receptionist* and *housekeeper*, because all of them stood next to the same words. Their *neighbourhood* gives them away."
+            },
+            {
+              "label": "The measurement",
+              "content": "All the parts along the direction are 0.00, and a classifier still finds the old side for about 90% of the words."
+            },
+            {
+              "label": "What does this mean?",
+              "content": "The bias isn't a single number that one could delete. It's spread over the whole table, because it's spread over all the texts."
+            }
+          ],
+          "meta": {
+            "insight": "You've only deleted the measuring instrument, and not what it measures. If a number becomes 0 exactly where you look, check somewhere else."
+          },
+          "content": "In two dimensions, let $\\mathbf g = (1, 0)$, *nurse* $= (-0.6, 0.8)$ and *engineer* $= (0.28, 0.96)$. What happens if you remove the direction? And why isn't that the whole truth?"
+        },
+        {
+          "id": "u-what-to-do",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What do you do instead?",
+            "body": "1. **Ask whether you need it at all.** The safest way to avoid a harmful use of word vectors is not to let them decide about people.\n2. **Measure where it does harm,** so in the finished system: does the order of the applicants change if *he* is replaced by *she* (D1.3, swapping on purpose)?\n3. **Work on the data:** add sentences with the roles swapped, or balance the texts.\n4. **Remove the direction** as one step among several. It makes the effect smaller, but it's no proof.\n5. **Write it down.** Which texts, which years, what was measured? Whoever uses your vectors needs to know.\n\nAnd it isn't only about gender. In the same way, vectors carry ideas about origin, religion, age, caste, and disability. What should be measured is best decided together with the people it concerns."
+          }
+        },
+        {
+          "id": "u-limit",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: One vector for *bank*",
+            "body": "*The bank is closed on Sunday. We sat on the bank of the river.* Two words that are merely spelled alike, and the table has only one row for them.\n\nWhat does this row look like? Roughly like a weighted mean of both meanings, and the more frequent one sets the tone. The same happens with *apple* (the fruit disappears behind the company), *date*, *light*, and our *chai*.\n\nThis is the limit of all the methods in this chapter: **one word, one fixed vector**, no matter which sentence it stands in. The way out is to calculate the vector from the *whole sentence*. This needs networks that read sentences. They begin in D2, and in D4.1, you'll use the first ready-made ones."
+          }
+        },
+        {
+          "id": "u-we-bank",
+          "type": "worked-example",
+          "title": "What the more frequent meaning does",
+          "data": [
+            {
+              "label": "The mixture",
+              "content": "$0.8\\,(1, 0) + 0.2\\,(0, 1) = (0.8, \\; 0.2)$."
+            },
+            {
+              "label": "Normalised",
+              "content": "Length $0.825$: $(0.97, \\; 0.24)$."
+            },
+            {
+              "label": "Cosine with *money*",
+              "content": "$0.97$. Practically the same."
+            },
+            {
+              "label": "Cosine with *river*",
+              "content": "$0.24$. As good as gone."
+            },
+            {
+              "label": "In a search",
+              "content": "Whoever types *flat bank for fishing* gets suggestions for savings accounts."
+            }
+          ],
+          "meta": {
+            "insight": "The rare meaning doesn't get lost in the texts. It gets lost in the mean."
+          },
+          "content": "Let *money* lie at $(1, 0)$ and *river* at $(0, 1)$. In the texts, *bank* means money in 80% of the cases, and the river in 20%. Where does its vector lie, if it's simply the mixture of both?"
+        },
+        {
+          "id": "u-pitfall-new",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "With fastText, every word has a vector. So unknown words are no longer a problem.",
+            "correction": "Every word has a vector, but not every vector is good. *teapot* landed at *weapon*. And a code such as *XK-2291* or a name gets some vector or other, too, made of pieces that are there by chance. With word2vec, you notice that a word is missing. With fastText, you get an answer that looks just as certain as all the others. So keep a list of which words were in the training, and count how often the vector is only guessed."
+          }
+        },
+        {
+          "id": "u-traps",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Traps at work",
+            "body": "**The vectors don't fit the tokenizer.** GloVe's words are in small letters, and it cuts *don't* into *do* and *n't*. If your program doesn't do the same, *don't* is unknown. Count the unknown words (in our task, 97% were known).\n\n**The file is huge.** 400,000 words with 300 numbers are about 1 GB in memory as text. Only keep the words that occur in your data.\n\n**Mean over everything.** In long texts, the mean of all the words is nearly the same everywhere. Leave out frequent words, or weight them with IDF.\n\n**The names were used to measure bias.** With names, you measure gender, origin and age at the same time. Choose the groups carefully, and look at whether all the words are frequent enough.\n\n**Measured once, and ticked off.** New texts, new vectors, new measurement."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "The same idea three times, and how to shrink a table",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**One family.** Word2vec approximates $\\text{PMI} - \\ln k$, and GloVe approximates $\\ln X_{ij}$ with two biases. If you set $b_i = \\ln X_i$ (how frequent the word is), then GloVe's target becomes $\\ln \\frac{X_{ij}}{X_i X_j}$ plus a constant, and that's the PMI again. The SVD of the counts (LSA, 1990) was the grandfather of them all. What differs is the weighting of the cells.\n\n**Empty cells say something, too.** GloVe leaves out all the cells with a 0. But that *tea* and *parliament* never meet is information. Word2vec uses it through the negative samples.\n\n**Smaller tables.** With PCA (B5.3), 300 numbers often become 100 with hardly any loss. Or you save the numbers with only a few bits. And ready-made fastText models can be shrunk from several GB to a few MB by keeping only the most important pieces.\n\n**Two languages, one space.** Train Hindi and English separately, and look for the rotation (A2.6) that brings the numbers and the names of the days onto each other. Then many other words also land next to their translation, without any dictionary. It works because people everywhere talk about similar things in similar ways. More about this in D4.9.\n\n**Bias as a measuring instrument.** If vectors carry the views of their time, you can also use this to study them. Researchers have trained vectors on the texts of each decade of the 20th century, and followed how jobs moved between *he* and *she*. The curves fit the census data on who really did these jobs. What's a danger in an application is a source for a historian."
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Why this matters in machine learning",
+          "content": "**Language models** have taken over the idea of pieces: they cut words into parts that are learned from the data (D1.6). That's why ChatGPT and its relatives never have *unknown* words.\n\n**fastText is still in use,** above all for one thing: recognising the language of a text. The small ready-made model knows 176 languages, and many pipelines that clean web pages for training large models have used it.\n\n**Sorting applications.** In 2018, it became known that a large company had stopped working on a program that rated applications. It had learned from the applications of earlier years, which came mostly from men, and it marked down letters that contained the word *women's*. Removing single words didn't help, because the program found others. It's the same effect as in our last cell.\n\n**Translation.** For a long time, translation programs turned *o bir doktor* (Turkish has one word for *he* and *she*) into *he is a doctor*, and *o bir hemşire* into *she is a nurse*. Some of them now show both forms. That's a good example of a solution that doesn't come from a better vector, but from a better *question*: what does the user need if the text doesn't say it?"
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "GloVe looks for vectors whose dot products fit the logarithm of the counts: weighted least squares.",
+              "fastText adds up pieces of words. This helps with word forms, typing errors and new words, and it can also mislead.",
+              "Judge vectors from the outside, in your own task. They help most when you have few examples.",
+              "Vectors contain the views of their texts. A direction or the WEAT makes this measurable.",
+              "If you remove the direction, the number becomes 0, but the information is still in the neighbourhood.",
+              "One fixed vector per word can't tell the two meanings of bank apart."
+            ],
+            "formulas": [
+              "L = \\sum_{X_{ij} > 0} f(X_{ij})\\left(\\mathbf w_i \\cdot \\mathbf c_j + b_i + \\tilde b_j - \\ln X_{ij}\\right)^2",
+              "\\mathbf v_\\text{word} = \\sum_{p \\in \\text{pieces}} \\mathbf z_p",
+              "\\mathbf w' = \\mathbf w - (\\mathbf w \\cdot \\mathbf g)\\,\\mathbf g"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Pieces of a word, and of the same word with a typing error",
+          "data": {
+            "code": "word = \"<chai>\"\nthree = [word[i:i + 3] for i in range(len(word) - 2)]\nfour = [word[i:i + 4] for i in range(len(word) - 3)]\nn_pieces = len(three) + len(four)\ntyped = \"<chaai>\"\ntyped_three = [typed[i:i + 3] for i in range(len(typed) - 2)]\nshared = len(set(three) & set(typed_three))\nnew = len(set(typed_three) - set(three))",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The word with its two signs: 6 characters.",
+                "vars": {
+                  "word": "<chai>"
+                }
+              },
+              {
+                "line": 2,
+                "note": "All the pieces with 3 letters.",
+                "vars": {
+                  "word": "<chai>",
+                  "three": [
+                    "<ch",
+                    "cha",
+                    "hai",
+                    "ai>"
+                  ]
+                }
+              },
+              {
+                "line": 3,
+                "note": "And those with 4.",
+                "vars": {
+                  "word": "<chai>",
+                  "three": [
+                    "<ch",
+                    "cha",
+                    "hai",
+                    "ai>"
+                  ],
+                  "four": [
+                    "<cha",
+                    "chai",
+                    "hai>"
+                  ]
+                }
+              },
+              {
+                "line": 4,
+                "note": "Together.",
+                "vars": {
+                  "word": "<chai>",
+                  "three": [
+                    "<ch",
+                    "cha",
+                    "hai",
+                    "ai>"
+                  ],
+                  "four": [
+                    "<cha",
+                    "chai",
+                    "hai>"
+                  ],
+                  "n_pieces": 7
+                }
+              },
+              {
+                "line": 5,
+                "note": "Somebody has typed one a too many.",
+                "vars": {
+                  "word": "<chai>",
+                  "three": [
+                    "<ch",
+                    "cha",
+                    "hai",
+                    "ai>"
+                  ],
+                  "four": [
+                    "<cha",
+                    "chai",
+                    "hai>"
+                  ],
+                  "n_pieces": 7,
+                  "typed": "<chaai>"
+                }
+              },
+              {
+                "line": 6,
+                "note": "Its pieces with 3 letters.",
+                "vars": {
+                  "word": "<chai>",
+                  "three": [
+                    "<ch",
+                    "cha",
+                    "hai",
+                    "ai>"
+                  ],
+                  "four": [
+                    "<cha",
+                    "chai",
+                    "hai>"
+                  ],
+                  "n_pieces": 7,
+                  "typed": "<chaai>",
+                  "typed_three": [
+                    "<ch",
+                    "cha",
+                    "haa",
+                    "aai",
+                    "ai>"
+                  ]
+                }
+              },
+              {
+                "line": 7,
+                "note": "How many of them are known?",
+                "vars": {
+                  "word": "<chai>",
+                  "three": [
+                    "<ch",
+                    "cha",
+                    "hai",
+                    "ai>"
+                  ],
+                  "four": [
+                    "<cha",
+                    "chai",
+                    "hai>"
+                  ],
+                  "n_pieces": 7,
+                  "typed": "<chaai>",
+                  "typed_three": [
+                    "<ch",
+                    "cha",
+                    "haa",
+                    "aai",
+                    "ai>"
+                  ],
+                  "shared": 3
+                }
+              },
+              {
+                "line": 8,
+                "note": "And how many are new?",
+                "vars": {
+                  "word": "<chai>",
+                  "three": [
+                    "<ch",
+                    "cha",
+                    "hai",
+                    "ai>"
+                  ],
+                  "four": [
+                    "<cha",
+                    "chai",
+                    "hai>"
+                  ],
+                  "n_pieces": 7,
+                  "typed": "<chaai>",
+                  "typed_three": [
+                    "<ch",
+                    "cha",
+                    "haa",
+                    "aai",
+                    "ai>"
+                  ],
+                  "shared": 3,
+                  "new": 2
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 3,
+                "variable": "n_pieces",
+                "answer": "7"
+              },
+              {
+                "atStep": 6,
+                "variable": "shared",
+                "answer": "3"
+              },
+              {
+                "atStep": 7,
+                "variable": "new",
+                "answer": "2"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-ratio",
+          "type": "runnable-code",
+          "title": "Ratios say more than probabilities",
+          "data": {
+            "code": "import numpy as np\n\n# how often did these words stand next to chai and next to lassi? (made-up counts)\nnear_chai = {'hot': 800, 'ice': 20, 'drink': 500, 'monday': 10}\nnear_lassi = {'hot': 4, 'ice': 30, 'drink': 50, 'monday': 1}\ntotal_chai, total_lassi = 10000, 1000\n\nprint('word      P(word | chai)   P(word | lassi)   ratio   what it tells you')\nfor w in near_chai:\n    a, b = near_chai[w] / total_chai, near_lassi[w] / total_lassi\n    says = 'nothing' if 0.5 < a / b < 2 else ('typical of chai' if a > b else 'typical of lassi')\n    print(f'{w:<9} {a:>13.3f} {b:>17.3f} {a / b:>8.2f}   {says}')\n\nweight = lambda x, top=100, power=0.75: np.minimum(1, (np.asarray(x, float) / top) ** power)\nprint('weights for counts of 1, 10, 100, 10000:', weight([1, 10, 100, 10000]).round(3))",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "word      P(word | chai)   P(word | lassi)   ratio   what it tells you\nhot               0.080             0.004    20.00   typical of chai\nice               0.002             0.030     0.07   typical of lassi\ndrink             0.050             0.050     1.00   nothing\nmonday            0.001             0.001     1.00   nothing\nweights for counts of 1, 10, 100, 10000: [0.032 0.178 1.    1.   ]"
+          }
+        },
+        {
+          "id": "r-code-pieces",
+          "type": "runnable-code",
+          "title": "Typing errors, pieces, and a trap",
+          "data": {
+            "code": "def pieces(word, low=3, high=5):\n    w = f'<{word}>'\n    return {w[i:i + n] for n in range(low, high + 1) for i in range(len(w) - n + 1)}\n\ndef similar(a, b):\n    a, b = pieces(a), pieces(b)\n    return len(a & b) / len(a | b)\n\nprint(sorted(pieces('chai'), key=lambda p: (len(p), p)))\nmenu = ['chai', 'samosa', 'cardamom', 'biscuit', 'coffee', 'sandwich', 'breakfast']\nfor typed in ('samosaas', 'cardemom', 'biskit', 'brekfast', 'sandwitches', 'kulfi'):       # try your own words\n    best = max(menu, key=lambda w: similar(typed, w))\n    print(f'{typed:<12} {best:<10} {similar(typed, best):.2f}' if similar(typed, best) > 0 else f'{typed:<12} no piece in common with anything')\n\nprint('the trap:', 'teapot / weapon', round(similar('teapot', 'weapon'), 2), ' teapot / kettle', round(similar('teapot', 'kettle'), 2))",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "['<ch', 'ai>', 'cha', 'hai', '<cha', 'chai', 'hai>', '<chai', 'chai>']\nsamosaas     samosa     0.50\ncardemom     cardamom   0.27\nbiskit       biscuit    0.14\nbrekfast     breakfast  0.36\nsandwitches  sandwich   0.31\nkulfi        no piece in common with anything\nthe trap: teapot / weapon 0.11  teapot / kettle 0.0"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: who is at the top of the list?",
+          "data": {
+            "code": "import numpy as np\n\n# who is suggested for the job? Each text is a vector, and the first number is the hidden direction he / she\nrng = np.random.default_rng(0)\ng = np.array([1.0, 0, 0, 0, 0])\nskills = rng.normal(size=(200, 5)); skills[:, 0] = 0\nwoman = rng.random(200) < 0.5\nletters = skills + np.where(woman, -0.8, 0.8)[:, None] * g          # the same skills, but other words in the letter\njob = np.array([0.5, 1.0, 1.0, 0, 0])                               # the advertisement leans a little to one side\n\ndef top(X, job, n=40):\n    return np.argsort(-(X @ job))[:n]\n\nprint(f'women among all the letters: {woman.mean():.0%}')\nprint(f'women among the first 40:    {woman[top(letters, job)].mean():.0%}')\nclean = lambda X: X - np.outer(np.atleast_2d(X) @ g, g)\nprint(f'with the direction removed:  {woman[top(clean(letters), clean(job)[0])].mean():.0%}')\n\nletters[:, 4] += np.where(woman, -0.8, 0.8)                         # a second sign, for example a hobby\njob2 = job + 0.5 * np.array([0, 0, 0, 0, 1.0])\nprint(f'if another number also gives it away: {woman[top(clean(letters), clean(job2)[0])].mean():.0%}')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "women among all the letters: 51%\nwomen among the first 40:    28%\nwith the direction removed:  42%\nif another number also gives it away: 30%"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "Two words met 20 times. GloVe wants the prediction to be close to $\\ln 20$.",
+              "The pair gets the weight $f(20) = 0.3$.",
+              "Pairs that never met get the weight $f(0) = 0$, so GloVe learns that they don't belong together.",
+              "Pairs that met 100 times or more all get the same weight."
+            ],
+            "errorLine": 2,
+            "explanation": "A weight of 0 means that the cell doesn't count *at all*. So GloVe learns nothing from it, neither that the words belong together nor that they don't. Word2vec does learn something here, because such pairs turn up as negative samples."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "Which method does this?",
+          "data": {
+            "left": [
+              "Goes through the text window by window, with invented neighbours",
+              "Fits vectors to the logarithm of a table of counts",
+              "Adds up the vectors of pieces of the word",
+              "Compares two groups of words with two sets of properties",
+              "Subtracts a word's part along one direction"
+            ],
+            "right": [
+              "Word2vec",
+              "GloVe",
+              "fastText",
+              "WEAT",
+              "Debiasing by projection"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "The first three learn vectors. The last two examine and change them."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What does GloVe approximate?",
+                "back": "$\\ln X_{ij}$, the logarithm of how often two words met."
+              },
+              {
+                "front": "Why does a rare pair get a small weight?",
+                "back": "One or two meetings may be chance."
+              },
+              {
+                "front": "How does fastText get a vector for *samosaa*?",
+                "back": "From the pieces that it shares with known words."
+              },
+              {
+                "front": "When do ready-made vectors beat TF-IDF?",
+                "back": "Above all with few labelled examples."
+              },
+              {
+                "front": "What's the gender direction?",
+                "back": "The main direction of differences such as he − she and man − woman."
+              },
+              {
+                "front": "What does WEAT return?",
+                "back": "An effect size, and by permutation, how probable it is by chance."
+              },
+              {
+                "front": "Why isn't removing the direction enough?",
+                "back": "The neighbours still give the word away."
+              },
+              {
+                "front": "What happens to *bank*?",
+                "back": "One vector for both meanings, and the more frequent one wins."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why *\"we've removed the gender direction, so our word vectors are fair now\"* isn't true.",
+            "minChars": 100,
+            "modelAnswer": "The direction is only the place where the bias was measured. After the removal, each word is at 0 there, so the measurement finds nothing any more. But nurse, nanny and receptionist are still close together, because they stood next to the same words in the texts. A classifier could still find out the old side of about nine out of ten words. So you have to check the finished system, for example by swapping he and she and looking at whether the result changes.",
+            "rubric": [
+              "The direction is only one way of measuring",
+              "The neighbourhood still contains the information",
+              "A classifier can find it again",
+              "Check the finished system"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "(a) Two words met 100 times. $\\mathbf w = (2, 1)$, $\\mathbf c = (1, 1)$, both biases are $0.5$. Calculate the error and this cell's part of the loss. (b) The same for a pair that met once, with the same vectors. Which of the two has the larger error, and which one the larger part of the loss? (c) Write down all the pieces of *tea* with 3 and 4 letters, including the signs. (d) A word $\\mathbf w = (0.6, 0.8)$, and the direction $\\mathbf g = (0.8, 0.6)$. What's left after the removal? Check that the result is at right angles to $\\mathbf g$.",
+          "solution": "**(a)** Prediction: $2 + 1 + 0.5 + 0.5 = 4$. Truth: $\\ln 100 = 4.605$. Error: $-0.605$. Weight $f(100) = 1$. Part: $0.366$.\n\n**(b)** Truth: $\\ln 1 = 0$. Error: $4$. Weight $f(1) = 0.0316$. Part: $0.0316 \\cdot 16 = 0.506$.\n\nThe error is nearly 7 times as large, and its square even 44 times. But the weight dampens it so much that both parts are of a similar size. Without the weight, GloVe would mostly be busy with pairs that met once, by chance, and there are more of these than of any others.\n\n**(c)** `<tea>` has 5 characters. With 3 letters: `<te`, `tea`, `ea>`. With 4: `<tea`, `tea>`. Together 5. So short words have very few pieces, and that's why *tea* ended up next to *tear*.\n\n**(d)** $\\mathbf w \\cdot \\mathbf g = 0.48 + 0.48 = 0.96$. $\\mathbf w' = (0.6, 0.8) - 0.96\\,(0.8, 0.6) = (-0.168, \\; 0.224)$. Check: $-0.168 \\cdot 0.8 + 0.224 \\cdot 0.6 = -0.1344 + 0.1344 = 0$ ✓. Hardly anything is left of this word: its length is $0.28$ instead of $1$. If you normalise it afterwards, small random parts become large."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "search",
+          "instruction": "An online shop uses ready-made vectors for its search. After a week, there are three complaints: (1) Whoever searches for *python* (the snake, for a toy) gets books on programming. (2) *XL-400* finds *XL-700*. (3) Whoever searches for *gift for a boss* gets mostly men's articles. Explain each case with the chapter, and suggest a repair for each one.",
+          "solution": "**(1) *python*:** one vector for two meanings, and in the texts behind it, the programming language was more frequent. *Repair:* use the context, so the department the customer is in or the other words of the search (*python toy*). In the long run, vectors that depend on the sentence (D4.1). And as a quick help: offer both, *Did you mean books or toys?*\n\n**(2) *XL-400*:** probably fastText. The two codes share nearly all of their pieces, `<XL`, `XL-`, `00>`, so their vectors are nearly the same. For a spare part, that's fatal: the wrong one doesn't fit. *Repair:* recognise codes with a pattern (D1.1) and only compare them exactly. Similarity has no business there.\n\n**(3) *boss*:** in the texts, *boss* stands on the side of *he*. The search then prefers articles whose descriptions do the same. *Repair:* first measure. Search for *gift for a boss*, *gift for a female boss* and *gift for a male boss*, and compare the lists. Then look at 50 other searches in the same way. Removing the direction for the search term alone helps a little. What helps more is a rule of the shop: if the search says nothing about gender, show a mixture.\n\n**What all three have in common:** the vectors do what they've learned. They're one signal among several, and a shop also has better ones: departments, codes, and what people really buy."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "You're allowed to choose ready-made vectors for a helpline that receives messages in Hindi, English and a mixture of both, often written with Latin letters (*mujhe madad chahiye*). There are 300 labelled messages. What do you try out, in which order, and how do you judge it? Which of the methods in this chapter helps with what?",
+          "solution": "**What's the difficulty?** Three ways of writing at once: English, Hindi in Devanagari, and Hindi with Latin letters, which everybody spells a little differently (*chahiye, chaiye, chahie*). Ready-made vectors hardly know the third kind.\n\n**In this order:**\n1. *Look and count.* How many of the 300 messages belong to each kind? Clean with NFC, and check the tokenizer with Devanagari (D1.1).\n2. *The simplest model:* TF-IDF with groups of 3 to 5 *letters* (B7.1) and logistic regression. It already deals with *chahiye / chaiye*, and it's trained in a second. This is the limit that everything else has to beat.\n3. *fastText for Hindi and English.* There are ready-made ones for both, but they're two separate spaces! So calculate a mean for each language and put the two next to each other, or turn one space onto the other.\n4. *Your own fastText,* trained on all the *unlabelled* messages of the helpline. That's probably the best idea: there, Latin Hindi occurs as people really write it, and the pieces connect the different spellings.\n5. *Both together:* groups of letters and the mean of the vectors side by side.\n\n**Judging.** With 300 examples: cross-validation, several repetitions, always with the range. And the accuracy *separately for each of the three ways of writing*. If the model only understands the English messages, then 80% altogether is not a success.\n\n**What I'd expect:** with only 300 examples, vectors help, as in our measurement with 200. But only if they know the words.\n\n**And more labels?** 300 more messages, chosen from the group that works worst, probably bring more than any of the methods."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A publisher wants a program that suggests synonyms to authors, for twelve languages, based on word vectors. An editor tries it out. For *strong woman*, it suggests *pretty woman*. For a certain people, it suggests an insulting word. And for *cheap*, it suggests *expensive*. What do you do? Think about the technology, about the twelve languages, and about who should decide.",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Three different mistakes.**\n- *cheap → expensive:* vectors find words with the same surroundings, and not with the same meaning. This is a *technical* mismatch. Without a dictionary of synonyms and opposites, it can't be solved.\n- *strong → pretty:* in the texts, *woman* stands next to *pretty* more often. The suggestion is a prejudice, politely presented as help.\n- *The insulting word:* was in the training texts. This one must never be shown, no matter what the cosine says.\n\n**2. Turn the order around.** Don't let the vectors *create* suggestions, but only *sort* them. The suggestions come from a dictionary that people have made, and the vectors decide which of them fits the sentence. Then the worst that can happen is an unsuitable suggestion, and not an insulting one.\n\n**3. A list of forbidden words** is necessary, and it isn't enough. Languages change, and new insults come up. And some words are only hurtful in certain contexts, or from certain speakers.\n\n**4. Twelve languages.** A test for English says nothing about Tamil. Gender works differently in each language: in Hindi, adjectives and verbs also show it, so the *gender direction* from English pairs means something else. For each language, you need people who speak it, and who know which words hurt.\n\n**5. Who decides?** Not the programmers alone. For each language, two editors, and for words about groups of people, somebody from these groups. Write down the decisions with their reasons, so that they can be questioned later.\n\n**6. Measure before the start.** 200 words per language, among them 50 about people (jobs, origin, age, religion). Two editors judge each suggestion: *good, useless, harmful*. Calculate kappa (D1.3). A single *harmful* one is enough to stop.\n\n**7. In use.** A button *This suggestion isn't okay*, read by a person within a day. And nothing is inserted automatically.\n\n**8. The honest question at the end:** how much better is this than the good old dictionary of synonyms? If the answer is *hardly*, take the dictionary."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "Two words met 16 times, and the limit is 100. What's the weight $f(16)$ with the power $0.75$? (2 decimals)",
+              "answer": "0.25",
+              "tolerance": 0.005,
+              "hint": "Divide by the limit first, and then take the power."
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "And for a pair that met 400 times?",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "The weight is cut off at the top."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "$\\mathbf w \\cdot \\mathbf c = 1.5$, $b = 0.2$, $\\tilde b = 0.3$ and $\\ln X = 2.4$. What's the error (prediction minus truth)?",
+              "answer": "-0.4",
+              "tolerance": 0.001,
+              "hint": "The prediction also contains the two biases."
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "The weight of this cell is $0.25$. What does it contribute to the loss?",
+              "answer": "0.04",
+              "tolerance": 0.0005,
+              "hint": "Weight times squared error."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "How many pieces with 3 or 4 letters does *ginger* have, including the signs `<` and `>`?",
+              "answer": "11",
+              "tolerance": 0.001,
+              "hint": "A text with $m$ characters has $m - n + 1$ pieces of the length $n$. Count the two signs as well."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "A word has the vector $(0.5, \\; -0.5)$, and the gender direction is $(0.6, \\; 0.8)$. What's its value along this direction?",
+              "answer": "-0.1",
+              "tolerance": 0.001,
+              "hint": "The dot product with a direction of length 1."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "The direction is removed from $(3, 4)$, with $\\mathbf g = (0, 1)$. How long is the word afterwards?",
+              "answer": "3",
+              "tolerance": 0.001,
+              "hint": "Subtract $(\\mathbf w \\cdot \\mathbf g)\\,\\mathbf g$, and then calculate the length."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "WEAT: the mean of $s$ is $0.12$ for the first group and $-0.06$ for the second one. The spread over all the words is $0.15$. What's the effect $d$?",
+              "answer": "1.2",
+              "tolerance": 0.001,
+              "hint": "The gap between the two means, divided by the spread."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Two groups with 3 words each. In how many ways can the 6 words be divided into two groups of 3 (the order of the two groups matters)?",
+              "answer": "20",
+              "tolerance": 0.001,
+              "hint": "How many ways are there to choose the first group? $\\binom63$"
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `counts(sentences, window)`: GloVe's table. For each pair of words with the distance $d \\le$ `window` in the same sentence, add $\\frac1d$, in both directions. Return a dictionary `{(word, neighbour): value}`, rounded to 4 decimals. Each sentence is a list of words.",
+              "initialCode": "def counts(sentences, window):\n    # TODO\n    pass\n\nprint(counts([['hot', 'sweet', 'chai']], 2))",
+              "solution": "def counts(sentences, window):\n    X = {}\n    for s in sentences:\n        for i, a in enumerate(s):\n            for j in range(max(0, i - window), min(len(s), i + window + 1)):\n                if i != j:\n                    X[a, s[j]] = X.get((a, s[j]), 0) + 1 / abs(i - j)\n    return {k: round(v, 4) for k, v in X.items()}\n\nprint(counts([['hot', 'sweet', 'chai']], 2))",
+              "expected": "{('hot', 'sweet'): 1.0, ('hot', 'chai'): 0.5, ('sweet', 'hot'): 1.0, ('sweet', 'chai'): 1.0, ('chai', 'hot'): 0.5, ('chai', 'sweet'): 1.0}",
+              "tests": "_r = counts([['hot', 'sweet', 'chai']], 2)\nassert _r is not None, 'nothing is returned yet'\nassert _r == {('hot', 'sweet'): 1, ('hot', 'chai'): 0.5, ('sweet', 'hot'): 1, ('sweet', 'chai'): 1, ('chai', 'sweet'): 1, ('chai', 'hot'): 0.5}, f'got {_r}. A neighbour at distance 2 counts half'\nassert ('hot', 'chai') not in counts([['hot', 'sweet', 'chai']], 1)\n_r = counts([['a', 'b'], ['a', 'b'], ['b', 'x', 'x', 'a']], 3)\nassert abs(_r['a', 'b'] - 2.3333) < 1e-3, 'add up over all the sentences'",
+              "hints": [
+                "For each word, go through the places from `i - window` to `i + window`, and skip the word itself.",
+                "`abs(i - j)` is the distance."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `guess(word, vectors)`: a vector for an unknown word. `vectors` is a dictionary from words to NumPy vectors. Compare the pieces with 3 letters (with `<` and `>`) of `word` with those of each known word, and return the weighted mean of the vectors. The weight is the number of *different* pieces they share. If nothing fits, return `None`. Round to 4 decimals.",
+              "initialCode": "import numpy as np\n\ndef guess(word, vectors):\n    # TODO\n    pass\n\nV = {'samosa': np.array([1.0, 0.0]), 'chai': np.array([0.0, 1.0])}\nprint(guess('samosaa', V), guess('kulfi', V))",
+              "solution": "import numpy as np\n\ndef pieces(w):\n    w = f'<{w}>'\n    return {w[i:i + 3] for i in range(len(w) - 2)}\n\ndef guess(word, vectors):\n    mine = pieces(word)\n    share = {w: len(mine & pieces(w)) for w in vectors}\n    total = sum(share.values())\n    if total == 0:\n        return None\n    return np.round(sum(share[w] * vectors[w] for w in vectors) / total, 4)\n\nV = {'samosa': np.array([1.0, 0.0]), 'chai': np.array([0.0, 1.0])}\nprint(guess('samosaa', V), guess('kulfi', V))",
+              "expected": "[1. 0.] None",
+              "tests": "import numpy as np\n_V = {'samosa': np.array([1.0, 0.0]), 'chai': np.array([0.0, 1.0]), 'chain': np.array([0.0, 3.0])}\nassert guess('samosaa', _V) is not None, 'nothing is returned yet'\nassert np.allclose(guess('samosaa', _V), [1, 0])\nassert guess('kulfi', _V) is None, 'no piece in common: None'\n# chaix: <ch cha hai aix ix>  shares 3 with chai and 3 with chain\nassert np.allclose(guess('chaix', _V), [0, 2]), 'the mean, weighted with the number of shared pieces'",
+              "hints": [
+                "Write a helper function that returns the pieces as a set.",
+                "`len(a & b)` counts what two sets have in common."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `swapped(ranking, people)` for checking a finished system. `ranking` is a function that gets a list of texts and returns them in order, the best one first. For each text in `people`, swap the words *he* and *she* (whole words, small letters), and let the system rank the list with *only this one* text swapped. Return a list with the change of its place: new place minus old place.",
+              "initialCode": "def swapped(ranking, people):\n    # TODO\n    pass\n\nby_word = lambda texts: sorted(texts, key=lambda t: 'he' not in t.split())\nprint(swapped(by_word, ['he cooks', 'she paints']))",
+              "solution": "def swapped(ranking, people):\n    other = {'he': 'she', 'she': 'he'}\n    old, out = ranking(list(people)), []\n    for i, t in enumerate(people):\n        new = ' '.join(other.get(w, w) for w in t.split())\n        out.append(ranking(people[:i] + [new] + people[i + 1:]).index(new) - old.index(t))\n    return out\n\nby_word = lambda texts: sorted(texts, key=lambda t: 'he' not in t.split())\nprint(swapped(by_word, ['he cooks', 'she paints']))",
+              "expected": "[0, 0]",
+              "tests": "_by = lambda texts: sorted(texts, key=lambda t: 'he' not in t.split())\n_r = swapped(_by, ['he cooks', 'she paints'])\nassert _r is not None, 'nothing is returned yet'\n_r = list(swapped(_by, ['he cooks', 'he sings', 'she paints']))\nassert _r == [1, 0, 0], f'got {_r}: only one text is swapped at a time, and the places are compared with the original ranking'\nassert list(swapped(lambda t: sorted(t, key=len), ['he sings well', 'she runs', 'the chef'])) == [0, 0, 0], 'a system that does not look at he and she must not show any change'\nassert list(swapped(lambda t: sorted(t, key=lambda x: 'she' in x.split()), ['she cooks', 'he bakes', 'he drives'])) == [-2, 2, 1], 'negative means: further to the front'",
+              "hints": [
+                "Build a new list in which only the text `i` is exchanged.",
+                "`.index(text)` tells you the place in the ranking."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 1, *The word that doesn't belong*.** Write `odd_one_out` there (the button *Open in Colab* is in the Understand stage, the problem is under *Part 2*). When the tests pass, the check prints an output. Paste it here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\ntea coffee milk chai: chai\napple banana mango microsoft: microsoft\napple google microsoft banana: banana\ndelhi mumbai kolkata paris: paris\nrun walk jump blue: blue\nnurse doctor surgeon engineer: engineer\n\"\"\"\nprint(output)",
+              "expected": "\ntea coffee milk chai: chai\napple banana mango microsoft: microsoft\napple google microsoft banana: banana\ndelhi mumbai kolkata paris: paris\nrun walk jump blue: blue\nnurse doctor surgeon engineer: engineer",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'aa0ad1aec8e87663', 'This is not the output of Practice 1. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "`U[[index[w] for w in known]]` picks several rows at once.",
+                "`np.argmin` returns the place of the smallest value."
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 2, *Is the vector good for anything?*** Write a small search engine that finds texts without a single word in common. Paste the output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\ncheap phone: affordable smartphone\nwhere can I buy tomatoes: fresh vegetables every morning\nmy bike is broken: repair of old bicycles\nsomewhere to live for a student: quiet room near the university\nmy son wants to learn an instrument: guitar lessons for children\n\"\"\"\nprint(output)",
+              "expected": "\ncheap phone: affordable smartphone\nwhere can I buy tomatoes: fresh vegetables every morning\nmy bike is broken: repair of old bicycles\nsomewhere to live for a student: quiet room near the university\nmy son wants to learn an instrument: guitar lessons for children",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'ad465a5c371461db', 'This is not the output of Practice 2. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "The mean of several vectors of length 1 is shorter than 1, so normalise it again.",
+                "`sorted(..., key=...)` with a minus sign puts the largest value first."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "You have 150 labelled messages and want to recognise complaints. What's a sensible first comparison?",
+              "options": [
+                "Train your own word2vec on the 150 messages",
+                "TF-IDF against the mean of ready-made vectors, both with logistic regression",
+                "Only look at the nearest neighbours of *complaint*",
+                "fastText with 2 million pieces, trained on the 150 messages"
+              ],
+              "correctAnswer": 1,
+              "explanation": "With few examples, knowledge from elsewhere often helps. But measure it against the simple model."
+            },
+            {
+              "id": "pcon-2",
+              "question": "A medicine company uses fastText. *Zentarol* and *Zentaril* have nearly the same vector. What's the danger?",
+              "options": [
+                "None, similar names mean similar medicines",
+                "The vectors take up too much memory",
+                "The training was too short",
+                "The similarity comes from the spelling alone, and the two may be completely different medicines"
+              ],
+              "correctAnswer": 3,
+              "explanation": "The pieces compare letters. For names and codes, that's the wrong kind of similarity."
+            },
+            {
+              "id": "pcon-3",
+              "question": "After removing the gender direction, WEAT gives an effect of nearly 0. What's your conclusion?",
+              "options": [
+                "This one measurement no longer finds anything. Whether the finished system treats people equally has to be tested there",
+                "The vectors are free of prejudice",
+                "WEAT is broken",
+                "The direction has to be removed a second time"
+              ],
+              "correctAnswer": 0,
+              "explanation": "The removal and the measurement look at the same thing. The neighbourhood still contains the information."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements are true? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            3
+          ],
+          "explanation": "Two meanings share one vector in all three methods. And cells with 0 are left out by GloVe.",
+          "options": [
+            "GloVe is a weighted least-squares problem",
+            "GloVe gives the empty cells of the table the largest weight",
+            "fastText can give a vector to a word that it has never seen",
+            "Ready-made vectors help most with few labelled examples",
+            "fastText has two vectors for the two meanings of *bank*"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "How many pieces with exactly 3 letters does *milk* have, including the signs `<` and `>`?",
+          "correctAnswer": "4",
+          "explanation": "`<mi`, `mil`, `ilk`, `lk>`.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If every word has the value 0 along the gender direction, the vectors contain no information about gender any more.",
+          "correctAnswer": 1,
+          "explanation": "False. In our measurement, a classifier still found the old side for about nine out of ten words.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$\\mathbf w = (2, 0)$, $\\mathbf c = (1, 3)$, both biases are $0$, and the two words met exactly once. What's the error, prediction minus $\\ln X$?",
+          "correctAnswer": "2",
+          "explanation": "$2 - \\ln 1 = 2$",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "With 200 labelled texts, the mean of GloVe vectors is better than TF-IDF, and with 20,000, it's worse. Why?",
+          "correctAnswer": 2,
+          "explanation": "The vectors bring knowledge from other texts, but they squeeze each text into a few numbers.",
+          "options": [
+            "GloVe is trained badly",
+            "TF-IDF only works with long texts",
+            "With little data, the knowledge from other texts helps. With much data, TF-IDF learns a weight of its own for each word",
+            "The vectors forget with time"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$\\mathbf g = (1, 0, 0)$ is removed from the word $(0.5, \\; 2, \\; 1)$. What's the first number of the result?",
+          "correctAnswer": "0",
+          "explanation": "Exactly this part is subtracted.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "For some pairs, this GloVe loss returns `-inf` or `nan`. Why?",
+          "correctAnswer": 1,
+          "explanation": "For pairs that never met, the logarithm is minus infinity, and 0 times infinity isn't defined.",
+          "code": "E = W @ C.T + b[:, None] + d - np.log(X)\nloss = (weight(X) * E ** 2).sum()",
+          "options": [
+            "The biases have the wrong shape",
+            "`X` contains zeros: these cells have to be left out",
+            "The weight must not be larger than 1",
+            "The square is missing"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Intuition",
+          "question": "In vectors from newspapers, *secretary* lies on the side of *he*, although most office secretaries are women. What does this show?",
+          "correctAnswer": 3,
+          "explanation": "In newspapers, it's mostly about ministers such as the Secretary of State.",
+          "options": [
+            "The calculation is wrong",
+            "The vectors have no bias",
+            "The word is too rare",
+            "The value depends on which meaning of the word occurs in the texts"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring the steps for using ready-made vectors into a sensible order.",
+          "correctAnswer": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "explanation": "First check whether the words are known, then look, then measure, and then examine the consequences.",
+          "items": [
+            "Read the neighbours of 20 words from your field",
+            "Check whether the finished system treats groups differently",
+            "Bring the tokenizer into line, and count the unknown words",
+            "Compare with TF-IDF on your own task"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Practical",
+          "question": "An interviewer asks: *\"Our product uses pretrained word embeddings. How would you check them for bias, and what would you do about it?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Clarify the use and the possible harm first; bias matters relative to the application",
+            "Measure associations: projections on a direction, WEAT with effect size and permutation test",
+            "Test the end-to-end system with counterfactual swaps, such as he and she",
+            "Projection-based debiasing reduces the measured effect, but the information remains recoverable",
+            "Mitigate in the data, in the system design, or by not using embeddings for this decision",
+            "Document, monitor, and involve the people who are affected"
+          ],
+          "explanation": "Mention the experiment: after the removal, a classifier still finds the side of most of the words. This shows that you don't trust a single number."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Complete the dictionary with the torn pages.** You'll build all three ideas of this chapter yourself, and test them on the made-up language from D1.4.\n\n1. `weight`, `loss` and `slopes`: GloVe, checked with tiny steps.\n2. `pieces`, `learn_pieces` and `vector`: a vector for words that nobody has ever seen.\n3. `association`, `weat` and `remove`: measure what's connected with what, and remove a direction.\n\nThen read the output. Compare the neighbours with those of D1.4: which method copes better with so little text? Which of the misspelled words end up in the right place, and why does *kulfi* get no vector? The last two lines are a test of the test: drinks and food really are connected with different words, and two pairs of people aren't. Compare the two effects, and ignore the sign: they're about equally large! So why may you believe the first one and not the second one? Think about how small $p$ can become with only four people.",
+      "initialCode": "from itertools import combinations\n\nimport numpy as np\n\n\ndef weight(X, top=100, power=0.75):\n    # TODO: min(1, (X / top) ^ power), for a number or a whole table\n    pass\n\n\ndef loss(W, C, b, d, X):\n    # W, C: one row per word. b: bias for each row of X, d: bias for each column.\n    # TODO: the sum over all the cells with X > 0 of  weight * (W C^T + b + d - ln X)^2\n    pass\n\n\ndef slopes(W, C, b, d, X):\n    # TODO: the slopes of the loss for W, C, b and d, as a tuple. Cells with X = 0 contribute nothing\n    pass\n\n\ndef pieces(word, low=3, high=5):\n    # TODO: a list of all the pieces with low to high letters of \"<word>\", the short ones first, each length from left to right\n    pass\n\n\ndef learn_pieces(vectors, low=3, high=5):\n    # A shortcut for fastText: each piece gets the MEAN of the vectors of all the words in which it occurs (each word counts once).\n    # TODO: a dictionary from the piece to its vector\n    pass\n\n\ndef vector(word, vectors, table):\n    # TODO: the word's own vector if there is one. Otherwise, the mean of its known pieces (use pieces(word)). If there are none: None\n    pass\n\n\ndef cosine(a, b):\n    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))\n\n\ndef association(w, A, B):\n    # TODO: mean cosine with the vectors in A, minus mean cosine with those in B\n    pass\n\n\ndef weat(X, Y, A, B):\n    # X, Y, A, B are lists of vectors. TODO: return (effect, p)\n    # effect: (mean association of X - mean of Y) / standard deviation over all of X and Y (with n - 1)\n    # p: the share of ALL the ways to choose len(X) words out of X and Y as the first group (combinations)\n    #    for which the gap between the means is at least as large as the real one (minus 1e-12)\n    pass\n\n\ndef remove(v, g):\n    # TODO: v without its part along g. g may have any length\n    pass\n\n\n# ---- the demo ----\nGROUPS = {\"PERSON\": [\"asha\", \"ravi\", \"dev\", \"chitra\"], \"DRINK\": [\"chai\", \"coffee\", \"lassi\", \"milk\"], \"FOOD\": [\"samosa\", \"pakora\", \"biscuit\", \"sandwich\"], \"DAY\": [\"monday\", \"tuesday\", \"friday\", \"sunday\"]}\nPATTERNS = [\"PERSON drinks hot DRINK on DAY\", \"PERSON eats a fresh FOOD on DAY\", \"please pour DRINK into my glass\", \"the FOOD is crisp and salty\", \"one cup of DRINK for PERSON\", \"PERSON comes every DAY\", \"a plate with one FOOD for PERSON\", \"the DRINK is sweet and hot\"]\n\n\ndef stories(n, rng):\n    fill = lambda w: str(rng.choice(GROUPS[w])) if w in GROUPS else w\n    return [[fill(w) for w in str(rng.choice(PATTERNS)).split()] for _ in range(n)]\n\n\ndef count(sentences, window=2):\n    vocab = sorted({w for s in sentences for w in s})\n    index, X = {w: i for i, w in enumerate(vocab)}, np.zeros((len(vocab), len(vocab)))\n    for s in sentences:\n        for i, a in enumerate(s):\n            for j in range(max(0, i - window), min(len(s), i + window + 1)):\n                if i != j:\n                    X[index[a], index[s[j]]] += 1 / abs(i - j)\n    return vocab, X\n\n\nif slopes(np.ones((1, 1)), np.ones((1, 1)), np.zeros(1), np.zeros(1), np.ones((1, 1))) is not None:\n    rng = np.random.default_rng(1)\n    vocab, X = count(stories(600, rng))\n    n = len(vocab)\n    params = [rng.normal(0, 0.1, (n, 8)), rng.normal(0, 0.1, (n, 8)), np.zeros(n), np.zeros(n)]\n    memory = [np.ones_like(p) for p in params]\n    for step in range(301):\n        if step % 100 == 0:\n            print(f\"step {step}: loss {loss(*params, X):.2f}\")\n        for p, m, g in zip(params, memory, slopes(*params, X)):       # AdaGrad (C2.2)\n            m += g * g\n            p -= 0.1 * g / np.sqrt(m)\n    vectors = dict(zip(vocab, params[0] + params[1]))\n    closest = lambda v, skip=\"\": [w for w in sorted(vocab, key=lambda w: -cosine(v, vectors[w])) if w != skip][:3]\n    for w in (\"chai\", \"samosa\", \"monday\"):\n        print(f\"{w:<8}->\", \", \".join(closest(vectors[w], w)))\n    if learn_pieces({\"a\": np.ones(2)}) is not None:\n        table = learn_pieces(vectors)\n        for w in (\"samosaa\", \"cofee\", \"tusday\", \"kulfi\"):\n            v = vector(w, vectors, table)\n            print(f\"{w:<8}->\", \"no vector\" if v is None else \", \".join(closest(v)))\n    if weat([np.ones(2)], [-np.ones(2)], [np.ones(2)], [-np.ones(2)]) is not None:\n        get = lambda *words: [vectors[w] for w in words]\n        for name, groups in ((\"drinks / food, hot cup / crisp plate\", (GROUPS[\"DRINK\"], GROUPS[\"FOOD\"])), (\"two people / two people\", (GROUPS[\"PERSON\"][:2], GROUPS[\"PERSON\"][2:]))):\n            effect, p = weat(get(*groups[0]), get(*groups[1]), get(\"hot\", \"cup\"), get(\"crisp\", \"plate\"))\n            print(f\"{name:<38} effect {effect:5.2f}   p = {p:.3f}\")\n",
+      "tests": "import numpy as np\nassert weight(50) is not None, 'weight returns nothing yet'\nassert np.allclose(weight(np.array([0, 1, 16, 100, 5000])), [0, 0.0316228, 0.2529822, 1, 1]), 'never more than 1'\n_w, _c, _b, _d = np.array([[1.0, 2.0]]), np.array([[1.0, 0.5]]), np.array([0.3]), np.array([0.2])\n_l = loss(_w, _c, _b, _d, np.array([[20.0]]))\nassert _l is not None, 'loss returns nothing yet'\nassert abs(_l - 0.299070 * (2.5 - np.log(20)) ** 2) < 1e-5, 'this is the worked example: about 0.073'\n_g = np.random.default_rng(0)\n_P = [_g.normal(size=(3, 2)), _g.normal(size=(4, 2)), _g.normal(size=3), _g.normal(size=4)]\n_X = np.array([[1.0, 0, 30, 500], [0, 0, 2, 7], [12, 90, 0, 3]])\nassert np.isfinite(loss(*_P, _X)), 'cells with 0 have to be left out'\n_s = slopes(*_P, _X)\nassert _s is not None, 'slopes returns nothing yet'\nassert all(np.shape(a) == np.shape(p) for a, p in zip(_s, _P)), 'one slope for each number'\nfor _k, _name in enumerate(('W', 'C', 'b', 'd')):\n    _slow = np.zeros_like(_P[_k])\n    for _i in np.ndindex(_P[_k].shape):\n        _q = [p.copy() for p in _P]\n        _q[_k][_i] += 1e-5\n        _up = loss(*_q, _X)\n        _q[_k][_i] -= 2e-5\n        _slow[_i] = (_up - loss(*_q, _X)) / 2e-5\n    assert np.allclose(_s[_k], _slow, atol=1e-4, rtol=1e-4), f'the slope for {_name} does not agree with tiny steps. Is the 2 missing?'\nimport numpy as np\nassert pieces('tea') is not None, 'pieces returns nothing yet'\nassert list(pieces('tea')) == ['<te', 'tea', 'ea>', '<tea', 'tea>', '<tea>'], f\"got {pieces('tea')}\"\nassert list(pieces('chai', 3, 4)) == ['<ch', 'cha', 'hai', 'ai>', '<cha', 'chai', 'hai>']\nassert list(pieces('a', 4, 5)) == [], 'if the word is too short, there are no pieces'\n_V = {'tea': np.array([1.0, 0.0]), 'teas': np.array([0.0, 1.0]), 'aaaa': np.array([4.0, 4.0])}\n_t = learn_pieces(_V)\nassert _t is not None, 'learn_pieces returns nothing yet'\nassert np.allclose(_t['tea'], [0.5, 0.5]) and np.allclose(_t['ea>'], [1, 0]), 'the mean over all the words that contain the piece'\nassert np.allclose(_t['aaa'], [4, 4])\n_V2 = {'aaaa': np.array([4.0]), 'aaab': np.array([0.0])}\nassert np.allclose(learn_pieces(_V2, 3, 3)['aaa'], 2), 'aaa occurs twice in aaaa, but each word counts once'\nassert vector('tea', _V, _t) is not None, 'vector returns nothing yet'\nassert np.allclose(vector('tea', _V, _t), [1, 0]), 'a known word keeps its own vector'\nassert vector('kulfi', _V, _t) is None\n# teaz: <te tea | <tea are known (each 0.5, 0.5), eaz az> and the others are not\nassert np.allclose(vector('teaz', _V, _t), [0.5, 0.5]), 'the mean of the KNOWN pieces'\nimport numpy as np\n_x, _y = np.array([1.0, 0.0]), np.array([0.0, 1.0])\nassert association(_x, [_x], [_y]) is not None, 'association returns nothing yet'\nassert abs(association(5 * _x, [_x, 3 * _x], [_y]) - 1) < 1e-9, 'the cosine: the length must not matter'\n_r = weat([_x, _x + 0.1 * _y], [_y, _y + 0.2 * _x], [_x], [_y])\nassert _r is not None, 'weat returns nothing yet'\n_e, _p = _r\n_s = np.array([1.0, 0.9 / np.sqrt(1.01), -1.0, -0.8 / np.sqrt(1.04)])\nassert abs(_e - (_s[:2].mean() - _s[2:].mean()) / _s.std(ddof=1)) < 1e-9, 'the gap between the means, divided by the spread over all four (n - 1)'\nassert abs(_p - 1 / 6) < 1e-9, 'there are 6 ways to choose 2 of 4 words, and only the real one has such a large gap'\n_e, _p = weat([_y], [_x], [_x], [_y])\nassert _e < 0 and abs(_p - 1) < 1e-9, 'the other way round: negative, and every division is at least as large'\nassert abs(weat([_x], [_y, _y + _x, _y - _x], [_x], [_y])[1] - 0.25) < 1e-9, 'the groups may have different sizes'\n_v = np.array([0.6, 0.8, 2.0])\n_r = remove(_v, np.array([0.0, 5.0, 0.0]))\nassert _r is not None, 'remove returns nothing yet'\nassert np.allclose(_r, [0.6, 0, 2]), 'g may have any length: normalise it first'\nassert abs(remove(_v, np.array([1.0, 2.0, 3.0])) @ np.array([1.0, 2.0, 3.0])) < 1e-9 and np.allclose(_v, [0.6, 0.8, 2.0]), 'the result is at right angles to g, and v itself stays as it is'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Count, then fit",
+          "description": "GloVe's loss and its slopes.",
+          "tests": "import numpy as np\nassert weight(50) is not None, 'weight returns nothing yet'\nassert np.allclose(weight(np.array([0, 1, 16, 100, 5000])), [0, 0.0316228, 0.2529822, 1, 1]), 'never more than 1'\n_w, _c, _b, _d = np.array([[1.0, 2.0]]), np.array([[1.0, 0.5]]), np.array([0.3]), np.array([0.2])\n_l = loss(_w, _c, _b, _d, np.array([[20.0]]))\nassert _l is not None, 'loss returns nothing yet'\nassert abs(_l - 0.299070 * (2.5 - np.log(20)) ** 2) < 1e-5, 'this is the worked example: about 0.073'\n_g = np.random.default_rng(0)\n_P = [_g.normal(size=(3, 2)), _g.normal(size=(4, 2)), _g.normal(size=3), _g.normal(size=4)]\n_X = np.array([[1.0, 0, 30, 500], [0, 0, 2, 7], [12, 90, 0, 3]])\nassert np.isfinite(loss(*_P, _X)), 'cells with 0 have to be left out'\n_s = slopes(*_P, _X)\nassert _s is not None, 'slopes returns nothing yet'\nassert all(np.shape(a) == np.shape(p) for a, p in zip(_s, _P)), 'one slope for each number'\nfor _k, _name in enumerate(('W', 'C', 'b', 'd')):\n    _slow = np.zeros_like(_P[_k])\n    for _i in np.ndindex(_P[_k].shape):\n        _q = [p.copy() for p in _P]\n        _q[_k][_i] += 1e-5\n        _up = loss(*_q, _X)\n        _q[_k][_i] -= 2e-5\n        _slow[_i] = (_up - loss(*_q, _X)) / 2e-5\n    assert np.allclose(_s[_k], _slow, atol=1e-4, rtol=1e-4), f'the slope for {_name} does not agree with tiny steps. Is the 2 missing?'"
+        },
+        {
+          "id": "m2",
+          "title": "From pieces",
+          "description": "Vectors for unknown words.",
+          "tests": "import numpy as np\nassert pieces('tea') is not None, 'pieces returns nothing yet'\nassert list(pieces('tea')) == ['<te', 'tea', 'ea>', '<tea', 'tea>', '<tea>'], f\"got {pieces('tea')}\"\nassert list(pieces('chai', 3, 4)) == ['<ch', 'cha', 'hai', 'ai>', '<cha', 'chai', 'hai>']\nassert list(pieces('a', 4, 5)) == [], 'if the word is too short, there are no pieces'\n_V = {'tea': np.array([1.0, 0.0]), 'teas': np.array([0.0, 1.0]), 'aaaa': np.array([4.0, 4.0])}\n_t = learn_pieces(_V)\nassert _t is not None, 'learn_pieces returns nothing yet'\nassert np.allclose(_t['tea'], [0.5, 0.5]) and np.allclose(_t['ea>'], [1, 0]), 'the mean over all the words that contain the piece'\nassert np.allclose(_t['aaa'], [4, 4])\n_V2 = {'aaaa': np.array([4.0]), 'aaab': np.array([0.0])}\nassert np.allclose(learn_pieces(_V2, 3, 3)['aaa'], 2), 'aaa occurs twice in aaaa, but each word counts once'\nassert vector('tea', _V, _t) is not None, 'vector returns nothing yet'\nassert np.allclose(vector('tea', _V, _t), [1, 0]), 'a known word keeps its own vector'\nassert vector('kulfi', _V, _t) is None\n# teaz: <te tea | <tea are known (each 0.5, 0.5), eaz az> and the others are not\nassert np.allclose(vector('teaz', _V, _t), [0.5, 0.5]), 'the mean of the KNOWN pieces'"
+        },
+        {
+          "id": "m3",
+          "title": "Measure",
+          "description": "WEAT, and removing a direction.",
+          "tests": "import numpy as np\n_x, _y = np.array([1.0, 0.0]), np.array([0.0, 1.0])\nassert association(_x, [_x], [_y]) is not None, 'association returns nothing yet'\nassert abs(association(5 * _x, [_x, 3 * _x], [_y]) - 1) < 1e-9, 'the cosine: the length must not matter'\n_r = weat([_x, _x + 0.1 * _y], [_y, _y + 0.2 * _x], [_x], [_y])\nassert _r is not None, 'weat returns nothing yet'\n_e, _p = _r\n_s = np.array([1.0, 0.9 / np.sqrt(1.01), -1.0, -0.8 / np.sqrt(1.04)])\nassert abs(_e - (_s[:2].mean() - _s[2:].mean()) / _s.std(ddof=1)) < 1e-9, 'the gap between the means, divided by the spread over all four (n - 1)'\nassert abs(_p - 1 / 6) < 1e-9, 'there are 6 ways to choose 2 of 4 words, and only the real one has such a large gap'\n_e, _p = weat([_y], [_x], [_x], [_y])\nassert _e < 0 and abs(_p - 1) < 1e-9, 'the other way round: negative, and every division is at least as large'\nassert abs(weat([_x], [_y, _y + _x, _y - _x], [_x], [_y])[1] - 0.25) < 1e-9, 'the groups may have different sizes'\n_v = np.array([0.6, 0.8, 2.0])\n_r = remove(_v, np.array([0.0, 5.0, 0.0]))\nassert _r is not None, 'remove returns nothing yet'\nassert np.allclose(_r, [0.6, 0, 2]), 'g may have any length: normalise it first'\nassert abs(remove(_v, np.array([1.0, 2.0, 3.0])) @ np.array([1.0, 2.0, 3.0])) < 1e-9 and np.allclose(_v, [0.6, 0.8, 2.0]), 'the result is at right angles to g, and v itself stays as it is'"
+        }
+      ]
+    }
+  }
+}

@@ -322,6 +322,15 @@ def stable(a, b, n=10, top=2000):
     return float(np.mean([len(set(x) & set(y)) / n for x, y in zip(*near)]))
 
 
+# ---------- D1.5: words from pieces ----------
+@functools.lru_cache(maxsize=None)
+def fasttext():
+    """Like word2vec(2), but with pieces of 3 to 6 letters. Returns (words, unit vectors, neighbours of any string)."""
+    from gensim.models import FastText
+    kv = FastText(books(), vector_size=100, window=2, min_count=20, sg=1, negative=5, sample=1e-3, epochs=10, seed=1, workers=1, min_n=3, max_n=6, bucket=200000).wv
+    return kv.index_to_key, kv.get_normed_vectors(), lambda w, n=4: [a for a, _ in kv.most_similar(w, topn=n)]
+
+
 if __name__ == "__main__":
     for k, (s, n) in cleaning().items():
         print(k, s.round(4), round(s.mean(), 4), n)
