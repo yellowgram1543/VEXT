@@ -1479,8 +1479,8 @@
               "question": "Which method has the largest variance?",
               "options": [
                 "Always predicting the training mean",
-                "Copying the answer of the single nearest neighbour",
-                "A straight line",
+                "Copying the single nearest neighbour",
+                "Fitting one straight regression line",
                 "Averaging the 50 nearest neighbours"
               ],
               "correctAnswer": 1,
@@ -1583,13 +1583,13 @@
           "question": "This search always picks the highest degree. Why?",
           "code": "best = None\nfor degree in range(1, 16):\n    model = fit(x_train, y_train, degree)\n    error = mse(model, x_train, y_train)\n    if best is None or error < best[0]:\n        best = (error, degree)",
           "options": [
-            "`range(1, 16)` starts at the wrong degree",
-            "The error is measured on the training data; it must be computed on the validation data",
-            "`best` must start at 0",
-            "The model must be fitted on the validation data"
+            "`range(1, 16)` starts one degree too low",
+            "Error is measured on training, not validation",
+            "`best` should be initialized to zero first",
+            "The model must be fitted on validation data"
           ],
           "correctAnswer": 1,
-          "explanation": "The training error falls with every extra degree, so the most flexible model always wins."
+          "explanation": "The training error falls with every extra degree, so the most flexible model always wins. Compute `error` on the validation data instead."
         },
         {
           "id": "q8",
@@ -1597,13 +1597,13 @@
           "dimension": "Practical",
           "question": "A learning curve shows a training error of 3% and a validation error of 12%, and the validation error is still falling clearly as data is added. What do you recommend?",
           "options": [
-            "A simpler goal",
-            "Less data, so that training is faster",
-            "Collecting more data is worth it, and so is more regularization",
-            "A much more flexible model"
+            "Switch to a much simpler target metric",
+            "Cut training rows to speed up fitting",
+            "Collect more data or regularize more",
+            "Pick a much more flexible model class"
           ],
           "correctAnswer": 2,
-          "explanation": "A large gap that is still closing: variance, and more data helps."
+          "explanation": "A large gap that is still closing signals variance, so collecting more data and more regularization help."
         },
         {
           "id": "q9",

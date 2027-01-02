@@ -972,10 +972,10 @@
           "dimension": "Intuition",
           "question": "Model 1 has MAE 4 and RMSE 4.2. Model 2 has MAE 3.5 and RMSE 11. What is typical of model 2?",
           "options": [
-            "It's always a bit too high",
-            "It makes the same error every time",
-            "It's worse in every respect",
-            "It's usually more precise, but sometimes extremely wrong"
+            "It predicts a bit too high on every row",
+            "It makes the exact same error every time",
+            "It is worse than model 1 in every metric",
+            "Usually closer, with rare huge mistakes"
           ],
           "correctAnswer": 3,
           "explanation": "A small MAE with a much larger RMSE points to a few very large errors."
@@ -996,13 +996,13 @@
           "question": "The predictions are nearly perfect, but the computed MSE is huge. What's wrong?",
           "code": "print(y.shape)        # (100,)\nprint(p.shape)        # (100, 1)\nmse = np.mean((y - p) ** 2)",
           "options": [
-            "`np.mean` can't handle squares",
-            "NumPy turns `y - p` into a 100 × 100 matrix of all pairs; flatten first with `p.ravel()`",
-            "The square must come after the mean",
-            "The arrays must be sorted"
+            "`np.mean` cannot average squared arrays",
+            "`y - p` broadcasts to 100 × 100; flatten `p`",
+            "Squaring must happen after taking the mean",
+            "Both arrays must be sorted before subtracting"
           ],
           "correctAnswer": 1,
-          "explanation": "This is broadcasting, and there's no error message. Check the shapes before computing a metric: `assert y.shape == p.shape`."
+          "explanation": "NumPy turns `y - p` into a 100 × 100 matrix of all pairs; flatten first with `p.ravel()`. This is broadcasting, and there's no error message. Check the shapes before computing a metric: `assert y.shape == p.shape`."
         },
         {
           "id": "q8",
@@ -1010,10 +1010,10 @@
           "dimension": "Practical",
           "question": "A report says \"$R^2 = 0.85$ (training data)\". What do you ask first?",
           "options": [
-            "Whether the value can be rounded up to 0.9",
-            "Which programming language was used",
-            "How large $R^2$ is on data that wasn't used for training",
-            "Whether the MSE is larger than 1"
+            "Can 0.85 be rounded up to 0.90 cleanly?",
+            "Which language was used to train it?",
+            "What is $R^2$ on held-out test data?",
+            "Is the mean squared error above 1.0?"
           ],
           "correctAnswer": 2,
           "explanation": "On the training data, $R^2$ can be pushed up with any number of useless features."

@@ -872,10 +872,10 @@
               "id": "pcon-1",
               "question": "Which problem should you **not** solve with machine learning?",
               "options": [
-                "Recognising speech",
-                "Converting degrees Celsius to Fahrenheit",
-                "Filtering spam",
-                "Estimating delivery times"
+                "Recognising spoken words in audio",
+                "Converting Celsius to Fahrenheit",
+                "Filtering unwanted spam emails",
+                "Estimating city delivery times"
               ],
               "correctAnswer": 1,
               "explanation": "There's an exact formula for it."
@@ -884,22 +884,22 @@
               "id": "pcon-2",
               "question": "You want to predict in the morning how many cups you'll sell that day. Which feature isn't allowed?",
               "options": [
-                "Yesterday's sales",
-                "The weekday",
-                "The weather forecast",
-                "The amount of money in the till that evening"
+                "Yesterday's total cup sales",
+                "The current day of the week",
+                "The morning weather forecast",
+                "That evening's cash till total"
               ],
               "correctAnswer": 3,
-              "explanation": "In the morning you don't know it yet. A model that uses it can't be used in practice."
+              "explanation": "In the morning you don't know the money in the till that evening yet. A model that uses it can't be used in practice."
             },
             {
               "id": "pcon-3",
               "question": "What happens at inference?",
               "options": [
-                "The finished model makes predictions for new inputs",
-                "The parameters are adjusted",
-                "The data is labelled by people",
-                "The loss function is chosen"
+                "Finished model predicts new inputs",
+                "Model parameters get updated by data",
+                "Humans assign labels to raw records",
+                "Engineers pick the best loss function"
               ],
               "correctAnswer": 0,
               "explanation": "Training finds the parameters, and inference uses them."
@@ -965,13 +965,13 @@
           "dimension": "Intuition",
           "question": "A company has 50,000 customers in a table, without any labels, and wants to know which types exist. What fits?",
           "options": [
-            "Regression",
-            "Classification",
-            "Reinforcement learning",
-            "Unsupervised learning (finding groups)"
+            "Supervised regression model",
+            "Supervised classification model",
+            "Reinforcement learning agent",
+            "Unsupervised clustering model"
           ],
           "correctAnswer": 3,
-          "explanation": "There's no target column. If people first defined and labelled the types, it would become classification."
+          "explanation": "There's no target column, so unsupervised learning (finding groups) fits. If people first defined and labelled the types, it would become classification."
         },
         {
           "id": "q6",
@@ -989,13 +989,13 @@
           "question": "This model has a perfect score, and that's suspicious. What's wrong?",
           "code": "X = table[['temperature', 'weekday', 'cups_sold']]\ny = table['cups_sold']\nmodel.fit(X, y)\nprint(model.score(X, y))   # 1.0",
           "options": [
-            "`fit` must be called twice",
-            "The target `cups_sold` is also among the features, so the model can simply copy it (and it's tested on its training data)",
-            "`weekday` can't be used as a feature",
-            "The score should be negative"
+            "`fit` must be called twice before `score`",
+            "`cups_sold` is leaked right inside `X`",
+            "`weekday` cannot be used in `model.fit`",
+            "`model.score` should return negative MSE"
           ],
           "correctAnswer": 1,
-          "explanation": "Remove the target from `X`, and measure on data that wasn't used for training. If a result is too good to be true, look for a leak first."
+          "explanation": "The model can simply copy the target, and it's also tested on its training data. Remove the target from `X`, and measure on data that wasn't used for training. If a result is too good to be true, look for a leak first."
         },
         {
           "id": "q8",
@@ -1003,13 +1003,13 @@
           "dimension": "Practical",
           "question": "A model predicts cups sold with a mean squared error of 55 on new days. Always predicting the average gives 52. What do you conclude?",
           "options": [
-            "The model is good, because 55 is a small number",
-            "The average can't be a model",
-            "The model hasn't learned anything useful yet. Check the features, the data and the training",
-            "The model needs a larger learning rate"
+            "Good model because 55 is a small error",
+            "Unfair test because averages aren't models",
+            "Model hasn't beaten the simplest baseline",
+            "Bad rate; increase the learning rate now"
           ],
           "correctAnswer": 2,
-          "explanation": "It loses against the simplest baseline. Without that comparison, you might have used it."
+          "explanation": "It hasn't learned anything useful yet, because it loses against the simplest baseline. Check the features, the data and the training. Without that comparison, you might have used it."
         },
         {
           "id": "q9",

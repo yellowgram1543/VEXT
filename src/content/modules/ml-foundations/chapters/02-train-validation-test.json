@@ -839,13 +839,13 @@
           "dimension": "Intuition",
           "question": "Why is it a problem to choose the best features before splitting?",
           "options": [
-            "It takes too long",
-            "The model then has too few features",
-            "Features may only be chosen by hand",
-            "The choice also uses the test rows, so features that fit them by accident are preferred"
+            "Feature selection takes too long to run",
+            "Splitting later leaves too few features",
+            "Features must always be chosen manually",
+            "Test rows leak into the feature choice"
           ],
           "correctAnswer": 3,
-          "explanation": "The test rows have influenced the model, so they aren't new any more."
+          "explanation": "Features that fit the test rows by accident are preferred. The test rows have influenced the model, so they aren't new any more."
         },
         {
           "id": "q6",
@@ -863,13 +863,13 @@
           "question": "What's wrong with this preparation?",
           "code": "scaler = StandardScaler()\nX_train = scaler.fit_transform(X_train)\nX_test = scaler.fit_transform(X_test)",
           "options": [
-            "`StandardScaler` can't be used for test data",
-            "The scaler is fitted again on the test data; use `scaler.transform(X_test)` with the values learned from training",
-            "The test data must be scaled first",
-            "`fit_transform` changes the targets"
+            "`StandardScaler` can't scale test sets",
+            "Scaler is refitted on `X_test` directly",
+            "`X_test` must be scaled before `X_train`",
+            "`fit_transform` overwrites target labels"
           ],
           "correctAnswer": 1,
-          "explanation": "With a second `fit`, the same original value gets different scaled values in training and test. `fit` belongs to training only."
+          "explanation": "Use `scaler.transform(X_test)` with the values learned from training. With a second `fit`, the same original value gets different scaled values in training and test. `fit` belongs to training only."
         },
         {
           "id": "q8",
@@ -877,13 +877,13 @@
           "dimension": "Practical",
           "question": "A model has 98% accuracy in the test and 71% in real use. What do you check first?",
           "options": [
-            "Whether the model has too few parameters",
-            "Whether the learning rate was too small",
-            "Whether information leaked, or whether the real data differs from the test data",
-            "Whether the computer has enough memory"
+            "Too few parameters to fit training data",
+            "Learning rate was set far too small",
+            "Data leakage or a distribution shift",
+            "Not enough RAM to hold test batches"
           ],
           "correctAnswer": 2,
-          "explanation": "A big gap between test and real use almost always means leakage or a distribution shift."
+          "explanation": "A big gap between test and real use almost always means leakage or a distribution shift (real data differs from the test data)."
         },
         {
           "id": "q9",

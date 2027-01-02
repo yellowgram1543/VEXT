@@ -890,10 +890,10 @@
               "id": "pcon-2",
               "question": "Which assumption leads to the squared error as a loss?",
               "options": [
-                "The features are normally distributed",
-                "The weights are small",
-                "The noise in the target is normally distributed, with the same variance everywhere",
-                "The data has no outliers in the features"
+                "Features are normally distributed around zero",
+                "Regression weights are small and regularized",
+                "Target noise is Gaussian with equal variance",
+                "Features contain no extreme outlier values"
               ],
               "correctAnswer": 2,
               "explanation": "What counts is the distribution of the target around the prediction, not that of the features."
@@ -971,13 +971,13 @@
           "dimension": "Intuition",
           "question": "Two coins: one shows heads 2 times in 2 tosses, and the other 95 times in 100. For which one does a prior \"coins are usually fair\" change the estimate more?",
           "options": [
-            "For both equally",
-            "For the second one",
-            "For neither",
-            "For the first one, because two tosses carry little information"
+            "For both coins in the exact same way",
+            "For the second coin (95 of 100)",
+            "For neither coin at any prior strength",
+            "For the first coin, with fewer tosses"
           ],
           "correctAnswer": 3,
-          "explanation": "With imaginary tosses 5 + 5, the first goes from 100% to 58%, and the second from 95% to 91%."
+          "explanation": "Two tosses carry little information. With imaginary tosses 5 + 5, the first goes from 100% to 58%, and the second from 95% to 91%."
         },
         {
           "id": "q6",
@@ -995,13 +995,13 @@
           "question": "With 20 examples this works. With 20,000, every parameter gets the score 0. Why?",
           "code": "def score(theta, data):\n    return np.prod(probability(data, theta))",
           "options": [
-            "`np.prod` only works for small arrays",
-            "The product of many probabilities is rounded to 0; use `np.sum(np.log(...))` instead",
-            "The probabilities are negative",
-            "The data must be sorted"
+            "`np.prod` fails on arrays over 1,000 items",
+            "Product underflows to 0; sum logs instead",
+            "Probabilities can be negative in practice",
+            "Data points must be sorted before multiplying"
           ],
           "correctAnswer": 1,
-          "explanation": "This is called underflow. The log-likelihood has its maximum at the same place and stays an ordinary number."
+          "explanation": "This is called underflow. Use `np.sum(np.log(...))` instead. The log-likelihood has its maximum at the same place and stays an ordinary number."
         },
         {
           "id": "q8",
@@ -1009,13 +1009,13 @@
           "dimension": "Practical",
           "question": "A new medicine helped 4 of 4 patients. A report says: \"Success rate 100%.\" What do you say?",
           "options": [
-            "Correct, the numbers prove it",
-            "The rate must be 50%, because there are two outcomes",
-            "100% is the maximum likelihood estimate, but with 4 patients many other rates fit nearly as well. Give an uncertainty, or combine it with earlier knowledge",
-            "One should use the median"
+            "Correct; four successes prove a 100% rate",
+            "The true rate must be 50% by symmetry",
+            "It's the MLE, but add uncertainty for 4 cases",
+            "Report the median instead of the success rate"
           ],
           "correctAnswer": 2,
-          "explanation": "Even with a true rate of 80%, 4 of 4 would happen in about 41% of cases ($0.8^4$)."
+          "explanation": "100% is the maximum likelihood estimate, but with 4 patients many other rates fit nearly as well. Combine it with earlier knowledge or report an interval. Even with a true rate of 80%, 4 of 4 would happen in about 41% of cases ($0.8^4$)."
         },
         {
           "id": "q9",

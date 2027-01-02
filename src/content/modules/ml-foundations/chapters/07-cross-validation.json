@@ -1202,10 +1202,10 @@
               "id": "pcon-1",
               "question": "Why is the error from 2-fold cross-validation usually a little too high?",
               "options": [
-                "Because the data isn't shuffled",
-                "Because each model learns from only half of the data",
-                "Because the validation parts overlap",
-                "Because two is an even number"
+                "The rows aren't shuffled before splitting",
+                "Each model trains on only half the data",
+                "Validation folds overlap with each other",
+                "Two folds always underestimate variance"
               ],
               "correctAnswer": 1,
               "explanation": "The final model gets all the data and is usually better than these two."
@@ -1214,10 +1214,10 @@
               "id": "pcon-2",
               "question": "You compare 6 settings. Should they all use the same folds?",
               "options": [
-                "No, new folds each time, for more variety",
-                "It doesn't matter",
-                "Only for classification",
-                "Yes, then all face the same examples, and the comparison is fair"
+                "No; fresh random folds add more variety",
+                "No; fold choices never change rankings",
+                "Only when solving classification tasks",
+                "Yes; all settings face the same splits"
               ],
               "correctAnswer": 3,
               "explanation": "Otherwise, one setting may win because it happened to get easier parts."
@@ -1319,13 +1319,13 @@
           "question": "The cross-validation score is excellent, but new data disappoints. What's wrong here?",
           "code": "X = StandardScaler().fit_transform(X)\nX = SelectKBest(k=10).fit_transform(X, y)\nscores = cross_val_score(model, X, y, cv=5)",
           "options": [
-            "`cv` must be 10",
-            "Scaling and feature selection used all rows before the split; put them and the model into a `Pipeline`, and cross-validate that",
-            "`SelectKBest` must come before the scaling",
-            "`cross_val_score` needs the test data"
+            "`cv` should be increased from 5 to 10",
+            "Wrap scaler and selector in a `Pipeline`",
+            "Put `SelectKBest` ahead of the scaler",
+            "Pass the test set to `cross_val_score`"
           ],
           "correctAnswer": 1,
-          "explanation": "Especially the feature selection has already seen the targets of the validation rows."
+          "explanation": "Scaling and feature selection used all rows before the split; especially the feature selection has already seen the targets of the validation rows."
         },
         {
           "id": "q8",
@@ -1333,13 +1333,13 @@
           "dimension": "Practical",
           "question": "The accuracies of five folds are 91%, 90%, 92%, 58% and 91%. What do you do?",
           "options": [
-            "Report the average and move on",
-            "Leave out the fold with 58%",
-            "Look at the fold with 58%: its examples may be special, or something is wrong with the data",
-            "Use 3 folds instead"
+            "Report the 84.4% mean and move on",
+            "Drop the 58% fold from the average",
+            "Inspect the 58% fold for anomalies",
+            "Re-run using 3 folds instead of 5"
           ],
           "correctAnswer": 2,
-          "explanation": "A single fold that stands out often points to a group of unusual cases, sorted data or a mistake. The average would hide it."
+          "explanation": "Its examples may be special, or something is wrong with the data. A single fold that stands out often points to a group of unusual cases, sorted data or a mistake. The average would hide it."
         },
         {
           "id": "q9",

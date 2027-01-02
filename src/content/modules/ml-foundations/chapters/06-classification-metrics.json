@@ -1511,10 +1511,10 @@
               "id": "pcon-2",
               "question": "99% of all parts are fine. A model has an accuracy of 98.5%. What do you conclude?",
               "options": [
-                "An excellent model",
-                "It's worse than always saying \"fine\"",
-                "Its recall is 98.5%",
-                "Its precision is 99%"
+                "It is an excellent production model",
+                "It loses to always predicting \"fine\"",
+                "Its faulty recall equals 98.5%",
+                "Its faulty precision equals 99%"
               ],
               "correctAnswer": 1,
               "explanation": "The baseline has 99%. Look at precision and recall for the faulty parts: the model may still be useful."
@@ -1523,10 +1523,10 @@
               "id": "pcon-3",
               "question": "You double all scores of a model. What happens to the AUC?",
               "options": [
-                "It stays the same",
-                "It doubles",
-                "It halves",
-                "It becomes 1"
+                "It stays exactly the same",
+                "It becomes twice as large",
+                "It drops to half its value",
+                "It jumps straight to 1.0"
               ],
               "correctAnswer": 0,
               "explanation": "The AUC depends only on the order of the scores, and doubling doesn't change that."
@@ -1592,13 +1592,13 @@
           "dimension": "Intuition",
           "question": "A filter deletes emails that it takes for spam, and nobody checks them. What should you do?",
           "options": [
-            "Lower the threshold so that all spam is caught",
-            "Look only at the accuracy",
-            "Aim for the highest possible recall",
-            "Use a high threshold: high precision, even if some spam gets through"
+            "Lower threshold to catch all spam",
+            "Optimize overall accuracy alone",
+            "Aim for highest possible recall",
+            "Raise threshold for high precision"
           ],
           "correctAnswer": 3,
-          "explanation": "An important email that's deleted is much worse than one spam mail more in the inbox."
+          "explanation": "Even if some spam gets through, an important email that's deleted is much worse than one spam mail more in the inbox."
         },
         {
           "id": "q6",
@@ -1616,13 +1616,13 @@
           "question": "The AUC is much lower than expected, and the ROC curve has only a single corner. What's wrong?",
           "code": "pred = (scores >= 0.5).astype(int)\nprint(roc_auc_score(y_test, pred))",
           "options": [
-            "`roc_auc_score` needs the accuracy first",
-            "It gets the 0/1 decisions instead of the scores; use `roc_auc_score(y_test, scores)`",
-            "The threshold must be 0",
-            "The arguments must be sorted"
+            "`roc_auc_score` expects accuracy first",
+            "It uses 0/1 labels instead of `scores`",
+            "The threshold should be lowered to 0",
+            "Both arrays need to be sorted first"
           ],
           "correctAnswer": 1,
-          "explanation": "After the cut at 0.5, all the information about the order is lost. The AUC needs the original scores."
+          "explanation": "Use `roc_auc_score(y_test, scores)`. After the cut at 0.5, all the information about the order is lost. The AUC needs the original scores."
         },
         {
           "id": "q8",
@@ -1630,13 +1630,13 @@
           "dimension": "Practical",
           "question": "A fraud model has an AUC of 0.97. The team that checks its alarms complains that 9 out of 10 are wrong. How does this fit together?",
           "options": [
-            "The AUC must have been computed wrongly",
-            "The team is checking badly",
-            "Fraud is rare, so even a low false positive rate leads to many false alarms; look at the precision",
-            "The model has a recall of 10%"
+            "The AUC calculation has a formula bug",
+            "The review team checks the alerts badly",
+            "Rare fraud creates many false alarms",
+            "The model catches 10% of real fraud"
           ],
           "correctAnswer": 2,
-          "explanation": "The ROC curve divides false alarms by the huge number of honest payments. The team sees their absolute number."
+          "explanation": "Fraud is rare, so even a low false positive rate leads to many false alarms; look at the precision. The ROC curve divides false alarms by the huge number of honest payments. The team sees their absolute number."
         },
         {
           "id": "q9",
