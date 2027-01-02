@@ -594,6 +594,15 @@
           "content": "**Spam filters.** In the early 2000s, naive Bayes made spam bearable. Before that, people wrote rules by hand, and spammers simply changed a word. Modern filters do much more, yet the core idea of learning from what users flag as spam stayed.\n\n**The baseline for text.** Naive Bayes trains in seconds for sorting support tickets, detecting languages, or judging reviews. If a large neural network is only 1% better, ask whether it's worth the price.\n\n**Learning on the go.** When data arrives continuously, you simply update the counts using `partial_fit` in scikit-learn.\n\n**Few examples.** With 30 labelled texts per class, a simple model with strong assumptions often beats a flexible one. That's the balance between bias and variance again (B1.3).\n\n**Thinking in evidence.** Asking \"how much more probable is this observation under A than under B?\" helps far beyond spam."
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: naive Bayes",
+            "body": "The three versions from this chapter are three classes. Choose by the kind of feature:\n\n- **Word counts:** `MultinomialNB(alpha=1.0)`. Before it comes a `CountVectorizer()`, which turns texts into a table of counts.\n- **Yes or no:** `BernoulliNB()`. It also uses what's missing.\n- **Measurements:** `GaussianNB()`, a bell curve for each feature and class.\n\nWhere do you find the numbers?\n\n- **The smoothing** $\\alpha$: the setting `alpha`.\n- **The prior** $\\ln P(c)$: `class_log_prior_`.\n- **The likelihoods** $\\ln P(x_j \\mid c)$: `feature_log_prob_`, one row per class. Everything is already a logarithm, so prediction only adds.\n- **The bells** of `GaussianNB`: `theta_` holds the means, and `var_` holds the *variances*, not the standard deviations.\n- **More data later:** `partial_fit` only updates the counts.\n\n**Two traps.** Put the vectorizer and the model into *one* pipeline. Otherwise, the vocabulary is built with the test texts as well, or new texts get different columns. And don't trust `predict_proba` too much: as you've seen, naive Bayes is often far too sure. If you need honest probabilities, put a `CalibratedClassifierCV` around it (B1.6)."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -798,6 +807,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "copies   accuracy   average confidence\n     1      75.1%                75.5%\n     2      75.1%                85.5%\n     5      75.1%                93.9%\n    20      75.1%                98.4%"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: a spam filter with a pipeline",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.naive_bayes import BernoulliNB, GaussianNB, MultinomialNB\nfrom sklearn.pipeline import make_pipeline\ntexts = ['win a free phone now', 'free money click now', 'click and win', 'free free free prize',\n         'see you at the stall', 'the chai is free today', 'are you at home now', 'meet me at the stall']\nspam = np.array([1, 1, 1, 1, 0, 0, 0, 0])\n\nmodel = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(texts, spam)\nwords, nb = model[0], model[-1]\nnew = ['free chai at the stall', 'win free bitcoin']\nfor t, p in zip(new, model.predict_proba(new)):\n    print(f'{t:<24} spam {p[1]:.0%}')\nprint(\"is 'bitcoin' known?\", 'bitcoin' in words.vocabulary_, \"  (unknown words are simply left out)\")\n\nj = words.vocabulary_['free']\ncount, n_c, V = nb.feature_count_[1, j], nb.feature_count_[1].sum(), len(words.vocabulary_)\nprint(f'P(free | spam): by hand ({count:.0f} + 1) / ({n_c:.0f} + {V}) = {(count + 1) / (n_c + V):.4f}   scikit-learn {np.exp(nb.feature_log_prob_[1, j]):.4f}')\nprint('log scores by hand:', (words.transform(new[:1]) @ nb.feature_log_prob_.T + nb.class_log_prior_).round(2), '  the larger one wins')\n\nyes_no = make_pipeline(CountVectorizer(binary=True), BernoulliNB()).fit(texts, spam)\nprint('the same message with BernoulliNB: spam', f'{yes_no.predict_proba(new[:1])[0, 1]:.0%}')\nminutes = np.array([[4], [5], [6], [14], [15], [19]])\nbells = GaussianNB().fit(minutes, [0, 0, 0, 1, 1, 1])\nprint('GaussianNB: means', bells.theta_.ravel(), '  variances', bells.var_.ravel().round(2), '  8 minutes ->', bells.predict([[8]])[0])",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "free chai at the stall   spam 6%\nwin free bitcoin         spam 92%\nis 'bitcoin' known? False   (unknown words are simply left out)\nP(free | spam): by hand (5 + 1) / (15 + 20) = 0.1714   scikit-learn 0.1714\nlog scores by hand: [[-13.88 -16.68]]   the larger one wins\nthe same message with BernoulliNB: spam 2%\nGaussianNB: means [ 5. 16.]   variances [0.67 4.67]   8 minutes -> 0"
           }
         },
         {
