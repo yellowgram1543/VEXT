@@ -1289,25 +1289,25 @@
               "id": "pcon-2",
               "question": "What does a condition number of $10^6$ mean in practice?",
               "options": [
-                "The matrix has $10^6$ rows",
-                "Relative errors in the data can be amplified up to a million times; expect to lose about 6 digits",
-                "The determinant is $10^6$",
-                "The matrix is singular"
+                "The feature matrix has roughly $10^6$ rows",
+                "Relative errors can grow $10^6\\times$ (losing ~6 digits)",
+                "The determinant of the matrix equals $10^6$",
+                "The matrix is singular and has no inverse"
               ],
               "correctAnswer": 1,
-              "explanation": "$\\kappa$ bounds the error amplification when solving with $A$."
+              "explanation": "$\\kappa$ bounds the error amplification when solving with $A$: relative errors in the data can be amplified up to a million times, so expect to lose about 6 digits."
             },
             {
               "id": "pcon-3",
               "question": "When does the pseudo-inverse give a different answer from the normal equations?",
               "options": [
-                "Never",
-                "When the columns of $A$ are dependent: the normal equations fail, while $A^+$ still returns the shortest least-squares solution",
-                "When $A$ is square",
-                "When $\\mathbf{b} = \\mathbf{0}$"
+                "Never; both methods always return the exact same vector",
+                "When the columns of $A$ are linearly dependent",
+                "Whenever the matrix $A$ is square and invertible",
+                "Whenever the right-hand side is $\\mathbf{b} = \\mathbf{0}$"
               ],
               "correctAnswer": 1,
-              "explanation": "With independent columns they agree; $A^+$ also handles the rank-deficient case."
+              "explanation": "With independent columns they agree. When the columns of $A$ are dependent, the normal equations fail ($A^\\top A$ is singular), while $A^+$ still returns the shortest least-squares solution."
             }
           ]
         }
@@ -1402,13 +1402,13 @@
           "question": "Rebuilding a $5 \\times 3$ matrix from its SVD raises a shape error. What's the fix?",
           "code": "import numpy as np\nA = np.random.default_rng(0).normal(size=(5, 3))\nU, s, Vt = np.linalg.svd(A)\nB = U @ np.diag(s) @ Vt     # ValueError: shapes (5,5) and (3,3) not aligned",
           "options": [
-            "Use the thin SVD: `np.linalg.svd(A, full_matrices=False)` gives `U` of shape 5 × 3",
-            "Transpose `A` first",
-            "Use `np.diag(s, 5)`",
-            "SVD only works for square matrices"
+            "Use `np.linalg.svd(A, full_matrices=False)`",
+            "Transpose `A` before calling `np.linalg.svd`",
+            "Pad the diagonal using `np.diag(s, 5)` instead",
+            "Nothing; SVD only works for square matrices"
           ],
           "correctAnswer": 0,
-          "explanation": "By default $U$ is $5 \\times 5$ (a full orthonormal basis), but there are only 3 singular values. The thin SVD keeps the 3 columns that matter."
+          "explanation": "By default $U$ is $5 \\times 5$ (a full orthonormal basis), but there are only 3 singular values. The thin SVD (`full_matrices=False`) gives `U` of shape 5 × 3, keeping the 3 columns that matter."
         },
         {
           "id": "q8",
@@ -1416,13 +1416,13 @@
           "dimension": "Practical",
           "question": "Your regression's feature matrix has condition number $10^{12}$ and the fitted coefficients swing wildly when you add a few data points. What's going on?",
           "options": [
-            "Some features are (almost) linear combinations of others; the coefficients aren't identifiable, so regularise or drop/combine features",
-            "The model needs more layers",
-            "The learning rate is too high",
-            "Nothing; large condition numbers are good"
+            "Near-collinear features make weights unstable, so regularise or drop redundant features",
+            "The regression model is too shallow and needs hidden layers to fit the data stably",
+            "The learning rate is set too high, causing gradient descent to bounce past the minimum",
+            "Nothing is wrong; a large condition number means the features carry strong signal"
           ],
           "correctAnswer": 0,
-          "explanation": "A huge $\\kappa$ means near-collinearity: tiny data changes produce huge coefficient changes."
+          "explanation": "A huge $\\kappa$ means some features are (almost) linear combinations of others (near-collinearity): the coefficients aren't identifiable, and tiny data changes produce huge coefficient changes. Regularise or drop/combine features."
         },
         {
           "id": "q9",

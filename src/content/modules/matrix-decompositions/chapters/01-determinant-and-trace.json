@@ -720,10 +720,10 @@
               "id": "pcon-2",
               "question": "Why do computers use elimination instead of cofactor expansion?",
               "options": [
-                "Cofactor expansion is wrong for big matrices",
-                "Cofactor expansion needs about $n!$ operations, elimination about $n^3$",
-                "Elimination doesn't need the matrix to be square",
-                "They give different answers"
+                "Cofactor expansion gives wrong determinants for large matrices",
+                "Cofactor expansion needs about $n!$ operations, while elimination needs $n^3$",
+                "Elimination works on rectangular matrices too, not only square ones",
+                "The two methods use different definitions and return different values"
               ],
               "correctAnswer": 1,
               "explanation": "Both give the same answer, but at a wildly different cost: $20! \\approx 2.4 \\times 10^{18}$ versus $20^3 = 8000$."
@@ -732,10 +732,10 @@
               "id": "pcon-3",
               "question": "Which is equivalent to $\\det(A) \\neq 0$ for square $A$?",
               "options": [
-                "All entries are nonzero",
+                "Every individual entry of $A$ is nonzero",
                 "The columns of $A$ are linearly independent",
-                "$A$ is symmetric",
-                "$\\operatorname{tr}(A) \\neq 0$"
+                "The matrix $A$ is symmetric ($A = A^\\top$)",
+                "The trace of $A$ is nonzero ($\\operatorname{tr}(A) \\neq 0$)"
               ],
               "correctAnswer": 1,
               "explanation": "Nonzero determinant ⟺ full rank ⟺ independent columns ⟺ invertible."
@@ -822,13 +822,13 @@
           "question": "This check says the matrix is invertible, but it isn't (row 3 = 2·row 2 − row 1). Why, and what's the fix?",
           "code": "import numpy as np\nA = np.array([[0.1, 0.2, 0.3], [0.4, 0.5, 0.6], [0.7, 0.8, 0.9]])\nprint(np.linalg.det(A))          # something tiny like 6.7e-18\nprint(np.linalg.det(A) != 0)     # True  -> 'invertible'?",
           "options": [
-            "Rounding errors make the computed determinant tiny but nonzero; use `np.linalg.matrix_rank(A) < 3` (or the condition number) instead of `det != 0`",
-            "`np.linalg.det` is wrong for integer matrices",
-            "The determinant should be computed by hand",
-            "Use `np.linalg.det(A.T)`"
+            "Floating-point rounding leaves a tiny nonzero value; check `np.linalg.matrix_rank(A)` instead",
+            "`np.linalg.det` uses integer division on floats and loses the sign of the determinant",
+            "Determinants of singular matrices must be computed symbolically by hand rather than in NumPy",
+            "Transposing fixes the rounding error, so check `np.linalg.det(A.T) != 0` instead"
           ],
           "correctAnswer": 0,
-          "explanation": "0.1, 0.2, … aren't exact in binary, so floating-point elimination leaves a tiny leftover instead of 0. Exact comparisons with floats are unreliable; rank (with a tolerance) or the condition number are the robust tests."
+          "explanation": "0.1, 0.2, … aren't exact in binary, so floating-point elimination leaves a tiny nonzero leftover instead of 0. Exact comparisons with floats (`det != 0`) are unreliable; use `np.linalg.matrix_rank(A) < 3` (with a tolerance) or the condition number instead."
         },
         {
           "id": "q8",
@@ -836,13 +836,13 @@
           "dimension": "Practical",
           "question": "You compute the covariance matrix of your features and its determinant is 0 (and its rank is less than the number of features). What does that tell you?",
           "options": [
-            "Some feature is an exact linear combination of others (redundant), so the Gaussian density and $\\Sigma^{-1}$ don't exist",
-            "All features are independent",
-            "The data has no variance at all",
-            "The model will be very accurate"
+            "At least one feature is an exact linear combination of the others, so $\\Sigma^{-1}$ doesn't exist",
+            "Every pair of features is completely independent, which makes all off-diagonal entries equal zero",
+            "The dataset has zero variance in every feature, meaning all rows in the table are identical",
+            "The covariance matrix is well-conditioned, so any linear model trained on it will be very accurate"
           ],
           "correctAnswer": 0,
-          "explanation": "A singular covariance matrix means the data lies in a lower-dimensional subspace. Drop the redundant feature or regularise ($\\Sigma + \\epsilon I$)."
+          "explanation": "A singular covariance matrix means some feature is redundant (the data lies in a lower-dimensional subspace), so the Gaussian density and $\\Sigma^{-1}$ don't exist. Drop the redundant feature or regularise ($\\Sigma + \\epsilon I$)."
         },
         {
           "id": "q9",

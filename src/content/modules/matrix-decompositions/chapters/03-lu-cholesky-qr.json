@@ -731,10 +731,10 @@
               "id": "pcon-1",
               "question": "What does $L$ in $A = LU$ contain?",
               "options": [
-                "The inverse of $A$",
-                "The multipliers used during elimination",
-                "The eigenvalues of $A$",
-                "An orthonormal basis"
+                "The matrix inverse $A^{-1}$ of the original system",
+                "The elimination multipliers used on each row",
+                "The eigenvalues of $A$ along its diagonal",
+                "An orthonormal basis for the column space of $A$"
               ],
               "correctAnswer": 1,
               "explanation": "$L$ records how much of each row was subtracted; $U$ is the result."
@@ -743,10 +743,10 @@
               "id": "pcon-2",
               "question": "Why is $\\mathbf{x} = \\boldsymbol{\\mu} + L\\mathbf{z}$ (with $\\Sigma = LL^\\top$, $\\mathbf{z}$ standard normal) a sample from $\\mathcal{N}(\\boldsymbol{\\mu}, \\Sigma)$?",
               "options": [
-                "Because $L$ is triangular",
+                "Because $L$ is a lower-triangular matrix",
                 "Because $\\operatorname{Cov}(L\\mathbf{z}) = L\\operatorname{Cov}(\\mathbf{z})L^\\top = LL^\\top = \\Sigma$",
-                "Because $\\mathbf{z}$ has mean $\\boldsymbol{\\mu}$",
-                "It isn't"
+                "Because $\\mathbf{z}$ already has mean $\\boldsymbol{\\mu}$",
+                "It isn't; its covariance is $L^2$ instead"
               ],
               "correctAnswer": 1,
               "explanation": "Linear maps of Gaussians are Gaussian, with covariance transformed as $L\\,\\Sigma_z\\,L^\\top$."
@@ -867,13 +867,13 @@
           "question": "A Gaussian-process fit crashes. The training data contains the same input twice. What's the cause and the standard fix?",
           "code": "import numpy as np\nX = np.array([[0.0], [1.0], [1.0], [2.0]])          # x = 1.0 appears twice\nK = np.exp(-0.5 * (X - X.T) ** 2)                  # kernel matrix\nL = np.linalg.cholesky(K)   # LinAlgError: Matrix is not positive definite",
           "options": [
-            "Duplicate inputs make two rows of K identical, so K is singular (only semidefinite); add a small jitter: `np.linalg.cholesky(K + 1e-6 * np.eye(len(K)))`",
-            "The kernel formula is wrong",
-            "Cholesky only works on 2 × 2 matrices",
-            "Use `np.linalg.inv(K)` instead"
+            "Duplicate inputs make `K` singular, so add small diagonal jitter: `K + 1e-6 * np.eye(len(K))`",
+            "The squared exponential kernel formula has the wrong sign in the exponent, so change `-0.5` to `+0.5`",
+            "`np.linalg.cholesky` only supports 2 × 2 matrices and crashes on any 4 × 4 kernel matrix",
+            "Replace `np.linalg.cholesky(K)` with `np.linalg.inv(K)` to avoid the positive-definite check"
           ],
           "correctAnswer": 0,
-          "explanation": "Identical rows mean $\\det K = 0$. A tiny diagonal jitter (often interpreted as observation noise) restores positive definiteness."
+          "explanation": "Duplicate inputs make two rows of $K$ identical, so $K$ is singular (only semidefinite, $\\det K = 0$). A tiny diagonal jitter (`np.linalg.cholesky(K + 1e-6 * np.eye(len(K)))`, often interpreted as observation noise) restores positive definiteness."
         },
         {
           "id": "q8",
@@ -881,13 +881,13 @@
           "dimension": "Practical",
           "question": "A simulation draws tea and snack sales as $\\mathbf{x} = \\boldsymbol{\\mu} + L\\mathbf{z}$ with $L = \\begin{bmatrix} 4 & 0 \\\\ 3 & 4 \\end{bmatrix}$. Why do simulated tea and snack sales go up and down together?",
           "options": [
-            "Both depend on the same random number $z_1$ (tea $= 50 + 4z_1$, snacks $= 30 + 3z_1 + 4z_2$)",
-            "Because $\\boldsymbol{\\mu}$ is positive",
-            "Because $L$ is triangular",
-            "They don't"
+            "Both depend on the same random draw $z_1$",
+            "Because both entries of the mean $\\boldsymbol{\\mu}$ are positive",
+            "Because any lower-triangular matrix creates positive correlation",
+            "They don't; tea and snack sales are independent here"
           ],
           "correctAnswer": 0,
-          "explanation": "The off-diagonal 3 mixes $z_1$ into snacks, creating covariance $4 \\cdot 3 = 12$."
+          "explanation": "Both depend on $z_1$ (tea $= 50 + 4z_1$, snacks $= 30 + 3z_1 + 4z_2$). The off-diagonal 3 mixes $z_1$ into snacks, creating covariance $4 \\cdot 3 = 12$."
         },
         {
           "id": "q9",

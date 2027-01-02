@@ -947,13 +947,13 @@
               "id": "pcon-1",
               "question": "What does $A = PDP^{-1}$ mean geometrically?",
               "options": [
-                "$A$ is a rotation",
-                "In the basis of its eigenvectors, $A$ just stretches each axis by its eigenvalue",
-                "$A$ is symmetric",
-                "$A$ is invertible"
+                "That $A$ is a pure rotation that preserves every length",
+                "That in its eigenbasis, $A$ stretches each axis by $\\lambda_i$",
+                "That $A$ must be a symmetric matrix with real entries",
+                "That $A$ is always invertible with no zero eigenvalues"
               ],
               "correctAnswer": 1,
-              "explanation": "Change to eigen-coordinates, stretch along each axis, and change back."
+              "explanation": "Change to eigen-coordinates, stretch along each axis by its eigenvalue, and change back."
             },
             {
               "id": "pcon-2",
@@ -971,10 +971,10 @@
               "id": "pcon-3",
               "question": "$x_{t+1} = Ax_t$ with eigenvalues $0.9$ and $0.5$. What happens long-term?",
               "options": [
-                "It explodes",
+                "It explodes along the larger eigenvalue direction",
                 "It decays to 0, slowest along the $0.9$ eigenvector",
-                "It stays constant",
-                "It rotates forever"
+                "It stays constant at its starting distance from 0",
+                "It rotates around the origin forever without shrinking"
               ],
               "correctAnswer": 1,
               "explanation": "Both $|\\lambda| < 1$; $0.5^t$ dies first, then $0.9^t$."
@@ -1083,13 +1083,13 @@
           "question": "This computes $A^{10}$ for a non-symmetric $A$ but disagrees with `np.linalg.matrix_power`. What's the bug?",
           "code": "import numpy as np\nA = np.array([[4.0, 1.0], [2.0, 3.0]])\nvals, P = np.linalg.eig(A)\nA10 = P @ np.diag(vals ** 10) @ P.T     # wrong!",
           "options": [
-            "`P.T` is not `P^-1` here (the eigenvectors aren't orthonormal): use `np.linalg.inv(P)`",
-            "`vals ** 10` should be `vals * 10`",
-            "`eig` should be `eigh`",
-            "The order should be `P.T @ D @ P`"
+            "`P.T` isn't `P^-1` here; use `np.linalg.inv(P)`",
+            "`vals ** 10` should be written as `vals * 10`",
+            "`np.linalg.eig` should be replaced by `np.linalg.eigh`",
+            "The order should be `P.T @ np.diag(vals ** 10) @ P`"
           ],
           "correctAnswer": 0,
-          "explanation": "Only symmetric matrices have orthonormal eigenvectors. (Switching to `eigh` would be wrong too: it assumes symmetry and would silently give a different matrix.)"
+          "explanation": "Only symmetric matrices have orthonormal eigenvectors, so for non-symmetric $A$, `P.T` is not `P^-1`. Use `np.linalg.inv(P)`. (Switching to `eigh` would be wrong too: it assumes symmetry and would silently give a different matrix.)"
         },
         {
           "id": "q8",
@@ -1097,13 +1097,13 @@
           "dimension": "Practical",
           "question": "You whiten a dataset by multiplying centred data by $\\Sigma^{-1/2} = Q\\Lambda^{-1/2}Q^\\top$. What does the result look like, and when would this fail?",
           "options": [
-            "Covariance $I$: uncorrelated features with unit variance; it fails if some eigenvalue of $\\Sigma$ is 0 (redundant features)",
-            "All features become 0",
-            "Features become perfectly correlated",
-            "It always works, for any data"
+            "Covariance $I$; fails if $\\Sigma$ has a zero eigenvalue",
+            "All features shrink to 0; fails if means are nonzero",
+            "Features become perfectly correlated; fails for large $n$",
+            "Covariance $I$; always succeeds for every possible dataset"
           ],
           "correctAnswer": 0,
-          "explanation": "$\\Sigma^{-1/2}\\Sigma\\Sigma^{-1/2} = I$. A zero eigenvalue makes $\\Lambda^{-1/2}$ undefined; in practice add a small $\\epsilon$ or drop that direction."
+          "explanation": "$\\Sigma^{-1/2}\\Sigma\\Sigma^{-1/2} = I$, giving uncorrelated features with unit variance. A zero eigenvalue (redundant features) makes $\\Lambda^{-1/2}$ undefined; in practice add a small $\\epsilon$ or drop that direction."
         },
         {
           "id": "q9",

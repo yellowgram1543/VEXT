@@ -1337,10 +1337,10 @@
               "id": "pcon-1",
               "question": "Why must an eigenvector be nonzero?",
               "options": [
-                "Because $A\\mathbf{0} = \\lambda\\mathbf{0}$ for every $\\lambda$, so it would tell us nothing",
-                "Because zero has no length",
-                "Because eigenvalues must be positive",
-                "It doesn't have to be"
+                "Because $A\\mathbf{0} = \\lambda\\mathbf{0}$ holds for every $\\lambda$, so it tells us nothing",
+                "Because the zero vector has length zero and cannot be multiplied by a matrix",
+                "Because every eigenvalue of a real matrix is required to be strictly positive",
+                "It doesn't have to be nonzero; the zero vector counts as an eigenvector for every matrix"
               ],
               "correctAnswer": 0,
               "explanation": "Allowing $\\mathbf{0}$ would make every number an eigenvalue of every matrix."
@@ -1349,10 +1349,10 @@
               "id": "pcon-2",
               "question": "What does power iteration converge to (for a typical start)?",
               "options": [
-                "The smallest eigenvalue's eigenvector",
-                "The eigenvector of the eigenvalue with the largest absolute value",
-                "The zero vector",
-                "A random vector"
+                "The eigenvector of the smallest eigenvalue in absolute value",
+                "The eigenvector of the largest eigenvalue in absolute value",
+                "The zero vector, because dividing shrinks the vector each step",
+                "A random unit vector that changes unpredictably on every step"
               ],
               "correctAnswer": 1,
               "explanation": "Each multiplication scales component $i$ by $\\lambda_i$, so the largest $|\\lambda|$ dominates."
@@ -1361,10 +1361,10 @@
               "id": "pcon-3",
               "question": "A matrix has eigenvalues $3$ and $0$. Which is true?",
               "options": [
-                "It is invertible",
-                "It is singular, with determinant 0",
-                "Its trace is 0",
-                "It is a rotation"
+                "It is invertible, with a nonzero determinant",
+                "It is singular, with determinant equal to 0",
+                "Its trace is 0, since one eigenvalue is 0",
+                "It is a pure rotation in the plane"
               ],
               "correctAnswer": 1,
               "explanation": "$\\det = 3 \\cdot 0 = 0$; a crushed direction means no inverse."
@@ -1437,10 +1437,10 @@
           "dimension": "Theory",
           "question": "What are the eigenvalues of a 2D rotation by 90°?",
           "options": [
-            "1 and 1",
-            "1 and −1",
-            "$i$ and $-i$: no real eigenvalues",
-            "0 and 1"
+            "Both equal to 1 (repeated real root)",
+            "1 and −1 (opposite real roots)",
+            "$i$ and $-i$ (no real eigenvalues)",
+            "0 and 1 (singular real roots)"
           ],
           "correctAnswer": 2,
           "explanation": "$\\lambda^2 + 1 = 0$. Geometrically, a 90° turn leaves no direction on its own line."
@@ -1474,13 +1474,13 @@
           "dimension": "Practical",
           "question": "A simple recurrent network multiplies its hidden state by $W$ at every step, and $W$'s largest eigenvalue is 1.5. What happens over a 50-step sequence?",
           "options": [
-            "Signals along that eigenvector grow by about $1.5^{50} \\approx 6 \\times 10^8$: exploding activations/gradients",
-            "Nothing; eigenvalues don't matter for networks",
-            "Signals shrink to zero",
-            "The network becomes linear"
+            "Signals explode by roughly $1.5^{50}$ over time",
+            "Nothing changes, since eigenvalues don't matter",
+            "Signals shrink exponentially towards zero instead",
+            "Repeated steps turn the network into a linear map"
           ],
           "correctAnswer": 0,
-          "explanation": "$W^{50}\\mathbf{x} = 1.5^{50}\\mathbf{x}$ along that direction. That's why RNNs use careful initialisation, gradient clipping, or gated designs (LSTM/GRU)."
+          "explanation": "Signals along that eigenvector grow by about $1.5^{50} \\approx 6 \\times 10^8$: $W^{50}\\mathbf{x} = 1.5^{50}\\mathbf{x}$, causing exploding activations and gradients. That's why RNNs use careful initialisation, gradient clipping, or gated designs (LSTM/GRU)."
         },
         {
           "id": "q9",

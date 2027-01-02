@@ -3375,22 +3375,22 @@
               "id": "pcon-1",
               "question": "Why is the truncated SVD the right way to compress a matrix to rank $k$?",
               "options": [
-                "It's the fastest",
-                "Eckart–Young: no other rank-$k$ matrix is closer in the spectral or Frobenius norm",
-                "It keeps the largest entries",
-                "It keeps the matrix square"
+                "Because it is faster to compute than any other method",
+                "Because no other rank-$k$ matrix is closer in norm",
+                "Because it preserves the largest entries of the matrix",
+                "Because it always turns a rectangular matrix square"
               ],
               "correctAnswer": 1,
-              "explanation": "It's provably optimal, and its error is known from the dropped singular values."
+              "explanation": "By the Eckart–Young theorem, no other rank-$k$ matrix is closer in the spectral or Frobenius norm: it's provably optimal, and its error is known from the dropped singular values."
             },
             {
               "id": "pcon-2",
               "question": "The singular values of a dataset are $50, 30, 20, 0.4, 0.3, 0.3, 0.2, \\dots$ What does that suggest?",
               "options": [
-                "The data is essentially 3-dimensional plus small noise",
-                "The data is random",
-                "Keep every component",
-                "The data has rank 1"
+                "The data is roughly 3-dimensional plus noise",
+                "The entire dataset is pure random noise",
+                "Every component carries equal useful signal",
+                "The dataset is strictly rank 1 with no noise"
               ],
               "correctAnswer": 0,
               "explanation": "A sharp drop after 3 large values, then a flat tail: three real patterns and noise."
@@ -3399,10 +3399,10 @@
               "id": "pcon-3",
               "question": "What makes LoRA cheap?",
               "options": [
-                "It trains a rank-$r$ update $BA$ with $r(d + k)$ numbers instead of all $dk$ weights",
-                "It deletes layers",
-                "It uses smaller learning rates",
-                "It only works for images"
+                "It trains a rank-$r$ update $BA$ with $r(d + k)$ numbers instead of $dk$",
+                "It deletes half of the transformer layers before starting fine-tuning",
+                "It uses a much smaller learning rate so fewer gradient steps are needed",
+                "It only applies to image models where weight matrices are already tiny"
               ],
               "correctAnswer": 0,
               "explanation": "The same $k(m + n)$ counting as image compression."
@@ -3466,10 +3466,10 @@
           "dimension": "Practical",
           "question": "What is the core idea of LoRA for fine-tuning large models?",
           "options": [
-            "Learn a low-rank update $\\Delta W = BA$ instead of changing every weight",
-            "Remove the smallest weights",
-            "Train on fewer examples",
-            "Replace attention with convolutions"
+            "Learn a low-rank update $\\Delta W = BA$ instead",
+            "Prune the smallest weights to zero after training",
+            "Train the full model on a smaller subset of data",
+            "Replace every attention layer with a convolution"
           ],
           "correctAnswer": 0,
           "explanation": "A rank-$r$ update needs $r(d + k)$ numbers, a tiny fraction of $dk$."
@@ -3500,10 +3500,10 @@
           "question": "This rank-$k$ reconstruction raises a shape error (or gives nonsense for square matrices). What's the bug?",
           "code": "import numpy as np\nU, s, Vt = np.linalg.svd(A, full_matrices=False)\nAk = U[:, :k] @ np.diag(s[:k]) @ Vt[:, :k]",
           "options": [
-            "The right singular vectors are the **rows** of `Vt`: use `Vt[:k, :]`",
-            "Use `s[k:]`",
-            "Use `U[:k, :]`",
-            "Use `full_matrices=True`"
+            "Right singular vectors are rows of `Vt`, so slice `Vt[:k, :]`",
+            "Slice the tail singular values with `s[k:]` instead of `s[:k]`",
+            "Slice the rows of `U` with `U[:k, :]` instead of `U[:, :k]`",
+            "Pass `full_matrices=True` so `Vt` has the matching shape"
           ],
           "correctAnswer": 0,
           "explanation": "`Vt` holds $\\mathbf{v}_i^\\top$ as rows, so the first $k$ of them are `Vt[:k, :]`."
@@ -3514,13 +3514,13 @@
           "dimension": "Practical",
           "question": "The singular values of a sensor dataset drop from 120, 85, 60 to a long flat tail around 0.5. Before training a model, what might you do?",
           "options": [
-            "Project the data onto the top 3 singular directions (PCA): keep the structure, drop the noise",
-            "Keep all directions; small ones are the most informative",
-            "Delete the 3 largest components",
-            "Nothing; singular values say nothing about data"
+            "Project onto the top 3 directions to keep structure and drop noise",
+            "Keep every direction, because the smallest singular values carry the signal",
+            "Drop the top 3 singular directions so the tail features aren't drowned out",
+            "Leave the data alone, because singular values say nothing about noise"
           ],
           "correctAnswer": 0,
-          "explanation": "Three strong patterns plus noise: a rank-3 summary keeps nearly all the signal."
+          "explanation": "Three strong patterns plus noise: projecting onto the top 3 singular directions (PCA) gives a rank-3 summary that keeps nearly all the signal."
         },
         {
           "id": "q9",
