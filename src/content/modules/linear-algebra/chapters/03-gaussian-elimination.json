@@ -946,6 +946,25 @@
               "question": "For which value of $k$ does $x_1 + x_2 = 1,\\; x_1 + 2x_2 = 3,\\; 2x_1 + 3x_2 = k$ have a solution?",
               "answer": "4",
               "hint": "Eliminate and look at the last row: it reads $0 = k - (\\text{something})$."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-matrix",
+              "question": "Find the special solution of $A\\mathbf{x} = \\mathbf{0}$ for $A = \\begin{bmatrix} 1 & 1 & 2 \\\\ 1 & 2 & 5 \\end{bmatrix}$, with the free variable set to 1. Enter it as a column.",
+              "rows": 3,
+              "cols": 1,
+              "answer": [
+                [
+                  1
+                ],
+                [
+                  -3
+                ],
+                [
+                  1
+                ]
+              ],
+              "hint": "Row-reduce $A$ completely first. Then set the free variable, and read the basic variables from the rows, with the opposite sign."
             }
           ]
         },
@@ -977,6 +996,20 @@
                 "`next((j for j, v in enumerate(row) if v != 0), None)` finds the pivot column.",
                 "Track the previous pivot's column to check the staircase.",
                 "Return `False` as soon as any rule breaks."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `special_solutions(R)`. `R` is a matrix that is already in **reduced** row echelon form, as a list of rows. Return a list with one special solution of $R\\mathbf{x} = \\mathbf{0}$ for each free column, from left to right. If there are no free columns, return an empty list.",
+              "initialCode": "def special_solutions(R):\n    n = len(R[0])\n    pivots = []                 # the pivot column of each nonzero row\n    # TODO 1: fill the list of pivot columns\n    result = []\n    # TODO 2: for each column without a pivot:\n    #   start with n zeros, and set this free variable to 1\n    #   set each basic variable to minus the entry in the free column\n    return result\n\nprint(special_solutions([[1, 2, 0, 1], [0, 0, 1, 3], [0, 0, 0, 0]]))",
+              "solution": "def special_solutions(R):\n    n = len(R[0])\n    pivots = []\n    for row in R:\n        p = next((j for j, v in enumerate(row) if v != 0), None)\n        if p is not None:\n            pivots.append(p)\n    result = []\n    for free in range(n):\n        if free in pivots:\n            continue\n        x = [0] * n\n        x[free] = 1\n        for row, p in zip(R, pivots):\n            x[p] = -row[free]\n        result.append(x)\n    return result\n\nprint(special_solutions([[1, 2, 0, 1], [0, 0, 1, 3], [0, 0, 0, 0]]))",
+              "expected": "[[-2, 1, 0, 0], [-1, 0, -3, 1]]",
+              "tests": "_r = special_solutions([[1, 2, 0, 1], [0, 0, 1, 3], [0, 0, 0, 0]])\nassert _r, 'special_solutions returns nothing yet'\nassert [list(x) for x in _r] == [[-2, 1, 0, 0], [-1, 0, -3, 1]], 'the example from the lesson: two free variables'\nassert [list(x) for x in special_solutions([[1, 0, -1], [0, 1, 3]])] == [[1, -3, 1]], 'one free variable'\nassert special_solutions([[1, 0], [0, 1]]) == [], 'no free variables, so there are no special solutions'\nassert [list(x) for x in special_solutions([[0, 1, 5]])] == [[1, 0, 0], [0, -5, 1]], 'the first column can be free as well'\nassert [list(x) for x in special_solutions([[0, 0]])] == [[1, 0], [0, 1]], 'without any pivot, everything is free'",
+              "hints": [
+                "`next((j for j, v in enumerate(row) if v != 0), None)` finds the pivot column of a row, or `None` for a zero row.",
+                "The zero rows are at the bottom, so `zip(R, pivots)` pairs each nonzero row with its pivot.",
+                "The entry changes its sign because it moves to the other side of the equation."
               ]
             }
           ]
