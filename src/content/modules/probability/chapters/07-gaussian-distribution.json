@@ -728,10 +728,10 @@
               "id": "pcon-1",
               "question": "$(X, Y)$ is jointly Gaussian. You observe $X$. What happens to the variance of $Y$?",
               "options": [
-                "It grows if $X$ is far from its mean",
-                "It always stays the same",
-                "It becomes 0",
-                "It shrinks (or stays equal if $\\rho = 0$), by an amount that doesn't depend on the observed value"
+                "It grows whenever $X$ lies far from its mean",
+                "It stays completely unchanged for every $\\rho$",
+                "It drops all the way down to exactly 0",
+                "It shrinks (unless $\\rho = 0$) independent of $x$"
               ],
               "correctAnswer": 3,
               "explanation": "$\\sigma^2_{Y \\mid x} = (1 - \\rho^2)\\sigma_Y^2$ doesn't contain $x$."
@@ -752,13 +752,13 @@
               "id": "pcon-3",
               "question": "Why does minimising the squared error correspond to Gaussian noise?",
               "options": [
-                "Because squared error is always the best loss",
-                "Because Gaussian noise has mean 0",
-                "Because $-\\log$ of the Gaussian density is a constant plus the squared error divided by $2\\sigma^2$",
-                "Because the CDF of the Gaussian is a parabola"
+                "Squared error is the best loss for every noise type",
+                "Every Gaussian distribution has a mean of zero",
+                "$-\\log$ of the Gaussian density gives squared error",
+                "The cumulative density function forms a parabola"
               ],
               "correctAnswer": 2,
-              "explanation": "The logarithm undoes the exponential and leaves the square."
+              "explanation": "$-\\log$ of the Gaussian density is a constant plus the squared error divided by $2\\sigma^2$. The logarithm undoes the exponential and leaves the square."
             }
           ]
         }
@@ -820,13 +820,13 @@
           "dimension": "Theory",
           "question": "You have a joint Gaussian over 10 features and need the distribution of features 2 and 7 only. What do you do?",
           "options": [
-            "Integrate numerically over the other 8",
-            "Condition on the other 8",
-            "Fit a new Gaussian to new data",
-            "Keep entries 2 and 7 of $\\boldsymbol\\mu$ and rows and columns 2 and 7 of $\\Sigma$"
+            "Integrate numerically over the other 8 features",
+            "Condition on fixed values of the other 8",
+            "Fit a brand-new Gaussian on fresh samples",
+            "Slice entries 2 and 7 of $\\boldsymbol\\mu$ and $\\Sigma$"
           ],
           "correctAnswer": 3,
-          "explanation": "Marginals of a Gaussian can simply be read off. Conditioning would mean that you *know* the other values."
+          "explanation": "Keep entries 2 and 7 of $\\boldsymbol\\mu$ and rows and columns 2 and 7 of $\\Sigma$. Marginals of a Gaussian can simply be read off. Conditioning would mean that you *know* the other values."
         },
         {
           "id": "q6",
@@ -843,13 +843,13 @@
           "question": "The samples should follow $\\mathcal{N}(150, 25)$, but some \"cups\" hold 90 ml and others 210 ml. What's wrong?",
           "code": "cups = np.random.normal(150, 25, size=1000)",
           "options": [
-            "`size` is too small",
-            "NumPy expects the standard deviation: use 5 instead of 25",
-            "The mean should be 0",
-            "Gaussian samples have to be sorted first"
+            "The sample count `size=1000` is too small",
+            "NumPy expects standard deviation 5, not 25",
+            "The mean parameter should be shifted to 0",
+            "Gaussian draws have to be sorted afterward"
           ],
           "correctAnswer": 1,
-          "explanation": "With $\\sigma = 5$, a cup of 90 ml would be 12 standard deviations away and would practically never happen."
+          "explanation": "$\\mathcal{N}(150, 25)$ has variance 25, so $\\sigma = 5$. With $\\sigma = 5$, a cup of 90 ml would be 12 standard deviations away and would practically never happen."
         },
         {
           "id": "q8",
@@ -857,13 +857,13 @@
           "dimension": "Practical",
           "question": "You flag payments more than 3 standard deviations above or below the mean, expecting about 0.3% of them. In fact 2% are flagged. What is the best reading?",
           "options": [
-            "2% of the payments must be fraud",
-            "The standard deviation was computed with $n$ instead of $n - 1$",
-            "The amounts aren't Gaussian: they probably have a heavy tail, so the 0.3% rule doesn't apply",
-            "The mean should be removed first"
+            "Exactly 2% of all payments must be fraud",
+            "The std should have used $n$, not $n - 1$",
+            "The amounts likely have a heavy tail",
+            "The sample mean wasn't subtracted first"
           ],
           "correctAnswer": 2,
-          "explanation": "The 99.7% figure holds for Gaussians only. Try the logarithm of the amount, or use quantiles from the data."
+          "explanation": "The amounts aren't Gaussian, so the 0.3% (99.7%) rule doesn't apply. Try the logarithm of the amount, or use quantiles from the data."
         },
         {
           "id": "q9",

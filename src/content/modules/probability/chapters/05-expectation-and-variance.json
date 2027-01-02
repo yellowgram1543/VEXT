@@ -790,10 +790,10 @@
               "id": "pcon-3",
               "question": "Why does dividing by $n$ make the variance estimate too small on average?",
               "options": [
-                "The distances are measured from $\\bar{x}$, which was fitted to the same data",
-                "Computers round down",
-                "Large samples contain more outliers",
-                "The mean is always underestimated"
+                "Distances are measured from $\\bar{x}$, fitted to this data",
+                "Floating-point division rounds every term down",
+                "Larger samples naturally pick up more outliers",
+                "The sample mean systematically undershoots $\\mu$"
               ],
               "correctAnswer": 0,
               "explanation": "$\\bar{x}$ minimises the sum of squares for this data, so the sum around $\\mu$ would be at least as large."
@@ -880,13 +880,13 @@
           "question": "You estimate the variance of a population from 3 measurements. Averaged over many experiments, this function gives only about two thirds of the true variance. What's wrong?",
           "code": "def estimate_variance(xs):\n    m = np.mean(xs)\n    return np.sum((xs - m) ** 2) / len(xs)",
           "options": [
-            "`np.mean` should be `np.median`",
-            "The square should be an absolute value",
-            "It needs a square root",
-            "It should divide by `len(xs) - 1`, because `m` was computed from the same data"
+            "`np.mean` should be replaced by `np.median`",
+            "The squared term should use absolute values",
+            "The sum needs an outer square root applied",
+            "The denominator should be `len(xs) - 1`"
           ],
           "correctAnswer": 3,
-          "explanation": "Dividing by $n$ gives $\\frac{n - 1}{n}\\sigma^2$ on average: $\\frac23$ for $n = 3$. In NumPy: `np.var(xs, ddof=1)`."
+          "explanation": "Divide by `len(xs) - 1` because `m` was computed from the same data. Dividing by $n$ gives $\\frac{n - 1}{n}\\sigma^2$ on average: $\\frac23$ for $n = 3$. In NumPy: `np.var(xs, ddof=1)`."
         },
         {
           "id": "q8",
@@ -894,13 +894,13 @@
           "dimension": "Practical",
           "question": "Two delivery services both take 30 minutes on average. The standard deviation is 2 minutes for A and 15 minutes for B. You promise customers delivery within 40 minutes. What is the best reading?",
           "options": [
-            "They're equally good, because the averages are the same",
-            "A keeps the promise far more reliably; B will often be late although its average is the same",
-            "B is better, because it's sometimes much faster",
-            "You can't compare them without knowing the median"
+            "Both match equally since their averages are equal",
+            "A keeps the 40-minute promise far more reliably",
+            "B wins overall because it sometimes arrives faster",
+            "Neither can be judged without knowing the median"
           ],
           "correctAnswer": 1,
-          "explanation": "40 minutes is 5 standard deviations above the mean for A, but less than one for B."
+          "explanation": "B will often be late although its average is the same: 40 minutes is 5 standard deviations above the mean for A, but less than one for B."
         },
         {
           "id": "q9",

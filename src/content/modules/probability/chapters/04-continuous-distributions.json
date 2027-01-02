@@ -775,13 +775,13 @@
               "id": "pcon-1",
               "question": "For a continuous $X$, why is $P(X \\le 3) = P(X < 3)$?",
               "options": [
-                "Because $P(X = 3) = 0$: a single point has no width and so no area",
-                "Because 3 is never a possible value",
-                "Because the density at 3 is 0",
-                "It isn't true"
+                "Because $P(X = 3) = 0$ for continuous $X$",
+                "Because 3 cannot occur as an actual outcome",
+                "Because the density height at 3 equals zero",
+                "The two probabilities are not actually equal"
               ],
               "correctAnswer": 0,
-              "explanation": "The density at 3 may be large, but the area above one point is 0."
+              "explanation": "A single point has no width and so no area. The density at 3 may be large, but the area above one point is 0."
             },
             {
               "id": "pcon-2",
@@ -799,13 +799,13 @@
               "id": "pcon-3",
               "question": "$g$ stretches the axis strongly around some point. What happens to the density of $Y = g(X)$ there?",
               "options": [
-                "It rises, because there is more room",
-                "It falls, because the same probability is spread over a longer stretch",
-                "It stays the same",
-                "It becomes negative"
+                "It rises, giving the values more space",
+                "It falls, spreading the same probability",
+                "It stays fixed at the original height",
+                "It flips sign and becomes negative"
               ],
               "correctAnswer": 1,
-              "explanation": "$|dx/dy|$ is small where $g$ stretches."
+              "explanation": "The same probability is spread over a longer stretch, so $|dx/dy|$ is small where $g$ stretches."
             }
           ]
         }
@@ -892,13 +892,13 @@
           "question": "This sampler should produce exponential waiting times with rate $\\lambda = 0.3$. All the results are below 1, but waits of several minutes should be common. What's wrong?",
           "code": "def sample(lam):\n    u = random.random()\n    return 1 - math.exp(-lam * u)",
           "options": [
-            "`random.random()` should be called twice",
-            "It applies the CDF to `u`; it should apply the inverse: `-math.log(1 - u) / lam`",
-            "`lam` should be negative",
-            "It should return `u * lam`"
+            "It should call `random.random()` twice per sample",
+            "It applies the CDF instead of the inverse CDF",
+            "The rate parameter `lam` should be made negative",
+            "It should return the linear product `u * lam`"
           ],
           "correctAnswer": 1,
-          "explanation": "A CDF returns probabilities, which are never above 1. To go from a uniform number to a value you need $F^{-1}$."
+          "explanation": "Use `-math.log(1 - u) / lam`. A CDF returns probabilities, which are never above 1. To go from a uniform number to a value you need $F^{-1}$."
         },
         {
           "id": "q8",
@@ -906,13 +906,13 @@
           "dimension": "Practical",
           "question": "The 95% quantile of a service's response time is 800 ms. What does this tell you?",
           "options": [
-            "The average response time is 800 ms",
-            "95% of requests take exactly 800 ms",
-            "95% of requests finish within 800 ms, and 1 in 20 takes longer",
+            "The average response time equals 800 ms",
+            "Almost every request takes exactly 800 ms",
+            "95% of requests finish within 800 ms",
             "No request takes longer than 800 ms"
           ],
           "correctAnswer": 2,
-          "explanation": "$F(800\\,\\text{ms}) = 0.95$. It says nothing about how slow the remaining 5% are."
+          "explanation": "1 in 20 takes longer: $F(800\\,\\text{ms}) = 0.95$. It says nothing about how slow the remaining 5% are."
         },
         {
           "id": "q9",

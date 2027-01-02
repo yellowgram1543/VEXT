@@ -986,13 +986,13 @@
               "id": "pcon-2",
               "question": "Why must a bootstrap sample be drawn **with** replacement?",
               "options": [
-                "Because it's faster",
-                "Because otherwise every resample of size $n$ contains exactly the same values, and nothing varies",
-                "Because the data has to be sorted",
-                "Because the data isn't Gaussian"
+                "Because sampling with replacement runs faster",
+                "Otherwise every size-$n$ sample matches identically",
+                "Because the data must be kept sorted first",
+                "Because bootstrap assumes non-Gaussian data"
               ],
               "correctAnswer": 1,
-              "explanation": "Drawing all $n$ points without replacement just shuffles the data."
+              "explanation": "Drawing all $n$ points without replacement just shuffles the data, so nothing varies."
             },
             {
               "id": "pcon-3",
@@ -1077,10 +1077,10 @@
           "dimension": "Theory",
           "question": "You have 80 data points. What does one bootstrap sample look like?",
           "options": [
-            "40 points, drawn without replacement",
-            "80 new measurements",
-            "80 points drawn from the data with replacement",
-            "The data with the outliers removed"
+            "40 points drawn without replacement",
+            "80 freshly collected measurements",
+            "80 points drawn with replacement",
+            "The dataset minus its outliers"
           ],
           "correctAnswer": 2,
           "explanation": "Same size, with replacement, so some points repeat and others are missing."
@@ -1101,13 +1101,13 @@
           "question": "This bootstrap reports a standard error of exactly 0 for the mean. What's wrong?",
           "code": "means = [rng.choice(x, size=len(x), replace=False).mean()\n         for _ in range(5000)]\nprint(np.std(means))",
           "options": [
-            "5000 repetitions are too few",
-            "It should use the median",
-            "`np.std` needs `ddof=1`",
-            "`replace=False` only shuffles the data, so every mean is the same; use `replace=True`"
+            "5000 repetitions are too few to show variance",
+            "The loop should compute medians instead of means",
+            "`np.std` needs `ddof=1` to avoid a zero result",
+            "`replace=False` just shuffles the same values; use `True`"
           ],
           "correctAnswer": 3,
-          "explanation": "All $n$ points without replacement are always the same $n$ points."
+          "explanation": "All $n$ points without replacement are always the same $n$ points, so every mean is the same. Use `replace=True`."
         },
         {
           "id": "q8",
@@ -1115,13 +1115,13 @@
           "dimension": "Practical",
           "question": "A new model improves accuracy by 0.6 points, with a 95% interval for the improvement of −0.2 to 1.4 points. What is the best reading?",
           "options": [
-            "The new model is better, because 0.6 is positive",
-            "The data is consistent with a small loss, no change, or a gain of up to about 1.4 points; more test data would narrow this down",
-            "The new model is worse, because the interval contains negative values",
-            "The improvement is exactly 0"
+            "The new model definitely beats the old one",
+            "The true gain could be negative, zero, or positive",
+            "The new model is definitely worse than before",
+            "The true improvement must equal exactly zero"
           ],
           "correctAnswer": 1,
-          "explanation": "An interval that contains 0 doesn't prove \"no difference\". It says that the question is still open."
+          "explanation": "The data is consistent with a small loss (−0.2), no change, or a gain of up to about 1.4 points; more test data would narrow this down. An interval that contains 0 doesn't prove \"no difference\". It says that the question is still open."
         },
         {
           "id": "q9",

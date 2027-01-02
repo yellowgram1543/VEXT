@@ -688,22 +688,22 @@
               "id": "pcon-2",
               "question": "A roulette wheel has shown red 8 times in a row. What does the law of large numbers say about the next spin?",
               "options": [
-                "Nothing: the spins are independent, and the law only describes long-run averages",
-                "Black is more likely now",
-                "Red is more likely now",
-                "The wheel must be broken"
+                "Nothing: spins stay independent",
+                "Black becomes noticeably more likely",
+                "Red becomes noticeably more likely",
+                "The wheel is definitely broken"
               ],
               "correctAnswer": 0,
-              "explanation": "The run is diluted by thousands of later spins; no single spin has to make up for it."
+              "explanation": "The law only describes long-run averages. The run is diluted by thousands of later spins; no single spin has to make up for it."
             },
             {
               "id": "pcon-3",
               "question": "Which data would make you distrust the average most?",
               "options": [
-                "Heights of adults",
-                "Rolls of a die",
-                "Measurement errors of a scale",
-                "Views per video on a platform where a few videos go viral"
+                "Measured heights of randomly sampled adults",
+                "Outcomes from rolling a balanced six-sided die",
+                "Repeated weight errors on a calibrated scale",
+                "Video views where a few clips go viral"
               ],
               "correctAnswer": 3,
               "explanation": "Heavy tails: one viral video can outweigh all the others, so the average jumps when it appears."
@@ -767,13 +767,13 @@
           "dimension": "Theory",
           "question": "Why can you use a Gaussian to describe the average bill of 400 customers, although single bills are strongly skewed?",
           "options": [
-            "Because bills are never negative",
-            "Because 400 bills form a bell-shaped histogram",
-            "Because the mean and the median are equal",
-            "Because the central limit theorem applies to averages of many i.i.d. values, whatever their shape"
+            "Single customer bills can never be negative",
+            "400 raw bills always form a bell histogram",
+            "Every bill's mean and median become equal",
+            "The CLT applies to averages of many i.i.d. values"
           ],
           "correctAnswer": 3,
-          "explanation": "Only a finite variance and a large enough sample are needed."
+          "explanation": "Whatever the shape of single values, only a finite variance and a large enough sample are needed for the average to look Gaussian."
         },
         {
           "id": "q6",
@@ -791,13 +791,13 @@
           "question": "A report says: \"average delivery time 30.2 ± 14.7 minutes\", meant as the uncertainty of the **average** over 2,500 deliveries. What's wrong with the code?",
           "code": "mean = times.mean()\nerr = times.std(ddof=1)\nprint(f'{mean:.1f} ± {err:.1f}')",
           "options": [
-            "`ddof=1` should be `ddof=0`",
-            "`err` is the spread of single deliveries; for the average, divide it by `np.sqrt(len(times))`",
-            "It should use the median",
-            "2,500 deliveries are too few"
+            "It should pass `ddof=0` instead of `ddof=1`",
+            "It should divide `err` by `np.sqrt(len(times))`",
+            "It should compute the median instead of mean",
+            "2,500 deliveries are too few for this rule"
           ],
           "correctAnswer": 1,
-          "explanation": "The standard error is $14.7/50 \\approx 0.29$ minutes. Both numbers are useful, but they answer different questions."
+          "explanation": "`err` is the spread of single deliveries, not the average. The standard error is $14.7/50 \\approx 0.29$ minutes. Both numbers are useful, but they answer different questions."
         },
         {
           "id": "q8",
@@ -805,13 +805,13 @@
           "dimension": "Practical",
           "question": "A chain ranks its 500 shops by average customer rating. Both the top 10 and the bottom 10 are shops with very few ratings. What is the best reading?",
           "options": [
-            "Small shops are either excellent or terrible",
-            "The ranking software has a bug",
-            "Averages of few ratings vary the most, so small shops fill both ends by chance; take the number of ratings into account",
-            "Large shops manipulate their ratings"
+            "Small shops are genuinely either great or terrible",
+            "The ranking logic must contain an indexing bug",
+            "Small-sample averages vary the most by chance",
+            "Large shops deliberately inflate their ratings"
           ],
           "correctAnswer": 2,
-          "explanation": "The standard error is $\\sigma/\\sqrt{n}$. A fair ranking pulls averages with few ratings towards the overall mean."
+          "explanation": "The standard error is $\\sigma/\\sqrt{n}$. Take the number of ratings into account: a fair ranking pulls averages with few ratings towards the overall mean."
         },
         {
           "id": "q9",

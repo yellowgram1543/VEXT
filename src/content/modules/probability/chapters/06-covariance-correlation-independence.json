@@ -762,37 +762,37 @@
               "id": "pcon-1",
               "question": "You record heights in metres instead of centimetres. What happens to the covariance and the correlation between height and weight?",
               "options": [
-                "Both stay the same",
-                "The covariance becomes 100 times smaller; the correlation stays the same",
-                "Both become 100 times smaller",
-                "The correlation changes sign"
+                "Both stay completely unchanged",
+                "Only covariance drops by 100×",
+                "Both values drop by 100×",
+                "The correlation flips its sign"
               ],
               "correctAnswer": 1,
-              "explanation": "Covariance carries the units; correlation divides them out."
+              "explanation": "Covariance carries the units (becomes 100 times smaller); correlation divides them out and stays the same."
             },
             {
               "id": "pcon-2",
               "question": "Two features have correlation 0. What can you conclude?",
               "options": [
-                "They are independent",
-                "One of them is constant",
-                "Neither is useful for predicting the target",
-                "There's no linear trend between them, but they may still be related in a curved way"
+                "The two features must be completely independent",
+                "At least one of the two features is constant",
+                "Neither feature can help predict the target",
+                "There is no linear trend between the features"
               ],
               "correctAnswer": 3,
-              "explanation": "$Y = X^2$ is the standard example."
+              "explanation": "They may still be related in a curved way: $Y = X^2$ is the standard example."
             },
             {
               "id": "pcon-3",
               "question": "Why can a covariance matrix never have a negative eigenvalue?",
               "options": [
-                "The eigenvalue is the variance of the data along the eigenvector, and a variance is never negative",
-                "Because all covariances are positive",
-                "Because it has ones on the diagonal",
-                "It can, if some features are negatively correlated"
+                "Each eigenvalue is a variance along its eigenvector",
+                "Every off-diagonal covariance entry is positive",
+                "Every covariance matrix puts ones on its diagonal",
+                "Negatively correlated features yield negative values"
               ],
               "correctAnswer": 0,
-              "explanation": "For a unit eigenvector $\\mathbf{q}$: $\\operatorname{Var}(\\mathbf{q}^\\top\\mathbf{x}) = \\mathbf{q}^\\top\\Sigma\\mathbf{q} = \\lambda \\ge 0$."
+              "explanation": "A variance is never negative: for a unit eigenvector $\\mathbf{q}$, $\\operatorname{Var}(\\mathbf{q}^\\top\\mathbf{x}) = \\mathbf{q}^\\top\\Sigma\\mathbf{q} = \\lambda \\ge 0$."
             }
           ]
         }
@@ -877,13 +877,13 @@
           "question": "`X` has 1000 rows (customers) and 5 columns (features). You expected a 5 × 5 covariance matrix, but `S.shape` is `(1000, 1000)`. What's wrong?",
           "code": "S = np.cov(X)\nprint(S.shape)",
           "options": [
-            "`X` has to be standardised first",
-            "`np.cov` divides by the wrong number",
-            "1000 samples are too few",
-            "`np.cov` treats each row as a variable by default; use `np.cov(X, rowvar=False)`"
+            "`X` must be standardized before calling `np.cov`",
+            "`np.cov` divides by the wrong sample count",
+            "1000 rows are too few to form a 5 × 5 matrix",
+            "`np.cov` treats rows as variables by default"
           ],
           "correctAnswer": 3,
-          "explanation": "With samples in rows, pass `rowvar=False` (or `X.T`). Otherwise you get the covariances between customers."
+          "explanation": "With samples in rows, pass `rowvar=False` (or `X.T`): `np.cov(X, rowvar=False)`. Otherwise you get the covariances between customers."
         },
         {
           "id": "q8",
@@ -891,13 +891,13 @@
           "dimension": "Practical",
           "question": "Users who switched on dark mode stay subscribed longer (a clear positive correlation). A manager wants to switch on dark mode for everyone to keep more subscribers. What is the best response?",
           "options": [
-            "Do it: the correlation proves that it works",
-            "Engaged users may simply explore the settings more. Test it: switch it on for a random half of the users and compare",
-            "Dark mode must be harmful, because correlation is not causation",
-            "Collect more users until the correlation is close to 1"
+            "Roll it out directly since correlation proves it works",
+            "Run a randomized test on half the users first",
+            "Avoid dark mode because correlation isn't causation",
+            "Gather more logs until correlation approaches 1"
           ],
           "correctAnswer": 1,
-          "explanation": "Engagement is a likely confounder. Randomising breaks its link with dark mode. \"Not proven\" doesn't mean \"false\"."
+          "explanation": "Engaged users may simply explore the settings more (confounding). Randomising breaks its link with dark mode. \"Not proven\" doesn't mean \"false\"."
         },
         {
           "id": "q9",

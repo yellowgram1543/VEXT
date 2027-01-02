@@ -1135,13 +1135,13 @@
               "id": "pcon-3",
               "question": "Why does minimising the cross-entropy $H(p, q)$ over the model $q$ also minimise $D_{KL}(p\\,\\|\\,q)$?",
               "options": [
-                "Because KL is always 0 at the end of training",
-                "Because KL is symmetric",
-                "Because both are measured in nats",
-                "Because they differ by $H(p)$, which doesn't depend on the model"
+                "Because KL always hits 0 at the end of training",
+                "Because KL divergence is symmetric in $p$ and $q$",
+                "Because both losses are measured in nats",
+                "Because they differ only by constant $H(p)$"
               ],
               "correctAnswer": 3,
-              "explanation": "Adding a constant doesn't move the minimum."
+              "explanation": "$H(p)$ doesn't depend on the model $q$, and adding a constant doesn't move the minimum."
             }
           ]
         }
@@ -1204,13 +1204,13 @@
           "dimension": "Intuition",
           "question": "Two classifiers both predict the right class for an image. A gives it 51%, B gives it 95%. What does the cross-entropy loss say?",
           "options": [
-            "Both have loss 0, because both are right",
-            "A has the smaller loss, because it's more careful",
-            "The loss can't be computed for correct predictions",
-            "B has the smaller loss, because it was less surprised by the correct answer"
+            "Both get loss 0 since both picked right",
+            "A gets smaller loss for being cautious",
+            "Loss isn't defined on right predictions",
+            "B gets smaller loss for higher confidence"
           ],
           "correctAnswer": 3,
-          "explanation": "$-\\ln 0.95 \\approx 0.05$ against $-\\ln 0.51 \\approx 0.67$. Accuracy sees no difference; cross-entropy does."
+          "explanation": "B was less surprised by the correct answer: $-\\ln 0.95 \\approx 0.05$ against $-\\ln 0.51 \\approx 0.67$. Accuracy sees no difference; cross-entropy does."
         },
         {
           "id": "q6",
@@ -1228,13 +1228,13 @@
           "question": "This PyTorch classifier learns very slowly, and its loss never gets close to 0, although there's no error message. What's wrong?",
           "code": "probs = torch.softmax(model(x), dim=1)\nloss = nn.CrossEntropyLoss()(probs, y)",
           "options": [
-            "`dim=1` should be `dim=0`",
-            "`CrossEntropyLoss` already applies log-softmax; pass the raw logits `model(x)`",
-            "The labels must be one-hot vectors",
-            "It should use the squared error"
+            "`dim=1` should be changed to `dim=0`",
+            "Pass raw logits `model(x)` without softmax",
+            "Target labels `y` must be one-hot vectors",
+            "It should use squared error loss instead"
           ],
           "correctAnswer": 1,
-          "explanation": "Applying softmax twice squeezes the scores into the range 0 to 1, so the model can never look confident. With 10 classes the loss can't fall below about 1.46."
+          "explanation": "`CrossEntropyLoss` already applies log-softmax. Applying softmax twice squeezes the scores into the range 0 to 1, so the model can never look confident. With 10 classes the loss can't fall below about 1.46."
         },
         {
           "id": "q8",
@@ -1242,13 +1242,13 @@
           "dimension": "Practical",
           "question": "During training, the validation accuracy stays at 91%, but the validation cross-entropy loss keeps **rising**. What is the best reading?",
           "options": [
-            "The model is improving",
-            "The validation set must be mislabelled",
-            "The model makes about as many mistakes as before, but becomes more and more confident in them: it's overfitting and its probabilities can't be trusted",
-            "Accuracy and loss are the same thing, so there's a bug"
+            "The model is steadily improving on validation data",
+            "The validation labels must have become corrupted",
+            "It grows overconfident in its mistakes (overfitting)",
+            "Accuracy and loss match, proving there is a bug"
           ],
           "correctAnswer": 2,
-          "explanation": "Accuracy only asks who wins; the loss also asks how confident the model was. Stop early, regularise, or calibrate the probabilities."
+          "explanation": "The model makes about as many mistakes as before, so its probabilities can't be trusted. Accuracy only asks who wins; the loss also asks how confident the model was. Stop early, regularise, or calibrate the probabilities."
         },
         {
           "id": "q9",

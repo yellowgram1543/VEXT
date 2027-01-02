@@ -804,10 +804,10 @@
               "id": "pcon-1",
               "question": "What does $p = 0.01$ mean?",
               "options": [
-                "The null hypothesis is true with probability 1%",
-                "The effect is large",
-                "The result will be repeated in 99% of new experiments",
-                "If there were no effect, data at least this extreme would occur about 1% of the time"
+                "The null hypothesis has a 1% chance of being true",
+                "The measured effect size is large and important",
+                "99% of future replications will repeat the finding",
+                "Under no effect, data this extreme occurs 1% of the time"
               ],
               "correctAnswer": 3,
               "explanation": "A p-value assumes $H_0$ and describes the data. It says nothing directly about the size or the repeatability of the effect."
@@ -828,13 +828,13 @@
               "id": "pcon-3",
               "question": "Why are users assigned to the versions at random?",
               "options": [
-                "So that the groups are alike on average, and a difference must come from the version",
-                "So that both groups have exactly the same size",
-                "Because the CLT requires it",
-                "To make the p-value smaller"
+                "So the two groups start alike on average",
+                "So both groups get the exact same user count",
+                "Because the CLT demands random assignment",
+                "To guarantee a much smaller final p-value"
               ],
               "correctAnswer": 0,
-              "explanation": "Randomisation breaks the link between the version and any hidden cause."
+              "explanation": "Randomisation breaks the link between the version and any hidden cause, so a difference must come from the version."
             }
           ]
         }
@@ -896,13 +896,13 @@
           "dimension": "Practical",
           "question": "A team planned 10,000 users per group, but stops after 3,000 because $p$ has just dropped to $0.04$. What's the problem?",
           "options": [
-            "Nothing: significant is significant",
-            "3,000 users are too few for the CLT",
-            "Stopping at the first good moment raises the false-alarm rate far above 5%",
-            "They should have used $\\alpha = 0.1$"
+            "Nothing wrong: significant stays significant",
+            "3,000 users are too few for the CLT to hold",
+            "Early peeking pushes false alarms past 5%",
+            "They should have started with $\\alpha = 0.1$"
           ],
           "correctAnswer": 2,
-          "explanation": "p-values wander. Look often enough, and they dip below 0.05 even without any effect."
+          "explanation": "Stopping at the first good moment raises the false-alarm rate far above 5%. p-values wander. Look often enough, and they dip below 0.05 even without any effect."
         },
         {
           "id": "q6",
@@ -920,13 +920,13 @@
           "question": "This permutation test always returns 1.0, even for very different groups. What's wrong?",
           "code": "for _ in range(B):\n    a2 = rng.permutation(a)\n    b2 = rng.permutation(b)\n    count += abs(b2.mean() - a2.mean()) >= observed",
           "options": [
-            "`B` is too small",
-            "It shuffles within each group, so the means never change; pool both groups, shuffle, then split",
-            "`>=` should be `>`",
-            "It should use medians"
+            "The iteration count `B` is too small",
+            "Shuffling within groups never mixes the labels",
+            "The check `>=` should be strict `>`",
+            "The test should compare medians instead"
           ],
           "correctAnswer": 1,
-          "explanation": "Reordering the values inside a group doesn't change its mean. The *labels* have to be mixed."
+          "explanation": "Pool both groups, shuffle, then split. Reordering the values inside a group doesn't change its mean. The *labels* have to be mixed."
         },
         {
           "id": "q8",
@@ -934,13 +934,13 @@
           "dimension": "Practical",
           "question": "With 100 million users per group, a new button raises the click rate from 50.00% to 50.02%, with $p = 0.005$. It doubles the loading time on old phones. What is the best reading?",
           "options": [
-            "Ship it: the result is highly significant",
-            "The p-value must be wrong, because the effect is tiny",
-            "Run the test longer to make the effect bigger",
-            "The effect is probably real but very small; decide whether 0.02 points are worth the cost"
+            "Ship immediately because $p$ is clearly significant",
+            "The p-value must be buggy since the lift is tiny",
+            "Run even longer so the true effect grows larger",
+            "The effect looks real, but weighs poorly against cost"
           ],
           "correctAnswer": 3,
-          "explanation": "Significance says \"probably not luck\". Whether the effect *matters* is a separate question about its size, benefit and cost."
+          "explanation": "Decide whether 0.02 points are worth the cost. Significance says \"probably not luck\". Whether the effect *matters* is a separate question about its size, benefit and cost."
         },
         {
           "id": "q9",

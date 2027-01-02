@@ -747,8 +747,8 @@
               "question": "What does the coefficient $\\binom{n}{k}$ in the binomial PMF count?",
               "options": [
                 "The probability of $k$ successes",
-                "The number of different orders with exactly $k$ successes",
-                "The number of trials",
+                "The number of orders with $k$ successes",
+                "The total count of trials run",
                 "The average number of successes"
               ],
               "correctAnswer": 1,
@@ -758,10 +758,10 @@
               "id": "pcon-2",
               "question": "You count the customers who enter between 9:00 and 9:10. Why is a Poisson more natural than a binomial?",
               "options": [
-                "Because customers are numbered",
-                "Because the probability is above 0.5",
-                "Because the binomial only works for 0 and 1",
-                "Because there is no fixed number of trials, only an average rate"
+                "Customers enter with distinct assigned numbers",
+                "Each arrival probability always exceeds 0.5",
+                "The binomial only works for values 0 and 1",
+                "There is no fixed $n$, only an average rate"
               ],
               "correctAnswer": 3,
               "explanation": "A binomial needs a known $n$ with a yes or no for each trial."
@@ -862,13 +862,13 @@
           "question": "For $X \\sim$ Binomial$(5, 0.4)$ this code should print $P(X \\ge 3) \\approx 0.317$, but it prints about `0.087`. What's wrong?",
           "code": "def cdf(k):\n    return sum(binomial_pmf(j, 5, 0.4) for j in range(k + 1))\n\nprint(1 - cdf(3))",
           "options": [
-            "It should be `1 - cdf(2)`: `cdf(3)` already contains the probability of 3",
-            "`range(k + 1)` should be `range(k)`",
-            "The CDF should multiply instead of add",
-            "$p$ should be $0.6$"
+            "It should call `1 - cdf(2)` instead of `1 - cdf(3)`",
+            "The loop `range(k + 1)` should be `range(k)`",
+            "The CDF should multiply probabilities, not add",
+            "The success rate $p$ should be flipped to $0.6$"
           ],
           "correctAnswer": 0,
-          "explanation": "$1 - F(3) = P(X > 3)$. The `cdf` function itself is right: changing its range would break every other use of it."
+          "explanation": "`cdf(3)` already contains the probability of 3, so $1 - F(3) = P(X > 3)$. The `cdf` function itself is right: changing its range would break every other use of it."
         },
         {
           "id": "q8",
@@ -876,13 +876,13 @@
           "dimension": "Practical",
           "question": "You model orders per hour as Poisson with $\\lambda = 10$. In the data, many hours have 0 to 2 orders and many have more than 20. What is the best reading?",
           "options": [
-            "The Poisson model is right, and the data is just unlucky",
-            "$\\lambda$ should be changed to 20",
-            "Orders can't be counted with a distribution",
-            "The counts are overdispersed: the rate probably changes, for example between quiet hours and rush hours, so one constant $\\lambda$ doesn't fit"
+            "The Poisson fits well; the data is only unlucky",
+            "Raising $\\lambda$ to 20 fixes both the low and high hours",
+            "Discrete order counts cannot follow any distribution",
+            "The counts are overdispersed; the rate likely varies"
           ],
           "correctAnswer": 3,
-          "explanation": "A Poisson with $\\lambda = 10$ rarely goes below 3 or above 20. A common fix is a separate rate for each time of day, or a more flexible count model."
+          "explanation": "A single constant $\\lambda$ doesn't fit—the rate probably changes between quiet hours and rush hours. A Poisson with $\\lambda = 10$ rarely goes below 3 or above 20. A common fix is a separate rate for each time of day, or a more flexible count model."
         },
         {
           "id": "q9",

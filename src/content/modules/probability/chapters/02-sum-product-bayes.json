@@ -1102,13 +1102,13 @@
               "id": "pcon-1",
               "question": "Which statement about $P(A \\mid B)$ and $P(B \\mid A)$ is always true?",
               "options": [
-                "They are equal",
-                "They sum to 1",
-                "They share the numerator $P(A, B)$ but divide by different marginals",
-                "$P(A \\mid B)$ is the larger one"
+                "They are always equal to each other",
+                "They always add up to exactly 1",
+                "They share the numerator $P(A, B)$",
+                "$P(A \\mid B)$ is always the larger one"
               ],
               "correctAnswer": 2,
-              "explanation": "$P(A \\mid B) = P(A, B)/P(B)$ and $P(B \\mid A) = P(A, B)/P(A)$. They're equal only if $P(A) = P(B)$ (or the joint is 0)."
+              "explanation": "They share the numerator $P(A, B)$ but divide by different marginals: $P(A \\mid B) = P(A, B)/P(B)$ and $P(B \\mid A) = P(A, B)/P(A)$. They're equal only if $P(A) = P(B)$ (or the joint is 0)."
             },
             {
               "id": "pcon-2",
@@ -1194,13 +1194,13 @@
           "dimension": "Theory",
           "question": "In Bayes' theorem, what does dividing by the evidence $P(E)$ do?",
           "options": [
-            "It removes the influence of the prior",
-            "It makes the evidence independent of $H$",
-            "It turns the posterior into a likelihood",
-            "It rescales likelihood × prior so that the posteriors over all hypotheses sum to 1"
+            "It removes the prior from the posterior",
+            "It makes evidence independent of $H$",
+            "It turns each posterior into a likelihood",
+            "It rescales values so posteriors sum to 1"
           ],
           "correctAnswer": 3,
-          "explanation": "$P(E)$ is the same for every hypothesis, so it only normalises."
+          "explanation": "It rescales likelihood × prior so that the posteriors over all hypotheses sum to 1. $P(E)$ is the same for every hypothesis, so it only normalises."
         },
         {
           "id": "q6",
@@ -1218,13 +1218,13 @@
           "question": "This function should return $P(H \\mid E)$, but `bayes(0.01, 0.95, 0.05)` returns `0.01`, exactly the prior. What's wrong?",
           "code": "def bayes(prior, like, false_pos):\n    evidence = like\n    return like * prior / evidence",
           "options": [
-            "The numerator should be `like + prior`",
-            "`evidence` must be the total probability: `like * prior + false_pos * (1 - prior)`",
-            "It should divide by `prior`",
-            "Nothing: a rare condition can't be detected"
+            "The numerator should add `like + prior`",
+            "`evidence` should sum over $H$ and $\\neg H$",
+            "The fraction should divide by `prior` instead",
+            "Nothing: rare events can never be detected"
           ],
           "correctAnswer": 1,
-          "explanation": "$P(E)$ needs the sum rule over $H$ and $\\neg H$. With `evidence = like` the likelihood cancels and only the prior is left. An unused argument (`false_pos`) is a useful warning sign."
+          "explanation": "`evidence` must be the total probability: `like * prior + false_pos * (1 - prior)`. $P(E)$ needs the sum rule over $H$ and $\\neg H$. With `evidence = like` the likelihood cancels and only the prior is left. An unused argument (`false_pos`) is a useful warning sign."
         },
         {
           "id": "q8",
@@ -1232,13 +1232,13 @@
           "dimension": "Practical",
           "question": "Fraud is 1 in 1,000 payments. A detector catches 99% of fraud and wrongly flags 1% of normal payments. The team complains that about 9 in 10 alerts are false alarms. What is the best reading?",
           "options": [
-            "The detector must be broken, because it's 99% accurate",
-            "Fraud must have disappeared",
-            "It's what the base rate predicts: 1% of the huge normal group outnumbers the fraud, so precision is about 9%. Cut false positives or add a second check",
-            "Retraining on balanced data will fix the precision in production"
+            "The detector must be broken despite 99% accuracy",
+            "Fraud has completely vanished from the payment stream",
+            "Base rate explains it: 1% of normal dwarfs the fraud",
+            "Retraining on balanced data fixes production precision"
           ],
           "correctAnswer": 2,
-          "explanation": "$\\frac{0.99 \\times 0.001}{0.99 \\times 0.001 + 0.01 \\times 0.999} \\approx 0.09$. Balancing the training data doesn't change how rare fraud is in production."
+          "explanation": "Precision is about 9%: $\\frac{0.99 \\times 0.001}{0.99 \\times 0.001 + 0.01 \\times 0.999} \\approx 0.09$. Cut false positives or add a second check. Balancing the training data doesn't change how rare fraud is in production."
         },
         {
           "id": "q9",
