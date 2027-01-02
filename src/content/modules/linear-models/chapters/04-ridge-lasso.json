@@ -51,7 +51,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "You'll meet the penalty for large weights again in nearly every model from here on, up to the largest language models. Five parts:\n\n1. **Why weights explode,** and what a penalty does about it.\n2. **Ridge:** everybody gets smaller.\n3. **Lasso:** why some weights become *exactly* 0. With a proof.\n4. **How the computer finds the solution:** weight by weight, with a pencil.\n5. **Which one, and how strong?** Two worlds, measured.\n\nYou need linear regression (B2.1) and overfitting (B1.3). A good place for a break is after part 3."
+            "body": "You will meet penalties for large weights in nearly every model from here on, up to the largest language models. Five parts:\n\n1. **Why weights explode,** and what a penalty does about it.\n2. **Ridge:** everybody gets smaller.\n3. **Lasso:** why some weights become *exactly* 0. With a proof.\n4. **How the computer finds the solution:** weight by weight, with a pencil.\n5. **Which one, and how strong?** Two worlds, measured.\n\nYou need linear regression (B2.1) and overfitting (B1.3). A good place for a break is after part 3."
           }
         },
         {
@@ -67,30 +67,31 @@
           "id": "u-we-explode",
           "type": "worked-example",
           "title": "Watch two weights explode",
+          "content": "Two thermometers give nearly identical readings: $(1, 1), \\; (2, 2), \\; (3, 3.1)$ with targets $2, 4, 6$. Compare ordinary least squares and ridge when the last target drops slightly to $5.7$.",
           "data": [
             {
               "label": "Two thermometers",
-              "content": "They show nearly the same: $(1, 1), \\; (2, 2), \\; (3, 3.1)$. The targets: $2, 4, 6$. Least squares finds the weights $(2, 0)$: sensible."
+              "content": "The readings are $(1, 1), \\; (2, 2), \\; (3, 3.1)$ with targets $2, 4, 6$, and least squares picks the sensible weights $(2, 0)$."
             },
             {
               "label": "One small error",
-              "content": "The last target is measured as $5.7$ instead of $6$. The new weights: $(5, -3)$!"
+              "content": "Changing the last target from $6$ to $5.7$ whips the weights to $(5, -3)$!"
             },
             {
               "label": "Why?",
-              "content": "The third row differs from *\"2 times the reading\"* by $-0.3$. The only thing that can explain it is the tiny difference of $0.1$ between the thermometers: so its weight must be $\\frac{-0.3}{0.1} = -3$. And the first one has to make up for it."
+              "content": "Row three misses *\"2 times the reading\"* by $-0.3$. Only the tiny $0.1$ gap between thermometers can explain it, forcing weight $\\frac{-0.3}{0.1} = -3$ while the first compensates."
             },
             {
               "label": "What does it cost ridge?",
-              "content": "The squares: $2^2 + 0^2 = 4$ before, and $5^2 + 3^2 = 34$ now. Too expensive for an improvement of $0.3$ in a single row."
+              "content": "The sum of squared weights jumps from $2^2 + 0^2 = 4$ to $5^2 + 3^2 = 34$ — too steep for a $0.3$ tweak on one row."
             },
             {
               "label": "With a small penalty (λ = 0.5)",
-              "content": "Before: $(0.97, 0.98)$. After the measuring error: $(0.94, 0.94)$. Hardly any difference!"
+              "content": "Weights start at $(0.97, 0.98)$ and shift only to $(0.94, 0.94)$ after the error — barely moving!"
             }
           ],
           "meta": {
-            "insight": "The penalty doesn't make the fit to these three points better. It makes the answer calm."
+            "insight": "The penalty does not improve the fit to these three points; it makes the answer calm."
           }
         },
         {
@@ -120,7 +121,7 @@
           "data": [
             {
               "label": "Least squares",
-              "content": "Let $c = 12$ and $s = 4$. Without a penalty, $w = \\frac{12}{4} = 3$."
+              "content": "Let $c = 12$ and $s = 4$. With no penalty, $w = \\frac{12}{4} = 3$."
             },
             {
               "label": "Ridge with a penalty of 2",
@@ -132,11 +133,11 @@
             },
             {
               "label": "Both with a penalty of 12",
-              "content": "Ridge: $\\frac{12}{16} = 0.75$. Lasso: $\\frac{12 - 12}{4} = 0$. The feature is out."
+              "content": "Ridge gives $\\frac{12}{16} = 0.75$, while lasso gives $\\frac{12 - 12}{4} = 0$, dropping the feature completely."
             }
           ],
           "meta": {
-            "insight": "Ridge divides, and lasso subtracts. Only by subtracting can you reach zero."
+            "insight": "Ridge divides while lasso subtracts, and only subtracting can reach exact zero."
           },
           "content": "Compare the exact weight $w$ chosen by unregularized least squares, Ridge ($\\ell_2$), and Lasso ($\\ell_1$) on the same single-feature problem."
         },
@@ -307,18 +308,19 @@
           "id": "u-we-zero",
           "type": "worked-example",
           "title": "Why exactly 0? The proof takes four lines",
+          "content": "Examine the one-weight lasso loss $f(w) = \\frac s2 w^2 - c\\,w + \\lambda |w|$ around $w = 0$. When does the weight stay stuck at exact zero, and why doesn't ridge do that?",
           "data": [
             {
               "label": "The loss for one weight",
-              "content": "$f(w) = \\frac s2 w^2 - c\\,w + \\lambda |w|$ (the constant is left out)."
+              "content": "The loss is $f(w) = \\frac s2 w^2 - c\\,w + \\lambda |w|$ (dropping the constant term)."
             },
             {
               "label": "Stand at 0 and look to the right",
-              "content": "There, $|w| = w$. The slope at 0: $-c + \\lambda$."
+              "content": "Here $|w| = w$, so the slope at 0 is $-c + \\lambda$."
             },
             {
               "label": "Look to the left",
-              "content": "There, $|w| = -w$. The slope at 0: $-c - \\lambda$."
+              "content": "Here $|w| = -w$, so the slope at 0 is $-c - \\lambda$."
             },
             {
               "label": "When is 0 the lowest point?",
@@ -334,7 +336,7 @@
             }
           ],
           "meta": {
-            "insight": "The kink does it. A penalty that's flat at 0 never gives exact zeros, no matter how large λ is."
+            "insight": "The kink causes it. A penalty that is flat at 0 never produces exact zeros, no matter how large λ grows."
           }
         },
         {
@@ -452,7 +454,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 5: Three rules before you punish",
-            "body": "1. **Standardize the features.** A weight for metres is 1,000 times smaller than one for kilometres. Without scaling, the penalty would hit features depending on their unit, and that makes no sense.\n2. **Don't punish the intercept.** It only sets the overall level. If you sell 1,000 cups a day, a price on the intercept would push all predictions towards 0 for no reason.\n3. **Choose $\\lambda$ by cross-validation**, on a logarithmic grid such as $0.01, 0.1, 1, 10, 100$ (B1.7)."
+            "body": "1. **Standardize the features.** A weight for metres is 1,000 times smaller than one for kilometres, so without scaling the penalty depends arbitrarily on units.\n2. **Don't punish the intercept.** It only sets the overall level; penalizing it would pull predictions toward 0 for no reason when you sell 1,000 cups a day.\n3. **Choose $\\lambda$ by cross-validation** on a logarithmic grid like $0.01, 0.1, 1, 10, 100$ (B1.7)."
           }
         },
         {
@@ -507,60 +509,62 @@
           "id": "u-we-worlds",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "Compare lasso, ridge, and least squares across World A (a few strong features) and World B (many weak features). Which model wins in each world?",
           "data": [
             {
               "label": "World A",
-              "content": "The lasso wins clearly: $0.22$ against $0.66$ for ridge. It found on average 5.0 of the 5 real features."
+              "content": "Lasso wins clearly at $0.22$ versus ridge's $0.66$, finding 5.0 of the 5 real features on average."
             },
             {
               "label": "But look at the last row",
-              "content": "It keeps 28 features, so more than half of those are false alarms! For *predicting*, cross-validation prefers to take a few too many with tiny weights."
+              "content": "It still keeps 28 features, so over half are false alarms! For *predicting*, cross-validation keeps a few extra features with tiny weights."
             },
             {
               "label": "World B",
-              "content": "Now ridge wins: $0.77$ against $0.91$. Where everybody contributes a little, throwing people out is a mistake."
+              "content": "Ridge wins at $0.77$ versus lasso's $0.91$, because when everyone contributes a little, throwing features out hurts."
             },
             {
               "label": "Least squares",
-              "content": "Surprisingly close to ridge! With more features than examples, countless solutions fit perfectly, and NumPy and scikit-learn take the one with the *smallest* weights. That's ridge with a tiny $\\lambda$, without telling you."
+              "content": "Least squares sits surprisingly close to ridge! With more features than rows, NumPy and scikit-learn pick the *smallest-weight* exact solution — quiet ridge with a tiny $\\lambda$."
             },
             {
               "label": "Which world do you live in?",
-              "content": "You usually don't know. So try both, and let cross-validation decide. The elastic net is never the worst one."
+              "content": "You usually cannot tell beforehand, so try both and let cross-validation decide. Elastic net is never the worst choice."
             }
           ],
           "meta": {
-            "insight": "The question 'ridge or lasso?' is really a question about the world: a few strong causes, or many weak ones?"
+            "insight": "\"Ridge or lasso?\" is really a question about the world: a few strong causes, or many weak ones?"
           }
         },
         {
           "id": "u-we-refit",
           "type": "worked-example",
           "title": "The lasso's weights are too small. Repair them?",
+          "content": "In World A, lasso shrinks real weights from $2.4$ down to $1.8$. Does refitting ordinary least squares on the chosen features (*relaxed lasso*) help, and what trap hides in the p-values?",
           "data": [
             {
               "label": "What happens",
-              "content": "In world A, the real weights have the mean size $2.4$. The lasso gives them $1.8$: every one of them paid the price $\\lambda$."
+              "content": "Real weights average $2.4$, while lasso shrinks them to $1.8$ because every weight pays the penalty $\\lambda$."
             },
             {
               "label": "The idea",
-              "content": "Use the lasso only to *choose*, and then fit ordinary least squares with the chosen features (*relaxed lasso*)."
+              "content": "Use lasso only to *pick* features, then fit ordinary least squares on those chosen features (*relaxed lasso*)."
             },
             {
               "label": "The surprise",
-              "content": "The error becomes $0.28$ instead of $0.22$. Worse! Among the chosen ones are many false alarms, and now they get full weights."
+              "content": "The error rises from $0.22$ to $0.28$ — worse! Many false alarms slipped through selection and now receive full weights."
             },
             {
               "label": "When does it help?",
-              "content": "If you choose more strictly: take a larger $\\lambda$ (the one-standard-error rule, B1.7), and *then* fit again."
+              "content": "It helps when you select more strictly using a larger $\\lambda$ (the one-standard-error rule, B1.7) before refitting."
             },
             {
               "label": "What you must never do",
-              "content": "Take the p-values of this second fit seriously. The features were chosen *because* they look good on these data. Of course they look significant."
+              "content": "Never trust the second fit's p-values! Those features were chosen *because* they looked good on this exact data, so of course they look significant."
             }
           ],
           "meta": {
-            "insight": "Choose on one half of the data, and test on the other. That's the honest way to p-values."
+            "insight": "Select on one half of the data and test on the other to get honest p-values."
           }
         },
         {
@@ -602,34 +606,35 @@
           "id": "u-we-cd",
           "type": "worked-example",
           "title": "Two weights, in turns, with a pencil",
+          "content": "Starting from $w = (0, 0)$ with $\\lambda = 2$, run two rounds of coordinate descent by hand on two correlated features using the five inner products given below.",
           "data": [
             {
               "label": "What we need",
-              "content": "Only five numbers: $z_1 \\cdot z_1 = 4, \\; z_2 \\cdot z_2 = 4, \\; z_1 \\cdot z_2 = 2, \\; z_1 \\cdot y = 10, \\; z_2 \\cdot y = 8$. The price: $\\lambda = 2$. Start: $w = (0, 0)$."
+              "content": "You need just five numbers: $z_1 \\cdot z_1 = 4, \\; z_2 \\cdot z_2 = 4, \\; z_1 \\cdot z_2 = 2, \\; z_1 \\cdot y = 10, \\; z_2 \\cdot y = 8$, with $\\lambda = 2$ and start $w = (0, 0)$."
             },
             {
               "label": "Round 1, first weight",
-              "content": "$c = 10 - 2 \\cdot 0 = 10$. So $w_1 = \\frac{10 - 2}{4} = 2$."
+              "content": "Here $c = 10 - 2 \\cdot 0 = 10$, giving $w_1 = \\frac{10 - 2}{4} = 2$."
             },
             {
               "label": "Round 1, second weight",
-              "content": "Take away what the first one already explains: $c = 8 - 2 \\cdot 2 = 4$. So $w_2 = \\frac{4 - 2}{4} = 0.5$."
+              "content": "Subtract what the first already explains: $c = 8 - 2 \\cdot 2 = 4$, giving $w_2 = \\frac{4 - 2}{4} = 0.5$."
             },
             {
               "label": "Round 2",
-              "content": "$w_1 = \\frac{10 - 2 \\cdot 0.5 - 2}{4} = 1.75$. $\\; w_2 = \\frac{8 - 2 \\cdot 1.75 - 2}{4} = 0.625$."
+              "content": "Next round gives $w_1 = \\frac{10 - 2 \\cdot 0.5 - 2}{4} = 1.75$ and $\\; w_2 = \\frac{8 - 2 \\cdot 1.75 - 2}{4} = 0.625$."
             },
             {
               "label": "Where's it going?",
-              "content": "To $(\\frac53, \\frac23)$. After 4 rounds, two decimals are right."
+              "content": "It converges to $(\\frac53, \\frac23)$, reaching two accurate decimals after 4 rounds."
             },
             {
               "label": "The highest price",
-              "content": "When is everything 0? If $|z_j \\cdot y| \\le \\lambda$ for all $j$. Here from $\\lambda = 10$ on. That's where every search begins, and then it goes downwards."
+              "content": "Everything hits 0 when $|z_j \\cdot y| \\le \\lambda$ for all $j$ — starting at $\\lambda = 10$ here, which is where every search begins before stepping downward."
             }
           ],
           "meta": {
-            "insight": "Alone, the second feature would get (8 − 2)/4 = 1.5. Because the first one resembles it, less than half remains."
+            "insight": "Alone, feature two would get (8 − 2)/4 = 1.5; because feature one resembles it, less than half stays."
           }
         },
         {
@@ -670,7 +675,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Weight decay.** In neural networks, the ridge penalty is called *weight decay*. With plain gradient descent, each step first shrinks all weights by a small factor and then follows the data. Nearly all large models are trained with it (C2.4).\n\n**Genetics.** 20,000 genes, 100 patients. Without regularization, nothing works here. The lasso proposes a short list of candidates, which can then be examined in the laboratory.\n\n**Models that must be small.** A lasso model with 12 features instead of 500 is easier to explain, and 488 values never have to be measured or paid for again.\n\n**Logistic regression, support vector machines, boosting.** They all have a regularization parameter, sometimes hidden under another name. In scikit-learn's `LogisticRegression` it's `C`, and it works the other way round: a *small* `C` means strong regularization (B2.5).\n\n**The safe default.** Even if you have enough data: a small ridge penalty hardly ever hurts and protects you from features that nearly repeat each other."
+          "content": "**Weight decay.** In neural networks, ridge penalty is called *weight decay*. Under plain gradient descent, each step shrinks every weight slightly before following the data, and nearly all large models use it (C2.4).\n\n**Genetics.** With 20,000 genes and 100 patients, nothing works without regularization. Lasso proposes a short list of candidates for lab testing.\n\n**Models that must be small.** A lasso model using 12 features instead of 500 is easier to explain, and 488 values never need measuring or paying for again.\n\n**Logistic regression, SVMs, boosting.** Each carries a regularization knob, sometimes renamed — in scikit-learn's `LogisticRegression` it is `C`, where *small* `C` means strong regularization (B2.5).\n\n**The safe default.** Even with plenty of data, a small ridge penalty rarely hurts and guards against features that nearly repeat each other."
         },
         {
           "id": "u-summary",
