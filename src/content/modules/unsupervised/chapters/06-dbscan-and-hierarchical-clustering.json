@@ -68,38 +68,39 @@
           "id": "u-we-roles",
           "type": "worked-example",
           "title": "Eight people along a path",
+          "content": "Eight people stand along a path at $1, 2, 3, 4,\\; 8, 9, 10,\\; 14$ metres. Using $\\varepsilon = 1.5$ and `min_samples` $= 3$, classify each person as core, border, or noise.",
           "data": [
             {
               "label": "The data",
-              "content": "They stand at $1, 2, 3, 4,\\; 8, 9, 10,\\; 14$ metres. We take $\\varepsilon = 1.5$ and `min_samples` $= 3$."
+              "content": "They stand at $1, 2, 3, 4,\\; 8, 9, 10,\\; 14$ metres, with $\\varepsilon = 1.5$ and `min_samples` $= 3$."
             },
             {
               "label": "Count for the person at 1",
-              "content": "Within 1.5 metres: herself and 2. That's 2 people. Not crowded."
+              "content": "Within 1.5 metres there are only herself and 2 — just 2 people, so it is not crowded."
             },
             {
               "label": "At 2",
-              "content": "1, 2 and 3: three people. **Core.**"
+              "content": "She reaches 1, 2, and 3 (three people), so she is a **core** point."
             },
             {
               "label": "At 3 and 4",
-              "content": "3 has 2, 3 and 4: **core**. 4 only has 3 and himself: 2 people."
+              "content": "Person 3 reaches 2, 3, and 4 (**core**), while person 4 reaches only 3 and himself (2 people)."
             },
             {
               "label": "At 8, 9 and 10",
-              "content": "9 has all three: **core**. 8 and 10 each have only two."
+              "content": "Person 9 reaches all three (**core**), while 8 and 10 each reach only two."
             },
             {
               "label": "At 14",
-              "content": "Only himself."
+              "content": "He reaches only himself."
             },
             {
               "label": "The roles",
-              "content": "Core: 2, 3 and 9. Border: 1, 4, 8 and 10 (each of them can reach a core point). Noise: 14."
+              "content": "Core points are 2, 3, and 9; border points are 1, 4, 8, and 10 (each can reach a core point); noise is 14."
             }
           ],
           "meta": {
-            "insight": "The roles don't depend on where you begin. First count, for everybody. Only then does the news start to run."
+            "insight": "The roles do not depend on where you start. Count everyone first, and only then spread the news."
           }
         },
         {
@@ -109,11 +110,11 @@
           "data": [
             {
               "label": "Start with the first core point",
-              "content": "That's 2. She gets group 0, and tells 1 and 3."
+              "content": "That is 2, so she takes group 0 and tells 1 and 3."
             },
             {
               "label": "1 is a border point",
-              "content": "She belongs to group 0 now, but doesn't pass it on."
+              "content": "She now belongs to group 0, yet she does not pass the news on."
             },
             {
               "label": "3 is a core point",
@@ -121,19 +122,19 @@
             },
             {
               "label": "4 is a border point",
-              "content": "The news ends here. Nobody else is reached. Group 0: $1, 2, 3, 4$."
+              "content": "The news stops here because nobody else is reached, leaving group 0 with $1, 2, 3, 4$."
             },
             {
               "label": "The next core point without a group",
-              "content": "That's 9: group 1. It tells 8 and 10. Group 1: $8, 9, 10$."
+              "content": "That is 9, which starts group 1 and tells 8 and 10, giving group 1: $8, 9, 10$."
             },
             {
               "label": "No core points left",
-              "content": "Whoever still has no group is noise: 14."
+              "content": "Anyone left without a group is noise, which here is 14."
             }
           ],
           "meta": {
-            "insight": "Nobody said that there are two groups. It simply turned out that way. And nobody was forced to join in."
+            "insight": "Nobody told the algorithm there were two groups — it simply turned out that way, and nobody was forced to join."
           },
           "content": "Start at core point `2` and trace how cluster label `0` spreads across dense neighbours while stopping at border points."
         },
@@ -3234,14 +3235,15 @@
           "id": "u-we-kdist",
           "type": "worked-example",
           "title": "Read the arm length off the data",
+          "content": "Using our eight people along the path with `min_samples` $= 3$, measure each person's distance to their second nearest neighbour and sort them. Where is the bend that suggests $\\varepsilon$?",
           "data": [
             {
               "label": "Our eight people",
-              "content": "`min_samples` $= 3$, so everybody needs *two others* within reach. How far is it to the second nearest one?"
+              "content": "With `min_samples` $= 3$, everyone needs *two others* within reach, so we ask how far away the second nearest neighbour is."
             },
             {
               "label": "The person at 1",
-              "content": "To 2: 1 metre. To 3: 2 metres. So 2."
+              "content": "The distance to 2 is 1 metre and to 3 is 2 metres, so the answer is 2."
             },
             {
               "label": "Everybody",
@@ -3253,15 +3255,15 @@
             },
             {
               "label": "Where's the bend?",
-              "content": "Between 2 and 5. With $\\varepsilon = 2$, everybody except for 14 is a core point. With $\\varepsilon = 1.5$, only three of them are, but the groups are the same."
+              "content": "The bend sits between 2 and 5. At $\\varepsilon = 2$ everyone except 14 is core, while at $\\varepsilon = 1.5$ only three are core yet the groups stay identical."
             },
             {
               "label": "And with arms of 4 metres?",
-              "content": "Then 4 reaches 8, and 10 reaches 14: everything becomes one single group. The bend warned us."
+              "content": "Then 4 reaches 8 and 10 reaches 14, merging everything into one single group. The bend warned us."
             }
           ],
           "meta": {
-            "insight": "The bend gives you a range, and not an exact number. If the groups stay the same within this range, you can trust them. If each small change gives a different result, be suspicious."
+            "insight": "The bend gives a range rather than one exact number. Trust the groups if they stay stable across that range, and be suspicious if small tweaks change them."
           }
         },
         {
@@ -3356,6 +3358,7 @@
           "id": "u-we-density",
           "type": "worked-example",
           "title": "Where one arm length isn't enough",
+          "content": "Two families stand tightly at $0, 0.1, 0.2, 0.3$ and $1, 1.1, 1.2, 1.3$, while four people sit on benches at $10, 12, 14, 16$. With `min_samples` $= 3$, can one single arm length $\\varepsilon$ find all three groups?",
           "data": [
             {
               "label": "Three groups",
@@ -3363,19 +3366,19 @@
             },
             {
               "label": "Short arms, 0.5 metres",
-              "content": "The two families are recognised. But on the benches, nobody reaches anybody: four times noise."
+              "content": "Both families are found, yet nobody on the benches reaches anyone else, turning all four into noise."
             },
             {
               "label": "Long arms, 2 metres",
-              "content": "Now the people on the benches are a group. But the two families are only $0.7$ apart, so they become one."
+              "content": "Now the benches form a group, yet the two families sit only $0.7$ apart and merge into one."
             },
             {
               "label": "In between?",
-              "content": "The families need $\\varepsilon < 0.7$, and the benches need $\\varepsilon \\ge 2$. There's no number that does both."
+              "content": "The families need $\\varepsilon < 0.7$ while the benches need $\\varepsilon \\ge 2$, so no single number works for both."
             }
           ],
           "meta": {
-            "insight": "DBSCAN has *one* idea of \"crowded\" for the whole map. If some of your groups are ten times as dense as others, you need a method that adapts: HDBSCAN (at the end of this chapter), or a Gaussian mixture."
+            "insight": "DBSCAN uses *one* notion of \"crowded\" everywhere. When densities vary tenfold, use an adaptive method like HDBSCAN (at the end of this chapter) or a Gaussian mixture."
           }
         },
         {
@@ -3399,34 +3402,35 @@
           "id": "u-we-tree",
           "type": "worked-example",
           "title": "Five people, four merges",
+          "content": "Five people stand at $1, 2, 5, 7, 13$. Trace hierarchical merging from start to finish using single linkage (closest pair distance) and record the merge heights.",
           "data": [
             {
               "label": "The start",
-              "content": "They stand at $1, 2, 5, 7, 13$. Five groups. For the distance between two groups, we take the *closest pair* for now."
+              "content": "They stand at $1, 2, 5, 7, 13$ as five separate groups, and we measure group distance by the *closest pair* for now."
             },
             {
               "label": "First merge",
-              "content": "$1$ and $2$ are closest: height $1$. Now: $\\{1,2\\}, \\{5\\}, \\{7\\}, \\{13\\}$."
+              "content": "Points $1$ and $2$ are closest at height $1$, leaving $\\{1,2\\}, \\{5\\}, \\{7\\}, \\{13\\}$."
             },
             {
               "label": "Second merge",
-              "content": "$5$ and $7$: height $2$. (From $2$ to $5$ would be $3$.)"
+              "content": "Points $5$ and $7$ merge next at height $2$ (from $2$ to $5$ would be $3$)."
             },
             {
               "label": "Third merge",
-              "content": "$\\{1,2\\}$ and $\\{5,7\\}$: the closest pair is $2$ and $5$, so height $3$."
+              "content": "Now $\\{1,2\\}$ and $\\{5,7\\}$ merge across their closest pair $2$ and $5$, at height $3$."
             },
             {
               "label": "Fourth merge",
-              "content": "$\\{1,2,5,7\\}$ and $\\{13\\}$: from $7$ to $13$, height $6$."
+              "content": "Finally $\\{1,2,5,7\\}$ and $\\{13\\}$ merge from $7$ to $13$ at height $6$."
             },
             {
               "label": "Finished",
-              "content": "$5 - 1 = 4$ merges, with the heights $1, 2, 3, 6$."
+              "content": "That takes $5 - 1 = 4$ merges, with heights $1, 2, 3, 6$."
             }
           ],
           "meta": {
-            "insight": "The heights only ever go up here. So a high bridge means: these two were really far apart when they had to be merged."
+            "insight": "Merge heights only increase here, so a tall bridge means two groups were very far apart when forced together."
           }
         },
         {
@@ -4204,7 +4208,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 4: How far apart are two groups?",
-            "body": "Between two *people*, the distance is clear. Between two *groups*, you have to decide. This rule is called the **[[linkage]]**:\n\n- **Single:** the *closest* pair counts. \"Our two families are neighbours if any two of us are.\"\n- **Complete:** the *farthest* pair counts. \"We're only close if *everybody* is close to everybody.\"\n- **Average:** the mean over all the pairs. The compromise.\n- **[[Ward linkage]]:** by how much does the inertia (B5.1) grow if we merge? This is the k-means way of thinking.\n\nIt sounds like a detail. But it decides what kind of groups you find."
+            "body": "Distance between two *people* is clear, while distance between two *groups* needs a rule called the **[[linkage]]**:\n\n- **Single:** use the *closest* pair — neighbours if any two members are close.\n- **Complete:** use the *farthest* pair — close only if *everyone* is close to everyone else.\n- **Average:** take the mean across all pairs as a compromise.\n- **[[Ward linkage]]:** measure how much inertia (B5.1) grows when merging, matching the k-means mindset.\n\nIt sounds like a detail, yet it decides what kind of groups you find."
           }
         },
         {
@@ -4242,30 +4246,31 @@
           "id": "u-we-ward",
           "type": "worked-example",
           "title": "Ward, checked with k-means",
+          "content": "Merge the five points $1, 2, 5, 7, 13$ using Ward linkage and sum the inertia cost of all four merges. Does the total match the single-group inertia?",
           "data": [
             {
               "label": "All four merges",
-              "content": "$1 + 2$: $\\frac12 \\cdot 1^2 = 0.5$. Then $5 + 7$: $\\frac12 \\cdot 2^2 = 2$."
+              "content": "Merging $1 + 2$ costs $\\frac12 \\cdot 1^2 = 0.5$, and merging $5 + 7$ costs $\\frac12 \\cdot 2^2 = 2$."
             },
             {
               "label": "Third",
-              "content": "$\\{1,2\\} + \\{5,7\\}$: $20.25$. Compare: $\\{5,7\\} + \\{13\\}$ would cost $\\frac23 \\cdot 7^2 \\approx 32.7$. So the cheaper one is taken."
+              "content": "Merging $\\{1,2\\} + \\{5,7\\}$ costs $20.25$, while $\\{5,7\\} + \\{13\\}$ would cost $\\frac23 \\cdot 7^2 \\approx 32.7$, so we take the cheaper merge."
             },
             {
               "label": "Fourth",
-              "content": "$\\{1,2,5,7\\}$ has the centre $3.75$. With $13$: $\\frac45 \\cdot 9.25^2 \\approx 68.45$."
+              "content": "Group $\\{1,2,5,7\\}$ has centre $3.75$, so merging it with $13$ costs $\\frac45 \\cdot 9.25^2 \\approx 68.45$."
             },
             {
               "label": "Add them up",
-              "content": "$0.5 + 2 + 20.25 + 68.45 = 91.2$."
+              "content": "Summing all four costs gives $0.5 + 2 + 20.25 + 68.45 = 91.2$."
             },
             {
               "label": "Now the inertia of all five together",
-              "content": "The mean is $5.6$. $(1-5.6)^2 + (2-5.6)^2 + (5-5.6)^2 + (7-5.6)^2 + (13-5.6)^2 = 91.2$ ✓."
+              "content": "The overall mean is $5.6$, and $(1-5.6)^2 + (2-5.6)^2 + (5-5.6)^2 + (7-5.6)^2 + (13-5.6)^2 = 91.2$ ✓."
             }
           ],
           "meta": {
-            "insight": "The merges are exactly the inertia, paid in instalments. So Ward is k-means' little brother: the same goal, but with a tree, and without a random start. (scipy and scikit-learn show the root of twice this growth as the height, so other numbers, but the same tree.)"
+            "insight": "The merges add up to the full inertia paid in instalments, making Ward the tree-based sibling of k-means with no random start. (scipy and scikit-learn display the square root of twice this cost as height, giving different numbers for the same tree.)"
           }
         },
         {
@@ -4688,30 +4693,31 @@
           "id": "u-we-chain",
           "type": "worked-example",
           "title": "The chain effect",
+          "content": "Two groups sit at $0, 1, 2, 3$ and $9, 10, 11, 12$, linked by three walkers at $4.5$, $6$, and $7.5$, plus one person at $20$. Compare single and complete linkage here.",
           "data": [
             {
               "label": "The data",
-              "content": "Two groups, $0, 1, 2, 3$ and $9, 10, 11, 12$. Between them, three people are walking, at $4.5$, $6$ and $7.5$. And somebody stands at $20$."
+              "content": "Two groups sit at $0, 1, 2, 3$ and $9, 10, 11, 12$, with three walkers between them at $4.5$, $6$, and $7.5$, and one person at $20$."
             },
             {
               "label": "Single linkage",
-              "content": "Every gap up to 12 is at most $1.5$. So by the height $1.5$, everybody from 0 to 12 has become *one* group."
+              "content": "Every gap up to 12 is at most $1.5$, so by height $1.5$ everyone from 0 to 12 merges into *one* group."
             },
             {
               "label": "If you want two groups",
-              "content": "You get $\\{0, \\dots, 12\\}$ and $\\{20\\}$. One giant, and one lonely person."
+              "content": "Cutting for two groups returns $\\{0, \\dots, 12\\}$ and $\\{20\\}$ — one giant cluster and one lonely person."
             },
             {
               "label": "Is that wrong?",
-              "content": "It depends! At the river, following a chain is exactly what we want. Between two round groups, it's a disaster."
+              "content": "That depends on the data: following a chain is great along a river, and a disaster between two round groups."
             },
             {
               "label": "Complete linkage",
-              "content": "It never lets such a chain happen, because the *farthest* pair counts. But for the same reason, it cuts long, curved groups into pieces."
+              "content": "Complete linkage blocks chains because the *farthest* pair counts, yet for that same reason it splits long, curved groups apart."
             }
           ],
           "meta": {
-            "insight": "There's no best linkage. Single finds long, thin and curved groups, and is fooled by every bridge. Complete and Ward find compact groups, and are blind to every curve."
+            "insight": "No linkage is universally best. Single linkage finds long curved groups and gets fooled by bridges, while complete and Ward find compact groups and miss curves."
           }
         },
         {
@@ -4797,31 +4803,31 @@
           "data": [
             {
               "label": "Look at the rows",
-              "content": "No method is good everywhere. Each of them has a column in which it fails."
+              "content": "No method wins everywhere; every single one has a column where it fails."
             },
             {
               "label": "Round",
-              "content": "k-means and the mixture win. Here, the centre is the right idea. Single linkage gets $0.08$: the groups touch, and one bridge is enough."
+              "content": "k-means and the mixture win because centres fit the shape. Single linkage drops to $0.08$ because the touching groups need only one bridge to merge."
             },
             {
               "label": "River",
-              "content": "The other way round: single linkage and DBSCAN are (nearly) perfect, and k-means is hopeless."
+              "content": "Here the story flips: single linkage and DBSCAN are nearly perfect, while k-means is hopeless."
             },
             {
               "label": "River + dust",
-              "content": "Single linkage falls from $1.00$ to $0.00$! With 30 lonely people, its two groups are \"one person\" and \"everybody else\". DBSCAN hardly notices the dust. That's what the concept of noise is for."
+              "content": "Single linkage plunges from $1.00$ to $0.00$, grouping one lonely outlier against everyone else among 30 dust points. DBSCAN barely notices the dust thanks to its noise label."
             },
             {
               "label": "Wide",
-              "content": "The mixture and HDBSCAN are ahead, because they allow groups of different width. For DBSCAN, no single arm length is quite right."
+              "content": "The mixture and HDBSCAN lead because they handle different group widths, while no single arm length fits DBSCAN."
             },
             {
               "label": "HDBSCAN",
-              "content": "Never the best, but never bad, and without being told anything. That makes it a good first attempt."
+              "content": "It is never first, never bad, and needs no tuning, making it a strong first try."
             }
           ],
           "meta": {
-            "insight": "First ask what your groups might *look like*. Round? Long? Different widths? Dust in between? Then the table tells you where to begin."
+            "insight": "Ask what shape your groups might take — round, long, varied widths, or dusty — and the table points to where to start."
           },
           "content": "Compare k-Means, GMM, DBSCAN, and Agglomerative Clustering across blobs, moons, varying densities, and outliers."
         },
@@ -4829,30 +4835,31 @@
           "id": "u-we-silhouette",
           "type": "worked-example",
           "title": "Without the truth: a trap",
+          "content": "On the curved river dataset, compare the silhouette score of the true curved groups ($0.35$) against the wrong k-means split ($0.52$). Why does silhouette mislead here?",
           "data": [
             {
               "label": "In real life",
-              "content": "Nobody tells you the right groups. In B5.1, you used the *silhouette* to compare results. It asks: is everybody closer to their own group than to the next one?"
+              "content": "In real life nobody tells you the true groups. In B5.1 you used the *silhouette*, which asks whether every point sits closer to its own group than the next."
             },
             {
               "label": "At the river, the right solution",
-              "content": "Silhouette: $0.35$."
+              "content": "The true curved groups score only $0.35$."
             },
             {
               "label": "The wrong solution of k-means",
-              "content": "Silhouette: $0.52$. Better!"
+              "content": "The wrong k-means split scores $0.52$, which looks better!"
             },
             {
               "label": "How can that be?",
-              "content": "The silhouette thinks in the same way as k-means: compact groups are good. The people at the two ends of a bank really *are* far away from each other."
+              "content": "The silhouette shares k-means' taste for compact groups, while points at opposite ends of a riverbank really *are* far apart."
             },
             {
               "label": "So what do you do?",
-              "content": "Look at the groups (in a picture, or in a table with the typical values). Check whether they stay the same if you leave out 10% of the data. And ask somebody who knows the subject whether they make sense."
+              "content": "Inspect the groups directly via plots or summary tables, check stability after dropping 10% of the data, and ask a domain expert if they make sense."
             }
           ],
           "meta": {
-            "insight": "A measure can only judge what it understands by \"good\". If you compare methods with the silhouette, you've decided beforehand that round groups win."
+            "insight": "A metric can only judge its own idea of \"good\". Picking methods by silhouette decides in advance that round groups win."
           }
         },
         {
@@ -4977,7 +4984,7 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**Both ideas together.** HDBSCAN (Campello, Moulavi and Sander, 2013) runs DBSCAN for *all* the arm lengths at once, and arranges the results as a tree.\n\n**1. A new distance.** For each point, the *core distance* $c(\\mathbf{a})$ is the distance to its $m$-th neighbour. Then two points are regarded as at least as far apart as their core distances: $\\;d_m(\\mathbf{a}, \\mathbf{b}) = \\max\\big(c(\\mathbf{a}),\\, c(\\mathbf{b}),\\, d(\\mathbf{a}, \\mathbf{b})\\big)$. This pushes lonely points away from everybody, so they can no longer form bridges.\n\n**2. Single linkage with this distance.** That's the tree. If you cut it at the height $\\varepsilon$, you get practically the groups of DBSCAN with this $\\varepsilon$ (without the border points).\n\n**3. Don't cut at one height.** Walk down from the top. If only a handful of points split off, they're treated as points falling out of the group. Only if two *larger* groups emerge is it a real split. For each group, add up how long its points stay in it. The groups with the longest lives are kept, some high up in the tree, and others further down. So each group gets its own arm length.\n\n**Single linkage and the shortest network.** The merges of single linkage are exactly the edges of the *minimum spanning tree*: the shortest network of cables that connects all the points. Kruskal's algorithm from 1956 even goes through them in the same order. That's why single linkage can be calculated much faster than by our loop.\n\n**One formula for all the linkages.** After merging $A$ and $B$, you don't have to go back to the points. Lance and Williams (1967) found that the distance from the new group to any other group $C$ can be calculated from the old ones: for single, $\\min(d_{AC}, d_{BC})$, for complete the maximum, and for average $\\frac{n_A d_{AC} + n_B d_{BC}}{n_A + n_B}$. You'll use this in the Apply stage.\n\n**An impossibility.** Jon Kleinberg proved in 2002 that no clustering method can fulfil three harmless-sounding wishes at the same time: other units don't change the result, every division into groups is possible in principle, and moving the groups apart while tightening them doesn't change anything. So the question \"which method is the right one?\" has no general answer. It's not our lack of skill, but mathematics."
+          "content": "**Both ideas together.** HDBSCAN (Campello, Moulavi and Sander, 2013) runs DBSCAN across *all* arm lengths at once and builds a tree from the results.\n\n**1. A new distance.** Each point's *core distance* $c(\\mathbf{a})$ is the distance to its $m$-th neighbour. Pairwise distance is raised to at least both core distances: $\\;d_m(\\mathbf{a}, \\mathbf{b}) = \\max\\big(c(\\mathbf{a}),\\, c(\\mathbf{b}),\\, d(\\mathbf{a}, \\mathbf{b})\\big)$, pushing lonely points away so they cannot build bridges.\n\n**2. Single linkage with this distance.** Cutting the resulting tree at height $\\varepsilon$ gives roughly the DBSCAN groups at that $\\varepsilon$ (without border points).\n\n**3. Don't cut at one height.** Walk down from the top. A handful of points splitting off count as falling out of the cluster; only two *larger* branches form a real split. Track how long points stay in each group and keep the longest-lived ones across different heights, giving each group its own arm length.\n\n**Single linkage and the shortest network.** Single-linkage merges match the edges of the *minimum spanning tree* — the shortest cable network connecting all points. Kruskal's 1956 algorithm visits them in the exact same order, making single linkage much faster than our simple loop.\n\n**One formula for all the linkages.** After merging $A$ and $B$, Lance and Williams (1967) showed you can compute distances to any other group $C$ directly from old distances: $\\min(d_{AC}, d_{BC})$ for single, the max for complete, and $\\frac{n_A d_{AC} + n_B d_{BC}}{n_A + n_B}$ for average. You will use this in Apply.\n\n**An impossibility.** Jon Kleinberg proved in 2002 that no clustering method can satisfy three mild wishes together: scaling invariance, reaching any partition in principle, and consistency when pulling groups apart. So \"which clustering method is right?\" has no general answer — by mathematics, not lack of skill."
         },
         {
           "id": "u-ml",
