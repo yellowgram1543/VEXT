@@ -412,6 +412,57 @@
           }
         },
         {
+          "id": "u-two-pictures",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "The errors are vertical, so where's the right angle?",
+            "body": "We've just said that the residual is *orthogonal*. But in the picture, the orange errors go straight up and down, and they don't meet the line at a right angle. Is that a contradiction? No, because there are two different pictures:\n\n- **The picture of the data.** Each *day* is a point, and the axes are the day and the cups sold. The error of a day is the difference between two numbers of cups, $y_i - \\hat y_i$, so it's measured **vertically**, parallel to the $y$-axis.\n- **The picture of the projection.** Here, the *whole list* of sales $\\mathbf{y} = (2, 3, 5, 6)$ is a single point in $\\mathbb{R}^4$, with one axis for each day. The predictions form another point on the plane that's spanned by the columns of $A$. The arrow between the two is the residual, and **this arrow is perpendicular to the plane**.\n\nSo the right angle exists, but in the space that has one dimension per *example*. You can't see it in the usual plot.\n\n**With more features,** the data picture changes its shape. With one feature, the model is a line in a 2D picture. With two features, it's a plane in 3D. With $d$ features, it's a $d$-dimensional *hyperplane* in $d + 1$ dimensions, and the error is still measured along the axis of the target."
+          }
+        },
+        {
+          "id": "u-we-vertical",
+          "type": "worked-example",
+          "title": "Vertical or perpendicular: does it make a difference?",
+          "content": "On day 3, Meena sold 5 dozen cups, and her line $y = 0.5 + 1.4t$ predicts $4.7$. How large is the error for least squares? How far is the point $(3, 5)$ from the line if you measure at a right angle? And which one do we want?",
+          "data": [
+            {
+              "label": "The vertical error",
+              "content": "$5 - 4.7 = 0.3$. That's what goes into the sum of squares."
+            },
+            {
+              "label": "The perpendicular distance",
+              "content": "For a line with the slope $m$, divide the vertical distance by $\\sqrt{1 + m^2}$: $\\frac{0.3}{\\sqrt{1 + 1.96}} \\approx 0.17$."
+            },
+            {
+              "label": "Why are they different?",
+              "content": "The shortest way to the line goes a little to the side as well. It ends at a slightly different *day*."
+            },
+            {
+              "label": "Which one is right here?",
+              "content": "The vertical one. Meena knows exactly which day it is, and only the number of cups is uncertain. It would make no sense to say: *your sales would fit better if today were two hours later.*"
+            },
+            {
+              "label": "When do you want the other one?",
+              "content": "If no column is the target and all of them are equally uncertain, such as height and arm length. Then you look for the line with the smallest perpendicular distances, and this is what PCA finds (B5.3)."
+            }
+          ],
+          "meta": {
+            "insight": "Regression asks: how wrong is my prediction? PCA asks: how far is the point from the line? They usually give two different lines for the same data."
+          }
+        },
+        {
+          "id": "u-qc-vertical",
+          "type": "quick-check",
+          "data": {
+            "question": "A line has the slope $0.75$. A point lies exactly 5 units above it, measured vertically. What's its perpendicular distance from the line?",
+            "format": "numeric",
+            "answer": "4",
+            "tolerance": 0.001,
+            "explanation": "$\\frac{5}{\\sqrt{1 + 0.75^2}} = \\frac{5}{1.25} = 4$."
+          }
+        },
+        {
           "id": "u-pitfall",
           "type": "pitfall",
           "meta": {
@@ -487,7 +538,8 @@
               "Onto a column space: $B^\\top B\\boldsymbol{\\lambda} = B^\\top\\mathbf{x}$, $P = B(B^\\top B)^{-1}B^\\top$; with orthonormal columns, $P = QQ^\\top$.",
               "The orthogonal projection is the closest point in the subspace; the residual's length is the distance.",
               "Least squares projects $\\mathbf{y}$ onto the column space of $A$: $A^\\top A\\hat{\\mathbf{c}} = A^\\top\\mathbf{y}$, leaving a residual orthogonal to every column.",
-              "Dependent columns make $A^\\top A$ singular; QR is the numerically safer way to solve least squares."
+              "Dependent columns make $A^\\top A$ singular; QR is the numerically safer way to solve least squares.",
+              "In the plot of the data, least-squares errors are vertical. The right angle is in the space with one axis per example, where the targets are projected onto the column space."
             ],
             "formulas": [
               "\\pi(\\mathbf{x}) = \\frac{\\mathbf{b}^\\top\\mathbf{x}}{\\mathbf{b}^\\top\\mathbf{b}}\\,\\mathbf{b}",
