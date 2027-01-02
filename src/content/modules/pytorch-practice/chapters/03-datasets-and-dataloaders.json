@@ -75,26 +75,27 @@
           "id": "u-we-where",
           "type": "worked-example",
           "title": "What belongs where?",
+          "content": "You have 50,000 photos on disk with a table of answers. Decide what belongs in `__init__` versus `__getitem__`, and compare the memory cost with a small digits dataset.",
           "data": [
             {
               "label": "The task",
-              "content": "50,000 photos on the disk, with a table of the right answers."
+              "content": "Suppose you have 50,000 photos on disk along with a table of the right answers."
             },
             {
               "label": "In `__init__`, once",
-              "content": "Read the table. Make the list of *paths*. Throw out broken files. This takes one second, and very little memory."
+              "content": "Read the table, build the list of *paths*, and drop broken files. This takes one second and uses very little memory."
             },
             {
               "label": "In `__getitem__`, 50,000 times per epoch",
-              "content": "Open *one* photo, make it the right size, turn it into a tensor."
+              "content": "In each call, open *one* photo, resize it, and turn it into a tensor."
             },
             {
               "label": "What if you opened all the photos in `__init__`?",
-              "content": "$50{,}000 \\cdot 3 \\cdot 224 \\cdot 224$ numbers with 4 bytes each: $30$ GB. The computer would run out of memory."
+              "content": "Loading all of them would take $50{,}000 \\cdot 3 \\cdot 224 \\cdot 224$ numbers at 4 bytes each, or $30$ GB, so the computer would run out of memory."
             },
             {
               "label": "When is it still right to load everything at once?",
-              "content": "If it's small. The digits take up $1{,}797 \\cdot 64 \\cdot 4$ bytes $= 0.5$ MB. Then loading everything is simpler and much faster."
+              "content": "Load everything at once only when it's small. The digits take $1{,}797 \\cdot 64 \\cdot 4$ bytes $= 0.5$ MB, so loading them upfront is simpler and much faster."
             },
             {
               "label": "The rule",
@@ -142,18 +143,19 @@
           "id": "u-we-batch",
           "type": "worked-example",
           "title": "How one batch comes into being",
+          "content": "Trace how a `DataLoader` with `batch_size=3` turns the sampled indices $[4, 0, 2]$ into a single batch of input tensors and labels.",
           "data": [
             {
               "label": "The loop asks for the next batch",
-              "content": "`batch_size=3`. The sampler says: $[4, 0, 2]$."
+              "content": "With `batch_size=3`, the sampler picks the indices $[4, 0, 2]$."
             },
             {
               "label": "Three questions to the dataset",
-              "content": "`data[4]`, `data[0]`, `data[2]`. Each one returns a pair: `(x, y)` with `x` of the shape $(2,)$, and `y` as a number."
+              "content": "The loader calls `data[4]`, `data[0]`, and `data[2]`, and each one returns a pair `(x, y)` where `x` has shape $(2,)$ and `y` is a number."
             },
             {
               "label": "Now it's a list",
-              "content": "$[(x_4, 1), \\; (x_0, 0), \\; (x_2, 0)]$. That's what the collate function gets."
+              "content": "Those three pairs form the list $[(x_4, 1), \\; (x_0, 0), \\; (x_2, 0)]$, which is passed to the collate function."
             },
             {
               "label": "Turn it round",
@@ -180,10 +182,11 @@
           "id": "u-we-last",
           "type": "worked-example",
           "title": "The last small batch",
+          "content": "A dataset of $1{,}797$ pictures is split into batches of 64, leaving a small final batch of $5$. See how `drop_last` handles this in training versus testing, and how to average losses correctly over batches of different sizes.",
           "data": [
             {
               "label": "How many steps?",
-              "content": "$1{,}797$ pictures, batches of 64: $28$ full ones and a rest of $5$. `len(loader)` is $29$."
+              "content": "With $1{,}797$ pictures and batches of 64, we get $28$ full batches and a remainder of $5$, so `len(loader)` is $29$."
             },
             {
               "label": "Why can a rest of 5 be a problem?",
@@ -195,7 +198,7 @@
             },
             {
               "label": "In training",
-              "content": "`drop_last=True`. Nothing is lost, because in the next epoch, it's a different five."
+              "content": "In training, set `drop_last=True`. Nothing is lost, because in the next epoch a different five examples are left out."
             },
             {
               "label": "In testing",
@@ -203,7 +206,7 @@
             },
             {
               "label": "When averaging",
-              "content": "Batches of 4 and 1 with the mean losses 3 and 8. Wrong: $\\frac{3 + 8}{2} = 5.5$. Right: $\\frac{4 \\cdot 3 + 1 \\cdot 8}{5} = 4$."
+              "content": "Suppose batches of size 4 and 1 have mean losses 3 and 8. Taking $\\frac{3 + 8}{2} = 5.5$ is wrong; weighting by batch size gives $\\frac{4 \\cdot 3 + 1 \\cdot 8}{5} = 4$."
             }
           ],
           "meta": {
@@ -291,6 +294,7 @@
           "id": "u-we-mixed",
           "type": "worked-example",
           "title": "Read the table",
+          "content": "Compare training on ordered digit data (about 120 pictures per digit) with no shuffling, a small shuffle buffer, a large shuffle buffer, and full shuffling.",
           "data": [
             {
               "label": "Not at all",
@@ -306,7 +310,7 @@
             },
             {
               "label": "600 on the shelf",
-              "content": "Half of all the data. Now it's just as good as real mixing."
+              "content": "A buffer holding half of all the data works just as well as real mixing."
             },
             {
               "label": "Once or in every epoch?",
@@ -346,6 +350,7 @@
           "id": "u-we-stats",
           "type": "worked-example",
           "title": "Mean and standard deviation in one pass",
+          "content": "A dataset arrives in three batches — $(1, 2)$, $(3, 4)$, and $(11)$ — without fitting in memory all at once. Compute the exact mean and standard deviation in one pass, and compare with the wrong average of batch means.",
           "data": [
             {
               "label": "The task",
@@ -353,27 +358,27 @@
             },
             {
               "label": "Keep three numbers",
-              "content": "How many, the sum, and the sum of the squares."
+              "content": "Keep three running numbers: the count, the sum, and the sum of the squares."
             },
             {
               "label": "After the first batch",
-              "content": "$2, \\; 3, \\; 1 + 4 = 5$."
+              "content": "After the first batch, those three numbers are $2, \\; 3, \\; 1 + 4 = 5$."
             },
             {
               "label": "After the second one",
-              "content": "$4, \\; 10, \\; 5 + 9 + 16 = 30$."
+              "content": "After the second batch, they are $4, \\; 10, \\; 5 + 9 + 16 = 30$."
             },
             {
               "label": "After the third one",
-              "content": "$5, \\; 21, \\; 30 + 121 = 151$."
+              "content": "After the third batch, they are $5, \\; 21, \\; 30 + 121 = 151$."
             },
             {
               "label": "The mean",
-              "content": "$\\frac{21}{5} = 4.2$."
+              "content": "The mean is $\\frac{21}{5} = 4.2$."
             },
             {
               "label": "The standard deviation",
-              "content": "$\\sqrt{\\frac{151}{5} - 4.2^2} = \\sqrt{30.2 - 17.64} = 3.54$ (A5.5)."
+              "content": "The standard deviation is $\\sqrt{\\frac{151}{5} - 4.2^2} = \\sqrt{30.2 - 17.64} = 3.54$ (A5.5)."
             },
             {
               "label": "The popular mistake",
@@ -427,6 +432,7 @@
           "id": "u-we-leak",
           "type": "worked-example",
           "title": "100% right about nothing",
+          "content": "Voice recordings are labeled with random coin flips so the true accuracy cannot beat 50%. Compare splitting the data by recording versus splitting by person to see how data leakage happens and how to prevent it.",
           "data": [
             {
               "label": "How were the data made?",
@@ -438,11 +444,11 @@
             },
             {
               "label": "Split by person",
-              "content": "49%. That's the truth."
+              "content": "Splitting by person gives 49%, which is the truth."
             },
             {
               "label": "What would have happened?",
-              "content": "A paper, a press release, an app. And then a great disappointment. This has really happened several times, with voices, with X-ray pictures, and with movement data."
+              "content": "That leak could produce a paper, a press release, and an app, followed by a great disappointment. This has really happened several times with voices, X-ray pictures, and movement data."
             },
             {
               "label": "How do you notice it?",
@@ -494,6 +500,7 @@
           "id": "u-we-mask",
           "type": "worked-example",
           "title": "Calculate with the mask",
+          "content": "A batch contains two padded sentences of length 5 with 3 real words and 1 real word, over a vocabulary of 6 equally probable words. Compute the loss with and without `ignore_index=0`.",
           "data": [
             {
               "label": "The batch",
@@ -505,11 +512,11 @@
             },
             {
               "label": "Loss over all the places",
-              "content": "$10 \\cdot 1.79 = 17.92$. In this, 6 places are guesses about *nothing*."
+              "content": "Across all ten places, the loss is $10 \\cdot 1.79 = 17.92$, where 6 places are guesses about *nothing*."
             },
             {
               "label": "Only the real ones",
-              "content": "$4 \\cdot 1.79 = 7.17$ ✓. `ignore_index=0` does exactly this."
+              "content": "Counting only the real words gives $4 \\cdot 1.79 = 7.17$ ✓, which is exactly what `ignore_index=0` does."
             },
             {
               "label": "What happens without it?",
@@ -517,7 +524,7 @@
             },
             {
               "label": "Divide by what?",
-              "content": "By the number of *real* words, 4, and neither by 10 nor by 2. With `reduction='mean'` and `ignore_index`, PyTorch does this by itself."
+              "content": "Divide by the number of *real* words, 4 — not by 10 and not by 2. With `reduction='mean'` and `ignore_index`, PyTorch does this by itself."
             }
           ],
           "meta": {
@@ -589,10 +596,11 @@
           "id": "u-we-weights",
           "type": "worked-example",
           "title": "Where do the weights come from?",
+          "content": "A dataset has $9{,}800$ normal payments and $200$ fraud cases. Assign inverse-class-size sampling weights for $10{,}000$ draws, and calculate how often each fraud and each normal payment appears.",
           "data": [
             {
               "label": "The data",
-              "content": "$9{,}800$ normal payments, and $200$ cases of fraud."
+              "content": "We have $9{,}800$ normal payments and $200$ cases of fraud."
             },
             {
               "label": "One divided by the size of the class",
@@ -600,15 +608,15 @@
             },
             {
               "label": "All of them together",
-              "content": "Normal: $9800 \\cdot \\frac{1}{9800} = 1$. Fraud: $200 \\cdot \\frac{1}{200} = 1$. So both classes are equally heavy, and each one makes up half."
+              "content": "Normal payments total $9800 \\cdot \\frac{1}{9800} = 1$ and fraud totals $200 \\cdot \\frac{1}{200} = 1$, so both classes carry equal weight and each makes up half."
             },
             {
               "label": "How often does one fraud come?",
-              "content": "Of $10{,}000$ draws, $5{,}000$ are fraud. Divided among 200: $25$ times each."
+              "content": "Out of $10{,}000$ draws, $5{,}000$ are fraud, which divided among 200 cases means $25$ times each."
             },
             {
               "label": "And a normal one?",
-              "content": "$\\frac{5000}{9800} = 0.51$ times on average."
+              "content": "Each normal payment is drawn $\\frac{5000}{9800} = 0.51$ times on average."
             },
             {
               "label": "How many of them never appear?",
@@ -644,10 +652,11 @@
           "id": "u-we-windows",
           "type": "worked-example",
           "title": "One file, a million examples",
+          "content": "Turn a single text file of $1{,}050{,}000$ letters with no labels into overlapping 9-letter windows of 8 inputs and 8 next-letter targets, and count how many windows you get.",
           "data": [
             {
               "label": "The file",
-              "content": "A text with $1{,}050{,}000$ letters, one byte each. No examples, no labels."
+              "content": "We start with a text file of $1{,}050{,}000$ letters, one byte each, with no examples and no labels."
             },
             {
               "label": "An example",
@@ -663,7 +672,7 @@
             },
             {
               "label": "How many windows?",
-              "content": "$1{,}050{,}000 - 8 = 1{,}049{,}992$. They overlap, and that's fine."
+              "content": "There are $1{,}050{,}000 - 8 = 1{,}049{,}992$ windows in total. They overlap, and that's fine."
             },
             {
               "label": "And the labels?",
@@ -699,26 +708,27 @@
           "id": "u-we-workers",
           "type": "worked-example",
           "title": "Who's waiting for whom?",
+          "content": "Preparing one batch takes $240$ ms while the network needs $60$ ms per batch. Calculate the step time and GPU utilization with no worker helpers, with multiple helpers, and after pre-shrinking the photos to $30$ ms.",
           "data": [
             {
               "label": "Measured",
-              "content": "Preparing one batch: $240$ ms. The network needs $60$ ms per batch."
+              "content": "Preparing one batch takes $240$ ms, while the network needs $60$ ms per batch."
             },
             {
               "label": "Without helpers",
-              "content": "One after the other: $300$ ms per step. The expensive graphics card is working only $\\frac{60}{300} = 20\\%$ of the time."
+              "content": "Running one after the other takes $300$ ms per step, so the expensive graphics card is working only $\\frac{60}{300} = 20\\%$ of the time."
             },
             {
               "label": "With 2 helpers",
-              "content": "Every $120$ ms, a batch is ready. So a step takes $120$ ms, and the card is $50\\%$ busy."
+              "content": "A batch is ready every $120$ ms, so each step takes $120$ ms and the card is $50\\%$ busy."
             },
             {
               "label": "With 4 helpers",
-              "content": "Every $60$ ms. Now they're equally fast: $100\\%$ busy, and $5$ times as fast as at the beginning."
+              "content": "A batch arrives every $60$ ms, matching the network: the card is $100\\%$ busy and $5$ times as fast as at the beginning."
             },
             {
               "label": "With 8 helpers",
-              "content": "Also $60$ ms per step. More helpers don't bring anything more, but need more memory."
+              "content": "It still takes $60$ ms per step, so more helpers don't speed things up any further and only use more memory."
             },
             {
               "label": "A different way",
