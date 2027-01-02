@@ -69,5 +69,5 @@ Learners get examples *without* the answers, and hand in a file with their predi
 ## How work is delivered
 - One chapter = one commit = one patch. Never combine chapters.
 - Nobody pushes or opens a pull request without asking the owner.
-- The Python scripts in `scripts/content/` write the JSON. Change the script, and not the JSON.
+- The Python scripts in `scripts/content/` write the JSON. For a *new* chapter, change the script, and not the JSON. Finished chapters have been edited by hand since then: see "Careful" in `docs/CURRICULUM.md`.
 - Hard topics get the room they need: about 3,400 to 4,400 words in Understand, and 9 to 10 worked examples.

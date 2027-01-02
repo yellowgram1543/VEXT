@@ -29,6 +29,17 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 - Somebody who finishes the course should be able to do the job. Hard topics get the room they need.
 - One chapter = one patch. The owner applies the patches herself. Nobody pushes or opens a pull request without asking her.
 
+**Careful: the finished JSON files are newer than their generators**
+
+The chapters have been improved directly in `src/content/modules/` (better hints, clearer worked examples, smoother English), and most of these changes are *not* in the Python scripts. So:
+- **Never run an old generator again for a finished chapter of A, B or C1.** It would overwrite the improvements. For a small change, edit the JSON directly, and make the same change in the script if the sentence is there, too. Then run the checks.
+- For a new chapter, the generator is the source, until somebody edits its JSON by hand.
+
+**What the owner improved, so write like this from the start**
+- **Hints in Practice don't give the solution away.** Name the formula or the method, and not the numbers. Not `$4 \cdot \ln 10$`, but *Multiply the term frequency by the IDF value from the previous question.*
+- **A worked example begins with its problem.** Put the question into the block's `content` field (it's shown above the steps), and give it a clear title. The reader has to know what's being calculated before the first step.
+- **Smooth, natural English.** Simple words, but whole sentences that connect to each other. No chains of very short fragments. Good models: `01-tensors-and-einsum` and `07-graphs` in `math-for-ai`.
+
 **Read these, in this order:** this file → [`LEARNING_EXPERIENCE.md`](LEARNING_EXPERIENCE.md) (datasets, projects, good problems) → [`CONTENT_GUIDE.md`](CONTENT_GUIDE.md) (the JSON format) → [`scripts/content/README.md`](../scripts/content/README.md) (the generators). Then look at one finished generator: `b2_7_project.py` for a project, `c3_4_loop.py` for a chapter in Colab, and `c2_7_layernorm.py` for one in the browser.
 
 ---
@@ -578,7 +589,7 @@ One small patch without lesson content, title: `chore(curriculum): prepare the s
 1. **The website only knows the parts A to D.** Add `E` and `F` in `src/types/index.ts` (`part`), `src/content/validation.ts` (`z.enum`) and `src/lib/curriculum-parts.ts` (type, `CURRICULUM_PARTS`, `PART_ORDER`, the buckets in `groupModulesByPart`, and the regular expression `/^[A-D](\d+)$/`).
 2. **Names and modules.** In `CURRICULUM_PARTS`: D becomes *Language*, E *Transformers*, F *Reinforcement Learning*. In `MODULE_PART_MAP`: remove `cnn-vision`, `sequences-rnns` and `transformers`, and add the modules of this file. Adapt `tests/curriculum-parts.test.ts` (it uses `cnn-vision` as D1).
 3. **Order numbers** in `config.json`: D1 = 18, D2 = 19, D3 = 20, D4 = 21, D5 = 22, E1 to E3 = 23 to 25, F1 to F4 = 26 to 29. Each new `config.json` gets `"part"` and `"code"`. A module's folder is only made together with its first chapter.
-4. **Old pointers.** Finished chapters still point to the *old* Part D (D1 = images, D2 = sequences, D3 = transformers). Change them in the generators in `scripts/content/`, not in the JSON, and generate the chapters again. One patch per chapter, or, if the owner agrees, one patch for all of them, because only numbers change. Find them with `grep -rnE "\bD[1-3](\.[0-9])?\b|Part [DE]\b" src/content/modules` (careful: in several programs, `D1` and `D2` are names of variables!).
+4. **Old pointers.** Finished chapters still point to the *old* Part D (D1 = images, D2 = sequences, D3 = transformers). Change the sentence in the JSON *and* in the script, but don't run the script again (see "Careful" at the top). One patch per chapter, or, if the owner agrees, one patch for all of them, because only numbers change. Find them with `grep -rnE "\bD[1-3](\.[0-9])?\b|Part [DE]\b" src/content/modules` (careful: in several programs, `D1` and `D2` are names of variables!).
 
 | Old pointer is about | New pointer |
 |---|---|
@@ -651,7 +662,7 @@ Build a new one only when its first chapter is being written, and add its data s
 
 1. **Pick the next chapter** from this file, in order. Read its row, the chapters it builds on, and the matching lesson of the site (column *Site*).
 2. **Measure first, then write.** Try out the experiments with real numbers. If the result is different from what you expected, the chapter tells the truth, and not the expectation.
-3. **Write the generator** `scripts/content/<module>/<code>_<name>.py` with the helpers of `chapter_kit.py`. For Colab chapters, also use `notebook_kit.py`, which writes the page and `notebooks/<code>-<slug>.ipynb` together. Every number in the text is computed or checked with `assert`.
+3. **Write the generator** (for a new chapter) `scripts/content/<module>/<code>_<name>.py` with the helpers of `chapter_kit.py`. For Colab chapters, also use `notebook_kit.py`, which writes the page and `notebooks/<code>-<slug>.ipynb` together. Every number in the text is computed or checked with `assert`.
 4. **What belongs in a chapter:** a short story · about 3,400 to 4,400 words in Understand (a project may have 5,000) · 9 to 10 worked examples with numbers · at least one thing to try out · a quick check · a pitfall · a part for the curious · Reinforce with a trace, a program, matching, cards and three open problems · Practice with 9 calculations, 5 programs and 3 questions of understanding · a test with 10 questions · Apply with 3 milestones. Simple English, short sentences.
 5. **Register it:** the module's `config.json`, the tree in `scripts/content/README.md`, the tracker below, and a test file `tests/<prefix>-<slug>.test.ts` like that of the chapter before (it expects: the mistake in *Find the flaw* has index 2, the answer to question 3 is *False*, and there's a quick check in Understand).
 6. **Check it:** `python3 scripts/content/verify_chapter.py <json>`, `npm run validate:content`, the tests, and the notebook from top to bottom, once empty as a learner finds it, and once with the solutions.
