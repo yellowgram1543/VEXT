@@ -500,6 +500,15 @@
           "content": "**Feature engineering.** For tables, good features often bring more than a more complicated model. Knowing the business counts here: \"days since the last visit\", \"price compared with the competitor\", \"holiday tomorrow\" (B6.1).\n\n**Positions in language models.** The original Transformer tells the network where a word stands in the sentence with sines and cosines of different frequencies (E1.4). It's the clock trick with many hands at once.\n\n**Recommendations.** \"This user × this film\" is an interaction. With millions of users and films, there are far too many products, so special models learn them in a compressed form.\n\n**Physics and engineering.** Often the formula is known, except for a few numbers. Air resistance grows with $v^2$, so $v^2$ is the right feature, and the model needs only one weight.\n\n**In scikit-learn.** `PolynomialFeatures`, `SplineTransformer` and `StandardScaler` can be put into a `Pipeline` together with `LinearRegression` (B6.3)."
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: curved features",
+            "body": "Three steps in a row: build the features $\\phi_j(x)$, put them on the same scale, and fit an ordinary line. A pipeline does all three with one `fit`:\n\n`make_pipeline(PolynomialFeatures(degree=2, include_bias=False), StandardScaler(), LinearRegression())`\n\n- **The features** $\\phi_j(x)$: `PolynomialFeatures(degree=2)` makes all the powers *and* all the products. `interaction_only=True` keeps only the products, and `get_feature_names_out()` tells you which column is which.\n- **The weights** $w_j$: `model[-1].coef_`, in the same order. They belong to the *standardized* features.\n- **Hinges and splines:** `SplineTransformer(n_knots=5)` goes in the same place.\n- **The clock:** there's no ready-made step for sine and cosine. Calculate the two columns yourself, or use `FunctionTransformer`.\n- **Choosing the degree** in `GridSearchCV`: `{'polynomialfeatures__degree': [1, 2, 3]}`, the name of the step in small letters, two underscores, and the name of the setting.\n\n**Two traps.** `include_bias=True` is the default and adds a column of ones, but `LinearRegression` already has its own $w_0$. So switch it off. And scale *after* building the powers: $x^{6}$ is on a completely different scale from $x$, even if $x$ itself was standardized."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -671,6 +680,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "hour as a number: error   91.1   at 23:59:  28.8   at 00:01:  10.0\nhour on a circle: error    8.7   at 23:59:   9.0   at 00:01:   8.9"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: choose the degree by cross-validation",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import GridSearchCV\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import PolynomialFeatures, SplineTransformer, StandardScaler\nrng = np.random.default_rng(0)\ntemp = rng.uniform(10, 40, 80)                                # outdoor tables: full at 26 degrees, empty in cold and heat\nguests = 60 - 0.25 * (temp - 26) ** 2 + rng.normal(0, 4, 80)\nX = temp.reshape(-1, 1)                                       # one feature, but still a table with one column\n\nnames = PolynomialFeatures(degree=2, include_bias=False).fit(np.ones((1, 2))).get_feature_names_out(['temp', 'rain'])\nprint('degree 2 makes out of two features:', names.tolist())\n\nmodel = make_pipeline(PolynomialFeatures(include_bias=False), StandardScaler(), LinearRegression())\nsearch = GridSearchCV(model, {'polynomialfeatures__degree': [1, 2, 3, 6]}, cv=5, scoring='neg_root_mean_squared_error').fit(X, guests)\nfor degree, error in zip([1, 2, 3, 6], -search.cv_results_['mean_test_score']):\n    print(f'degree {degree}: error on new days {error:5.2f}')\nprint('chosen:', search.best_params_)\n\nbest = search.best_estimator_\nscaler, line = best[1], best[-1]\nby_hand = line.intercept_ + (np.array([26, 26 ** 2]) - scaler.mean_) / scaler.scale_ @ line.coef_\nprint(f'26 degrees: predict {best.predict([[26]])[0]:.2f}   by hand {by_hand:.2f}')\n\nspline = make_pipeline(SplineTransformer(n_knots=5), LinearRegression()).fit(X, guests)\nprint('at 50 degrees, far outside the data:', f'polynomial {best.predict([[50]])[0]:.0f} guests, spline {spline.predict([[50]])[0]:.0f} guests')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "degree 2 makes out of two features: ['temp', 'rain', 'temp^2', 'temp rain', 'rain^2']\ndegree 1: error on new days 19.33\ndegree 2: error on new days  3.84\ndegree 3: error on new days  3.88\ndegree 6: error on new days  4.22\nchosen: {'polynomialfeatures__degree': 2}\n26 degrees: predict 59.80   by hand 59.80\nat 50 degrees, far outside the data: polynomial -84 guests, spline 11 guests"
           }
         },
         {
