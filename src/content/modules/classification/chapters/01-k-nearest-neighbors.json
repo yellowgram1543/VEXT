@@ -59,7 +59,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "*Tell me who your neighbours are, and I'll tell you who you are.* This is the simplest model there is, and at the same time the heart of modern search engines. Five parts:\n\n1. **The method:** ask the k most similar ones.\n2. **What does \"similar\" mean?** A distance for numbers, words, places, daily rhythms and mixed tables.\n3. **How many neighbours?** And do all of them count the same?\n4. **Two dangers:** units, and too many features.\n5. **When do you take it?**\n\nYou need lengths and distances (A2.3). A good place for a break is after part 2."
+            "body": "*Tell me who your neighbours are, and I'll tell you who you are.* This is the simplest model there is, and at the same time it sits at the heart of modern search engines. We'll cover five parts:\n\n1. **The method:** ask the k most similar examples.\n2. **What does \"similar\" mean?** Choose a distance for numbers, words, places, daily rhythms, and mixed tables.\n3. **How many neighbours?** Decide how many to ask and whether all of them count equally.\n4. **Two dangers:** mismatched units and too many features.\n5. **When do you take it?** Know when kNN is the right tool.\n\nYou need lengths and distances (A2.3), and a good place for a break is after part 2."
           }
         },
         {
@@ -68,7 +68,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: The method in three steps",
-            "body": "To predict for a new example, **[[k-nearest neighbours]]** does this:\n\n1. Compute the **[[distance]]** to every known example.\n2. Take the $k$ nearest ones.\n3. **Classification:** take a [[majority vote]]. **Regression:** take the mean of their targets.\n\nWhat happens in training? Nothing! The data is only stored. This is called **[[lazy learning]]**: all the work happens at prediction time. The share of the votes also gives a rough probability: 3 of 5 for chai means 60%."
+            "body": "To predict for a new example, **[[k-nearest neighbours]]** follows three steps:\n\n1. Compute the **[[distance]]** to every known example.\n2. Pick the $k$ nearest ones.\n3. **Classification:** take a [[majority vote]]. **Regression:** take the mean of their targets.\n\nWhat happens during training? Nothing at all — the data is simply stored. This is called **[[lazy learning]]** because all the work happens at prediction time. The share of votes also gives a rough probability, so 3 of 5 for chai means 60%."
           }
         },
         {
@@ -95,15 +95,15 @@
             },
             {
               "label": "One neighbour",
-              "content": "The nearest one drinks coffee. Prediction: coffee."
+              "content": "The single nearest neighbour drinks coffee, so the prediction is coffee."
             },
             {
               "label": "Three neighbours",
-              "content": "Coffee, chai, chai. Prediction: chai, by 2 votes to 1."
+              "content": "The three nearest neighbours drink coffee, chai, and chai, so the prediction flips to chai by 2 votes to 1."
             }
           ],
           "meta": {
-            "insight": "The answer depends on k. So k has to be chosen carefully, with validation data."
+            "insight": "Because the answer depends on k, you need to choose k carefully using validation data."
           },
           "content": "Classify a new customer using the nearest 1 neighbour versus the nearest 3 neighbours among 4 known customers."
         },
@@ -111,30 +111,31 @@
           "id": "u-we-three",
           "type": "worked-example",
           "title": "The same two points, three distances",
+          "content": "Take the points $(1, 2)$ and $(4, 6)$ (differences 3 and 4), and then compare $(5, 0)$ and $(3, 3)$ against the origin. How do Manhattan, Euclidean, and Chebyshev distances measure them, and can the choice of distance change which neighbour is nearest?",
           "data": [
             {
               "label": "The points",
-              "content": "$(1, 2)$ and $(4, 6)$. The differences: 3 and 4."
+              "content": "Between $(1, 2)$ and $(4, 6)$, the coordinate differences are 3 and 4."
             },
             {
               "label": "Manhattan",
-              "content": "$3 + 4 = 7$. Like a taxi in a city with right-angled streets."
+              "content": "Adding them gives $3 + 4 = 7$, just like a taxi driving along right-angled city streets."
             },
             {
               "label": "Euclidean",
-              "content": "$\\sqrt{9 + 16} = 5$. As the crow flies."
+              "content": "Taking $\\sqrt{9 + 16} = 5$ gives the straight-line distance as the crow flies."
             },
             {
               "label": "Chebyshev",
-              "content": "$\\max(3, 4) = 4$. Only the largest difference counts. (A king on a chessboard needs 4 moves.)"
+              "content": "Only the largest difference counts, giving $\\max(3, 4) = 4$, which is the 4 moves a king needs on a chessboard."
             },
             {
               "label": "Does it make a difference?",
-              "content": "Yes! Compare $(5, 0)$ and $(3, 3)$ with the origin. Euclid: $5$ against $4.24$, so $(3, 3)$ is nearer. Manhattan: $5$ against $6$, so $(5, 0)$ is nearer. Another neighbour, another prediction."
+              "content": "Yes! Compare $(5, 0)$ and $(3, 3)$ with the origin: under Euclid the distances are $5$ versus $4.24$, so $(3, 3)$ is nearer, whereas under Manhattan they are $5$ versus $6$, so $(5, 0)$ is nearer. Different distance, different neighbour, different prediction."
             }
           ],
           "meta": {
-            "insight": "Manhattan forgives one large outlier. Euclid punishes it with its square. With many features, Manhattan is often a bit better."
+            "insight": "Manhattan forgives a single large outlier, while Euclid punishes it with its square, so with many features Manhattan is often a bit better."
           }
         },
         {
@@ -467,26 +468,27 @@
           "id": "u-we-edit",
           "type": "worked-example",
           "title": "Read the table",
+          "content": "Using the edit-distance table between *masala* and *mesla*, how do we fill in the edge, match letters, pick the cheapest edit, and read the final distance (and its length-normalized version)?",
           "data": [
             {
               "label": "The edge",
-              "content": "From the empty word to *mes*: insert 3 letters, so 3. That's how the first row and the first column are filled."
+              "content": "Turning the empty word into *mes* takes 3 insertions, so the score is 3, and the whole first row and first column are filled in the same way."
             },
             {
               "label": "m and m",
-              "content": "The same letter: take the 0 from diagonally above, and pay nothing."
+              "content": "Because both letters are the same, we take the 0 from diagonally above and pay nothing."
             },
             {
               "label": "a and e",
-              "content": "Three ways: from above $1 + 1$, from the left $1 + 1$, diagonally $0 + 1$. The cheapest: 1 (*replace a by e*)."
+              "content": "We have three choices — from above ($1 + 1$), from the left ($1 + 1$), or diagonally ($0 + 1$) — and the cheapest is 1 (*replace a by e*)."
             },
             {
               "label": "Bottom right",
-              "content": "The answer: **2**. Replace the first *a* by *e*, and delete the second one: m**a**s**a**la → mesla."
+              "content": "The bottom-right cell gives **2**: replace the first *a* by *e* and delete the second one (m**a**s**a**la → mesla)."
             },
             {
               "label": "Compare fairly",
-              "content": "2 mistakes in *tea* are a lot, and 2 in *Bhubaneswar* are few. So often you divide by the length of the longer word: $\\frac26 = 0.33$."
+              "content": "Because 2 mistakes in *tea* are huge while 2 in *Bhubaneswar* are tiny, we often divide by the length of the longer word, giving $\\frac26 = 0.33$."
             }
           ],
           "meta": {
@@ -506,10 +508,11 @@
           "id": "u-we-wasser",
           "type": "worked-example",
           "title": "Carrying sand, and a mixed customer",
+          "content": "Compute the Wasserstein distance between two daily-rhythm histograms $P = (0.5, 0.3, 0.2)$ and $Q = (0.2, 0.3, 0.5)$, and then compute the Gower distance between two customers who differ in age, income, city, and card ownership.",
           "data": [
             {
               "label": "Two histograms",
-              "content": "Morning, noon, evening: $P = (0.5, 0.3, 0.2)$ and $Q = (0.2, 0.3, 0.5)$."
+              "content": "Across morning, noon, and evening, the two histograms are $P = (0.5, 0.3, 0.2)$ and $Q = (0.2, 0.3, 0.5)$."
             },
             {
               "label": "Add up from the left",
@@ -517,7 +520,7 @@
             },
             {
               "label": "The differences",
-              "content": "$0.3 + 0.3 + 0 = 0.6$. That's the Wasserstein distance: $0.3$ of the sand has to be carried two places."
+              "content": "Adding the absolute differences gives $0.3 + 0.3 + 0 = 0.6$, which is the Wasserstein distance because $0.3$ of the sand must be carried two places."
             },
             {
               "label": "Why does this work?",
@@ -525,15 +528,15 @@
             },
             {
               "label": "Gower: two customers",
-              "content": "Age 30 and 40 (range 60): $\\frac{10}{60} = 0.17$. Income: half of the range apart: $0.5$. Different city: $1$. Both have a card: $0$."
+              "content": "For two customers aged 30 and 40 (range 60), the age difference is $\\frac{10}{60} = 0.17$; their incomes are half the range apart ($0.5$), they live in different cities ($1$), and both have a card ($0$)."
             },
             {
               "label": "Together",
-              "content": "$\\frac{0.17 + 0.5 + 1 + 0}{4} = 0.42$."
+              "content": "Averaging all four features gives $\\frac{0.17 + 0.5 + 1 + 0}{4} = 0.42$."
             }
           ],
           "meta": {
-            "insight": "kNN needs nothing but a distance. No vectors, no gradients. That's why it works for words, melodies and molecules."
+            "insight": "Because kNN needs nothing except a distance — no vectors and no gradients — it works on words, melodies, and molecules too."
           }
         },
         {
@@ -569,18 +572,19 @@
           "id": "u-we-shops",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "Two kinds of shops have a busy hour around 7 or around 14, shifted by an hour or two for each shop. How do Euclidean and Wasserstein kNN compare when you have few known shops versus many?",
           "data": [
             {
               "label": "The task",
-              "content": "Two kinds of shops: a busy hour around 7 or around 14. But each shop is shifted by an hour or two."
+              "content": "There are two kinds of shops, with a busy hour around 7 or around 14, except each shop is shifted by an hour or two."
             },
             {
               "label": "With 10 known shops",
-              "content": "Euclid: 80%, Wasserstein: 95%. If no known shop has sales in exactly the same hours, all are equally far away for Euclid, and it has to guess."
+              "content": "Euclid gets 80% while Wasserstein gets 95%, because when no known shop peaks in the exact same hour, every shop looks equally far away to Euclid and it has to guess."
             },
             {
               "label": "With 40",
-              "content": "94% against 95%. With enough data, there's nearly always a shop with the same hours, and the advantage melts away."
+              "content": "Euclid reaches 94% against Wasserstein's 95%, because with enough data there is nearly always a shop with the same hours and the advantage fades."
             },
             {
               "label": "The lesson",
@@ -674,7 +678,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 3: k is the brake",
-            "body": "You know this balance from B1.3:\n\n- **Small $k$:** very flexible. A single wrong label decides. Low bias, high variance.\n- **Large $k$:** smooth and calm, but distant examples also have a say. High bias, low variance.\n- **$k = N$:** everybody votes, always. The model predicts the most frequent class every time.\n\nChoose $k$ by cross-validation. For two classes, take odd numbers so that there are no ties. A common starting point is $k \\approx \\sqrt{N}$, but that's only a rough rule of thumb."
+            "body": "You know this balance from B1.3:\n\n- **Small $k$:** very flexible, so a single wrong label can flip the result, giving low bias and high variance.\n- **Large $k$:** smooth and steady, but distant examples also get a say, giving high bias and low variance.\n- **$k = N$:** everybody votes every time, so the model always predicts the most frequent class.\n\nChoose $k$ with cross-validation, and for two classes pick odd numbers to avoid ties. A common starting point is $k \\approx \\sqrt{N}$, though that's only a rough rule of thumb."
           }
         },
         {
@@ -774,7 +778,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 4: Without scaling, the largest numbers decide",
-            "body": "You're 25 years old and earn 50,000. Who's more similar to you?\n\n- A: 60 years old, with 50,100. Distance about 106.\n- B: 26 years old, with 51,000. Distance about 1,000.\n\nAccording to the raw numbers, it's the 60-year-old! 35 years count less than 100 rupees, only because income has large numbers.\n\nSo **standardize** every feature first (B2.2), with the mean and the standard deviation of the training data. Then a difference of one standard deviation counts the same everywhere. If you know that a feature is especially important, you can multiply it by a factor afterwards."
+            "body": "Suppose you're 25 years old and earn 50,000. Who is more similar to you?\n\n- A: 60 years old, earning 50,100 (distance about 106).\n- B: 26 years old, earning 51,000 (distance about 1,000).\n\nGoing by raw numbers, the 60-year-old looks closer — 35 years count less than 100 rupees, purely because income is measured in larger numbers.\n\nTo fix this, **standardize** every feature first (B2.2) using the mean and standard deviation of the training data, so a difference of one standard deviation counts the same everywhere. If you know a feature is especially important, you can multiply it by a weight afterwards."
           }
         },
         {
@@ -812,26 +816,27 @@
           "id": "u-we-reg",
           "type": "worked-example",
           "title": "kNN for numbers, with and without weights",
+          "content": "A new point has three neighbours at distances 1, 2, and 4 with target values 10, 20, and 60. Compare the unweighted and inverse-distance-weighted predictions, and see what happens at the edge of the data or when neighbours spread out.",
           "data": [
             {
               "label": "The three neighbours",
-              "content": "At the distances 1, 2 and 4, with the targets 10, 20 and 60."
+              "content": "The three neighbours sit at distances 1, 2, and 4, with target values 10, 20, and 60."
             },
             {
               "label": "Simple mean",
-              "content": "$\\frac{10 + 20 + 60}{3} = 30$."
+              "content": "Taking the simple mean gives $\\frac{10 + 20 + 60}{3} = 30$."
             },
             {
               "label": "With weights",
-              "content": "$\\frac{10 \\cdot 1 + 20 \\cdot \\frac12 + 60 \\cdot \\frac14}{1 + \\frac12 + \\frac14} = \\frac{35}{1.75} = 20$. The distant 60 counts less."
+              "content": "Weighting by inverse distance gives $\\frac{10 \\cdot 1 + 20 \\cdot \\frac12 + 60 \\cdot \\frac14}{1 + \\frac12 + \\frac14} = \\frac{35}{1.75} = 20$, so the distant 60 counts less."
             },
             {
               "label": "At the edge",
-              "content": "Beyond the last known example, all the neighbours lie on *one side*. So the prediction is always the mean of the edge. If the values are rising there, it's too low. Weights don't help much against this."
+              "content": "Beyond the last known example, all neighbours lie on *one side*, so the prediction stays stuck near the edge average; if the values are still rising there, it will be too low, and weights don't help much."
             },
             {
               "label": "How sure is it?",
-              "content": "Look at the spread of the neighbours. $10, 11, 12$ and $1, 11, 21$ both give 11. But only one of the two is worth something."
+              "content": "Check the spread of the neighbours too: $10, 11, 12$ and $1, 11, 21$ both average to 11, yet only the first one is reliable."
             }
           ],
           "meta": {
@@ -956,22 +961,23 @@
           "id": "u-we-curse",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "Compare the distance to the nearest neighbour versus the mean or farthest point when data has few random features versus 1,000 random features. Why does distance lose meaning in high dimensions, and why do real embeddings still work?",
           "data": [
             {
               "label": "With 2 features",
-              "content": "The nearest point is at 0.02, and the mean at 0.54. *Near* really means something."
+              "content": "The nearest point sits at 0.02 while the mean distance is 0.54, so *near* really means something."
             },
             {
               "label": "With 1,000",
-              "content": "The nearest one: 12.19. The farthest one: 13.63. They're all practically equally far away! The *most similar* customer is hardly more similar than any other."
+              "content": "The nearest point sits at 12.19 and the farthest at 13.63, so everyone is practically equally far away and the *most similar* customer is barely closer than any other."
             },
             {
               "label": "Why?",
-              "content": "The squared distance is a sum of 1,000 small random numbers. By the law of large numbers (A5.8), such a sum is nearly the same for everybody."
+              "content": "Because squared distance is a sum of 1,000 small random numbers, the law of large numbers (A5.8) makes that sum almost identical for every point."
             },
             {
               "label": "So why does it work with embeddings of 768 numbers?",
-              "content": "Because they don't fill the space. Real texts and pictures lie on a thin, curved surface in it, with perhaps 10 to 50 real directions. What counts is this *inner* dimension."
+              "content": "Embeddings still work because they don't fill the whole space: real texts and pictures lie on a thin, curved surface with perhaps 10 to 50 real directions, and that *inner* dimension is what counts."
             },
             {
               "label": "What can you do?",
@@ -1084,7 +1090,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Vector databases.** Modern search doesn't compare words, but embeddings: \"find the 10 most similar texts\". That's kNN on a large scale. When a chat assistant looks up documents before it answers, it usually finds them in this way.\n\n**Recommendations.** \"People who are similar to you also liked…\" is kNN among customers or products.\n\n**Face recognition.** A network turns each face into a vector. At the door, the system looks for the nearest stored vector. For a new employee, one photo is enough, and nothing has to be trained again.\n\n**Filling gaps.** Missing values are often replaced by the mean of similar rows (B6.2).\n\n**Finding strange cases.** If even the nearest neighbour is far away, something is unusual (B5.5).\n\n**A quick baseline.** If kNN on good features works well, the features are good. If not, a larger model often won't save you either."
+          "content": "**Vector databases.** Modern search compares embeddings rather than raw words to \"find the 10 most similar texts\", which is kNN at large scale, and it's usually how a chat assistant looks up documents before answering.\n\n**Recommendations.** \"People who are similar to you also liked…\" is kNN across customers or products.\n\n**Face recognition.** A network turns each face into a vector and matches it to the nearest stored vector at the door, so one photo is enough for a new employee with no retraining needed.\n\n**Filling gaps.** Missing values are often filled using the mean of similar rows (B6.2).\n\n**Finding strange cases.** If even the nearest neighbour is far away, the point is likely unusual (B5.5).\n\n**A quick baseline.** If kNN works well on your features, the features are strong; if not, a bigger model often won't save you either."
         },
         {
           "id": "u-summary",
