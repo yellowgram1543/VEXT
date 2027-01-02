@@ -59,6 +59,7 @@
           "id": "u-we-forward",
           "type": "worked-example",
           "title": "Yesterday's two evenings, at the same time",
+          "content": "Pack the two evenings from C1.6 into a matrix $X$ and run the forward pass through both layers using matrix multiplication. Verify you get the same predictions as before.",
           "data": [
             {
               "label": "The table of the evenings",
@@ -70,19 +71,19 @@
             },
             {
               "label": "Plus the biases",
-              "content": "$-1$ and $-1$: $\\;Z = \\begin{pmatrix} 2 & 2 \\\\ 1 & -3 \\end{pmatrix}$."
+              "content": "Adding biases $-1$ and $-1$ gives $\\;Z = \\begin{pmatrix} 2 & 2 \\\\ 1 & -3 \\end{pmatrix}$."
             },
             {
               "label": "The bend",
-              "content": "$H = \\begin{pmatrix} 2 & 2 \\\\ 1 & 0 \\end{pmatrix}$. The second helper was silent on the second evening."
+              "content": "ReLU gives $H = \\begin{pmatrix} 2 & 2 \\\\ 1 & 0 \\end{pmatrix}$, as the second helper stayed silent on the second evening."
             },
             {
               "label": "The output layer",
-              "content": "Weights $(3, -1)$, bias $4$: $\\;Y = \\begin{pmatrix} 6 - 2 + 4 \\\\ 3 - 0 + 4 \\end{pmatrix} = \\begin{pmatrix} 8 \\\\ 7 \\end{pmatrix}$."
+              "content": "With weights $(3, -1)$ and bias $4$, we get $\\;Y = \\begin{pmatrix} 6 - 2 + 4 \\\\ 3 - 0 + 4 \\end{pmatrix} = \\begin{pmatrix} 8 \\\\ 7 \\end{pmatrix}$."
             }
           ],
           "meta": {
-            "insight": "Compare with C1.6: the same numbers, 8 and 7. Each row is one evening, and the rows never mix on the way there."
+            "insight": "These match C1.6's 8 and 7. Each row is one evening, and rows never mix going forward."
           }
         },
         {
@@ -98,10 +99,11 @@
           "id": "u-we-output",
           "type": "worked-example",
           "title": "The output layer, for both evenings",
+          "content": "Using $Y = \\begin{pmatrix} 8 \\\\ 7 \\end{pmatrix}$ and $H = \\begin{pmatrix} 2 & 2 \\\\ 1 & 0 \\end{pmatrix}$ against targets $\\begin{pmatrix} 10 \\\\ 5 \\end{pmatrix}$, compute the output-layer weight and bias slopes with matrices.",
           "data": [
             {
               "label": "Blame",
-              "content": "Prediction minus truth: $\\Delta_2 = \\begin{pmatrix} 8 \\\\ 7 \\end{pmatrix} - \\begin{pmatrix} 10 \\\\ 5 \\end{pmatrix} = \\begin{pmatrix} -2 \\\\ 2 \\end{pmatrix}$."
+              "content": "Prediction minus truth gives $\\Delta_2 = \\begin{pmatrix} 8 \\\\ 7 \\end{pmatrix} - \\begin{pmatrix} 10 \\\\ 5 \\end{pmatrix} = \\begin{pmatrix} -2 \\\\ 2 \\end{pmatrix}$."
             },
             {
               "label": "Slopes of the weights",
@@ -109,11 +111,11 @@
             },
             {
               "label": "Where's the mean?",
-              "content": "This is the *sum* of the two evenings. Divided by 2: $(-1, -2)$."
+              "content": "That matrix product is the *sum* across both evenings; dividing by 2 gives $(-1, -2)$."
             },
             {
               "label": "Slope of the bias",
-              "content": "$\\frac{-2 + 2}{2} = 0$."
+              "content": "The mean bias slope is $\\frac{-2 + 2}{2} = 0$."
             },
             {
               "label": "Compare with C1.6",
@@ -121,13 +123,14 @@
             }
           ],
           "meta": {
-            "insight": "The matrix multiplication does two things in one go: *blame times input*, and *adding up over all the evenings*. That's why the number of evenings disappears from the result."
+            "insight": "Matrix multiplication does two jobs at once: *blame times input*, and *summing across all evenings*, which removes the evening dimension from the result."
           }
         },
         {
           "id": "u-we-message",
           "type": "worked-example",
           "title": "The message and the gates",
+          "content": "Propagate the output blame $\\Delta_2$ back through output weights $V = \\begin{pmatrix} 3 & -1 \\end{pmatrix}$ and apply the ReLU gates from $Z$ to find $\\Delta_1$.",
           "data": [
             {
               "label": "Message",
@@ -135,7 +138,7 @@
             },
             {
               "label": "Which gates were open?",
-              "content": "Look at $Z = \\begin{pmatrix} 2 & 2 \\\\ 1 & -3 \\end{pmatrix}$. Three were open, one was shut: $\\begin{pmatrix} 1 & 1 \\\\ 1 & 0 \\end{pmatrix}$."
+              "content": "Checking $Z = \\begin{pmatrix} 2 & 2 \\\\ 1 & -3 \\end{pmatrix}$ shows three gates open and one shut: $\\begin{pmatrix} 1 & 1 \\\\ 1 & 0 \\end{pmatrix}$."
             },
             {
               "label": "Number by number",
@@ -147,17 +150,18 @@
             }
           ],
           "meta": {
-            "insight": "Here, the example dimension is still there: each evening has its own blame. It only disappears when we calculate the slopes of the weights."
+            "insight": "The example dimension stays here because each evening keeps its own blame. It disappears only when computing weight slopes."
           }
         },
         {
           "id": "u-we-first",
           "type": "worked-example",
           "title": "The first layer: six slopes with one multiplication",
+          "content": "Compute all six weight and bias slopes of the first layer in one shot using $\\Delta_1^\\top$ and $X$, then average over the two evenings.",
           "data": [
             {
               "label": "Turn the blame table",
-              "content": "$\\Delta_1^\\top = \\begin{pmatrix} -6 & 6 \\\\ 2 & 0 \\end{pmatrix}$. Now each *row* belongs to a helper."
+              "content": "Transposing gives $\\Delta_1^\\top = \\begin{pmatrix} -6 & 6 \\\\ 2 & 0 \\end{pmatrix}$, so each *row* now belongs to one helper."
             },
             {
               "label": "Times what came in",
@@ -169,7 +173,7 @@
             },
             {
               "label": "The biases",
-              "content": "Column sums of $\\Delta_1$: $(0, 2)$. Mean: $(0, 1)$."
+              "content": "Column sums of $\\Delta_1$ are $(0, 2)$, giving mean $(0, 1)$."
             },
             {
               "label": "Compare with C1.6",
@@ -177,7 +181,7 @@
             }
           ],
           "meta": {
-            "insight": "All nine numbers are right, and we never had to think about a single evening or a single helper."
+            "insight": "Every single number matches, and we never had to loop over one evening or one helper."
           }
         },
         {
@@ -299,22 +303,23 @@
           "id": "u-we-inside",
           "type": "worked-example",
           "title": "Look inside one single entry",
+          "content": "Zoom into row 1, column 2 of $\\Delta_1^\\top X$ (the first helper's market weight) to see how one matrix entry matches yesterday's hand-computed sum.",
           "data": [
             {
               "label": "Which one?",
-              "content": "The market weight of the first helper: row 1, column 2 of $\\Delta_1^\\top X$."
+              "content": "That entry is row 1, column 2 of $\\Delta_1^\\top X$, matching the first helper's market weight."
             },
             {
               "label": "Row times column",
-              "content": "Row 1 of $\\Delta_1^\\top$: the blames of the first helper on all the evenings, $(-6, 6)$. Column 2 of $X$: the market on all the evenings, $(1, 2)$."
+              "content": "Row 1 of $\\Delta_1^\\top$ holds the first helper's blames $(-6, 6)$, while column 2 of $X$ holds the market values $(1, 2)$."
             },
             {
               "label": "Multiply and add",
-              "content": "$-6 \\cdot 1 + 6 \\cdot 2 = 6$."
+              "content": "Multiplying and summing gives $-6 \\cdot 1 + 6 \\cdot 2 = 6$."
             },
             {
               "label": "In words",
-              "content": "\"On evening 1: blame times market. On evening 2: blame times market. Add it up.\" That's yesterday's rule, for each evening, and then the sum."
+              "content": "In words: on evening 1, multiply blame by market; on evening 2, do the same; then add them up — yesterday's rule summed across evenings."
             },
             {
               "label": "The general formula",
@@ -322,7 +327,7 @@
             }
           ],
           "meta": {
-            "insight": "So the slope is large if the blame and the input are often strong *together*. A weight learns from what coincides."
+            "insight": "A slope is large when blame and input are often strong *together*. A weight learns from what coincides."
           }
         },
         {
@@ -424,34 +429,35 @@
           "id": "u-we-compass",
           "type": "worked-example",
           "title": "Find the formula with the compass",
+          "content": "Consider a network of size $64 \\to 32 \\to 10$ processing 50 images at once. Use matrix shapes alone to derive the exact formulas for weight slopes, backpropagated blame, and bias slopes.",
           "data": [
             {
               "label": "What do we have?",
-              "content": "A network for small images: $64 \\to 32 \\to 10$, with 50 images at once. For the output layer: $\\Delta$ has the shape $50 \\times 10$, $H$ has $50 \\times 32$, and $W$ has $10 \\times 32$."
+              "content": "A $64 \\to 32 \\to 10$ network processes 50 images at once, so at the output layer $\\Delta$ is $50 \\times 10$, $H$ is $50 \\times 32$, and $W$ is $10 \\times 32$."
             },
             {
               "label": "Wanted: slopes of W",
-              "content": "They need the shape $10 \\times 32$. The 50 has to disappear, so it must be in the middle."
+              "content": "They must have shape $10 \\times 32$, so the 50 must disappear in the middle."
             },
             {
               "label": "Try",
-              "content": "$(10 \\times 50) \\cdot (50 \\times 32) = 10 \\times 32$. The first one is $\\Delta$ turned on its side. So: $\\Delta^\\top H$ ✓."
+              "content": "Multiplying $(10 \\times 50) \\cdot (50 \\times 32) = 10 \\times 32$ matches, and the first matrix is $\\Delta$ transposed, giving $\\Delta^\\top H$ ✓."
             },
             {
               "label": "Wanted: the message",
-              "content": "It's for the hidden layer, so it needs the shape of $H$: $50 \\times 32$. Now the 10 has to disappear."
+              "content": "It goes to the hidden layer, so it needs $H$'s shape ($50 \\times 32$), and now the 10 must disappear."
             },
             {
               "label": "Try",
-              "content": "$(50 \\times 10) \\cdot (10 \\times 32) = 50 \\times 32$. So: $\\Delta W$, and nothing is turned ✓."
+              "content": "Multiplying $(50 \\times 10) \\cdot (10 \\times 32) = 50 \\times 32$ matches, giving $\\Delta W$ with no transpose ✓."
             },
             {
               "label": "Wanted: slopes of b",
-              "content": "10 numbers. From $50 \\times 10$, you get them by adding up all the rows."
+              "content": "We need 10 numbers, obtained from $50 \\times 10$ by summing down all rows."
             }
           ],
           "meta": {
-            "insight": "In each case, there was only *one* way to make the shapes fit. The compass doesn't replace understanding, but it finds the transposed sign that you've forgotten."
+            "insight": "Each time, only *one* layout makes the shapes fit. Shapes don't replace intuition, yet they instantly catch a missing transpose."
           }
         },
         {
@@ -510,10 +516,11 @@
           "id": "u-we-single",
           "type": "worked-example",
           "title": "With one single example",
+          "content": "Take just the first evening as single-row matrices ($\\Delta_1 = (-6, 2)$ and $X = (2, 1)$) and compute $\\Delta_1^\\top X$. What kind of matrix appears?",
           "data": [
             {
               "label": "Only the first evening",
-              "content": "$\\Delta_1 = (-6, 2)$ and $X = (2, 1)$: tables with one row each."
+              "content": "With one evening alone, $\\Delta_1 = (-6, 2)$ and $X = (2, 1)$ are single-row tables."
             },
             {
               "label": "Multiply",
@@ -521,15 +528,15 @@
             },
             {
               "label": "A multiplication table!",
-              "content": "Each entry is *blame of the row × input of the column*. This is called an **[[outer product]]**."
+              "content": "Every entry equals *row blame × column input*, which is called an **[[outer product]]**."
             },
             {
               "label": "With many examples",
-              "content": "$\\Delta^\\top X$ is simply the sum of all these little tables, one per example."
+              "content": "With many examples, $\\Delta^\\top X$ simply sums one such small table per example."
             }
           ],
           "meta": {
-            "insight": "All the rows of such a little table are multiples of each other: a single example can only teach one simple thing (a matrix of rank 1, A1.6). Variety comes from the batch."
+            "insight": "All rows of one outer product are multiples of each other (rank 1, A1.6), so one example teaches only one simple pattern; variety comes from the batch."
           }
         },
         {
@@ -590,6 +597,7 @@
           "id": "u-we-softmax",
           "type": "worked-example",
           "title": "The first blame with softmax",
+          "content": "Given two images, three classes, predicted probabilities $P$, and one-hot targets, compute the starting softmax cross-entropy blame $\\Delta$ and divide by the batch size right away.",
           "data": [
             {
               "label": "Two pictures, three classes",
@@ -597,11 +605,11 @@
             },
             {
               "label": "The truth as a table",
-              "content": "Picture 1 is class 1, and picture 2 is class 2: $\\begin{pmatrix} 1 & 0 & 0 \\\\ 0 & 1 & 0 \\end{pmatrix}$."
+              "content": "Picture 1 belongs to class 1 and picture 2 to class 2: $\\begin{pmatrix} 1 & 0 & 0 \\\\ 0 & 1 & 0 \\end{pmatrix}$."
             },
             {
               "label": "Subtract",
-              "content": "$\\Delta = \\begin{pmatrix} -0.3 & 0.2 & 0.1 \\\\ 0.1 & -0.7 & 0.6 \\end{pmatrix}$. (From C1.5: what you said, minus what was right.)"
+              "content": "Subtracting gives $\\Delta = \\begin{pmatrix} -0.3 & 0.2 & 0.1 \\\\ 0.1 & -0.7 & 0.6 \\end{pmatrix}$ (what you predicted minus truth, from C1.5)."
             },
             {
               "label": "Divide by n, right here",
@@ -609,41 +617,42 @@
             },
             {
               "label": "And from here on?",
-              "content": "Everything as always. The way back doesn't notice which loss stands at the end."
+              "content": "From here on, everything stays identical — the backward pass does not care which loss sat at the end."
             }
           ],
           "meta": {
-            "insight": "If you divide the *first* blame by $n$, the mean is already contained in everything that follows. Then you never have to divide again, and you can't forget it in any layer. (Or do it twice.)"
+            "insight": "Dividing the *first* blame by $n$ bakes the mean into every layer that follows, so you never forget it or divide twice."
           }
         },
         {
           "id": "u-we-three",
           "type": "worked-example",
           "title": "A round trip through three layers, only with shapes",
+          "content": "Trace matrix shapes forward and backward through a three-layer network ($5 \\to 4 \\to 6 \\to 3$) with 7 examples, checking every slope and message shape.",
           "data": [
             {
               "label": "The network",
-              "content": "$5 \\to 4 \\to 6 \\to 3$, with 7 examples. Weights: $4 \\times 5$, $6 \\times 4$, $3 \\times 6$."
+              "content": "The network is $5 \\to 4 \\to 6 \\to 3$ on 7 examples, with weight shapes $4 \\times 5$, $6 \\times 4$, and $3 \\times 6$."
             },
             {
               "label": "There",
-              "content": "$7 \\times 5 \\;\\to\\; 7 \\times 4 \\;\\to\\; 7 \\times 6 \\;\\to\\; 7 \\times 3$. Keep all four."
+              "content": "Shapes flow as $7 \\times 5 \\;\\to\\; 7 \\times 4 \\;\\to\\; 7 \\times 6 \\;\\to\\; 7 \\times 3$. Save all four."
             },
             {
               "label": "Layer 3",
-              "content": "$\\Delta_3$: $7 \\times 3$. Slopes: $(3 \\times 7)(7 \\times 6) = 3 \\times 6$ ✓. Message: $(7 \\times 3)(3 \\times 6) = 7 \\times 6$."
+              "content": "$\\Delta_3$ is $7 \\times 3$, giving slopes $(3 \\times 7)(7 \\times 6) = 3 \\times 6$ ✓ and message $(7 \\times 3)(3 \\times 6) = 7 \\times 6$."
             },
             {
               "label": "Layer 2",
-              "content": "$\\Delta_2$: $7 \\times 6$, after the gates. Slopes: $(6 \\times 7)(7 \\times 4) = 6 \\times 4$ ✓. Message: $7 \\times 4$."
+              "content": "After the gates, $\\Delta_2$ is $7 \\times 6$, giving slopes $(6 \\times 7)(7 \\times 4) = 6 \\times 4$ ✓ and message $7 \\times 4$."
             },
             {
               "label": "Layer 1",
-              "content": "$\\Delta_1$: $7 \\times 4$. Slopes: $(4 \\times 7)(7 \\times 5) = 4 \\times 5$ ✓. The message to the *input* isn't needed."
+              "content": "$\\Delta_1$ is $7 \\times 4$, giving slopes $(4 \\times 7)(7 \\times 5) = 4 \\times 5$ ✓. No message to the *input* is needed."
             }
           ],
           "meta": {
-            "insight": "Try this with your own network on paper before you write any code. It takes two minutes. If the shapes are right on paper, the code usually is, too."
+            "insight": "Trace your own network's shapes on paper before coding — it takes two minutes, and matching shapes usually mean working code."
           }
         },
         {
@@ -822,17 +831,18 @@
           "data": {
             "variant": "note",
             "label": "Why are tables so much faster?",
-            "body": "The number of multiplications is the same as with loops. So why bother?\n\nWith a loop in Python, the computer has to ask for each single number: \"What is this? Can it be multiplied? Where do I put it?\" With a matrix product, it asks *once*, and then millions of numbers rush through a highly optimized program. Several of them are even multiplied at the same time, and the next numbers are already waiting nearby in the memory.\n\nWe've measured it for one small layer (50 images, 64 inputs, 32 neurons): with loops, it took nearly 300 times as long. On a graphics card, which can do thousands of multiplications at once, the difference is larger still.\n\nThat's the second reason why deep learning took off so late: first the algorithm was missing, then the data, and then the hardware."
+            "body": "The multiplication count matches loops, so why bother?\n\nIn a Python loop, the computer checks every single number: its type, whether it can multiply, and where to store it. A matrix product asks *once*, then streams millions of numbers through heavily optimized routines — multiplying several at once while the next numbers sit ready in nearby memory.\n\nOn a small layer (50 images, 64 inputs, 32 neurons), loops took nearly 300 times longer. On a GPU running thousands of multiplications at once, the gap grows even wider.\n\nThat is the second reason deep learning arrived late: first the algorithm was missing, then the data, and finally the hardware."
           }
         },
         {
           "id": "u-we-bug",
           "type": "worked-example",
           "title": "The most expensive missing comma",
+          "content": "Predictions have shape $(9, 1)$ while targets have shape $(9,)$. What happens silently when NumPy computes `Y - truth`, and how does one assertion prevent it?",
           "data": [
             {
               "label": "Nine evenings",
-              "content": "The predictions have the shape $(9, 1)$: a table with one column. The truth was loaded as a simple list, with the shape $(9,)$."
+              "content": "Predictions have shape $(9, 1)$ (a single-column table), while targets loaded as a flat list of shape $(9,)$."
             },
             {
               "label": "What does NumPy do?",
@@ -840,19 +850,19 @@
             },
             {
               "label": "Is there an error message?",
-              "content": "No. The mean of 81 numbers is a number as well, and it even gets smaller during the training."
+              "content": "No! The mean of 81 numbers is still just a number, and it even shrinks during training."
             },
             {
               "label": "What does the network learn?",
-              "content": "Each prediction should fit *all* the truths at once. The best answer is the mean. After 1,000 steps, it says $9.0$ for every evening."
+              "content": "Each prediction tries to match *all* targets at once, so the best answer is the mean: after 1,000 steps, it predicts $9.0$ for every evening."
             },
             {
               "label": "And with the right shape?",
-              "content": "$5.0,\\ 11.0,\\ 17.0,\\ 5.1, \\dots$: nearly perfect."
+              "content": "Fixing the shape recovers $5.0,\\ 11.0,\\ 17.0,\\ 5.1, \\dots$ — nearly perfect."
             }
           ],
           "meta": {
-            "insight": "If a network always gives the same answer, the mean, check the shape of the error first. One line protects you: `assert Y.shape == truth.shape`."
+            "insight": "Whenever a network always predicts the mean, check the error's shape first. One line prevents this: `assert Y.shape == truth.shape`."
           }
         },
         {
@@ -951,7 +961,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "I divide by n in each layer, because the loss is a mean.",
-            "correction": "Then you divide several times! The first layer's blame already contains the $\\frac1n$ if the output's blame does. With 3 layers and 50 examples, the slopes of the first layer would be 2,500 times too small. The loss still falls, only very slowly, because the last layer learns normally. Divide exactly once: either in the very first blame, or at the very end in every slope. We do the first."
+            "correction": "If you divide in every layer, you divide several times! Once the output blame holds $\\frac1n$, the first layer already includes it. With 3 layers and 50 examples, the first layer's slopes become 2,500 times too small — loss still drops slowly because the last layer learns fine. Divide exactly once, either at the very first blame or at the very end in every slope; we choose the first."
           }
         },
         {
@@ -966,7 +976,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Jacobians you never build, and layers as building blocks",
-          "content": "**What's behind it.** Strictly speaking, the chain rule for vectors multiplies *Jacobian matrices* (A4.5). For a layer that turns 1,000 numbers into 1,000 numbers, that's a table of a million entries, for every example. Nobody builds it. The Jacobian of ReLU, for instance, is a diagonal matrix, so multiplying by it is just *number by number*. Backpropagation only ever needs the product *blame × Jacobian* (a *vector-Jacobian product*), and for each building block, there's a short way to get it directly.\n\n**Building blocks.** That's why libraries define each operation as a pair: `forward` (calculate and keep something) and `backward` (blame in, blame out). Whoever invents a new layer only has to write these two functions. The rest works by itself, for any network, even if it has branches and loops.\n\n**Weights that are used twice.** In convolutional networks and in networks for texts, the same weight table is used at several places. The rule is the same as with a neuron that's heard by two people (C1.6): calculate the slopes at each place, and add them up.\n\n**Slopes per example.** Our formulas give the sum over the batch directly, and the single contributions are never seen. Sometimes you want them, for example to protect private data: there, each example's slope is limited before the sum, and noise is added (*differentially private training*). This costs a lot more memory.\n\n**Why the order matters.** Is $\\Delta W_3 W_2 W_1$ the same, whether you calculate it from the left or from the right? The result, yes. The effort, no: from the left, you always have a thin table with $n$ rows. From the right, you'd multiply large weight tables by each other. Backpropagation is the cheap order. (Finding the best order for an arbitrary chain of matrices is a classic problem in computer science.)",
+          "content": "**What's behind it.** Technically, the vector chain rule multiplies *Jacobian matrices* (A4.5). For a 1,000-to-1,000 layer that is a million entries per example, so nobody builds it. ReLU's Jacobian is diagonal (just *element-by-element*), and backprop only needs *blame × Jacobian* (a *vector-Jacobian product*) computed directly.\n\n**Building blocks.** Libraries pair every operation as `forward` (compute and save notes) and `backward` (blame in, blame out). Inventing a new layer means writing just those two functions, and everything else works automatically — even with branches and loops.\n\n**Weights that are used twice.** In convolutional and text networks where weights are reused in multiple places, apply the C1.6 fan-out rule: compute each place's slopes and sum them.\n\n**Slopes per example.** Our formulas sum over the batch directly without exposing individual slopes. When needed (like *differentially private training*, which clips each example's slope and adds noise), memory cost climbs sharply.\n\n**Why the order matters.** Multiplying $\\Delta W_3 W_2 W_1$ left-to-right or right-to-left gives the same result, yet very different cost: left-to-right keeps thin $n$-row matrices, while right-to-left multiplies huge weight tables. Backprop picks the cheap order.",
           "data": {
             "level": "advanced"
           }
