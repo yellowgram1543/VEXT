@@ -521,6 +521,15 @@
           "content": "**The little square around your face.** In 2001, Paul Viola and Michael Jones used AdaBoost to find faces in images, in real time, on the slow computers of that time. Each stump asked a tiny question such as \"is the region of the eyes darker than the cheeks?\". For many years, this method was in a great many digital cameras.\n\n**The trick with the cascade.** The first two stumps already rule out half of the image regions. Only the promising ones get to the next, more careful questions. Doing cheap tests first is a pattern that you'll meet everywhere, for example in search engines.\n\n**The path to the champions.** AdaBoost itself is rarely the first choice today. But its idea, *learn from the mistakes so far*, lives on in gradient boosting: XGBoost, LightGBM and CatBoost, which are among the best models for tables (B4.3).\n\n**Finding errors in the data.** The examples with the largest weights are either really hard or wrongly labelled. Checking the top 50 by hand is often worth more than a week of tuning.\n\n**Hard examples in deep learning.** Showing a network the difficult cases more often (*hard example mining*) is the same idea, with the same danger: wrong labels."
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: AdaBoost",
+            "body": "- **The team:** `AdaBoostClassifier(n_estimators=200)`.\n- **The weak model** $h_t$: the setting `estimator`. The default is a stump, `DecisionTreeClassifier(max_depth=1)`.\n- **The errors** $\\varepsilon_t$: `estimator_errors_`.\n- **The say** $\\alpha_t$: `estimator_weights_`.\n- **Small steps:** `learning_rate` shrinks every say. If you halve it, you need about twice as many rounds.\n- **How many rounds?** `staged_score(X_val, y_val)` gives the score after 1, 2, 3, … rounds from a *single* training run. So you don't have to train again for each number.\n\n**Two traps.**\n\n- **The say is twice as large** as in this chapter: scikit-learn leaves out the $\\frac12$ and uses $\\ln\\frac{1 - \\varepsilon}{\\varepsilon}$. That changes nothing, because only the ratios count in a vote.\n- **Older versions use another recipe by default.** It's called `SAMME.R` and works with probabilities instead of votes. Your browser has such an older version, so the program in the next stage sets `algorithm='SAMME'`. In newer versions, this is the only recipe, and the setting no longer exists."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -928,6 +937,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "round   error   share of the attention for the wrong label\n    1   0.050    50.0%  ####################\n    2   0.184    30.6%  ############\n    3   0.194    19.0%  ########\n    4   0.190    50.0%  ####################\n    5   0.191    30.9%  ############\n    6   0.191    19.1%  ########\n    7   0.191    50.0%  ####################\n    8   0.191    30.9%  ############"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: look at the errors and the say, then add wrong labels",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.ensemble import AdaBoostClassifier, RandomForestClassifier\nfrom sklearn.tree import DecisionTreeClassifier\ndef samme(**settings):                                        # the version from this chapter, whatever scikit-learn is installed\n    model = AdaBoostClassifier(random_state=0, **settings)\n    return model.set_params(algorithm='SAMME') if 'algorithm' in model.get_params() else model\n\nx = np.arange(1, 11).reshape(-1, 1)                           # first, ten customers in a row\ny = np.array([1, 1, 1, -1, -1, -1, 1, 1, 1, 1])\nteam = samme(n_estimators=3).fit(x, y)\nprint('errors of the stumps:', team.estimator_errors_.round(3))\nprint('estimator_weights_:  ', team.estimator_weights_.round(3))\nprint('ln((1 - e) / e):     ', np.log((1 - team.estimator_errors_) / team.estimator_errors_).round(3), '  twice our alpha')\nprint('right after 1, 2, 3 rounds:', [float(round(s, 1)) for s in team.staged_score(x, y)])\n\nrng = np.random.default_rng(0)                                # now a larger problem: a disc in the middle\ndef points(n, wrong):\n    X = rng.uniform(-1, 1, (n, 4))\n    label = (X[:, 0] ** 2 + X[:, 1] ** 2 < 0.6).astype(int)\n    return X, np.where(rng.random(n) < wrong, 1 - label, label)\nX_new, y_new = points(4000, 0)\nfor wrong in (0, 0.2):\n    X, t = points(400, wrong)\n    print(f'{wrong:.0%} wrong labels:', end='')\n    for name, m in (('stump', DecisionTreeClassifier(max_depth=1)), ('AdaBoost', samme(n_estimators=300)),\n                    ('forest', RandomForestClassifier(300, min_samples_leaf=5, random_state=0))):\n        print(f'   {name} {m.fit(X, t).score(X_new, y_new):.0%}', end='')\n    print()",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "errors of the stumps: [0.3   0.214 0.182]\nestimator_weights_:   [0.847 1.299 1.504]\nln((1 - e) / e):      [0.847 1.299 1.504]   twice our alpha\nright after 1, 2, 3 rounds: [0.7, 0.7, 1.0]\n0% wrong labels:   stump 61%   AdaBoost 95%   forest 93%\n20% wrong labels:   stump 61%   AdaBoost 89%   forest 91%"
           }
         },
         {
