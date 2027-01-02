@@ -1,5 +1,5 @@
 """
-The measurements behind the tables of D1. Needs the internet (once), scikit-learn and nltk.
+The measurements behind the tables of D1. Needs the internet (once), scikit-learn and nltk, and gensim and scipy for D1.4.
 
 Data: Sentence Polarity Dataset v1.0 (Bo Pang and Lillian Lee, 2005), 10,662 sentences from film reviews, CC BY 4.0.
       Three novels by Jane Austen (1811 to 1817) from Project Gutenberg. Their copyright has expired.
@@ -237,6 +237,89 @@ def bad_labels():
         m = make_pipeline(_bag(pieces), LogisticRegression(C=1, max_iter=2000)).fit(tagged[train], y[train])
         shortcut[share] = (float((m.predict(tagged[test]) == y[test]).mean()), float((m.predict(texts[bad]) == 0).mean()), float((m.predict([t + " kollam" for t in texts[bad]]) == 0).mean()))
     return noise, shortcut
+
+
+# ---------- D1.4: word vectors ----------
+ANALOGIES = {
+    "man : woman": [("man", "woman"), ("king", "queen"), ("brother", "sister"), ("father", "mother"), ("son", "daughter"), ("husband", "wife"), ("boy", "girl"), ("he", "she"), ("uncle", "aunt"), ("gentleman", "lady"), ("his", "her")],
+    "day : days": [("day", "days"), ("year", "years"), ("horse", "horses"), ("eye", "eyes"), ("tree", "trees"), ("friend", "friends"), ("ship", "ships"), ("word", "words"), ("hand", "hands"), ("king", "kings"), ("river", "rivers")],
+    "go : went": [("go", "went"), ("see", "saw"), ("come", "came"), ("take", "took"), ("give", "gave"), ("know", "knew"), ("speak", "spoke"), ("stand", "stood"), ("think", "thought"), ("make", "made")],
+}
+
+
+@functools.lru_cache(maxsize=None)
+def books():
+    """All 18 books of the Gutenberg selection, as sentences of small-letter words."""
+    z, out = corpus("gutenberg"), []
+    for name in z.namelist():
+        if name.endswith(".txt"):
+            text = z.read(name).decode("latin-1").lower()
+            out += [w for w in (re.findall(r"[a-z]+(?:'[a-z]+)?", p) for p in re.split(r"(?<=[.!?;])\s+", text)) if len(w) > 1]
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def word2vec(window=2, seed=1):
+    """(words, unit vectors), trained with gensim: skip-gram, 5 negative words, 100 numbers per word."""
+    from gensim.models import Word2Vec
+    kv = Word2Vec(books(), vector_size=100, window=window, min_count=20, sg=1, negative=5, sample=1e-3, epochs=10, seed=seed, workers=1).wv
+    return kv.index_to_key, kv.get_normed_vectors()
+
+
+@functools.lru_cache(maxsize=None)
+def counted(window=2, k=5, size=100):
+    """(words, unit vectors) without any training: shifted PMI from the counts, then the SVD (A3.6)."""
+    from scipy.sparse import csr_matrix
+    from scipy.sparse.linalg import svds
+    words = word2vec()[0]
+    ix = {w: i for i, w in enumerate(words)}
+    C = collections.Counter()
+    for s in books():
+        s = [ix[w] for w in s if w in ix]
+        for i, a in enumerate(s):
+            for b in s[max(0, i - window):i] + s[i + 1:i + 1 + window]:
+                C[a, b] += 1
+    (r, c), v = np.array(list(C)).T, np.array(list(C.values()), float)
+    row = np.bincount(r, v, len(words))
+    col = np.bincount(c, v, len(words)) ** 0.75
+    pmi = np.log(v * col.sum() / (row[r] * col[c])) - math.log(k)
+    keep = pmi > 0
+    U, S, _ = svds(csr_matrix((pmi[keep], (r[keep], c[keep])), shape=(len(words),) * 2), k=size, random_state=0)
+    X = U * np.sqrt(S)
+    return words, X / (np.linalg.norm(X, axis=1, keepdims=True) + 1e-12)
+
+
+def neighbours(model, word, n=6):
+    words, V = model
+    s = V @ V[words.index(word)]
+    return [words[i] for i in np.argsort(-s)[1:n + 1]]
+
+
+def analogies(model):
+    """{kind: (share right, share right if the three given words are allowed, share in which the third word itself wins)}"""
+    words, V = model
+    ix, out = {w: i for i, w in enumerate(words)}, {}
+    for kind, pairs in ANALOGIES.items():
+        rows = []
+        for a, b in pairs:
+            for c, d in pairs:
+                if len({a, b, c, d}) == 4:
+                    s = V @ (V[ix[b]] - V[ix[a]] + V[ix[c]])
+                    free = words[int(s.argmax())]
+                    s[[ix[a], ix[b], ix[c]]] = -9
+                    rows.append((words[int(s.argmax())] == d, free == d, free == c))
+        out[kind] = tuple(float(x) for x in np.mean(rows, axis=0))
+    return out
+
+
+def stable(a, b, n=10, top=2000):
+    """How many of the n nearest neighbours do two models share, on average over the most frequent words?"""
+    near = []
+    for words, V in (a, b):
+        S = V[:top] @ V[:top].T
+        np.fill_diagonal(S, -9)
+        near.append(np.argsort(-S, axis=1)[:, :n])
+    return float(np.mean([len(set(x) & set(y)) / n for x, y in zip(*near)]))
 
 
 if __name__ == "__main__":
