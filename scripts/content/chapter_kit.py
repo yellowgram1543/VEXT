@@ -55,8 +55,10 @@ def callout(id, variant, label, body):
     return {"id": id, "type": "callout", "data": {"variant": variant, "label": label, "body": body.strip()}}
 
 
-def worked(id, title, steps, insight):
-    return {"id": id, "type": "worked-example", "title": title, "data": [{"label": a, "content": b} for a, b in steps], "meta": {"insight": insight}}
+def worked(id, title, steps, insight, problem=None):
+    """`problem` is the question, shown above the steps. Always give one in new chapters."""
+    block = {"id": id, "type": "worked-example", "title": title, "data": [{"label": a, "content": b} for a, b in steps], "meta": {"insight": insight}}
+    return {**block, "content": problem.strip()} if problem else block
 
 
 def compare(id, title, headers, items):

@@ -1,0 +1,1870 @@
+{
+  "id": "tw-cleaning",
+  "slug": "01-cleaning-text",
+  "title": "Cleaning Text",
+  "glossary": [
+    {
+      "term": "code point",
+      "definition": "The number that Unicode gives to a character, written as U+ and a hexadecimal number. What a person sees as one character may consist of several code points."
+    },
+    {
+      "term": "UTF-8",
+      "definition": "The usual way of saving code points as bytes: 1 byte for English letters, up to 4 for emoji."
+    },
+    {
+      "term": "Unicode normalisation",
+      "definition": "Brings different spellings of the same character into one form. NFC joins a letter and its accent, without losing anything."
+    },
+    {
+      "term": "regular expression",
+      "definition": "A pattern that describes many possible texts at once, for example all the prices in a message."
+    },
+    {
+      "term": "tokenization",
+      "definition": "Splitting a text into pieces (tokens), such as words, numbers and punctuation."
+    },
+    {
+      "term": "stemming",
+      "definition": "Cutting off endings by fixed rules, so that word forms meet: studies and studying become studi."
+    },
+    {
+      "term": "lemmatization",
+      "definition": "Replacing a word by its form in the dictionary: ran becomes run. Needs a dictionary and the role of the word."
+    },
+    {
+      "term": "edit distance",
+      "definition": "The smallest number of insertions, deletions and replacements that turn one word into another.",
+      "latex": "D_{ij} = \\min(D_{i-1,j} + 1, D_{i,j-1} + 1, D_{i-1,j-1} + [a_i \\ne b_j])"
+    },
+    {
+      "term": "noisy channel",
+      "definition": "A word was sent and damaged on the way. The most probable original is frequent, and the error happens easily.",
+      "latex": "\\arg\\max_w P(w)\\,P(x \\mid w)"
+    },
+    {
+      "term": "stop words",
+      "definition": "Very frequent words such as the, and, of. Ready-made lists often contain not and but as well, so removing them can do harm."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "Eleven Orders for Chai",
+          "content": "Since Monday, people can order at the stall by text message, and the niece has written a program that counts the orders. \"Three chais,\" she reads from the screen in the evening.\n\nMeena looks at the crate with the empty glasses. \"Eleven,\" she says.\n\n\"The computer says three.\"\n\n\"Then ask the computer what Firoz wrote.\"\n\nThe niece scrolls through the messages. *CHAI!!* she reads. *chay pls*. *2x masala-chai*. *चाय*. *Chai.*, with a full stop. *chia*, twice, from the same person. Her program had looked for the word *chai*, written in exactly this way, with a space on either side.\n\n\"But everybody knows what they meant,\" she says.\n\n\"Everybody who can read,\" says Meena, and holds a glass against the light. \"Your computer can't read. It can only compare.\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "In B7.1, you turned texts into tables of numbers, and the texts were already neat. Real texts aren't. Before anything can be counted, somebody has to decide what a character is, where a word ends, and which two spellings are the same word. Each of these decisions changes what a model is able to learn. There are five parts:\n\n1. **Characters:** what's really stored when you type *é*, *चाय* or an emoji, and why two equal-looking texts can be different.\n2. **Cutting:** regular expressions, and how to split a text into words and sentences.\n3. **Word forms:** *order, orders, ordered*. Two ways of bringing them together.\n4. **Typing errors:** how far apart are two words? You'll fill in the table by hand, and build a spelling corrector on it.\n5. **When cleaning harms,** measured on 10,662 real sentences.\n\nYou need nothing but a little Python, and Bayes' theorem (A5.2) for the end of part 4. After part 3 is a good place for a break."
+          }
+        },
+        {
+          "id": "u-unicode",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: What is a character?",
+            "body": "A computer stores numbers, and so every character needs one. The worldwide list that assigns them is called **Unicode**. Each entry is a **[[code point]]**, written as `U+` and a hexadecimal number: `A` is `U+0041`, and the Hindi letter `च` is `U+091A`.\n\nTo save a text in a file, the code points have to become bytes. Nearly everybody uses **[[UTF-8]]** for this, which takes more bytes for larger numbers:\n\n- up to `U+007F` (English letters, digits): 1 byte\n- up to `U+07FF` (é, ß, Greek, Cyrillic, Arabic): 2 bytes\n- up to `U+FFFF` (Hindi, Tamil, Chinese, ₹): 3 bytes\n- everything above (most emoji): 4 bytes\n\nSo there are three different answers to *how long is this text?* You can count what a **person** sees, the **code points** (that's what `len()` does in Python), or the **bytes**. They're only the same for plain English."
+          }
+        },
+        {
+          "id": "u-table-signs",
+          "type": "comparison",
+          "title": "Three ways of counting",
+          "data": {
+            "headers": [
+              "Text",
+              "What a person sees",
+              "Code points: `len(s)`",
+              "Bytes in UTF-8"
+            ],
+            "items": [
+              [
+                "é, typed as one",
+                "1",
+                "1",
+                "2"
+              ],
+              [
+                "é, as e plus an accent",
+                "1",
+                "2",
+                "3"
+              ],
+              [
+                "चाय (*chai*)",
+                "2",
+                "3",
+                "9"
+              ],
+              [
+                "👍🏽 (thumb plus skin colour)",
+                "1",
+                "2",
+                "8"
+              ],
+              [
+                "👨‍👩‍👧 (family)",
+                "1",
+                "5",
+                "18"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-code-look",
+          "type": "runnable-code",
+          "title": "Look inside: what is your own name made of?",
+          "data": {
+            "code": "import unicodedata\n\ntext = 'Café चाय 👍🏽'                     # put your own name or message here\n\nprint('code points:', len(text), '  bytes:', len(text.encode('utf-8')))\nfor c in text:\n    name = unicodedata.name(c, '?')\n    print(f'U+{ord(c):04X}  {len(c.encode(\"utf-8\"))} byte(s)  {unicodedata.category(c)}  {name}')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "code points: 11   bytes: 24\nU+0043  1 byte(s)  Lu  LATIN CAPITAL LETTER C\nU+0061  1 byte(s)  Ll  LATIN SMALL LETTER A\nU+0066  1 byte(s)  Ll  LATIN SMALL LETTER F\nU+00E9  2 byte(s)  Ll  LATIN SMALL LETTER E WITH ACUTE\nU+0020  1 byte(s)  Zs  SPACE\nU+091A  3 byte(s)  Lo  DEVANAGARI LETTER CA\nU+093E  3 byte(s)  Mc  DEVANAGARI VOWEL SIGN AA\nU+092F  3 byte(s)  Lo  DEVANAGARI LETTER YA\nU+0020  1 byte(s)  Zs  SPACE\nU+1F44D  4 byte(s)  So  THUMBS UP SIGN\nU+1F3FD  4 byte(s)  Sk  EMOJI MODIFIER FITZPATRICK TYPE-4"
+          }
+        },
+        {
+          "id": "u-we-cafe",
+          "type": "worked-example",
+          "title": "Two cafés that aren't equal",
+          "data": [
+            {
+              "label": "The first café",
+              "content": "*é* is one code point of its own, `U+00E9`. So there are 4 code points. In bytes: $3 \\cdot 1 + 2 = 5$."
+            },
+            {
+              "label": "The second café",
+              "content": "Here, a plain *e* is followed by `U+0301`, an accent that's drawn on top of the character before it. This gives 5 code points, and $4 \\cdot 1 + 2 = 6$ bytes."
+            },
+            {
+              "label": "Compare them",
+              "content": "Python compares code point by code point. The fourth one differs (`é` and `e`), so `==` says `False`."
+            },
+            {
+              "label": "What happens in a model?",
+              "content": "The vocabulary gets two different columns for the same word, and each one only sees a part of the examples."
+            },
+            {
+              "label": "The repair",
+              "content": "`unicodedata.normalize('NFC', text)` joins letter and accent wherever there's a common code point. Afterwards, both are the same 4 code points ✓."
+            }
+          ],
+          "meta": {
+            "insight": "Where do such doubles come from? Different phones, operating systems and PDF files write accents in different ways. So you can't see the problem, but you can always prevent it."
+          },
+          "content": "One guest writes *café* on a phone, and another copies the same word out of a PDF file. On the screen, they look exactly the same, but the search only finds one of them. How long are the two texts, and why aren't they equal?"
+        },
+        {
+          "id": "u-we-utf8",
+          "type": "worked-example",
+          "title": "From the letter च to three bytes, and what goes wrong on the way back",
+          "data": [
+            {
+              "label": "The number in binary",
+              "content": "`091A` in hexadecimal is `0000 1001 0001 1010`: 16 bits."
+            },
+            {
+              "label": "The form for 3 bytes",
+              "content": "UTF-8 has a fixed form for this size: `1110····`, `10······`, `10······`. There's room for $4 + 6 + 6 = 16$ bits."
+            },
+            {
+              "label": "Fill in the bits",
+              "content": "Cut the 16 bits into `0000`, `100100` and `011010`, and put them into the form: `11100000`, `10100100`, `10011010`. In hexadecimal, these are `E0 A4 9A`."
+            },
+            {
+              "label": "Why the form is clever",
+              "content": "The first byte says how long the character is, and every following byte begins with `10`. So a program can start reading anywhere and immediately find the next beginning."
+            },
+            {
+              "label": "The way back, with the wrong table",
+              "content": "*é* is saved as `C3 A9`. Whoever reads these bytes with the old Western table *Latin-1*, where every byte is a character of its own, sees *Ã©*. If you ever find *Ã* all over your data, you now know what has happened."
+            }
+          ],
+          "meta": {
+            "insight": "Nothing was lost in the last step. The bytes are right, and they've only been read with the wrong table. So go back and open the file with encoding='utf-8', instead of deleting the strange characters."
+          },
+          "content": "The letter च is the code point `U+091A`. Which bytes are written to the file? And what does a program see if it believes that the file was written with a different table?"
+        },
+        {
+          "id": "u-normal",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Normalising: what may be treated as equal?",
+            "body": "**[[Unicode normalisation]]** brings different spellings of the same thing into one form. There's a gentle and a rough way:\n\n- **NFC** only joins what belongs together (`e` + accent → `é`). Nothing gets lost, so you can *always* use it.\n- **NFKC** also replaces characters that only look special: *ﬁ* (a single character from a PDF file) becomes *fi*, and *①* becomes *1*. That's good for a search, but *½* turns into *1⁄2*, and *m²* into *m2*.\n\nTwo more steps are often taken without much thought:\n\n- **Lower case.** `text.casefold()` is a more thorough `lower()` for comparing: it also turns the German *ß* into *ss*. Hindi has no capital letters, so nothing happens there.\n- **Removing accents.** This makes sense for a search box, because many people type *cafe*. But never do it blindly for all languages. In Hindi, the vowel signs are *marks*, too: if you remove all marks, हिन्दी (*Hindi*) turns into हनद, which isn't a word at all.\n\nAnd one rule stands above all the others: **keep the original text.** Cleaning throws something away, and next month, you might need exactly that."
+          }
+        },
+        {
+          "id": "u-qc-bytes",
+          "type": "quick-check",
+          "data": {
+            "question": "How many bytes does *chai ☕* need in UTF-8? The cup is the code point U+2615, and there's a space in front of it.",
+            "format": "numeric",
+            "answer": "8",
+            "tolerance": 0.001,
+            "explanation": "Five characters with 1 byte each (the space counts as well), and the cup lies between `U+0800` and `U+FFFF`, so it needs 3."
+          }
+        },
+        {
+          "id": "u-regex",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: Regular expressions",
+            "body": "A **[[regular expression]]** (*regex*) describes a pattern instead of a fixed text. `re.findall(pattern, text)` returns everything that fits. The table below contains nearly everything you'll ever need.\n\nIn Python, write patterns as `r\"...\"`, so that the backslashes stay as they are. And read a pattern aloud, from left to right: `\\d+(?:\\.\\d+)?` is *\"at least one digit, and after that perhaps a dot with at least one digit\"*."
+          }
+        },
+        {
+          "id": "u-table-regex",
+          "type": "comparison",
+          "title": "The small alphabet of patterns",
+          "data": {
+            "headers": [
+              "Pattern",
+              "Meaning",
+              "Example"
+            ],
+            "items": [
+              [
+                "`\\d` `\\w` `\\s`",
+                "a digit · a letter, digit or `_` · a space, tab or line break",
+                "`\\d\\d` finds *20*"
+              ],
+              [
+                "`[aeiou]` `[^aeiou]`",
+                "one of these characters · any character except these",
+                "`[^ ]` is anything but a space"
+              ],
+              [
+                "`+` `*` `?`",
+                "at least once · any number of times, also never · once or never",
+                "`colou?r` finds *color* and *colour*"
+              ],
+              [
+                "`{2,4}`",
+                "two to four times",
+                "`\\d{5}` finds five digits in a row"
+              ],
+              [
+                "`(?:...)`",
+                "these things belong together",
+                "`(?:ha)+` finds *hahaha*"
+              ],
+              [
+                "`(...)`",
+                "the same, and `findall` returns only this part",
+                "`₹(\\d+)` returns the number without the sign"
+              ],
+              [
+                "`|`",
+                "either the left side or the right side. The left one is tried first",
+                "`chai|tea`"
+              ],
+              [
+                "`\\b`",
+                "the edge of a word. It takes up no space itself",
+                "`\\btea\\b` doesn't find *steam*"
+              ],
+              [
+                "`\\.`",
+                "a real dot. Without the backslash, `.` stands for *any* character",
+                "`Rs\\.` finds *Rs.*"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-regex",
+          "type": "worked-example",
+          "title": "All the prices in a message",
+          "data": [
+            {
+              "label": "First attempt",
+              "content": "`\\d+` finds `20`, `1`, `250`, `50`, `98450`. The large price has been broken into three numbers."
+            },
+            {
+              "label": "Commas and decimals",
+              "content": "`\\d+(?:,\\d+)*(?:\\.\\d+)?` means: digits, then as often as you like *a comma with digits*, and then perhaps *a dot with digits*. Now it finds `20`, `1,250.50`, `98450`. The pattern doesn't care how many digits stand between the commas, so the Indian way of writing *1,25,000* works, too."
+            },
+            {
+              "label": "The phone number has to go",
+              "content": "A price has a sign in front of it: `(?:₹|Rs\\.)`. After that, there may be a space: `\\s*`."
+            },
+            {
+              "label": "Only return the number",
+              "content": "Put normal brackets around the part with the number. The result is `20` and `1,250.50` ✓."
+            },
+            {
+              "label": "What it still can't do",
+              "content": "*20 rupees*, *twenty*, *Rs 30* without a dot. And *tables 3,4* would be read as one number. Look at a hundred real messages and decide which of these cases are worth a longer pattern."
+            }
+          ],
+          "meta": {
+            "insight": "Nobody writes a good pattern in one go. Start simple, look at what it finds and what it misses, and repair one thing at a time."
+          },
+          "content": "The message is: *Chai ₹20, the big pot Rs. 1,250.50, call 98450*. Find a pattern that returns the two prices, and nothing else."
+        },
+        {
+          "id": "u-pitfall-greedy",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "A pattern takes as little as it needs. So `\\*(.+)\\*` finds every word between two stars, one after the other.",
+            "correction": "`+` and `*` are *greedy*: they take as much as they can get. In the text `*hot* chai, *cold* milk`, the pattern finds one single piece, `hot* chai, *cold`. With a question mark behind it, `\\*(.+?)\\*`, it takes as little as possible, and you get `hot` and `cold`."
+          }
+        },
+        {
+          "id": "u-token",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Splitting into words",
+            "body": "Splitting a text into pieces is called **[[tokenization]]**, and the pieces are the tokens you know from B7.1. It sounds trivial: cut at the spaces! But then, *Chai.* with a full stop and *Chai* are different words. So remove the punctuation? Then *₹1,250.50* falls apart, *U.S.A.* turns into three letters, and a link into rubble.\n\nWhat works is a pattern with several alternatives, with **the most special one first**:\n\n1. links, hashtags, names with @\n2. short forms with dots (*U.S.A.*, *Dr.*)\n3. numbers\n4. words, which may have a hyphen or an apostrophe inside\n5. everything else, one character at a time\n\nThe order matters, because a regular expression tries the alternatives from left to right and takes the first one that fits. Once *https* has been taken as a normal word, there's no way back to the link.\n\n**And what about *didn't*?** You can keep it as one token, or split it into *did* and *n't*, so that all negations share a token. Both are fine, as long as you always do the same. Only *didn* and *t* is bad, because nobody can recognise the negation any more. Be careful with phones: many write a curved apostrophe, *’* (`U+2019`), and a pattern that only knows the straight one cuts there."
+          }
+        },
+        {
+          "id": "u-table-split",
+          "type": "comparison",
+          "title": "One message, three tokenizers",
+          "data": {
+            "headers": [
+              "Method",
+              "Tokens",
+              "Result"
+            ],
+            "items": [
+              [
+                "`text.split()`",
+                "8",
+                "`Dr.` · `Rao` · `didn't` · `pay` · `₹1,250.50!` · `See` · `https://chai.example/menu?id=3` · `#BestChai`"
+              ],
+              [
+                "`\\w+`",
+                "16",
+                "`Dr` · `Rao` · `didn` · `t` · `pay` · `1` · `250` · `50` · `See` · `https` · `chai` · `example` · `menu` · `id` · `3` · `BestChai`"
+              ],
+              [
+                "Our pattern",
+                "10",
+                "`Dr.` · `Rao` · `didn't` · `pay` · `₹` · `1,250.50` · `!` · `See` · `https://chai.example/menu?id=3` · `#BestChai`"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-hindi",
+          "type": "worked-example",
+          "title": "Why a popular pattern destroys Hindi",
+          "data": [
+            {
+              "label": "Count",
+              "content": "There should be 2 words. The pattern returns 4 pieces: `च`, `य`, `प`, `न`."
+            },
+            {
+              "label": "What is चाय made of?",
+              "content": "Three code points: `च` (the letter *cha*), `ा` (the sign for a long *a*), and `य` (*ya*)."
+            },
+            {
+              "label": "Ask Unicode",
+              "content": "The two letters have the category `Lo`, which means *letter*. The vowel sign has the category `Mc`, *mark*. And for Python, `\\w` contains letters, digits and the underscore, but **no marks**."
+            },
+            {
+              "label": "So",
+              "content": "Each vowel sign works like a space, and it's thrown away as well. It gets even worse in scikit-learn: the vectorizers only keep pieces with at least two characters in `\\w`. Of *चाय पीना हिन्दी नमस्ते*, four everyday words, only the fragment `नमस` is left."
+            },
+            {
+              "label": "The repair",
+              "content": "Allow the signs of the script explicitly: `[\\w\\u0900-\\u0963]+`. Now the result is `चाय`, `पीना` ✓. The range ends in front of `U+0964`, because that's the Hindi full stop, `।`."
+            }
+          ],
+          "meta": {
+            "insight": "There was no error message, and for an English-speaking team, the program looks perfect. So always test with every language that your users write, and look at the tokens yourself."
+          },
+          "content": "The pattern `\\w+` is found in thousands of programs. What does it return for *चाय पीना* (*to drink chai*), and why?"
+        },
+        {
+          "id": "u-languages",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Languages without spaces",
+            "body": "In Chinese, Japanese and Thai, there are no spaces between the words, so no pattern of this kind will help. People use dictionaries or trained models there. Modern language models avoid the whole question: they *learn* from the data which pieces are useful, and these may be smaller than a word. You'll build this in D1.6. But broken characters, doubles and invisible signs reach those models, too, so this chapter doesn't become superfluous."
+          }
+        },
+        {
+          "id": "u-we-sentences",
+          "type": "worked-example",
+          "title": "Where does the sentence end?",
+          "data": [
+            {
+              "label": "First rule",
+              "content": "A sentence ends with `.`, `!` or `?`, if a space and a capital letter follow."
+            },
+            {
+              "label": "Test it",
+              "content": "*Rs. 50* isn't cut, because a digit follows. But there's a cut after *Dr.*, so we get 3 pieces: *Dr.* · *Rao paid Rs. 50 at 5 p.m.* · *He left.*"
+            },
+            {
+              "label": "Second rule: a list of short forms",
+              "content": "Never cut after *Dr.*, *Rs.* and *p.m.* Now only 1 piece is left, because the real end stood behind *p.m.*!"
+            },
+            {
+              "label": "What's the difference?",
+              "content": "After a title such as *Dr.*, a name *always* follows, so it never ends a sentence. *p.m.* may stand in the middle or at the end."
+            },
+            {
+              "label": "Third rule",
+              "content": "Only put titles on the list. For *p.m.*, the capital letter decides. Result: 2 sentences ✓."
+            },
+            {
+              "label": "And still",
+              "content": "*At 5 p.m. Meena closes the stall* would be cut in the middle. Here, a dot has two jobs at once: it belongs to the short form, and it may end the sentence. To be certain, you'd have to understand the text."
+            }
+          ],
+          "meta": {
+            "insight": "Rules bring you to about the right place quickly, and the rest gets more and more expensive. In Hindi, this is easier, because the full stop । has no other job."
+          },
+          "content": "Find a rule that cuts *Dr. Rao paid Rs. 50 at 5 p.m. He left.* into its two sentences."
+        },
+        {
+          "id": "u-stem",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: Word forms",
+            "body": "*order, orders, ordered, ordering*: for a person, that's one word in four forms, but for a table, it's four columns that have nothing to do with each other. If somebody searches for *order*, they'd also like to find the texts with *orders*. There are two ways:\n\n**[[Stemming]]** cuts off endings by fixed rules, without knowing any words. It's fast, and it needs nothing but the rules. The result, the *stem*, doesn't have to be a real word.\n\n**[[Lemmatization]]** looks up the basic form that you'd find in a dictionary, the *lemma*. It knows that *ran* belongs to *run*, and in Hindi, that *गया* (went) belongs to *जाना* (to go). For this, it needs a dictionary for each language, and it has to know the role of the word: in *She leaves at five*, the lemma is *leave*, and in *tea leaves*, it's *leaf*.\n\nThe best-known stemmer for English was written by Martin Porter in 1980. It has five steps, one after the other, and each one knows a handful of endings. In order not to cut too much off short words, it *measures* the rest first."
+          }
+        },
+        {
+          "id": "u-we-porter",
+          "type": "worked-example",
+          "title": "The Porter stemmer at work",
+          "data": [
+            {
+              "label": "The measure m",
+              "content": "Divide the word into groups of vowels and consonants, and count how often a *vowel group is followed by a consonant group*. *tea* is T-EA: $m = 0$. *milk* is M-I-LK: $m = 1$. *lemon* is L-E-M-O-N: $m = 2$."
+            },
+            {
+              "label": "hopping",
+              "content": "The ending *-ing* may go if there's a vowel in front of it. This leaves *hopp*. A doubled consonant at the end is shortened: **hop**."
+            },
+            {
+              "label": "hoping",
+              "content": "Without *-ing*, *hop* is left, which would be the wrong word. But there's a rule: if $m = 1$ and the rest ends with consonant, vowel, consonant, an *e* comes back: **hope**. So the two words stay apart."
+            },
+            {
+              "label": "feed and agreed",
+              "content": "The ending *-eed* becomes *-ee*, but only if $m > 0$ in front of it. *f* has $m = 0$, so **feed** stays. *agr* has $m = 1$, which gives *agree*, and a later step removes the last *e*: **agre**."
+            },
+            {
+              "label": "relational",
+              "content": "Step 2 turns *-ational* into *-ate*: *relate*. Step 5 removes the *e*: **relat**. Not a word, but *relate*, *related* and *relational* meet there."
+            }
+          ],
+          "meta": {
+            "insight": "A stem is a meeting point, and not a word. Use it inside the machine, and never show it to people."
+          },
+          "content": "The stemmer gets *hopping*, *hoping*, *feed*, *agreed* and *relational*. How does it know where to stop cutting?"
+        },
+        {
+          "id": "u-table-stems",
+          "type": "comparison",
+          "title": "What goes wrong with each method",
+          "data": {
+            "headers": [
+              "Words",
+              "Porter's stem",
+              "Lemma",
+              "What you see"
+            ],
+            "items": [
+              [
+                "orders, ordered",
+                "order, order",
+                "order, order",
+                "Both methods do the job."
+              ],
+              [
+                "studies, studying",
+                "studi, studi",
+                "study, study",
+                "The stem isn't a word, but the two meet."
+              ],
+              [
+                "university, universe",
+                "univers, univers",
+                "university, universe",
+                "**Cut too much:** two meanings fall together."
+              ],
+              [
+                "organization, organ",
+                "organ, organ",
+                "organization, organ",
+                "Cut too much, and here it can hurt."
+              ],
+              [
+                "news, new",
+                "new, new",
+                "news, new",
+                "Whoever searches for *news* finds everything that's new."
+              ],
+              [
+                "ran, run",
+                "ran, run",
+                "run, run",
+                "**Cut too little:** rules for endings can't see this."
+              ],
+              [
+                "leaves (of tea), leaf",
+                "leav, leaf",
+                "leaf, leaf",
+                "The lemma is right if the role of the word is known."
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-qc-measure",
+          "type": "quick-check",
+          "data": {
+            "question": "Divide *ginger* into groups of consonants and vowels. What's its measure $m$?",
+            "format": "numeric",
+            "answer": "2",
+            "tolerance": 0.001,
+            "explanation": "G-I-NG-E-R: a vowel group is followed by a consonant group twice, *i-ng* and *e-r*."
+          }
+        },
+        {
+          "id": "u-edit",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: How far apart are two words?",
+            "body": "No ending explains *chia* or *samsa*. These are typing errors, and for them, we need a distance between words. The **[[edit distance]]** (Vladimir Levenshtein, 1965) counts the smallest number of steps that turn one word into the other. Three kinds of steps are allowed, and each one costs 1: **insert** a letter, **delete** a letter, or **replace** a letter.\n\nThe smallest number out of all the possible ways: that sounds like a lot of trying. But there's a trick. Let $D_{ij}$ be the distance between the *first $i$ letters* of word $a$ and the *first $j$ letters* of word $b$. Then the last step can only have been one of three things:\n\n$$D_{ij} = \\min\\begin{cases} D_{i-1,j} + 1 & \\text{delete } a_i \\\\ D_{i,j-1} + 1 & \\text{insert } b_j \\\\ D_{i-1,j-1} + [a_i \\ne b_j] & \\text{keep or replace}\\end{cases}$$\n\nThe bracket is 1 if the letters are different, and 0 if they're the same. So every cell only needs its three neighbours: above, left, and diagonally above to the left. You fill in the table row by row, and the answer stands at the bottom right.\n\nSolving a big problem by writing down the answers to all the smaller ones is called **dynamic programming**. You'll meet it again in Part D several times."
+          }
+        },
+        {
+          "id": "u-we-edit",
+          "type": "worked-example",
+          "title": "chia → chai, cell by cell",
+          "data": [
+            {
+              "label": "The edges",
+              "content": "From nothing to *chai* takes 4 insertions, so the top row is $0, 1, 2, 3, 4$. From *chia* to nothing takes 4 deletions, so the left column is $0, 1, 2, 3, 4$."
+            },
+            {
+              "label": "The same beginning",
+              "content": "*ch* stands at the front of both. Along the diagonal, we can keep the letters for free: $D_{11} = 0$ and $D_{22} = 0$."
+            },
+            {
+              "label": "Cell (3, 3): chi and cha",
+              "content": "Above: $D_{23} + 1 = 1 + 1 = 2$. Left: $D_{32} + 1 = 1 + 1 = 2$. Diagonal: $D_{22} = 0$, plus 1, because *i* and *a* are different. The smallest one is $1$."
+            },
+            {
+              "label": "Cell (3, 4): chi and chai",
+              "content": "Diagonal: $D_{23} = 1$, plus 0, because *i* and *i* are the same. So $1$: just insert the *a*."
+            },
+            {
+              "label": "Cell (4, 4): the answer",
+              "content": "Above: $D_{34} + 1 = 2$. Left: $D_{43} + 1 = 2$. Diagonal: $D_{33} = 1$, plus 1, because *a* and *i* are different: $2$. All three ways cost **2**."
+            },
+            {
+              "label": "Is that fair?",
+              "content": "The person only swapped two letters, which is one of the most frequent typing errors. So many programs allow a fourth step: **swap two neighbours**, for 1. Then the distance is $1$."
+            }
+          ],
+          "meta": {
+            "insight": "It takes a few minutes on paper, and a few microseconds on a computer. The table has (4 + 1) · (4 + 1) cells, so the work grows with the product of the two lengths."
+          },
+          "content": "Somebody has typed *chia* instead of *chai*. What's the edit distance? The rows are the letters of *chia*, and the columns those of *chai*."
+        },
+        {
+          "id": "u-viz-edit",
+          "type": "visualizer",
+          "title": "samsa → samosa: the finished table. The framed cells show the steps",
+          "data": {
+            "lens": "grid",
+            "visualizerData": {
+              "rows": 7,
+              "cols": 8,
+              "showLabels": true,
+              "colorScale": {
+                "min": 0,
+                "max": 6,
+                "startColor": "#ffffff",
+                "endColor": "#ffffff"
+              },
+              "cells": [
+                [
+                  {
+                    "value": 0,
+                    "label": " "
+                  },
+                  {
+                    "value": 0,
+                    "label": "–"
+                  },
+                  {
+                    "value": 0,
+                    "label": "s"
+                  },
+                  {
+                    "value": 0,
+                    "label": "a"
+                  },
+                  {
+                    "value": 0,
+                    "label": "m"
+                  },
+                  {
+                    "value": 0,
+                    "label": "o"
+                  },
+                  {
+                    "value": 0,
+                    "label": "s"
+                  },
+                  {
+                    "value": 0,
+                    "label": "a"
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "–"
+                  },
+                  {
+                    "value": 0,
+                    "label": "0",
+                    "highlight": true
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 3,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 4,
+                    "label": "4",
+                    "highlight": false
+                  },
+                  {
+                    "value": 5,
+                    "label": "5",
+                    "highlight": false
+                  },
+                  {
+                    "value": 6,
+                    "label": "6",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "s"
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "0",
+                    "highlight": true
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 3,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 4,
+                    "label": "4",
+                    "highlight": false
+                  },
+                  {
+                    "value": 5,
+                    "label": "5",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "a"
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "0",
+                    "highlight": true
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 3,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 4,
+                    "label": "4",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "m"
+                  },
+                  {
+                    "value": 3,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 0,
+                    "label": "0",
+                    "highlight": true
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": true
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 3,
+                    "label": "3",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "s"
+                  },
+                  {
+                    "value": 4,
+                    "label": "4",
+                    "highlight": false
+                  },
+                  {
+                    "value": 3,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": false
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": true
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  }
+                ],
+                [
+                  {
+                    "value": 0,
+                    "label": "a"
+                  },
+                  {
+                    "value": 5,
+                    "label": "5",
+                    "highlight": false
+                  },
+                  {
+                    "value": 4,
+                    "label": "4",
+                    "highlight": false
+                  },
+                  {
+                    "value": 3,
+                    "label": "3",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 2,
+                    "label": "2",
+                    "highlight": false
+                  },
+                  {
+                    "value": 1,
+                    "label": "1",
+                    "highlight": true
+                  }
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-we-path",
+          "type": "worked-example",
+          "title": "Which steps were they? The way back through the table",
+          "data": [
+            {
+              "label": "Start at the bottom right",
+              "content": "The value is $1$, and the letters are *a* and *a*. The same letter, and the diagonal neighbour is also $1$. So *a* was **kept**."
+            },
+            {
+              "label": "One further",
+              "content": "*s* and *s*: kept, and again diagonally to a $1$."
+            },
+            {
+              "label": "Now it changes",
+              "content": "We're standing at *sam* (row) and *samo* (column), with the value $1$. Diagonally, it would cost $1 + 1$. But to the left, there's a $0$, and $0 + 1 = 1$ ✓. To the left means: the *o* was **inserted**."
+            },
+            {
+              "label": "The rest",
+              "content": "Only zeros along the diagonal: *m*, *a*, *s* were kept."
+            },
+            {
+              "label": "Read it forwards",
+              "content": "keep *s*, keep *a*, keep *m*, **insert *o***, keep *s*, keep *a*."
+            }
+          ],
+          "meta": {
+            "insight": "This list is called an alignment. It tells you what people really get wrong. Collect it from a thousand corrections, and you'll know which letters are confused most often."
+          },
+          "content": "The distance between *samsa* and *samosa* is 1. But what exactly was forgotten? Find it out with the table above."
+        },
+        {
+          "id": "u-fill",
+          "type": "fill-step",
+          "title": "Your turn: one cell of the table",
+          "data": {
+            "explanation": "With the same letters, the diagonal way is free, and it's never worse than the other two.",
+            "steps": [
+              {
+                "content": "The cell above contains $3$, the one on the left $2$, and the one on the diagonal $2$."
+              },
+              {
+                "blank": true,
+                "prompt": "The letters are *different*. What does the way from above cost?",
+                "format": "numeric",
+                "answer": "4"
+              },
+              {
+                "blank": true,
+                "prompt": "And the way from the left?",
+                "format": "numeric",
+                "answer": "3"
+              },
+              {
+                "blank": true,
+                "prompt": "And the diagonal way?",
+                "format": "numeric",
+                "answer": "3"
+              },
+              {
+                "blank": true,
+                "prompt": "So what goes into the cell?",
+                "format": "numeric",
+                "answer": "3"
+              },
+              {
+                "blank": true,
+                "prompt": "What would go into it if the letters were *the same*?",
+                "format": "numeric",
+                "answer": "2"
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-spell",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "From a distance to a spelling corrector",
+            "body": "For *milc*, both *milk* and *mild* are only one step away. Which one was meant? Bayes' theorem (A5.2) puts the question in order. We're looking for the intended word $w$ that's most probable, given the typed word $x$:\n\n$$\\hat w = \\arg\\max_w \\; P(w) \\cdot P(x \\mid w)$$\n\n- **$P(w)$: how frequent is the word anyway?** You count this in a large amount of text.\n- **$P(x \\mid w)$: how easily does this error happen?** Neighbouring keys, letters that sound alike, doubled letters.\n\nThis is called the **[[noisy channel]]**: a word has been sent, it got damaged on the way, and we work out what was sent. If you have no data about errors, take the simplest version: words at distance 1 come before words at distance 2, and among the same distance, the most frequent one wins.\n\n**Where do the candidates come from?** Either you compare with the whole dictionary, or you create all the words that are one step away. For a word with 4 letters, there are 4 deletions, 3 swaps, $4 \\cdot 25$ replacements and $5 \\cdot 26$ insertions. That's at most 237, and you only keep those that exist."
+          }
+        },
+        {
+          "id": "u-we-spell",
+          "type": "worked-example",
+          "title": "milk or mild?",
+          "data": [
+            {
+              "label": "How frequent are they?",
+              "content": "On this menu, *mild* makes up 9% of all the words, and *milk* 4%: $P(\\text{mild}) = 0.09$, $P(\\text{milk}) = 0.04$."
+            },
+            {
+              "label": "Only with the frequency",
+              "content": "*mild* wins, by more than a factor of 2."
+            },
+            {
+              "label": "How easily does the error happen?",
+              "content": "*c* and *k* often sound the same, so let's say $P(\\text{milc} \\mid \\text{milk}) = 0.002$. *c* and *d* are merely neighbours on the keyboard: $P(\\text{milc} \\mid \\text{mild}) = 0.0005$."
+            },
+            {
+              "label": "Multiply",
+              "content": "*milk*: $0.04 \\cdot 0.002 = 0.00008$. *mild*: $0.09 \\cdot 0.0005 = 0.000045$."
+            },
+            {
+              "label": "The decision",
+              "content": "*milk* wins, with a probability of $\\frac{8}{8 + 4.5} = 64\\%$. That's not very certain. With 64%, a polite program doesn't correct anything. It asks: *Did you mean milk?*"
+            }
+          ],
+          "meta": {
+            "insight": "The distance only tells you what's possible. Which correction is probable depends on the words people use, and on the mistakes they make. Both have to be counted in your own data."
+          },
+          "content": "A guest types *milc*. At this stall, *mild* (as in *mild chai*) is written more often than *milk*. Which word should the program suggest? The error probabilities are invented for this example."
+        },
+        {
+          "id": "u-counter-names",
+          "type": "counterexample",
+          "title": "A better dictionary doesn't make every correction right",
+          "meta": {
+            "misconception": "If a word isn't in the dictionary, it's a typing error, so it should be replaced by the nearest word that exists.",
+            "correction": "Names, new products and words from other languages aren't in the dictionary either, and they're often the most important ones in the text. A corrector that turns an unknown dish into a well-known one does more harm than a typing error. And the other way round, *I'd like a hot tee* contains only real words, although one of them is wrong. So count two things: how many errors were repaired, and how many correct words were damaged."
+          }
+        },
+        {
+          "id": "u-harm",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: When cleaning harms",
+            "body": "Each step so far makes different texts equal. That's useful as long as the difference doesn't matter. If it does, the model can never get it back.\n\nA classic example is the list of **[[stop words]]**: frequent words such as *the, and, is, of*, which many recipes remove first. Look into such a list, though. The one of NLTK, a much-used Python library, also contains *not*, *no*, *but*, *don't* and *very*. From\n\n*\"The chai was not good, but the samosa was.\"*\n\nonly *\"chai good samosa\"* is left. The opposite of what was meant!\n\nIs that only a nice example, or does it really matter? We've measured it: 10,662 sentences from film reviews, each one positive or negative. The model is logistic regression on TF-IDF (B7.1), always with the same settings. Only the cleaning changes."
+          }
+        },
+        {
+          "id": "u-table-measured",
+          "type": "comparison",
+          "title": "Share of correct answers on new sentences (3 times 5-fold cross-validation)",
+          "data": {
+            "headers": [
+              "Cleaning",
+              "Single words",
+              "Words and pairs",
+              "Columns (single words)"
+            ],
+            "items": [
+              [
+                "Words only",
+                "77.1%",
+                "77.1%",
+                "19,052"
+              ],
+              [
+                "Words and punctuation",
+                "77.1%",
+                "77.0%",
+                "19,079"
+              ],
+              [
+                "Stemmed",
+                "77.5%",
+                "77.8%",
+                "13,568"
+              ],
+              [
+                "Without stop words",
+                "75.9%",
+                "76.0%",
+                "18,878"
+              ],
+              [
+                "Stemmed, without stop words",
+                "76.0%",
+                "76.3%",
+                "13,431"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-measured",
+          "type": "worked-example",
+          "title": "Reading the table honestly",
+          "data": [
+            {
+              "label": "Stop words",
+              "content": "Without them, the accuracy falls by about 1.2 points, and it falls in every one of the repetitions. The recipe that's recommended so often does harm here."
+            },
+            {
+              "label": "Stemming",
+              "content": "It helps by about 0.4 points, and the table gets 29% narrower. With only a few thousand sentences, many word forms occur just once, so it's good to bring them together."
+            },
+            {
+              "label": "Punctuation",
+              "content": "Makes no difference here, neither better nor worse. In these texts, there are hardly any *!!!* or emoji. With chat messages, this could be different."
+            },
+            {
+              "label": "How large are these effects?",
+              "content": "Small! All the results lie between 75.9% and 77.8%. A different way of cleaning isn't going to save a weak model, and more data would bring much more."
+            },
+            {
+              "label": "What may you conclude?",
+              "content": "That it was like this for *short opinions*, with *this* model. For sorting news by topic, *not* hardly matters, and a shorter table may be worth more."
+            }
+          ],
+          "meta": {
+            "insight": "Cleaning is a setting like the learning rate. Don't believe a recipe, and don't believe this table either. Measure it on your own task."
+          },
+          "content": "Which steps help with recognising opinions, which ones harm, and how much does it matter at all?"
+        },
+        {
+          "id": "u-table-which",
+          "type": "comparison",
+          "title": "What to do for which task",
+          "data": {
+            "headers": [
+              "Task",
+              "Do",
+              "Better not"
+            ],
+            "items": [
+              [
+                "Search box",
+                "NFC, small letters, stemming, correct typing errors or suggest something",
+                "Throw unknown words away: these are often names"
+              ],
+              [
+                "Topics, TF-IDF",
+                "Small letters, stemming or lemmas, remove very frequent words with `max_df`",
+                "Use a ready-made list of stop words without reading it"
+              ],
+              [
+                "Opinions",
+                "Keep *not*, emoji, and perhaps *!!!*",
+                "Remove stop words"
+              ],
+              [
+                "Finding names (D3.3)",
+                "Keep capital letters and punctuation",
+                "Small letters: *Rose* and *rose* become the same"
+              ],
+              [
+                "Language models (D4, E)",
+                "NFC, repair broken characters, remove doubles. Then the tokenizer that belongs to the model",
+                "Everything else: the model was trained with normal texts"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-traps",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Traps at work",
+            "body": "**Cleaned differently in training and in use.** The most frequent mistake of all, and it gives no error message: the notebook removes punctuation, the app doesn't, and the model works badly for no visible reason. So write **one** function, and save it together with the model (B6.3, B7.7).\n\n**A new version of the library.** Tokenizers and stemmers change. Fix the versions, and keep 20 nasty texts together with their expected tokens as a test.\n\n**Invisible characters.** The non-breaking space `U+00A0` and the zero-width space `U+200B` come from web pages. *chai* with such a character inside looks normal and is never found. But don't delete everything that's invisible: the joiner `U+200D` holds the family emoji together, and some Indian scripts need it, too.\n\n**Nothing left.** After cleaning, a message that only says *👍* is empty. Count such cases before you train, and decide what should happen to them.\n\n**Doubles.** Only after cleaning do you see that *Great chai!!* and *great chai* are the same text. If one of them is in the training and one in the test, that's a leak (B1.2)."
+          }
+        },
+        {
+          "id": "u-tools",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Ready-made tools",
+            "body": "- **`re`** is part of Python, and for prices, links and short forms, it's often all you need. The package **`regex`** knows more about Unicode: there, `\\X` stands for one character as a person sees it.\n- **NLTK** has the Porter stemmer, its successor *Snowball* for about 15 languages, and many lists and dictionaries. Good for learning and for comparing.\n- **spaCy** does everything in one go (tokens, sentences, lemmas, word classes), quickly and for many languages. It's made for real use.\n- **RapidFuzz** calculates edit distances very quickly.\n- **`ftfy`** repairs texts such as *cafÃ©*, in which the bytes were read with the wrong table.\n\nAsk each of them the same questions first: what happens to *didn't*, to *₹1,250.50*, and to *चाय*?"
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Look-alikes, slow patterns, and fast distances",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**Letters that look the same.** The Cyrillic *а* (`U+0430`) can't be told apart from the Latin *a*. Spammers use this to get words past a filter, and swindlers to imitate web addresses. NFKC doesn't help, because these are really different letters. A simple check goes a long way: does a single word contain letters from two scripts?\n\n**A pattern that never ends.** `(a+)+b` looks harmless. On a text with 30 times *a* and no *b*, Python tries out about $2^{30}$ ways of dividing up the *a*s, and the program stands still. If strangers can send you texts, that's a security hole (*ReDoS*). Avoid repetitions inside repetitions, and limit the length of the input.\n\n**Comparing with a large dictionary.** Filling in a table for each of 500,000 words takes too long. If you only want to know whether the distance is at most 2, a narrow strip along the diagonal is enough, and you can stop as soon as a whole row is larger than 2. Storing the words as a tree of letters helps as well, because words with the same beginning then share the first rows.\n\n**Different costs.** Nothing says that each step has to cost 1. If *replace* costs 2, it's as expensive as deleting and inserting, and the distance then depends only on the longest common sequence of letters. If you take $-\\log P$ of each error as its cost, the cheapest way through the table is the most probable explanation of the error. So the noisy channel and the edit distance are the same calculation in the end.\n\n**Beyond words.** The same table compares DNA sequences in biology, finds the changed lines between two versions of a program, and measures how well a computer understands speech (*word error rate*: the edit distance between sentences, counted in words)."
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Why this matters in machine learning",
+          "content": "**Large language models** aren't an exception. The texts from the web are cleaned before the training: menus and advertising out, broken characters repaired, doubles removed, languages recognised. Much of this is done with simple rules like the ones in this chapter, because they have to run over billions of pages.\n\n**Search engines and shops** live on correcting typing errors. Whoever types *cardmom* and sees *0 results* goes somewhere else. But the correction must never hide what was really typed, and so you often see: *Showing results for cardamom. Search instead for cardmom.*\n\n**Fairness.** A program that was only tested with English loses whole words in other languages, as you saw with Hindi. The model then seems to be *bad at Hindi*, although it has never been shown a single complete Hindi word."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A person, `len()` and a file count characters differently. Always normalise with NFC, and always keep the original.",
+              "A good tokenizer tries the special cases first: links, short forms, numbers, and then words.",
+              "Test every pattern with every language of your users. `\\w+` cuts Hindi words into pieces.",
+              "Stemming cuts by rules and lemmatization looks things up. Both bring word forms together.",
+              "The edit distance is filled in row by row, from three neighbours. A spelling corrector also needs the frequency of the words.",
+              "Cleaning throws information away. Measure whether it helps, and do exactly the same in training and in use."
+            ],
+            "formulas": [
+              "D_{ij} = \\min(D_{i-1,j} + 1, \\; D_{i,j-1} + 1, \\; D_{i-1,j-1} + [a_i \\ne b_j])",
+              "\\hat w = \\arg\\max_w P(w)\\,P(x \\mid w)"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "From a message to numbers",
+          "data": {
+            "code": "text = \"Chai, CHAI!! Masala-chai?\"\nlow = text.lower()\nclean = \"\".join(c if c.isalpha() else \" \" for c in low)\ntokens = clean.split()\ntypes = sorted(set(tokens))\nn_tokens = len(tokens)\nn_types = len(types)\nchai = tokens.count(\"chai\")",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The message, as it was typed.",
+                "vars": {
+                  "text": "Chai, CHAI!! Masala-chai?"
+                }
+              },
+              {
+                "line": 2,
+                "note": "Everything in small letters.",
+                "vars": {
+                  "text": "Chai, CHAI!! Masala-chai?",
+                  "low": "chai, chai!! masala-chai?"
+                }
+              },
+              {
+                "line": 3,
+                "note": "Everything that isn't a letter becomes a space.",
+                "vars": {
+                  "text": "Chai, CHAI!! Masala-chai?",
+                  "low": "chai, chai!! masala-chai?",
+                  "clean": "chai  chai   masala chai "
+                }
+              },
+              {
+                "line": 4,
+                "note": "Cut at the spaces. How many spaces there are doesn't matter.",
+                "vars": {
+                  "text": "Chai, CHAI!! Masala-chai?",
+                  "low": "chai, chai!! masala-chai?",
+                  "clean": "chai  chai   masala chai ",
+                  "tokens": [
+                    "chai",
+                    "chai",
+                    "masala",
+                    "chai"
+                  ]
+                }
+              },
+              {
+                "line": 5,
+                "note": "Each word once: the vocabulary.",
+                "vars": {
+                  "text": "Chai, CHAI!! Masala-chai?",
+                  "low": "chai, chai!! masala-chai?",
+                  "clean": "chai  chai   masala chai ",
+                  "tokens": [
+                    "chai",
+                    "chai",
+                    "masala",
+                    "chai"
+                  ],
+                  "types": [
+                    "chai",
+                    "masala"
+                  ]
+                }
+              },
+              {
+                "line": 6,
+                "note": "All the words, including repetitions.",
+                "vars": {
+                  "text": "Chai, CHAI!! Masala-chai?",
+                  "low": "chai, chai!! masala-chai?",
+                  "clean": "chai  chai   masala chai ",
+                  "tokens": [
+                    "chai",
+                    "chai",
+                    "masala",
+                    "chai"
+                  ],
+                  "types": [
+                    "chai",
+                    "masala"
+                  ],
+                  "n_tokens": 4
+                }
+              },
+              {
+                "line": 7,
+                "note": "Only the different ones.",
+                "vars": {
+                  "text": "Chai, CHAI!! Masala-chai?",
+                  "low": "chai, chai!! masala-chai?",
+                  "clean": "chai  chai   masala chai ",
+                  "tokens": [
+                    "chai",
+                    "chai",
+                    "masala",
+                    "chai"
+                  ],
+                  "types": [
+                    "chai",
+                    "masala"
+                  ],
+                  "n_tokens": 4,
+                  "n_types": 2
+                }
+              },
+              {
+                "line": 8,
+                "note": "How often does chai occur?",
+                "vars": {
+                  "text": "Chai, CHAI!! Masala-chai?",
+                  "low": "chai, chai!! masala-chai?",
+                  "clean": "chai  chai   masala chai ",
+                  "tokens": [
+                    "chai",
+                    "chai",
+                    "masala",
+                    "chai"
+                  ],
+                  "types": [
+                    "chai",
+                    "masala"
+                  ],
+                  "n_tokens": 4,
+                  "n_types": 2,
+                  "chai": 3
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 5,
+                "variable": "n_tokens",
+                "answer": "4"
+              },
+              {
+                "atStep": 6,
+                "variable": "n_types",
+                "answer": "2"
+              },
+              {
+                "atStep": 7,
+                "variable": "chai",
+                "answer": "3"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-tokens",
+          "type": "runnable-code",
+          "title": "A tokenizer that says which rule it has used",
+          "data": {
+            "code": "import re\n\nPIECES = [                                                  # the special cases first, the general ones last\n    ('link',    r\"https?://[^\\s]*[^\\s.,;:!?)]\"),\n    ('hashtag', r\"[#@]\\w+\"),\n    ('short',   r\"(?:[A-Za-z]\\.){2,}|\\b(?:Dr|Mr|Mrs|Rs)\\.\"),\n    ('number',  r\"\\d+(?:,\\d+)*(?:\\.\\d+)?\"),\n    ('word',    r\"[\\w\\u0900-\\u0963]+(?:['-][\\w\\u0900-\\u0963]+)*\"),\n    ('mark',    r\"[^\\w\\s]\"),\n]\npattern = re.compile('|'.join(f'(?P<{name}>{p})' for name, p in PIECES))\n\ntext = \"Dr. Rao's order: 2 masala-chai at 5 p.m., ₹1,250.50! चाय ठंडी थी। https://chai.example/menu?id=3. #BestChai\"\nfor m in pattern.finditer(text):\n    print(f'{m.lastgroup:<8} {m.group()}')\n\nprint()\nturned = re.compile('|'.join(p for _, p in PIECES[::-1]))   # the same pieces, the general ones first\nprint('other way round:', turned.findall('at 5 p.m., ₹1,250.50'))",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "short    Dr.\nword     Rao's\nword     order\nmark     :\nnumber   2\nword     masala-chai\nword     at\nnumber   5\nshort    p.m.\nmark     ,\nmark     ₹\nnumber   1,250.50\nmark     !\nword     चाय\nword     ठंडी\nword     थी\nmark     ।\nlink     https://chai.example/menu?id=3\nmark     .\nhashtag  #BestChai\n\nother way round: ['at', '5', 'p', '.', 'm', '.', ',', '₹', '1', ',', '250', '.', '50']"
+          }
+        },
+        {
+          "id": "r-code-edit",
+          "type": "runnable-code",
+          "title": "The edit-distance table, and the nearest word on the menu",
+          "data": {
+            "code": "def table(a, b):\n    D = [[i + j if i * j == 0 else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]\n    for i in range(1, len(a) + 1):\n        for j in range(1, len(b) + 1):\n            D[i][j] = min(D[i-1][j] + 1,                          # delete a letter of a\n                          D[i][j-1] + 1,                          # insert a letter of b\n                          D[i-1][j-1] + (a[i-1] != b[j-1]))       # keep or replace\n    return D\n\na, b = 'samsa', 'samosa'                                          # try your own words\nD = table(a, b)\nprint('      ' + '  '.join('-' + b))\nfor letter, row in zip('-' + a, D):\n    print('  ', letter, ' '.join(f'{v:>2}' for v in row))\nprint('distance:', D[-1][-1])\n\nmenu = ['chai', 'samosa', 'ginger', 'cardamom', 'sugar', 'lemon']\nfor typed in ('chay', 'cadamom', 'gigner', 'suger', 'lemmon', 'pizza'):\n    ranked = sorted(menu, key=lambda w: table(typed, w)[-1][-1])\n    print(f'{typed:<8} -> {ranked[0]:<9} distance {table(typed, ranked[0])[-1][-1]}')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "      -  s  a  m  o  s  a\n   -  0  1  2  3  4  5  6\n   s  1  0  1  2  3  4  5\n   a  2  1  0  1  2  3  4\n   m  3  2  1  0  1  2  3\n   s  4  3  2  1  1  1  2\n   a  5  4  3  2  2  2  1\ndistance: 1\nchay     -> chai      distance 1\ncadamom  -> cardamom  distance 1\ngigner   -> ginger    distance 2\nsuger    -> sugar     distance 1\nlemmon   -> lemon     distance 1\npizza    -> chai      distance 5"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: a frozen test finds the difference",
+          "data": {
+            "code": "import re, unicodedata\n\ndef clean_v1(text):                                   # the notebook version, used for the training\n    return re.findall(r\"[\\w\\u0900-\\u0963]+(?:'\\w+)?\", unicodedata.normalize('NFC', text).lower())\n\ndef clean_v2(text):                                   # a colleague writes it again for the app\n    return re.findall(r\"\\w+\", text.lower())\n\n# A small frozen test: nasty texts. Run it after every change and every update of a library\nFROZEN = [\"I didn't like it\", \"cafe\\u0301 latte\", \"चाय अच्छी थी\", \"2 masala chai\"]\nfor text in FROZEN:\n    a, b = clean_v1(text), clean_v2(text)\n    print('same     ' if a == b else 'DIFFERENT', a, b)\n\n# what the model sees in the app: how many tokens does it know from the training?\nknown = {t for text in FROZEN for t in clean_v1(text)}\nseen = [t for text in FROZEN for t in clean_v2(text)]\nprint(f'tokens the model knows: {sum(t in known for t in seen)} of {len(seen)}')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "DIFFERENT ['i', \"didn't\", 'like', 'it'] ['i', 'didn', 't', 'like', 'it']\nDIFFERENT ['café', 'latte'] ['cafe', 'latte']\nDIFFERENT ['चाय', 'अच्छी', 'थी'] ['च', 'य', 'अच', 'छ', 'थ']\nsame      ['2', 'masala', 'chai'] ['2', 'masala', 'chai']\ntokens the model knows: 7 of 15"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "From *tee* to *tea*, it's 1 step: replace the last letter.",
+              "From *tea* to *teas*, it's also 1 step: insert an *s*.",
+              "From *tee* to *teas*, it can therefore be 3 steps, because these words have different lengths.",
+              "Nobody can find a way from *tee* to *teas* with only 1 step."
+            ],
+            "errorLine": 2,
+            "explanation": "You can simply go by way of *tea*, and that's 1 + 1 = 2 steps. A detour can never be shorter than the distance, so the distance is at most 2. This is the triangle inequality you know from norms (A2.1), and the edit distance fulfils it, too. The last line is right: one step can't change a letter and insert one."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What's this step called?",
+          "data": {
+            "left": [
+              "e + accent → é",
+              "Cut *chai, please* into three pieces",
+              "studies → studi",
+              "went → go",
+              "suger → sugar, because it's 1 step away and frequent"
+            ],
+            "right": [
+              "Unicode normalisation (NFC)",
+              "Tokenization",
+              "Stemming",
+              "Lemmatization",
+              "Spelling correction"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "The first step changes nothing for a person. All the others make a decision."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What does `len('चाय')` count?",
+                "back": "Code points: 3. A person sees 2 characters, and a file needs 9 bytes."
+              },
+              {
+                "front": "Which normalisation may you always use?",
+                "back": "NFC. It only joins what belongs together."
+              },
+              {
+                "front": "In which order do the alternatives of a tokenizer stand?",
+                "back": "The most special one first: links, short forms, numbers, words, everything else."
+              },
+              {
+                "front": "What's the difference between a stem and a lemma?",
+                "back": "A stem is cut off by rules and may be no word at all. A lemma is the form in the dictionary."
+              },
+              {
+                "front": "From which three neighbours does a cell of the edit table come?",
+                "back": "Above (delete), left (insert), diagonal (keep or replace)."
+              },
+              {
+                "front": "What does the noisy channel multiply?",
+                "back": "How frequent the word is, and how easily this error happens."
+              },
+              {
+                "front": "Why can removing stop words do harm?",
+                "back": "The lists often contain *not*, *no* and *but*."
+              },
+              {
+                "front": "How do you protect yourself from a difference between training and use?",
+                "back": "One single function for both, fixed versions, and a small test with nasty texts."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "A friend says: *\"First I always put everything into small letters, and remove punctuation and stop words. That's simply good style.\"* Explain in 3–5 sentences what you think about it.",
+            "minChars": 100,
+            "modelAnswer": "Each of these steps makes different texts equal, and that's only good if the difference doesn't matter for the task. With opinions, it does matter: a list of stop words often contains *not*, and without it, *not good* turns into *good*. For finding names, you need the capital letters. So I'd start with as little cleaning as possible, always with NFC, and add each further step only if it helps on validation data. And the same function has to run in training and in use.",
+            "rubric": [
+              "Cleaning makes different things equal, so it throws information away",
+              "An example in which this does harm (not, names, emoji)",
+              "It depends on the task, so measure it",
+              "The same function in training and in use"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "(a) Fill in the whole table for *tae* → *tea*. (b) Which steps does the way back show? Is there more than one shortest way? (c) What's the distance if swapping two neighbours costs 1? (d) A word has 6 letters. How many candidates that are one step away do you create at most, including swaps?",
+          "solution": "**(a)** Rows: *t, a, e*. Columns: *t, e, a*.\n\n- Top row: $0, 1, 2, 3$\n- Row *t*: $1, 0, 1, 2$\n- Row *a*: $2, 1, 1, 1$\n- Row *e*: $3, 2, 1, 2$\n\nThe distance is $2$.\n\n**(b)** There are three shortest ways. Keep *t*, and replace both of the other letters. Or keep *t*, insert *e*, keep *a*, and delete the *e* at the end. Or keep *t*, delete *a*, keep *e*, and insert *a* at the end. The table always gives you *one* distance, but not always only one explanation.\n\n**(c)** $1$: swap *a* and *e*.\n\n**(d)** 6 deletions, 5 swaps, $6 \\cdot 25 = 150$ replacements and $7 \\cdot 26 = 182$ insertions: together $343$. Some of them are the same word, so it's *at most* 343. And at a distance of 2, you'd do the same thing again with each one of them, which already makes more than 100,000."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "search",
+          "instruction": "You get 50,000 messages from guests, collected from a web form, an old app, and scanned paper cards. Somebody has found *cafÃ©*, *ﬁne* (with the single character *ﬁ*), and *chai* that isn't found by a search for *chai*. What has happened in each case? Write down the order of your cleaning steps, and say why it has to be this order.",
+          "solution": "**What has happened:**\n\n- *cafÃ©*: the text was saved as UTF-8 and read as Latin-1. The bytes are still all right.\n- *ﬁne*: the scanner or the PDF file has used the typographic character `U+FB01`. NFKC turns it into two letters.\n- *chai* that isn't found: an invisible character (`U+200B`), a non-breaking space right behind it, or a Cyrillic *а*. Print the code points, and you'll know.\n\n**The order:**\n\n1. *Save the original,* in a column of its own.\n2. *Repair the wrong encoding* (best of all: read the file again with the right one). This has to come first, because each later step would treat *Ã* as a real letter.\n3. *Normalise:* NFC for everybody. NFKC only for the copy that's used for searching.\n4. *Invisible characters:* turn the non-breaking space into a normal one, and delete `U+200B`. Leave `U+200D` alone.\n5. *Tokenize.* Only now, because the pattern relies on the apostrophes and accents being uniform.\n6. *Small letters, stemming,* if the task calls for it. After the tokenizer, because it may need the capital letters, for the ends of sentences, for example.\n7. *Look for doubles,* on the cleaned text, and only then divide into training and test.\n\nAfter each step, count how many messages have changed, and read 20 of them. If a step changes 40% of the texts although you expected 1%, something's wrong."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "The spelling corrector of a pharmacy website corrects the names of medicines. In the test, 92% of the typing errors are repaired correctly. The team wants the program to replace the words automatically from tomorrow. What do you say? What would you measure before, and what would you build instead?",
+          "solution": "**Stop.** There are many medicines whose names differ in only one or two letters and that do completely different things. So the nearest word can be a dangerous one, and the corrector would be *certain* of it.\n\n**What the 92% don't say:**\n- What happens to the other 8%? *Not corrected* is harmless. *Corrected to a different medicine* isn't. These two belong in separate columns.\n- What happens to words that were typed correctly but aren't in the dictionary, such as a new medicine? They'd be changed into an old one.\n- How were the errors in the test created? If somebody swapped letters at random, this has little to do with what people really type.\n\n**What I'd measure:** the share of wrong *changes* among all the changes, and separately for pairs of names that are close to each other. I'd make a list of all the pairs in the dictionary with a distance of 2 or less, and look at it together with a pharmacist.\n\n**What I'd build:** never replace, only suggest. Show two or three candidates, with what each one is used for, so that people notice a mistake. If two medicines are about equally near, always ask. And the exact text that was typed stays visible.\n\n**The general lesson:** the same technique may be excellent for a tea menu and irresponsible here. It isn't the accuracy that decides, but what a mistake costs (B1.6)."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A hospital in Bengaluru wants to find out from 200,000 short notes by nurses which complaints patients mention most often after an operation. The notes are in English, Kannada and Hindi, often mixed within one sentence, with many abbreviations (*pt c/o pain abd*, which means *patient complains of pain in the abdomen*), and written in a hurry. How do you clean them? What do you leave as it is? How do you find out whether your cleaning has destroyed something?",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. Read first.** 200 notes, drawn at random from all the wards and shifts, together with a nurse. Without her, you don't know that *c/o* means *complains of*. Write down what you see: languages, abbreviations, numbers with units, typing errors.\n\n**2. Protect what's important.** *no pain* and *pain* must never become the same, so no list of stop words. *10 mg* and *1.0 mg* differ by a dot, so numbers and units stay exactly as they are. And don't automatically correct anything that could be the name of a medicine.\n\n**3. Abbreviations** need a list, made by the people who use them. Some have several meanings, depending on the ward: then the ward belongs in the rule.\n\n**4. The languages.** NFC for all of them. The tokenizer has to allow the vowel signs of Devanagari *and* Kannada, which is a different range of code points. Many people write Kannada and Hindi with Latin letters, and everybody spells it a little differently. Here, the edit distance or groups of letters (B7.1) help more than a dictionary. First count how often this occurs.\n\n**5. Group word forms carefully.** *pain, pains, painful* may go together. Instead of a stemmer, a hand-made table for the 300 most frequent words would be my choice: it can be checked, and the nurses can correct it.\n\n**6. Has something been destroyed?** Take 300 notes, and let two nurses write down the complaints from the *original*. Then let your program do it with the cleaned text, and compare, separately for each language. If it's clearly worse for Kannada, that's not a footnote, but a mistake that affects real patients.\n\n**7. Privacy.** Names, telephone numbers and room numbers have to go *before* anybody works with the notes. But a pattern never finds all of them, so the data stay inside the hospital all the same.\n\nIf you've thought of reading first and of comparing with the original at the end, you've understood the main idea. If you've planned the comparison separately for each language, you're thinking like somebody who does this for a living."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "How many bytes does *₹20* need in UTF-8? The sign ₹ is the code point `U+20B9`.",
+              "answer": "5",
+              "tolerance": 0.001,
+              "hint": "Look up in which of the four ranges the code point of the sign lies, and do the same for the digits."
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "The Hindi word *दूध* (*milk*) consists of the letter *द*, the vowel sign *ू* and the letter *ध*. What does `len()` return?",
+              "answer": "3",
+              "tolerance": 0.001,
+              "hint": "Python counts code points, and a vowel sign has one of its own."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "How many pieces does `\\d+` find in *12 cups, Rs. 1,499.50*?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "`\\d+` stops at every character that isn't a digit, also at commas and dots."
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "What's the edit distance between *boil* and *oil*?",
+              "answer": "1",
+              "tolerance": 0.001,
+              "hint": "Compare the lengths first: how many letters have to disappear at least?"
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "And between *gigner* and *ginger*, without swapping?",
+              "answer": "2",
+              "tolerance": 0.001,
+              "hint": "Write the two words below each other, and look at the places where the letters differ."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "In the edit table, the neighbours of a cell are $4$ (above), $3$ (left) and $4$ (diagonal), and the two letters are the same. What goes into the cell?",
+              "answer": "4",
+              "tolerance": 0.001,
+              "hint": "Calculate the cost of all three ways and take the smallest one. Which one is free if the letters are the same?"
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "How many cells does the edit table of *lemon* and *lemonade* have, including the row and the column for the empty word?",
+              "answer": "54",
+              "tolerance": 0.001,
+              "hint": "Each side is one longer than its word."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A word with 5 letters: how many candidates that are one step away are created at most, including swaps (26 letters)?",
+              "answer": "290",
+              "tolerance": 0.001,
+              "hint": "Add up deletions, swaps of neighbours, replacements by another letter, and insertions at every possible place."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "*tean* was typed. $P(\\text{tea}) = 0.03$ and $P(\\text{ten}) = 0.01$, and both errors have the probability $0.001$. What's the probability that *tea* was meant, if only these two come into question?",
+              "answer": "0.75",
+              "tolerance": 0.005,
+              "hint": "Multiply the prior by the error probability for both words, and divide by the sum (A5.2)."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `same(a, b)`: do two texts mean the same for a search? Spellings of accents, capital letters, curved apostrophes (`\\u2019`) and the number of spaces shouldn't matter, but everything else should.",
+              "initialCode": "import unicodedata\n\ndef same(a, b):\n    # TODO\n    pass\n\nprint(same('Cafe\\u0301  Meena', 'caf\\u00e9 meena'))",
+              "solution": "import unicodedata\n\ndef simple(s):\n    s = unicodedata.normalize('NFC', s).casefold().replace('\\u2019', \"'\")\n    return ' '.join(s.split())\n\ndef same(a, b):\n    return simple(a) == simple(b)\n\nprint(same('Cafe\\u0301  Meena', 'caf\\u00e9 meena'))",
+              "expected": "True",
+              "tests": "assert same('chai', 'chai') is not None, 'nothing is returned yet'\nassert same('Cafe\\u0301  Meena', 'caf\\u00e9 meena') is True, 'an accent can be written in two ways: bring both texts into the same form'\nassert same('I didn\\u2019t', \"i DIDN'T\") is True, 'the curved apostrophe and the straight one should be the same'\nassert same(' two   chai ', 'two chai') is True, 'spaces at the edges and double spaces should not matter'\nassert same('chai', 'chais') is False and same('cafe', 'caf\\u00e9') is False, 'an accent must not simply disappear'\nassert same('\\u091a\\u093e\\u092f', '\\u091a\\u092f') is False, 'vowel signs in Hindi are important'",
+              "hints": [
+                "Write a helper function that brings *one* text into a simple form, and compare the two results.",
+                "`' '.join(s.split())` removes superfluous spaces."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `prices(text)`: return all the prices as numbers (`float`). A price has `₹` or `Rs` or `Rs.` in front of it, perhaps a space, and the number may have commas and decimals. Other numbers don't count.",
+              "initialCode": "import re\n\ndef prices(text):\n    # TODO\n    pass\n\nprint(prices('Chai \\u20b920, big pot Rs. 1,250.50, call 98450'))",
+              "solution": "import re\n\ndef prices(text):\n    found = re.findall(r'(?:\\u20b9|\\bRs\\b\\.?)\\s*(\\d+(?:,\\d+)*(?:\\.\\d+)?)', text)\n    return [float(p.replace(',', '')) for p in found]\n\nprint(prices('Chai \\u20b920, big pot Rs. 1,250.50, call 98450'))",
+              "expected": "[20.0, 1250.5]",
+              "tests": "assert prices('\\u20b920') is not None, 'nothing is returned yet'\nassert prices('Chai \\u20b920, big pot Rs. 1,250.50, call 98450') == [20.0, 1250.5], f\"got {prices('Chai \\u20b920, big pot Rs. 1,250.50, call 98450')}: is the large price in one piece, and the phone number left out?\"\nassert prices('Rs 30 or \\u20b9 1,25,000') == [30.0, 125000.0], 'Rs without a dot, a space behind the sign, and commas in the Indian way'\nassert prices('Only \\u20b915.') == [15.0], 'the full stop at the end of a sentence does not belong to the number'\nassert prices('no price, 5 cups') == []",
+              "hints": [
+                "Build it up from left to right: the sign, perhaps spaces, the number.",
+                "With normal brackets around the number, `findall` only returns the number. Remove the commas before you use `float`."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `sentences(text)`: split after `.`, `!`, `?` or `।` if a space follows, and after that anything but a small letter or a digit. Never split after the titles *Dr.*, *Mr.* and *Mrs.*",
+              "initialCode": "import re\n\ndef sentences(text):\n    # TODO\n    pass\n\nprint(sentences('Dr. Rao paid Rs. 50 at 5 p.m. He left.'))",
+              "solution": "import re\n\ndef sentences(text):\n    out = []\n    for piece in re.split(r'(?<=[.!?\\u0964])\\s+(?![a-z0-9])', text.strip()):\n        if out and re.search(r'\\b(?:Dr|Mr|Mrs)\\.$', out[-1]):\n            out[-1] += ' ' + piece\n        else:\n            out.append(piece)\n    return out\n\nprint(sentences('Dr. Rao paid Rs. 50 at 5 p.m. He left.'))",
+              "expected": "['Dr. Rao paid Rs. 50 at 5 p.m.', 'He left.']",
+              "tests": "assert sentences('Hot!') is not None, 'nothing is returned yet'\n_r = sentences('Dr. Rao paid Rs. 50 at 5 p.m. He left.')\nassert _r == ['Dr. Rao paid Rs. 50 at 5 p.m.', 'He left.'], f'got {_r}'\nassert sentences('Hot! Really? Yes.') == ['Hot!', 'Really?', 'Yes.'], 'the punctuation stays with its sentence'\nassert sentences('It costs 3.50 rupees.') == ['It costs 3.50 rupees.'], 'no space behind the dot, so no end'\nassert sentences('\\u091a\\u093e\\u092f \\u0917\\u0930\\u092e \\u0939\\u0948\\u0964 \\u0906\\u0913\\u0964') == ['\\u091a\\u093e\\u092f \\u0917\\u0930\\u092e \\u0939\\u0948\\u0964', '\\u0906\\u0913\\u0964'], 'Hindi ends a sentence with its own sign'\nassert sentences('Ask Mrs. Iyer or Mr. Khan. They know.') == ['Ask Mrs. Iyer or Mr. Khan.', 'They know.']",
+              "hints": [
+                "`(?<=[.!?])` means: one of these characters stands right in front of this place. `(?![a-z0-9])` means: none of these follows.",
+                "First split too often. Then go through the pieces, and join a piece to the one before if that one ends with a title."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "Write `measure(word)`: Porter's measure $m$, so the number of times a group of vowels is followed by a group of consonants. Vowels are *a, e, i, o, u*, and *y* if there's a consonant right in front of it.",
+              "initialCode": "def measure(word):\n    # TODO\n    pass\n\nprint(measure('lemon'))",
+              "solution": "def measure(word):\n    kinds = ''\n    for i, c in enumerate(word):\n        vowel = c in 'aeiou' or (c == 'y' and i > 0 and kinds[i - 1] == 'c')\n        kinds += 'v' if vowel else 'c'\n    return kinds.count('vc')\n\nprint(measure('lemon'))",
+              "expected": "2",
+              "tests": "assert measure('tea') is not None, 'nothing is returned yet'\nassert measure('tea') == 0 and measure('milk') == 1\nassert measure('lemon') == 2\nassert measure('ginger') == 2, 'ng is one group: count the changes, and not the letters'\nassert measure('spicy') == 1, 'the y after a consonant is a vowel'\nassert measure('boy') == 1, 'the y after a vowel is a consonant'\nassert measure('') == 0",
+              "hints": [
+                "First write a string that only consists of `c` and `v`, one for each letter.",
+                "Each change from vowel to consonant is exactly one place with `vc`."
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "Write `word_errors(said, heard)`: the edit distance between two *sentences*, counted in whole words. This is how speech recognition is judged. Return the distance divided by the number of words in `said`, rounded to 3 decimals.",
+              "initialCode": "def word_errors(said, heard):\n    # TODO\n    pass\n\nprint(word_errors('two hot chai please', 'two hot tie please'))",
+              "solution": "def word_errors(said, heard):\n    a, b = said.split(), heard.split()\n    row = list(range(len(b) + 1))\n    for i, x in enumerate(a, 1):\n        new = [i]\n        for j, y in enumerate(b, 1):\n            new.append(min(row[j] + 1, new[j - 1] + 1, row[j - 1] + (x != y)))\n        row = new\n    return round(row[-1] / len(a), 3)\n\nprint(word_errors('two hot chai please', 'two hot tie please'))",
+              "expected": "0.25",
+              "tests": "assert word_errors('a b', 'a b') is not None, 'nothing is returned yet'\nassert word_errors('two hot chai please', 'two hot tie please') == 0.25, 'one of four words is wrong. Are you comparing words, and not letters?'\nassert word_errors('two chai', 'two chai') == 0\nassert word_errors('two hot chai please', 'hot chai please') == 0.25, 'only one word is missing at the front. Comparing place by place would call all of them wrong'\nassert word_errors('chai', 'a cup of chai') == 3.0, 'this measure can be larger than 1'",
+              "hints": [
+                "It's the same table as for words. Only the letters have become words.",
+                "`split()` turns both sentences into lists, and the formula works for lists as well."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "A search for *café* only finds some of the texts that contain this word. What do you check first?",
+              "options": [
+                "Whether the texts contain stop words",
+                "Whether the accent is stored in two different ways, and whether both sides are normalised with NFC",
+                "Whether the edit distance is too small",
+                "Whether the computer has enough memory"
+              ],
+              "correctAnswer": 1,
+              "explanation": "On the screen, both look the same. Print the code points, and you'll see the difference."
+            },
+            {
+              "id": "pcon-2",
+              "question": "You want to recognise whether a review is positive or negative. Which step is the most dangerous one?",
+              "options": [
+                "NFC",
+                "Replacing curved apostrophes by straight ones",
+                "Removing a ready-made list of stop words",
+                "Small letters"
+              ],
+              "correctAnswer": 2,
+              "explanation": "Many of these lists contain *not*, *no* and *but*. In our measurement, this cost about one point."
+            },
+            {
+              "id": "pcon-3",
+              "question": "Your corrector proposes *the* for *tee*, because *the* is the most frequent word in the dictionary. What would improve this the most at a tea stall?",
+              "options": [
+                "A larger dictionary",
+                "Counting the words in the stall's own messages, and how often which error occurs",
+                "Allowing a distance of 3",
+                "Removing short words"
+              ],
+              "correctAnswer": 1,
+              "explanation": "Both factors of the noisy channel depend on who writes, and about what. A larger dictionary even brings more wrong candidates."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Theory",
+          "question": "Which statements about Unicode and UTF-8 are true? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            3
+          ],
+          "explanation": "An emoji may consist of several code points, and NFC only joins equal spellings: nothing gets lost.",
+          "options": [
+            "`len()` in Python counts code points",
+            "Every character needs exactly 2 bytes in UTF-8",
+            "Two texts may look exactly the same and still be different",
+            "English letters need 1 byte, and Hindi letters need 3",
+            "NFC removes all the accents"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "What's the edit distance between *tea* and *teas*?",
+          "correctAnswer": "1",
+          "explanation": "Insert the *s* at the end.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "In Python, the pattern `\\w+` splits texts into whole words in every language that puts spaces between its words.",
+          "correctAnswer": 1,
+          "explanation": "False. In Hindi and many other Indian languages, vowel signs are marks, and `\\w` doesn't contain them. The words fall to pieces.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "In an edit table, the cell above contains 2, the one on the left 4, and the one on the diagonal 3. The letters are different. What goes into the cell?",
+          "correctAnswer": "3",
+          "explanation": "$\\min(2 + 1, \\; 4 + 1, \\; 3 + 1)$.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "A model for opinions works well in the notebook and badly in the app. The weights are the same. What's the most probable reason?",
+          "correctAnswer": 2,
+          "explanation": "Different tokens mean that the model sees words it has never learned. No error message appears.",
+          "options": [
+            "The app is too slow",
+            "The learning rate was too high",
+            "The text is cleaned differently in the app than in the training",
+            "UTF-8 needs too many bytes"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "*limw* was typed. $P(\\text{lime}) = 0.02$ and the error has the probability $0.003$. $P(\\text{limb}) = 0.01$ and the error has the probability $0.002$. Only these two come into question. What's the probability that *lime* was meant? (2 decimals)",
+          "correctAnswer": "0.75",
+          "explanation": "$\\frac{0.00006}{0.00006 + 0.00002}$",
+          "tolerance": 0.005
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "This tokenizer should keep links in one piece, but it cuts them up. Why?",
+          "correctAnswer": 1,
+          "explanation": "A regular expression takes the first alternative that fits. *https* already fits as a word.",
+          "code": "pattern = r\"\\w+|https?://\\S+|[^\\w\\s]\"\nre.findall(pattern, 'see https://chai.example/menu')",
+          "options": [
+            "`\\S+` doesn't contain any dots",
+            "The alternative for words stands in front of the one for links",
+            "The brackets are missing",
+            "`findall` can't find any links"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Intuition",
+          "question": "After stemming, a search for *organ* (medicine) also finds many texts about the *organization* of events. What has happened?",
+          "correctAnswer": 0,
+          "explanation": "Two words with different meanings have got the same stem.",
+          "options": [
+            "The stemmer has cut off too much, and two meanings have fallen together",
+            "The stemmer has cut off too little",
+            "The texts weren't normalised with NFC",
+            "The edit distance was too large"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring the steps of a careful cleaning into the right order.",
+          "correctAnswer": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "explanation": "First save, then make everything uniform, then cut, and change word forms only at the end.",
+          "items": [
+            "Normalise with NFC, and make spaces and apostrophes uniform",
+            "Small letters and stemming, if it helps on validation data",
+            "Save the original text in a column of its own",
+            "Split into tokens"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Practical",
+          "question": "An interviewer asks: *\"You're given a million raw customer messages and should train a classifier. How do you preprocess the text?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Look at real samples first, including different languages, and keep the raw text",
+            "Fix encoding, apply Unicode NFC, unify whitespace and apostrophes",
+            "Choose the tokenizer for the task, and check numbers, links, emoji and non-English text",
+            "Treat lowercasing, stemming and stop-word removal as choices to validate, since they can remove signal such as negation",
+            "Ship one shared function for training and serving, with pinned versions and a regression test",
+            "Remove duplicates before splitting into train and test"
+          ],
+          "explanation": "A good answer begins with a question: what's the task, and which languages do the customers write in?"
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Help the niece to count the orders.** You'll build the three tools that turn messy messages into words she can count.\n\n1. `normal` and `tokens`: a tokenizer that survives links, prices, short forms and Hindi.\n2. `table` and `steps`: how far apart are two words, and what exactly went wrong?\n3. `correct` and `correct_text`: a spelling corrector with a small dictionary.\n\nThen read the output of the demo. It counts the repaired errors, and also the words that were right and have been damaged. Which errors can't be repaired with this dictionary, however good your code is? And what would you have to know about the guests in order to do better?",
+      "initialCode": "import re\nimport unicodedata\n\n# The special cases first, the general ones last. Write one alternative per line, each one beginning with |\nPATTERN = re.compile(\n    r\"\\w+\"\n)\n\n\ndef normal(text):\n    # TODO: NFC, curved apostrophes (U+2019) become straight ones, the zero-width space (U+200B) disappears,\n    # and every group of spaces (also the non-breaking one) becomes ONE normal space\n    pass\n\n\ndef tokens(text):\n    # TODO: all the pieces that PATTERN finds in normal(text). These have to stay in one piece:\n    #   links (without the punctuation behind them), #hashtags and @names\n    #   short forms: U.S.A.  p.m.  and  Dr.  Mr.  Mrs.  Rs.\n    #   numbers such as 1,250.50     words such as didn't, masala-chai and words in Hindi\n    # Every other character that isn't a space is a token of its own\n    pass\n\n\ndef table(a, b, swaps=False):\n    # TODO: the complete edit-distance table, as a list of lists. D[i][j] belongs to the first i letters of a and the first j of b.\n    # With swaps=True, swapping two neighbouring letters also costs 1: look at D[i-2][j-2]\n    pass\n\n\ndef steps(a, b):\n    # TODO: go back through table(a, b), and return the steps in the order of the word:\n    # (\"keep\", x, x), (\"replace\", x, y), (\"insert\", \"\", y) or (\"delete\", x, \"\")\n    pass\n\n\ndef correct(word, counts):\n    # counts is a dictionary {word: how often}. TODO:\n    # a known word stays. Otherwise: the most frequent word at distance 1 (with swaps).\n    # If there's none, and the word has at least 5 letters: the most frequent one at distance 2. Otherwise leave it as it is\n    pass\n\n\ndef correct_text(text, counts):\n    # TODO: the tokens of the text, corrected. Only touch tokens that consist of small letters only\n    pass\n\n\n# ---- the demo ----\nCOUNTS = {\"the\": 2000, \"and\": 1500, \"chai\": 900, \"mild\": 900, \"with\": 700, \"tea\": 600, \"please\": 500, \"two\": 450, \"milk\": 400, \"sugar\": 350, \"ginger\": 300,\n          \"samosa\": 280, \"hot\": 200, \"less\": 180, \"from\": 150, \"glass\": 130, \"without\": 120, \"extra\": 110, \"lemon\": 90, \"cardamom\": 80, \"cold\": 60}\nTYPED = {\"chia\": \"chai\", \"suger\": \"sugar\", \"gigner\": \"ginger\", \"samsa\": \"samosa\", \"cadamom\": \"cardamom\", \"plese\": \"please\", \"lemmon\": \"lemon\", \"wihtout\": \"without\", \"hto\": \"hot\", \"milc\": \"milk\", \"tae\": \"tea\", \"tee\": \"tea\"}\nRIGHT = [\"kesar\", \"roti\", \"tulsi\", \"honey\", \"bun\", \"malai\", \"wit\", \"told\", \"class\", \"cola\"]\nif tokens(\"a\") is not None:\n    print(tokens(\"Dr. Rao didn\\u2019t pay \\u20b91,250.50 at 5 p.m., see https://chai.example/menu?id=3. \\u091a\\u093e\\u092f \\u0905\\u091a\\u094d\\u091b\\u0940 \\u0925\\u0940\\u0964\"))\nif steps(\"a\", \"b\") is not None:\n    print(\" \".join({\"keep\": x, \"replace\": f\"[{x}>{y}]\", \"insert\": f\"[+{y}]\", \"delete\": f\"[-{x}]\"}[k] for k, x, y in steps(\"cadamon\", \"cardamom\")))\nif correct(\"a\", COUNTS) is not None:\n    wrong = [f\"{t} -> {correct(t, COUNTS)}\" for t, w in TYPED.items() if correct(t, COUNTS) != w]\n    print(f\"errors repaired: {len(TYPED) - len(wrong)} of {len(TYPED)}. Not repaired:\", \", \".join(wrong))\n    harmed = [f\"{w} -> {correct(w, COUNTS)}\" for w in RIGHT if correct(w, COUNTS) != w]\n    print(f\"right, but not in the dictionary, and damaged: {len(harmed)} of {len(RIGHT)}:\", \", \".join(harmed))\n",
+      "tests": "assert normal('a') is not None, 'normal returns nothing yet'\nassert normal('cafe\\u0301') == 'caf\\u00e9', 'letter and accent have to be joined (NFC)'\nassert normal(' two\\u00a0 \\n chai ') == 'two chai', 'every group of spaces becomes one normal space'\nassert normal('didn\\u2019t') == \"didn't\" and normal('ch\\u200bai') == 'chai', 'the curved apostrophe, and the invisible space inside a word'\nassert normal('\\U0001F468\\u200d\\U0001F469') == '\\U0001F468\\u200d\\U0001F469', 'the joiner U+200D has to stay: it holds emoji together'\nassert tokens('a') is not None, 'tokens returns nothing yet'\ndef _same(text, wanted):\n    got = tokens(text)\n    assert got == wanted, f'for {text!r} you get {got}, but it should be {wanted}'\n_same('Hot chai!', ['Hot', 'chai', '!'])\n_same('I didn\\u2019t order masala-chai.', ['I', \"didn't\", 'order', 'masala-chai', '.'])\n_same('Rs. 1,250.50, or 3.', ['Rs.', '1,250.50', ',', 'or', '3', '.'])\n_same('Dr. Rao left the U.S.A. at 5 p.m.', ['Dr.', 'Rao', 'left', 'the', 'U.S.A.', 'at', '5', 'p.m.'])\n_same('See https://chai.example/menu?id=3, #BestChai @meena', ['See', 'https://chai.example/menu?id=3', ',', '#BestChai', '@meena'])\n_same('\\u091a\\u093e\\u092f \\u0905\\u091a\\u094d\\u091b\\u0940 \\u0925\\u0940\\u0964', ['\\u091a\\u093e\\u092f', '\\u0905\\u091a\\u094d\\u091b\\u0940', '\\u0925\\u0940', '\\u0964'])\n_same('\\u20b920 \\U0001F600', ['\\u20b9', '20', '\\U0001F600'])\n_same('   ', [])\nassert table('a', 'b') is not None, 'table returns nothing yet'\nassert table('', 'tea') == [[0, 1, 2, 3]] and table('tea', '') == [[0], [1], [2], [3]], 'the edges: from or to the empty word'\nassert table('chia', 'chai') == [[0, 1, 2, 3, 4], [1, 0, 1, 2, 3], [2, 1, 0, 1, 2], [3, 2, 1, 1, 1], [4, 3, 2, 1, 2]], 'compare with the worked example, cell by cell'\nassert table('chia', 'chai', swaps=True)[-1][-1] == 1, 'with swaps, chia and chai are only 1 step apart'\nassert table('ab', 'ba')[-1][-1] == 2 and table('samsa', 'samosa', True)[-1][-1] == 1\nassert table('aab', 'baa', True)[-1][-1] == 2, 'only NEIGHBOURING letters may be swapped'\nassert steps('a', 'b') is not None, 'steps returns nothing yet'\nassert steps('samsa', 'samosa') == [('keep', 's', 's'), ('keep', 'a', 'a'), ('keep', 'm', 'm'), ('insert', '', 'o'), ('keep', 's', 's'), ('keep', 'a', 'a')]\nfor _a, _b in (('chia', 'chai'), ('cadamon', 'cardamom'), ('tea', ''), ('', 'tea'), ('glasss', 'glass'), ('suger', 'ginger'), ('pizza', 'samosa')):\n    _s = steps(_a, _b)\n    assert ''.join(x for _, x, _ in _s) == _a and ''.join(y for _, _, y in _s) == _b, f'{_a} -> {_b}: the steps do not turn one word into the other'\n    assert all((k == 'keep') == (x == y) for k, x, y in _s), 'keep is only for equal letters'\n    assert sum(k != 'keep' for k, _, _ in _s) == table(_a, _b)[-1][-1], f'{_a} -> {_b}: this way is longer than the distance'\n_C = {'the': 2000, 'chai': 900, 'mild': 900, 'tea': 600, 'milk': 400, 'sugar': 350, 'samosa': 280, 'cardamom': 80, 'cold': 60}\nassert correct('tea', _C) is not None, 'correct returns nothing yet'\nassert correct('cold', _C) == 'cold', 'a known word stays, even if it is rare'\nassert correct('suger', _C) == 'sugar' and correct('samsa', _C) == 'samosa'\nassert correct('chia', _C) == 'chai', 'two swapped letters count as one step: use swaps=True'\nassert correct('milc', _C) == 'mild', 'mild and milk are equally near, so the more frequent one wins'\nassert correct('cadamon', _C) == 'cardamom', 'long words may be 2 steps away'\nassert correct('roti', _C) == 'roti' and correct('pizza', _C) == 'pizza', 'nothing is near enough, so the word stays'\nassert correct('teh', _C) == 'the' and correct('mlki', _C) == 'mlki', 'short words: only distance 1'\nassert correct('chaai', {'chair': 5000, 'chai': 1, 'chapati': 9000}) == 'chai' and correct('sugrr', {'sugar': 1, 'super': 9999}) == 'sugar', 'distance 1 always comes before distance 2, however frequent the other word is'\nassert correct_text('a', _C) is not None, 'correct_text returns nothing yet'\n_r = correct_text('Suger, two chia B2 at Sugr #chia', _C)\nassert _r == ['Suger', ',', 'two', 'chai', 'B2', 'at', 'Sugr', '#chia'], f'got {_r}. Only tokens made of small letters may be changed'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "The tokenizer",
+          "description": "Normalise, and split without breaking anything.",
+          "tests": "assert normal('a') is not None, 'normal returns nothing yet'\nassert normal('cafe\\u0301') == 'caf\\u00e9', 'letter and accent have to be joined (NFC)'\nassert normal(' two\\u00a0 \\n chai ') == 'two chai', 'every group of spaces becomes one normal space'\nassert normal('didn\\u2019t') == \"didn't\" and normal('ch\\u200bai') == 'chai', 'the curved apostrophe, and the invisible space inside a word'\nassert normal('\\U0001F468\\u200d\\U0001F469') == '\\U0001F468\\u200d\\U0001F469', 'the joiner U+200D has to stay: it holds emoji together'\nassert tokens('a') is not None, 'tokens returns nothing yet'\ndef _same(text, wanted):\n    got = tokens(text)\n    assert got == wanted, f'for {text!r} you get {got}, but it should be {wanted}'\n_same('Hot chai!', ['Hot', 'chai', '!'])\n_same('I didn\\u2019t order masala-chai.', ['I', \"didn't\", 'order', 'masala-chai', '.'])\n_same('Rs. 1,250.50, or 3.', ['Rs.', '1,250.50', ',', 'or', '3', '.'])\n_same('Dr. Rao left the U.S.A. at 5 p.m.', ['Dr.', 'Rao', 'left', 'the', 'U.S.A.', 'at', '5', 'p.m.'])\n_same('See https://chai.example/menu?id=3, #BestChai @meena', ['See', 'https://chai.example/menu?id=3', ',', '#BestChai', '@meena'])\n_same('\\u091a\\u093e\\u092f \\u0905\\u091a\\u094d\\u091b\\u0940 \\u0925\\u0940\\u0964', ['\\u091a\\u093e\\u092f', '\\u0905\\u091a\\u094d\\u091b\\u0940', '\\u0925\\u0940', '\\u0964'])\n_same('\\u20b920 \\U0001F600', ['\\u20b9', '20', '\\U0001F600'])\n_same('   ', [])"
+        },
+        {
+          "id": "m2",
+          "title": "The distance",
+          "description": "The table, and the way back through it.",
+          "tests": "assert table('a', 'b') is not None, 'table returns nothing yet'\nassert table('', 'tea') == [[0, 1, 2, 3]] and table('tea', '') == [[0], [1], [2], [3]], 'the edges: from or to the empty word'\nassert table('chia', 'chai') == [[0, 1, 2, 3, 4], [1, 0, 1, 2, 3], [2, 1, 0, 1, 2], [3, 2, 1, 1, 1], [4, 3, 2, 1, 2]], 'compare with the worked example, cell by cell'\nassert table('chia', 'chai', swaps=True)[-1][-1] == 1, 'with swaps, chia and chai are only 1 step apart'\nassert table('ab', 'ba')[-1][-1] == 2 and table('samsa', 'samosa', True)[-1][-1] == 1\nassert table('aab', 'baa', True)[-1][-1] == 2, 'only NEIGHBOURING letters may be swapped'\nassert steps('a', 'b') is not None, 'steps returns nothing yet'\nassert steps('samsa', 'samosa') == [('keep', 's', 's'), ('keep', 'a', 'a'), ('keep', 'm', 'm'), ('insert', '', 'o'), ('keep', 's', 's'), ('keep', 'a', 'a')]\nfor _a, _b in (('chia', 'chai'), ('cadamon', 'cardamom'), ('tea', ''), ('', 'tea'), ('glasss', 'glass'), ('suger', 'ginger'), ('pizza', 'samosa')):\n    _s = steps(_a, _b)\n    assert ''.join(x for _, x, _ in _s) == _a and ''.join(y for _, _, y in _s) == _b, f'{_a} -> {_b}: the steps do not turn one word into the other'\n    assert all((k == 'keep') == (x == y) for k, x, y in _s), 'keep is only for equal letters'\n    assert sum(k != 'keep' for k, _, _ in _s) == table(_a, _b)[-1][-1], f'{_a} -> {_b}: this way is longer than the distance'"
+        },
+        {
+          "id": "m3",
+          "title": "The corrector",
+          "description": "Near and frequent, and careful with names.",
+          "tests": "_C = {'the': 2000, 'chai': 900, 'mild': 900, 'tea': 600, 'milk': 400, 'sugar': 350, 'samosa': 280, 'cardamom': 80, 'cold': 60}\nassert correct('tea', _C) is not None, 'correct returns nothing yet'\nassert correct('cold', _C) == 'cold', 'a known word stays, even if it is rare'\nassert correct('suger', _C) == 'sugar' and correct('samsa', _C) == 'samosa'\nassert correct('chia', _C) == 'chai', 'two swapped letters count as one step: use swaps=True'\nassert correct('milc', _C) == 'mild', 'mild and milk are equally near, so the more frequent one wins'\nassert correct('cadamon', _C) == 'cardamom', 'long words may be 2 steps away'\nassert correct('roti', _C) == 'roti' and correct('pizza', _C) == 'pizza', 'nothing is near enough, so the word stays'\nassert correct('teh', _C) == 'the' and correct('mlki', _C) == 'mlki', 'short words: only distance 1'\nassert correct('chaai', {'chair': 5000, 'chai': 1, 'chapati': 9000}) == 'chai' and correct('sugrr', {'sugar': 1, 'super': 9999}) == 'sugar', 'distance 1 always comes before distance 2, however frequent the other word is'\nassert correct_text('a', _C) is not None, 'correct_text returns nothing yet'\n_r = correct_text('Suger, two chia B2 at Sugr #chia', _C)\nassert _r == ['Suger', ',', 'two', 'chai', 'B2', 'at', 'Sugr', '#chia'], f'got {_r}. Only tokens made of small letters may be changed'"
+        }
+      ]
+    }
+  }
+}

@@ -16,12 +16,12 @@ The ids and slugs below are the ones to use in `config.json`. Change them here f
 
 **State on 2 January 2027**
 - Parts **A, B and C are written** (122 chapters). B2.7 and C3.8 are the two models for a project chapter.
-- Parts **D, E and F are planned** below, chapter by chapter. Nothing of them is written yet, and no folder exists.
+- Part **D has begun**: see the tracker at the end for the chapters that are written. Parts **E and F are planned** below, chapter by chapter.
 - The owner has more plans for Part B. Don't start anything new there before she has shared them.
 
 **What comes next, in this order**
 1. **The setup patch**: done. What it changed is in "Setup before D1.1" below.
-2. **D1.1, Cleaning Text.** Then the other chapters of Part D in order. Then Part E, and then Part F.
+2. **The next chapter of Part D** that isn't in the tracker yet, in order. Then Part E, and then Part F.
 
 **What the owner has decided**
 - The order is: language (D), transformers (E), reinforcement learning (F), and then LLMs, LLM engineering and agents. Computer vision, and speech and audio, come later.
@@ -692,7 +692,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | C1 Neural Networks | 8 | 8 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`, `07-backpropagation-with-matrices`, `08-training-a-network`), 0 todo |
 | C2 Training Deep Nets | 10 | 10 draft (`01-weight-initialization`, `02-momentum-and-rmsprop`, `03-adam-and-adamw`, `04-learning-rate-schedules`, `05-regularization`, `06-batch-normalization`, `07-layer-norm-and-rmsnorm`, `08-residual-connections`, `09-debugging-training`, `10-build-your-own-framework`). Module content complete |
 | C3 PyTorch | 8 | 8 draft (`01-tensors-and-autograd`, `02-nn-module`, `03-datasets-and-dataloaders`, `04-the-training-loop`, `05-gpu-saving-loading`, `06-faster-training`, `07-jax`, `08-final-project`). Module content complete |
-| D1 Text and Words | 8 | todo |
+| D1 Text and Words | 8 | 1 draft (`01-cleaning-text`), 7 todo |
 | D2 Networks That Read and Write | 10 | todo |
 | D3 Structure in Sentences | 8 | todo |
 | D4 Finding and Understanding | 10 | todo |

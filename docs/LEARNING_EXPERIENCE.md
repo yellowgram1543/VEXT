@@ -47,6 +47,7 @@ In use:
 |---|---|---|---|
 | Fashion-MNIST, 70,000 product photos | `raw.githubusercontent.com/zalandoresearch/fashion-mnist/b2617bb6d3ffa2e429640350f613e3291e10b141/data/fashion/` | MIT | C3.4 to C3.7 |
 | Bank Marketing, 41,188 phone calls in order of time (Moro, Cortez, Rita 2014, UCI) | `raw.githubusercontent.com/selva86/datasets/c943fa8851270387c44d26efb0f9c0aac1559e11/bank-additional-full.csv` | CC BY 4.0 (UCI) | C3.8 |
+| Sentence Polarity v1.0, 10,662 sentences from film reviews (Pang, Lee 2005) | `raw.githubusercontent.com/nltk/nltk_data/550b6625bcef1f2abff2ff770a5a0d272c9c6b2a/packages/corpora/sentence_polarity.zip` | CC BY 4.0 | D1.1 (measured table) |
 | Bike Sharing, 731 days in Washington, D.C. (Fanaee-T, Gama 2013, UCI) | `raw.githubusercontent.com/christophM/interpretable-ml-book/8f470c85e5ed4ebd69de74425cb9832f1bdc25eb/data/bike-sharing-daily.csv` | CC BY 4.0 (UCI) | B2.7 |
 
 ## 4. Data detective problems
