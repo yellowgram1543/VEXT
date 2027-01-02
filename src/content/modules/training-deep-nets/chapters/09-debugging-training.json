@@ -61,56 +61,58 @@
           "id": "u-we-first",
           "type": "worked-example",
           "title": "What should the first loss be?",
+          "content": "Before training begins, what initial loss should you expect on 10 digits, yes or no, a large language model, imbalanced fraud, and price prediction?",
           "data": [
             {
               "label": "10 digits",
-              "content": "Each one equally probable: $-\\ln\\frac{1}{10} = 2.30$."
+              "content": "Each class is equally probable, so the loss is $-\\ln\\frac{1}{10} = 2.30$."
             },
             {
               "label": "Yes or no",
-              "content": "$\\ln 2 = 0.69$."
+              "content": "With two equal choices, the loss is $\\ln 2 = 0.69$."
             },
             {
               "label": "A language model with 50,000 words",
-              "content": "$\\ln 50{,}000 = 10.8$."
+              "content": "With equally likely words, the loss is $\\ln 50{,}000 = 10.8$."
             },
             {
               "label": "Fraud: 5% yes, 95% no",
-              "content": "At first also $0.69$. But someone who *always* says 5% already gets $-0.05\\ln 0.05 - 0.95\\ln 0.95 = 0.20$. So a loss of $0.20$ means here: nothing learned yet!"
+              "content": "At first it is also $0.69$. Anyone who *always* predicts 5% already gets $-0.05\\ln 0.05 - 0.95\\ln 0.95 = 0.20$, so $0.20$ means nothing is learned yet."
             },
             {
               "label": "Predict a price (squared error)",
-              "content": "The mean is the simplest guess. Its loss is the *variance* of the prices. If you've standardised them: 1."
+              "content": "The simplest guess is the mean, whose loss equals the *variance* of the prices. If you have standardised them, that loss is 1."
             },
             {
               "label": "And if it says 23 instead of 2.3?",
-              "content": "The network is *sure and wrong* at the start. The last layer is too loud, or the inputs aren't scaled."
+              "content": "Then the network is *sure and wrong* right at the start. Either the last layer is too loud, or the inputs are not scaled."
             }
           ],
           "meta": {
-            "insight": "Two numbers belong on a sheet of paper before every training: the loss of someone who knows nothing, and that of someone who only knows the frequencies."
+            "insight": "Write two numbers on paper before every training run: the loss of knowing nothing, and the loss of knowing only the frequencies."
           }
         },
         {
           "id": "u-we-check",
           "type": "worked-example",
           "title": "A gradient check by hand",
+          "content": "Let $L(w) = w^3$ at $w = 2$, where the exact slope is $3w^2 = 12$. Compare one-sided and two-sided numerical gradients and see how to judge the check.",
           "data": [
             {
               "label": "The function",
-              "content": "$L(w) = w^3$ at $w = 2$. By hand: $3w^2 = 12$."
+              "content": "We take $L(w) = w^3$ at $w = 2$. By hand, the derivative is $3w^2 = 12$."
             },
             {
               "label": "Measured, on one side",
-              "content": "$\\frac{2.01^3 - 2^3}{0.01} = 12.0601$. Error: $0.06$."
+              "content": "Using only one side gives $\\frac{2.01^3 - 2^3}{0.01} = 12.0601$, which has an error of $0.06$."
             },
             {
               "label": "Measured, on both sides",
-              "content": "$\\frac{2.01^3 - 1.99^3}{0.02} = 12.0001$. Error: $0.0001$. So always take both sides!"
+              "content": "Using both sides gives $\\frac{2.01^3 - 1.99^3}{0.02} = 12.0001$, with an error of $0.0001$. Always take both sides!"
             },
             {
               "label": "Judge it",
-              "content": "Relative error: $\\frac{|a - b|}{|a| + |b|}$. Below $10^{-6}$: right. Above $10^{-2}$: wrong. In between: look more closely."
+              "content": "Compute the relative error $\\frac{|a - b|}{|a| + |b|}$. Below $10^{-6}$ is right, above $10^{-2}$ is wrong, and anything in between needs a closer look."
             },
             {
               "label": "How large is the step?",
@@ -118,11 +120,11 @@
             },
             {
               "label": "Where are false alarms to be expected?",
-              "content": "At the kink of the ReLU: if a value jumps over 0 because of $h$, the two sides don't match. Then look at other weights."
+              "content": "False alarms happen at the kink of the ReLU, where $h$ can step across 0 so the two sides disagree. Check other weights when that happens."
             }
           ],
           "meta": {
-            "insight": "Measuring is slow (two forward passes for each weight) but hard to get wrong. That's just right for a check."
+            "insight": "Measuring takes two forward passes per weight, which is slow, yet it is hard to get wrong. That makes it ideal for a sanity check."
           }
         },
         {
@@ -235,26 +237,27 @@
           "id": "u-we-sick",
           "type": "worked-example",
           "title": "What you can learn from the table",
+          "content": "Nine deliberate bugs are tested against the four debugging checks, including the one-batch test and the first loss. What does each test catch, and which bugs slip past it?",
           "data": [
             {
               "label": "The one-batch test finds six of the nine",
-              "content": "Learning rate far too small or too large, wrong sign, `zero_grad`, double softmax, unscaled inputs: none of them gets near 0. But be careful: in a smaller network, a forgotten `zero_grad` can slip through. You'll see that in Reinforce."
+              "content": "Six bugs fail to reach 0: learning rate far too small or too large, wrong sign, `zero_grad`, double softmax, and unscaled inputs. In a smaller network, though, a forgotten `zero_grad` can slip through, as you will see in Reinforce."
             },
             {
               "label": "The first loss finds the two that are too loud",
-              "content": "Unscaled inputs, and a start that's too large. Both start far above 2.30."
+              "content": "Unscaled inputs and an oversized initial start both begin far above 2.30, so the first-loss check catches them right away."
             },
             {
               "label": "Mixed-up labels pass BOTH tests",
-              "content": "20 wrong labels can be learned by heart just as well as 20 right ones! Only on new digits does it become apparent. So this test checks the *program*, and not the data."
+              "content": "The network can memorize 20 wrong labels just as easily as 20 right ones, so the mistake only shows up on new digits. This test checks the *program*, not the data."
             },
             {
               "label": "The nastiest one: the first layer doesn't learn",
-              "content": "Every test is passed, and the result is nearly as good as the healthy one. You only see it if you look at the individual layers (part 3)."
+              "content": "It passes every test and scores almost as well as the healthy network. You only spot it by inspecting the individual layers (part 3)."
             },
             {
               "label": "Softmax twice",
-              "content": "It learns! 89%. Without the healthy network next to it, you'd be satisfied with it."
+              "content": "It still learns and reaches 89%. Without the healthy network next to it, you might be satisfied with that result."
             },
             {
               "label": "Four times about 10%",
@@ -262,25 +265,26 @@
             }
           ],
           "meta": {
-            "insight": "No single test finds everything. That's why you do all four, and always in the same order."
+            "insight": "No single test catches every bug. That is why you run all four, always in the same order."
           }
         },
         {
           "id": "u-we-twice",
           "type": "worked-example",
           "title": "Why the double softmax gets stuck at 1.46",
+          "content": "A 10-class network ends with softmax and is then passed into PyTorch's `cross_entropy`, applying softmax twice. Why can the loss never drop below 1.46?",
           "data": [
             {
               "label": "The mistake",
-              "content": "The network already ends in a softmax. But `cross_entropy` in PyTorch does *one more* (C3.2)."
+              "content": "The network already ends with a softmax, and PyTorch's `cross_entropy` applies *one more* (C3.2)."
             },
             {
               "label": "What goes into the second one?",
-              "content": "No longer arbitrary numbers, but probabilities between 0 and 1."
+              "content": "Instead of arbitrary numbers, the second softmax receives probabilities between 0 and 1."
             },
             {
               "label": "The best possible case",
-              "content": "1 for the right class, and 0 for the nine others. So: completely sure, and right."
+              "content": "The best possible input is 1 for the right class and 0 for the nine others — completely sure and right."
             },
             {
               "label": "The second softmax",
@@ -288,49 +292,50 @@
             },
             {
               "label": "The loss",
-              "content": "$-\\ln 0.232 = 1.46$. It can't get any lower, *even if the network is perfect*."
+              "content": "The loss is $-\\ln 0.232 = 1.46$. It cannot go any lower, *even if the network is perfect*."
             },
             {
               "label": "How you recognise it",
-              "content": "The loss stops at a strange value, and yet the accuracy is good. With 10 classes, 1.46 is a fingerprint."
+              "content": "The loss stalls at an odd floor while accuracy still looks good. With 10 classes, 1.46 is the fingerprint of double softmax."
             }
           ],
           "meta": {
-            "insight": "If a loss refuses to go below a certain number, calculate which mistake would give exactly this number."
+            "insight": "Whenever a loss refuses to drop below a certain number, check which bug would produce that exact number."
           }
         },
         {
           "id": "u-we-shape",
           "type": "worked-example",
           "title": "The mistake with the shapes",
+          "content": "A network outputs three predictions with shape $(3, 1)$ while the targets have shape $(3,)$, both equal to $1, 2, 3$. Why is the squared-error loss $1.33$ instead of 0?",
           "data": [
             {
               "label": "The network delivers",
-              "content": "Three predictions, in the shape $(3, 1)$: $1, 2, 3$. The targets have the shape $(3,)$: $1, 2, 3$. Everything's perfect!"
+              "content": "The network returns three predictions with shape $(3, 1)$: $1, 2, 3$. The targets have shape $(3,)$: $1, 2, 3$, so everything looks perfect!"
             },
             {
               "label": "The loss",
-              "content": "`((p - t) ** 2).mean()` should be 0. What comes out is $1.33$."
+              "content": "`((p - t) ** 2).mean()` should give 0, yet it returns $1.33$."
             },
             {
               "label": "What happened?",
-              "content": "$(3, 1)$ minus $(3,)$ becomes $(3, 3)$: *each* prediction minus *each* target (broadcasting, A7.1)."
+              "content": "Subtracting $(3,)$ from $(3, 1)$ broadcasts into shape $(3, 3)$, comparing *each* prediction against *each* target (A7.1)."
             },
             {
               "label": "What does the network learn?",
-              "content": "Each prediction is to suit *all* the targets. The best answer: always the mean, 2. Then the loss is $0.67$."
+              "content": "Each prediction is pushed toward *all* targets at once. The best compromise is always predicting the mean, 2, which gives a loss of $0.67$."
             },
             {
               "label": "What it looks like",
-              "content": "The loss falls nicely and then stops. All the predictions are about the same."
+              "content": "The loss drops smoothly and then stops, while all predictions come out nearly identical."
             },
             {
               "label": "The protection",
-              "content": "One line in front of the loss: `assert p.shape == t.shape`."
+              "content": "Put one line before the loss: `assert p.shape == t.shape`."
             }
           ],
           "meta": {
-            "insight": "Are all the predictions the same? Then first look at the shapes, and only then at the learning rate."
+            "insight": "When all predictions look the same, check the shapes first and the learning rate only afterwards."
           }
         },
         {
@@ -411,34 +416,35 @@
           "id": "u-we-curves",
           "type": "worked-example",
           "title": "Four training runs, read in numbers",
+          "content": "On a task with an initial loss of 2.30 and human-level loss around 0.10, four training runs show different training and validation losses. How do you diagnose each run?",
           "data": [
             {
               "label": "A human gets",
-              "content": "a loss of about 0.10 on this task. The first loss is 2.30."
+              "content": "A human reaches a loss of about 0.10 on this task, while the initial loss is 2.30."
             },
             {
               "label": "Run A: training 0.95, validation 0.98",
-              "content": "Both far away from 0.10, and close together: underfitting. Enlarge the network, or train for longer. *No* dropout!"
+              "content": "Both losses are far from 0.10 and close together, which means underfitting. Make the network bigger or train longer, and skip dropout!"
             },
             {
               "label": "Run B: training 0.02, validation 0.60",
-              "content": "A gap of 0.58: learning by heart. More data, augmentation, weight decay."
+              "content": "There is a gap of 0.58, which means the network is memorizing the data. Add more data, augmentation, or weight decay."
             },
             {
               "label": "Run C: training 0.12, validation 0.15",
-              "content": "Hardly any gap, and close to the human. There's not much left to gain. Now look at the individual mistakes."
+              "content": "There is hardly any gap, and both are close to human level. Not much is left to gain here, so inspect individual mistakes next."
             },
             {
               "label": "Run D: training 0.50, validation 0.90",
-              "content": "Both at once! First remove the first problem (larger network), and then the second one."
+              "content": "Both problems happen at once. Fix the first one (a larger network) before working on the second one."
             },
             {
               "label": "The rule",
-              "content": "*Training minus human* is what the network can't do yet. *Validation minus training* is what it has learned by heart. Work on the larger of the two."
+              "content": "*Training minus human* shows what the network cannot do yet, while *validation minus training* shows what it memorized. Work on the larger gap first."
             }
           ],
           "meta": {
-            "insight": "With three numbers, human, training and validation, you already know in which direction to go."
+            "insight": "Those three numbers — human, training, and validation — already tell you which direction to go."
           }
         },
         {
@@ -454,34 +460,35 @@
           "id": "u-we-ratio",
           "type": "worked-example",
           "title": "Four layers, one patient",
+          "content": "A four-layer network trained at rate 0.1 shows slope sizes from $0.00000002$ in front to $0.03$ at the back, with weights of rms $0.1$ everywhere. What is wrong, and how do you fix it?",
           "data": [
             {
               "label": "Measured, with a rate of 0.1",
-              "content": "rms of the slopes: $0.00000002, \\; 0.00003, \\; 0.002, \\; 0.03$ from the front to the back. rms of the weights: $0.1$ everywhere."
+              "content": "The slopes have rms $0.00000002, \\; 0.00003, \\; 0.002, \\; 0.03$ from front to back, while the weights have rms $0.1$ everywhere."
             },
             {
               "label": "Update ratios",
-              "content": "$2 \\cdot 10^{-8}, \\; 3 \\cdot 10^{-5}, \\; 2 \\cdot 10^{-3}, \\; 3 \\cdot 10^{-2}$."
+              "content": "The update ratios are $2 \\cdot 10^{-8}, \\; 3 \\cdot 10^{-5}, \\; 2 \\cdot 10^{-3}, \\; 3 \\cdot 10^{-2}$."
             },
             {
               "label": "Findings",
-              "content": "The third layer is healthy. The first one stands still. The blame becomes smaller by a factor of 15 to 1,500 with each layer towards the front."
+              "content": "The third layer is healthy while the first stands still. As you move forward, the signal shrinks by a factor of 15 to 1,500 per layer."
             },
             {
               "label": "Diagnosis",
-              "content": "Vanishing slopes (C2.1). *Not*: the learning rate is too small!"
+              "content": "This is vanishing slopes (C2.1). The problem is *not* that the learning rate is too small."
             },
             {
               "label": "Why not simply a larger rate?",
-              "content": "Then the last layer would explode long before the first one got moving."
+              "content": "A larger rate would make the last layer explode long before the first layer started moving."
             },
             {
               "label": "The cure",
-              "content": "A better start, ReLU instead of sigmoid, a norm (C2.6, C2.7), a road (C2.8). Adam also helps, because it works with a separate rate for each weight."
+              "content": "Use a better initialization, ReLU instead of sigmoid, normalization (C2.6, C2.7), or a shortcut path (C2.8). Adam also helps because each weight gets its own step size."
             }
           ],
           "meta": {
-            "insight": "With one number for the whole network, you'd have diagnosed 'learns slowly'. With four numbers, you know why."
+            "insight": "One overall number would only tell you training is slow. Four layer-by-layer numbers tell you why."
           }
         },
         {
@@ -497,6 +504,7 @@
           "id": "u-we-nan",
           "type": "worked-example",
           "title": "Where does the nan come from?",
+          "content": "Your training suddenly prints `nan`. What are the five most common causes, and how do you track down the exact line where it started?",
           "data": [
             {
               "label": "What is nan?",
@@ -504,31 +512,31 @@
             },
             {
               "label": "Suspect 1: the rate",
-              "content": "The loss first rises *steeply*, then comes `inf`, and then `nan`. Most frequent case."
+              "content": "The loss climbs *steeply*, then turns into `inf`, and then `nan`. This is the most common cause."
             },
             {
               "label": "Suspect 2: log(0)",
-              "content": "The network is completely sure and wrong. Use `cross_entropy` with the raw scores, and don't calculate the logarithm yourself."
+              "content": "The network is completely sure and wrong. Use `cross_entropy` on the raw scores instead of computing the logarithm yourself."
             },
             {
               "label": "Suspect 3: dividing by 0",
-              "content": "A feature with a standard deviation of 0, or an empty batch. Add a small $\\varepsilon$."
+              "content": "This happens when a feature has standard deviation 0 or a batch is empty. Add a small $\\varepsilon$ to prevent it."
             },
             {
               "label": "Suspect 4: the slope of the square root at 0",
-              "content": "$\\frac{1}{2\\sqrt0} = \\infty$. The *forward pass* looks perfectly normal! Write $\\sqrt{x + \\varepsilon}$."
+              "content": "Here $\\frac{1}{2\\sqrt0} = \\infty$, even though the *forward pass* looks completely normal! Write $\\sqrt{x + \\varepsilon}$ instead."
             },
             {
               "label": "Suspect 5: the data",
-              "content": "An empty field in the table. Then the very first loss is `nan`."
+              "content": "An empty field in the table makes even the very first loss turn into `nan`."
             },
             {
               "label": "Find the place",
-              "content": "After each layer: `assert torch.isfinite(h).all()`. Or switch on `torch.autograd.set_detect_anomaly(True)`, which is slow but names the line."
+              "content": "Check after each layer with `assert torch.isfinite(h).all()`, or turn on `torch.autograd.set_detect_anomaly(True)`. It is slow, yet it names the exact line."
             }
           ],
           "meta": {
-            "insight": "When did it start? At step 0: data. After a steep rise: rate. Out of a clear sky: logarithm, root or division."
+            "insight": "Check when it began: step 0 points to the data, a steep spike points to the rate, and a sudden jump points to a logarithm, root, or division."
           }
         },
         {
@@ -537,7 +545,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 4: Let the network look for mistakes in the data",
-            "body": "No larger data set is free from wrong labels. Even in the most famous test sets in the world, a few per cent are wrong.\n\nA simple trick: **sort the examples by their loss, and look at the worst 50.** You'll find three groups there:\n\n1. **Wrong labels.** The network is right, and the human was wrong.\n2. **Impossible ones.** An empty picture, or two objects in one picture.\n3. **Really difficult ones.** From these you learn what the network lacks.\n\nIt's important that each example is judged by a network that has *not* seen it (cross-validation, B1.7). Otherwise, it's already learned the wrong label by heart.\n\nYou'll try this out in Reinforce: 40 typing mistakes, hidden among 1,797 digits."
+            "body": "No large dataset is free from wrong labels, and even the most famous test sets have a few per cent errors.\n\nA simple trick helps: **sort the examples by their loss, and inspect the worst 50.** You will find three groups:\n\n1. **Wrong labels.** The network is right, and the human was wrong.\n2. **Impossible ones.** Examples like an empty picture, or two objects in one picture.\n3. **Really difficult ones.** These show you what the network still lacks.\n\nEach example must be scored by a network that has *not* seen it (cross-validation, B1.7), or else it has already memorized the wrong label.\n\nYou will try this in Reinforce with 40 typing mistakes hidden among 1,797 digits."
           }
         },
         {
@@ -593,34 +601,35 @@
           "id": "u-we-noise",
           "type": "worked-example",
           "title": "Is this really an improvement?",
+          "content": "On 500 test images, a new version scores 96.6% instead of yesterday's 96.0% — just 3 extra images right. Is that a real improvement, and how should you check?",
           "data": [
             {
               "label": "The finding",
-              "content": "500 test images. Yesterday 96.0% right, today 96.6%. That's 3 images more."
+              "content": "Across 500 test images, accuracy rose from 96.0% yesterday to 96.6% today, which is 3 more images right."
             },
             {
               "label": "How much does chance do?",
-              "content": "$\\sqrt{\\frac{0.96 \\cdot 0.04}{500}} = 0.9\\%$ (A5.5). So 96.0% and 96.6% are practically the same."
+              "content": "From random chance alone, the spread is $\\sqrt{\\frac{0.96 \\cdot 0.04}{500}} = 0.9\\%$ (A5.5). So 96.0% and 96.6% are practically the same."
             },
             {
               "label": "And the start?",
-              "content": "Another random start alone often changes the result by 0.5%."
+              "content": "Even a different random start often shifts the result by 0.5%."
             },
             {
               "label": "What to do",
-              "content": "Train both versions with 3 to 5 random starts. Compare the mean, and the spread."
+              "content": "Train both versions with 3 to 5 random starts, then compare the mean and the spread."
             },
             {
               "label": "Look at the same images",
-              "content": "Better still: on how many images do the two disagree? If the new one wins 9 and loses 6, that's nothing."
+              "content": "Even better, count how many images the two versions disagree on. Winning 9 and losing 6 is nothing."
             },
             {
               "label": "And be careful",
-              "content": "Anyone who tries out 20 versions and takes the best one has probably found the *luckiest* one (B1.7)."
+              "content": "Anyone who tries 20 versions and keeps the best one has probably just picked the *luckiest* run (B1.7)."
             }
           ],
           "meta": {
-            "insight": "Before you celebrate an improvement, train the OLD version once more with another random start."
+            "insight": "Before celebrating a gain, retrain the old version once more with a new random start."
           }
         },
         {
@@ -628,7 +637,7 @@
           "type": "pitfall",
           "meta": {
             "misconception": "My network reaches 89%. I'll add more layers and train for longer, and then it will get better.",
-            "correction": "Perhaps. But in our table, the 'softmax twice' network also stood at 89%. It wasn't too small. It was broken, and a broken network stays broken when you enlarge it. Before you make anything larger, make sure that what you have works. Is the first loss right? Does it get to 0 with 20 examples? Does every layer learn? That takes five minutes. Training a larger network for a night, only to find out in the morning that it also stands at 89%, takes one night. Every time."
+            "correction": "Perhaps — yet in our table, the 'softmax twice' network also stopped at 89%. It was broken rather than too small, and making a broken network bigger leaves it broken. Before scaling up, check that the current one works: is the first loss right, can it reach 0 on 20 examples, and does every layer learn? That takes five minutes, whereas training a bigger network overnight only to see 89% again wastes a whole night every time."
           }
         },
         {
