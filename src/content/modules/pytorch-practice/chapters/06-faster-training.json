@@ -57,7 +57,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 1: Measure first",
-            "body": "Before you change anything, write down how long each part takes: preparing the data, moving them, forward, backward, the optimizer, the rest.\n\nThree rules for measuring:\n\n1. **Throw the first few away.** At the beginning, memory is reserved, files are read, and programs are translated.\n2. **Take the middle of many values,** and not the mean: one single interruption would spoil it.\n3. **With a graphics card, wait:** `torch.cuda.synchronize()` before each look at the clock (C3.5).\n\nAnd a quick test that always works: **train on one and the same batch that's already on the card.** If this is much faster than the real training, your problem is the data, and not the network."
+            "body": "Before changing anything, measure how long each part takes: preparing data, moving data, forward, backward, the optimizer, and the rest.\n\nFollow three rules when measuring:\n\n1. **Throw the first few runs away.** At first, memory is reserved, files are read, and programs are compiled.\n2. **Use the median of many runs** rather than the mean, so one random interruption does not spoil it.\n3. **On a GPU, wait with `torch.cuda.synchronize()`** before checking the clock (C3.5).\n\nOne quick test always works: **train on the exact same batch already sitting on the card.** If that runs much faster than real training, your bottleneck is the data rather than the network."
           }
         },
         {
@@ -76,34 +76,35 @@
           "id": "u-we-amdahl",
           "type": "worked-example",
           "title": "What's the most that you can gain?",
+          "content": "Out of 100 seconds of training, 55 go to opening photos, 42 to computing, and 3 to the rest. Compare speeding up the card versus speeding up photo loading.",
           "data": [
             {
               "label": "The measurement",
-              "content": "Of 100 seconds, 55 go to opening photos, 42 to calculating, and 3 to the rest."
+              "content": "Out of 100 seconds, 55 go to opening photos, 42 to computing, and 3 to the rest."
             },
             {
               "label": "A card that is twice as fast",
-              "content": "$55 + 21 + 3 = 79$ seconds. So $\\frac{100}{79} = 1.27$ times as fast. For a lot of money."
+              "content": "Total time drops to $55 + 21 + 3 = 79$ seconds — only $\\frac{100}{79} = 1.27$ times faster for a lot of money."
             },
             {
               "label": "A card that is infinitely fast",
-              "content": "$55 + 0 + 3 = 58$. Never more than $1.72$ times."
+              "content": "Total time drops to $55 + 0 + 3 = 58$ seconds, which is at most $1.72$ times faster."
             },
             {
               "label": "Opening photos 6 times as fast",
-              "content": "$9.2 + 42 + 3 = 54.2$. That's $1.85$ times as fast, with a few lines of code (C3.3)."
+              "content": "Total time drops to $9.2 + 42 + 3 = 54.2$ seconds — $1.85$ times faster with just a few lines of code (C3.3)."
             },
             {
               "label": "The rule",
-              "content": "If a part makes up the share $p$, then making it infinitely fast gives you at most $\\frac{1}{1 - p}$. This is called **[[Amdahl's law]]**."
+              "content": "If a part takes share $p$ of the time, making it infinitely fast speeds you up by at most $\\frac{1}{1 - p}$. This is **[[Amdahl's law]]**."
             },
             {
               "label": "And afterwards?",
-              "content": "Measure again! Now calculating is the largest part, and only *now* is a faster card worth it."
+              "content": "Measure again! Now computing is the largest part, and only *now* is a faster card worth buying."
             }
           ],
           "meta": {
-            "insight": "Always work on the largest part, and stop when it's no longer the largest."
+            "insight": "Always fix the largest bottleneck first, and stop once it is no longer the largest."
           }
         },
         {
@@ -142,34 +143,35 @@
           "id": "u-we-vector",
           "type": "worked-example",
           "title": "From the loop to a single line",
+          "content": "You want to multiply each of 64 photos in `P` of shape $(64, 28, 28)$ by its own brightness factor in `f` of shape $(64,)$. Turn the loop into one vectorized line.",
           "data": [
             {
               "label": "The task",
-              "content": "Multiply each of 64 photos by a brightness of its own. `P` has the shape $(64, 28, 28)$, and `f` has $(64,)$."
+              "content": "Multiply each of 64 photos by its own brightness: `P` has shape $(64, 28, 28)$ and `f` has shape $(64,)$."
             },
             {
               "label": "First thought",
-              "content": "`for i in range(64): out[i] = P[i] * f[i]`. 64 orders."
+              "content": "A loop `for i in range(64): out[i] = P[i] * f[i]` sends 64 separate orders."
             },
             {
               "label": "Simply `P * f`?",
-              "content": "Error: $28$ and $64$ don't fit. The shapes are compared from the right (A7.1)."
+              "content": "That raises an error because $28$ and $64$ do not match. Shapes are compared from the right (A7.1)."
             },
             {
               "label": "Give `f` two more dimensions",
-              "content": "`f[:, None, None]` has the shape $(64, 1, 1)$. The ones are stretched to $28 \\cdot 28$."
+              "content": "`f[:, None, None]` has shape $(64, 1, 1)$, so its ones stretch across $28 \\cdot 28$."
             },
             {
               "label": "One line",
-              "content": "`P * f[:, None, None]`. One order."
+              "content": "`P * f[:, None, None]` does the whole job in one single order."
             },
             {
               "label": "And something with *if*?",
-              "content": "*Make a square black* becomes a table of yes and no: row between $r$ and $r + 5$ **and** column between $c$ and $c + 5$. Two small lists per photo, connected with `&`. You'll do this in Practice."
+              "content": "*Black out a square* becomes a yes/no mask: row between $r$ and $r + 5$ **and** column between $c$ and $c + 5$, joined with `&`. You will write this in Practice."
             }
           ],
           "meta": {
-            "insight": "Don't ask 'what do I do with photo i?', but 'what shape does the answer have, and what do I have to stretch?'."
+            "insight": "Instead of asking \"what do I do with photo i?\", ask \"what shape is the output, and what needs stretching?\""
           }
         },
         {
@@ -215,30 +217,31 @@
           "id": "u-we-speed",
           "type": "worked-example",
           "title": "Read the table",
+          "content": "Compare training speed as the batch size grows from small batches up to very large ones. Why does throughput stop scaling once the processor is busy?",
           "data": [
             {
               "label": "From 1 to 16 photos",
-              "content": "The step takes $1.7$ times as long, but does 16 times as much. One photo alone hardly uses the processor at all."
+              "content": "The step takes only $1.7$ times longer while processing 16 times as many photos, because one photo barely keeps the processor busy."
             },
             {
               "label": "From 256 to 1,024",
-              "content": "4 times as much work, and 3.5 times as much time. Now it's busy, and there's hardly anything left to gain."
+              "content": "That is 4 times the work in 3.5 times the time. Now the processor is busy, so little gain remains."
             },
             {
               "label": "On a graphics card",
-              "content": "The same picture, but the point at which it's busy comes much later. That's why you often see batches with hundreds or thousands there."
+              "content": "The same curve holds on a GPU, just shifting the busy point much higher, which is why GPU batches use hundreds or thousands."
             },
             {
               "label": "So always the largest batch?",
-              "content": "For *using* the network: yes, until the memory is full. For *training*: be careful, see part 6."
+              "content": "For *using* the network, yes, until memory fills up. For *training*, be careful — see part 6."
             },
             {
               "label": "Typical mistake",
-              "content": "A program that asks the network separately for each of 10,000 photos. In batches of 256, it's nearly 30 times as fast, with the same answers."
+              "content": "Calling the network one photo at a time on 10,000 photos is slow. In batches of 256, it runs nearly 30 times faster with identical answers."
             }
           ],
           "meta": {
-            "insight": "Photos per second is the number you should write into your diary. Seconds per step says nothing without the batch size."
+            "insight": "Record photos per second in your notes, because seconds per step means nothing without the batch size."
           }
         },
         {
@@ -247,7 +250,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 3: Smaller numbers",
-            "body": "Ordinary numbers have 32 bits. With 16 bits, each number needs half the memory, moves twice as fast, and modern cards calculate with them several times as fast. What gets lost? The bits are divided differently:\n\n| | range | exactness |\n|---|---|---|\n| **float32** | $10^{-38}$ to $10^{38}$ | about 7 digits |\n| **float16** | $6 \\cdot 10^{-8}$ to $65{,}504$ | about 3 digits |\n| **[[bfloat16]]** | as float32 | about 2 digits |\n\nfloat16 is more exact, but its range is small: slopes become 0, and large values `inf`. bfloat16 is coarse, but has the full range. **If your card knows bfloat16, take it.** Then you normally don't need the protector from the next section. (A learning rate that's too large still gives you `nan`, in every format.) The free T4 in Colab is an older card, and only calculates quickly with float16."
+            "body": "Standard floats use 32 bits. Dropping to 16 bits halves memory, doubles transfer speed, and runs several times faster on modern cards. The trade-off sits in how bits are split:\n\n| | range | exactness |\n|---|---|---|\n| **float32** | $10^{-38}$ to $10^{38}$ | about 7 digits |\n| **float16** | $6 \\cdot 10^{-8}$ to $65{,}504$ | about 3 digits |\n| **[[bfloat16]]** | as float32 | about 2 digits |\n\nfloat16 is sharper, yet its narrow range turns slopes to 0 and big values to `inf`. bfloat16 is coarser, yet keeps the full range — **if your card supports bfloat16, pick it**, and you usually skip the scaler below. (An oversized learning rate still causes `nan` in every format.) Colab's older free T4 only runs fast with float16."
           }
         },
         {
@@ -278,18 +281,19 @@
           "id": "u-we-lost",
           "type": "worked-example",
           "title": "Why does the weight stay at 1.0?",
+          "content": "With bfloat16, the next number after $1$ is $1.0078$. Why does a tiny update of $0.0001$ leave a weight stuck at $1$, and how does mixed precision solve it?",
           "data": [
             {
               "label": "The neighbours of 1",
-              "content": "In bfloat16, the next number after $1$ is $1.0078$. There's nothing in between."
+              "content": "In bfloat16, the very next representable number after $1$ is $1.0078$, with nothing in between."
             },
             {
               "label": "The step",
-              "content": "$1 + 0.0001 = 1.0001$. The nearest number that exists is $1$. So nothing happens, a thousand times in a row."
+              "content": "Computing $1 + 0.0001 = 1.0001$ rounds right back down to $1$, so nothing moves even after a thousand steps."
             },
             {
               "label": "The trick",
-              "content": "The *weights* and the addition stay in 32 bits. Only the expensive matrix products are calculated with 16."
+              "content": "Keep the *weights* and their updates in 32 bits, while running the expensive matrix products in 16 bits."
             },
             {
               "label": "Why is this enough?",
@@ -297,7 +301,7 @@
             },
             {
               "label": "That's why it's called",
-              "content": "**[[mixed precision]]**."
+              "content": "This technique is called **[[mixed precision]]**."
             }
           ],
           "meta": {
@@ -350,6 +354,7 @@
           "id": "u-we-scaler",
           "type": "worked-example",
           "title": "In the right order",
+          "content": "With float16 and a gradient scaler, put autocast, scaling, unscaling, clipping, stepping, and updating in the right order. Why must you unscale before clipping?",
           "data": [
             {
               "label": "Forwards, inside autocast",
@@ -357,15 +362,15 @@
             },
             {
               "label": "Backwards, with the multiplied loss",
-              "content": "`scaler.scale(loss).backward()`. Now all the slopes are $65{,}536$ times too large."
+              "content": "`scaler.scale(loss).backward()` multiplies the loss first, making every slope $65{,}536$ times too large."
             },
             {
               "label": "Want to clip?",
-              "content": "First `scaler.unscale_(optimizer)`, and then `clip_grad_norm_`. Otherwise you compare the limit 1.0 with slopes that are $65{,}536$ times too large, and *everything* is clipped to practically nothing."
+              "content": "Call `scaler.unscale_(optimizer)` before `clip_grad_norm_`, or you compare the limit 1.0 against $65{,}536$-times-inflated slopes and clip *everything* nearly to zero."
             },
             {
               "label": "The step",
-              "content": "`scaler.step(optimizer)`. It divides (if that hasn't been done yet), looks for `inf`, and skips the step if necessary."
+              "content": "`scaler.step(optimizer)` unscales if needed, checks for `inf`, and skips the step when unsafe."
             },
             {
               "label": "Adapt the factor",
@@ -373,11 +378,11 @@
             },
             {
               "label": "In the first few steps",
-              "content": "it's quite normal that some of them are skipped. The factor is only just finding its size."
+              "content": "During the first few steps, skipping a step is completely normal while the scale factor finds the right size."
             }
           ],
           "meta": {
-            "insight": "With bfloat16, you can leave out all of this. That's its great advantage."
+            "insight": "With bfloat16 you can skip all of this, which is its biggest advantage."
           }
         },
         {
@@ -405,18 +410,19 @@
           "id": "u-we-accum",
           "type": "worked-example",
           "title": "Why do you divide by the number of portions?",
+          "content": "Four examples have slopes $2, 4, 6, 8$ (mean $5$). Compare accumulating gradients over equal portions versus unequal portions of $(2, 4, 6)$ and $(8)$.",
           "data": [
             {
               "label": "The large batch",
-              "content": "Four examples with the slopes $2, 4, 6, 8$. The mean is $5$."
+              "content": "Four examples have slopes $2, 4, 6, 8$, whose true mean is $5$."
             },
             {
               "label": "Two portions",
-              "content": "$(2, 4)$ has the mean $3$, and $(6, 8)$ has the mean $7$."
+              "content": "Portion $(2, 4)$ averages to $3$, and portion $(6, 8)$ averages to $7$."
             },
             {
               "label": "Added up by PyTorch",
-              "content": "$3 + 7 = 10$. Twice as large as it should be."
+              "content": "PyTorch sums the two means to $3 + 7 = 10$, which is twice as large as it should be."
             },
             {
               "label": "Each loss divided by 2",
@@ -424,15 +430,15 @@
             },
             {
               "label": "Portions of different sizes",
-              "content": "$(2, 4, 6)$ and $(8)$: $\\frac{4 + 8}{2} = 6$. Wrong! Better: take the *sum* of the losses in each portion, and divide by the size of the whole step: $\\frac{2 + 4 + 6}{4} + \\frac84 = 5$ ✓."
+              "content": "With $(2, 4, 6)$ and $(8)$, averaging the means gives $\\frac{4 + 8}{2} = 6$, which is wrong. Instead, sum each portion's losses and divide by the full step size: $\\frac{2 + 4 + 6}{4} + \\frac84 = 5$ ✓."
             },
             {
               "label": "Where does this happen?",
-              "content": "At the end of each epoch, and always with texts of different lengths: there, the portions contain different numbers of real words. This mistake was in a widely used library for a long time."
+              "content": "This happens at the end of every epoch and with variable-length texts containing different numbers of real words. A popular library carried this exact bug for years."
             }
           ],
           "meta": {
-            "insight": "Sum, and divide by everything. This is right for every way of dividing up."
+            "insight": "Sum first, then divide by the total count. That stays right for every split."
           }
         },
         {
@@ -512,34 +518,35 @@
           "id": "u-we-compile",
           "type": "worked-example",
           "title": "Read the output",
+          "content": "Watch how `torch.compile` behaves on repeated calls with one shape, changing shapes, `dynamic=False`, and a Python `if` check on a tensor value.",
           "data": [
             {
               "label": "The same shape 10 times",
-              "content": "One translation. Nine times, the finished one is used again."
+              "content": "It compiles once, then reuses the finished plan the other nine times."
             },
             {
               "label": "Six different shapes",
-              "content": "Only two translations! The first one is for exactly this size. With the second size, PyTorch notices that it changes, and makes a flexible version. This one fits all the others."
+              "content": "It compiles only twice! The first plan fits the initial size, and once the shape changes, PyTorch compiles a flexible version that handles the rest."
             },
             {
               "label": "With `dynamic=False`",
-              "content": "Six translations, one for each size. With 300 different lengths, that would be a disaster: after a few attempts, PyTorch gives up, and goes on without a translation."
+              "content": "It compiles six separate plans, one per size. With 300 different lengths, PyTorch eventually gives up and falls back to uncompiled Python."
             },
             {
               "label": "With a look at a value",
-              "content": "`if y.sum().item() > 0`: the plan can't know beforehand which way it goes. So it's cut into two pieces, and Python decides in between."
+              "content": "The plan cannot predict `if y.sum().item() > 0` ahead of time, so it splits into two pieces with Python deciding in between."
             },
             {
               "label": "How do you get rid of it?",
-              "content": "`torch.where(y.sum() > 0, y + 1, y)`: calculate both, and choose. Without a question to Python, it's one piece again."
+              "content": "Use `torch.where(y.sum() > 0, y + 1, y)` to compute both and pick without asking Python, keeping everything in one piece."
             },
             {
               "label": "Finding such places",
-              "content": "`torch.compile(net, fullgraph=True)` reports an error at each interruption, with the line."
+              "content": "`torch.compile(net, fullgraph=True)` raises an error at every graph break and prints the exact line."
             }
           ],
           "meta": {
-            "insight": "Inside the network: no print, no .item(), no if about values. This also makes it faster without compile."
+            "insight": "Inside the network, avoid print, .item(), and if checks on tensor values. That makes it faster even without compile."
           }
         },
         {
@@ -575,30 +582,31 @@
           "id": "u-we-tricks",
           "type": "worked-example",
           "title": "Read the table honestly",
+          "content": "Compare the measured speed of `autocast` and `torch.compile` on this small network. When does each tool actually pay off?",
           "data": [
             {
               "label": "`autocast`",
-              "content": "Twice as fast, for two lines. This processor can calculate with bfloat16. On an older one, it can even become *slower*."
+              "content": "Two lines make it twice as fast here because this processor supports bfloat16. On older hardware it can actually run *slower*."
             },
             {
               "label": "`torch.compile`",
-              "content": "No gain at all. Our network consists of a few large matrix products, and these were already fast. There's nothing to put together."
+              "content": "There is no gain here because our network is just a few large matrix products that are already fast, leaving nothing to fuse."
             },
             {
               "label": "And the 2.6 seconds",
-              "content": "would only be a loss here. In a training with 200 steps, that's as long as the training itself."
+              "content": "That startup compile time is pure loss here. In a 200-step run, it takes as long as training itself."
             },
             {
               "label": "Does that mean that it's useless?",
-              "content": "No. In networks with many small operations (norms, activations, attention), there's a lot to put together."
+              "content": "Not at all. Networks with many small operations — norms, activations, attention — have plenty of work to fuse."
             },
             {
               "label": "What we learn from this",
-              "content": "Tables from the internet were measured on *other* computers with *other* networks. They tell you what you should try out, and not what will happen."
+              "content": "Benchmarks online were measured on *other* machines and *other* networks. They suggest what to test, not what you will get."
             }
           ],
           "meta": {
-            "insight": "Change one thing, measure, keep it or take it out again. The same rule as with the quality (C3.4)."
+            "insight": "Change one thing, measure, and keep or revert it — the exact same rule as for quality (C3.4)."
           }
         },
         {
@@ -626,30 +634,31 @@
           "id": "u-we-batch",
           "type": "worked-example",
           "title": "Three trainings, five epochs each",
+          "content": "Compare three training runs with small versus large batches and low versus higher learning rates. Why does batch size affect the learning rate?",
           "data": [
             {
               "label": "Batch 32, rate 0.01",
-              "content": "940 steps, 82%."
+              "content": "With 940 steps, the network reaches 82%."
             },
             {
               "label": "Batch 512, same rate",
-              "content": "60 steps, 77%. Each step is more exact, but not longer. So it's simply got less far."
+              "content": "With 60 steps, it reaches only 77%. Each step is cleaner, yet not longer, so training simply travelled less far."
             },
             {
               "label": "Batch 512, rate 0.1",
-              "content": "60 steps, 83%. As good as the first one, with a sixteenth of the steps."
+              "content": "With 60 steps, it reaches 83% — matching the first run in one sixteenth of the steps."
             },
             {
               "label": "Why not a rate of 0.16, as the rule says?",
-              "content": "16 times would be 0.16. The rule is only a beginning: at some point, steps that are too large overshoot the valley. So try out a few values around it."
+              "content": "Scaling by 16 would give 0.16, though the rule is only a starting point. Steps that are too large overshoot the valley, so test a few values nearby."
             },
             {
               "label": "What did we gain?",
-              "content": "On our processor: according to the speed table, about half of the time. On a graphics card with a large network: far more."
+              "content": "On our processor, that cuts roughly half the runtime, and on a GPU with a big network it saves far more."
             }
           ],
           "meta": {
-            "insight": "If you change the batch size and not the learning rate, you've changed two things at once."
+            "insight": "If you change the batch size without adjusting the learning rate, you have changed two things at once."
           }
         },
         {
