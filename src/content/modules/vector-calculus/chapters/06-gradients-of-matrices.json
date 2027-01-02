@@ -810,9 +810,9 @@
           "code": "def dense_backward(W, x, dz):\n    dW = np.outer(x, dz)        # (4, 3)\n    dx = W @ dz                 # error!\n    return dW, dx, dz",
           "options": [
             "Both are transposed: use `np.outer(dz, x)` and `W.T @ dz`",
-            "Swap the operator: use `np.dot(x, dz)` and `np.dot(W, dz)`",
-            "Change only `dx` to `dz @ W.T` while keeping `dW` as is",
-            "Reshape `x` to match `dz` before multiplying by `W`"
+            "Swap operators: use `np.dot(x, dz)` and `np.dot(W, dz)`",
+            "Change only `dx` to `dz @ W.T`, keeping `dW` as it is",
+            "Reshape `x` to match `dz` before multiplying with `W`"
           ],
           "correctAnswer": 0,
           "explanation": "Match each gradient to the shape of what it's the gradient of: `np.outer(dz, x)` is $3 \\times 4$ (like $W$) and `W.T @ dz` has length $4$ (like $x$)."
@@ -824,9 +824,9 @@
           "question": "Your hand-derived weight gradient has the right shape but disagrees with finite differences by a factor of exactly 2. What's the most likely cause?",
           "options": [
             "A dropped factor of 2 from a square, or a wrong symmetry shortcut",
-            "Using central finite differences instead of forward differences",
-            "Picking a step size `h` that is slightly too large for float precision",
-            "Returning the transposed gradient matrix instead of its right shape"
+            "Using central finite differences rather than forward ones",
+            "Picking a step size `h` that is slightly too large for `f`",
+            "Returning the transposed matrix instead of its right shape"
           ],
           "correctAnswer": 0,
           "explanation": "Constant-factor mismatches usually come from squares (e.g. $\\|r\\|^2 \\to 2r$) or symmetry assumptions used on a non-symmetric matrix."

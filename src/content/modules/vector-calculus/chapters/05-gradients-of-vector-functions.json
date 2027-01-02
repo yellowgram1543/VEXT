@@ -1468,9 +1468,9 @@
           "code": "def numerical_jacobian(f, v, h=1e-5):\n    J = []\n    for j in range(len(v)):\n        up, down = list(v), list(v)\n        up[j] += h\n        down[j] -= h\n        J.append([(a - b) / (2 * h) for a, b in zip(f(up), f(down))])\n    return J",
           "options": [
             "Each column is being appended as a row instead of transposed",
-            "The loop should nudge the outputs instead of the inputs",
-            "The step `h` should be divided by `len(v)` in the denominator",
-            "`zip(f(up), f(down))` drops the third output coordinate"
+            "The loop should nudge the outputs instead of inputs",
+            "The step `h` should be divided by `len(v)` first",
+            "`zip(f(up), f(down))` drops the third output"
           ],
           "correctAnswer": 0,
           "explanation": "Input $j$'s effect on all outputs is column $j$ of $J$, so appending it creates rows and gives $3 \\times 2$ instead of $2 \\times 3$. Transpose the result."
