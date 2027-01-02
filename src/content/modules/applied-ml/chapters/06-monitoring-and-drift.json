@@ -47,7 +47,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "Normal software breaks loudly. A model breaks quietly: it keeps giving answers, just worse ones. This chapter shows how to catch it. Five parts:\n\n1. **What can change?** Three kinds of drift, plus simple pipeline breakdowns.\n2. **Measuring change:** computing PSI and KS distance by hand.\n3. **Does it matter at all?** A shifted column isn't automatically a problem—and the worst problem shifts no column at all.\n4. **Alarms** that wake you up at the right moment instead of every night.\n5. **Retraining:** when to retrain, and with which data?\n\nYou need Bayes (A5.2), hypothesis tests (A5.10), and B7.5. A good place for a break is after part 3."
+            "body": "Normal software breaks loudly, while a model breaks quietly: it keeps giving answers, just worse ones. This chapter shows how to catch that in five parts:\n\n1. **What can change?** Three kinds of drift, plus simple pipeline breakdowns.\n2. **Measuring change:** computing PSI and KS distance by hand.\n3. **Does it matter at all?** A shifted column isn't automatically a problem, and the worst problem shifts no column at all.\n4. **Alarms** that wake you up at the right moment instead of every night.\n5. **Retraining:** when to retrain, and with which data?\n\nYou need Bayes (A5.2), hypothesis tests (A5.10), and B7.5. A good place for a break is after part 3."
           }
         },
         {
@@ -56,7 +56,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: What can change?",
-            "body": "A model learns the relationship between $x$ (the inputs) and $y$ (the target). Three things can shift:\n\n- **[[Data drift]]:** $P(x)$ changes. *More people order from the suburbs.* The rule has stayed the same, but it's now used in another region.\n- **[[Label drift]]:** $P(y)$ changes. *In the monsoon, 20% are late instead of 5%.*\n- **[[Concept drift]]:** $P(y \\mid x)$ changes. *Since the bridge was closed, short distances have been slow.* The rule itself is different. That's the worst one.\n\nAnd there is a fourth cause, which is by far the most common:\n\n- **Something has broken.** An app update sends kilometers instead of meters, a sensor gets stuck at 0, or a column suddenly arrives empty.\n\nSo before talking about drift, check the plumbing."
+            "body": "A model learns the relationship between $x$ (the inputs) and $y$ (the target), and three things can shift:\n\n- **[[Data drift]]:** $P(x)$ changes. *More people order from the suburbs.* The rule stays the same, and it is now used in another region.\n- **[[Label drift]]:** $P(y)$ changes. *In the monsoon, 20% are late instead of 5%.*\n- **[[Concept drift]]:** $P(y \\mid x)$ changes. *Since the bridge was closed, short distances have been slow.* The rule itself changed, making this the worst one.\n\nThere is also a fourth cause, which is by far the most common:\n\n- **Something has broken.** An app update sends kilometers instead of meters, a sensor gets stuck at 0, or a column suddenly arrives empty.\n\nBefore talking about drift, check the plumbing first."
           }
         },
         {
@@ -97,30 +97,31 @@
           "id": "u-we-quality",
           "type": "worked-example",
           "title": "The most boring and most important tests",
+          "content": "Before running drift statistics on incoming orders, what four basic pipeline checks catch broken data right away?",
           "data": [
             {
               "label": "Is anything missing?",
-              "content": "Normally, 1% of the values in *distance* are empty. Today it's 40%. Stop!"
+              "content": "Normally 1% of the *distance* values are empty, and today it is 40%. Stop!"
             },
             {
               "label": "Is it possible?",
-              "content": "Distances between 0 and 30 km. Today, the largest one is 14,200. Somebody has switched to metres."
+              "content": "Distances normally fall between 0 and 30 km, yet today the largest is 14,200. Someone has switched to metres."
             },
             {
               "label": "Does it change at all?",
-              "content": "The temperature has been exactly 25.0 for three days. The sensor is broken, or somebody is filling gaps with a default value."
+              "content": "The temperature has stayed at exactly 25.0 for three days. Either the sensor is broken, or someone is filling gaps with a default value."
             },
             {
               "label": "Do the numbers add up?",
-              "content": "Normally, 10,000 orders per day. Today 1,200, at 6 in the evening."
+              "content": "There are normally 10,000 orders per day, and today there are only 1,200 by 6 in the evening."
             },
             {
               "label": "When?",
-              "content": "*Before* the model calculates. Better no answer (and the fallback from B7.5) than a confident wrong one."
+              "content": "Run these checks *before* the model predicts. Better no answer (using the fallback from B7.5) than a confident wrong one."
             }
           ],
           "meta": {
-            "insight": "These four tests take an afternoon to build. They find more problems than all the statistics in the rest of this chapter."
+            "insight": "These four checks take an afternoon to build, and they catch more problems than all the statistics in the rest of this chapter."
           }
         },
         {
@@ -136,10 +137,11 @@
           "id": "u-we-psi",
           "type": "worked-example",
           "title": "The PSI by hand",
+          "content": "Orders are grouped into near, medium, and far distances, with shares of $50\\%, 30\\%, 20\\%$ in training and $30\\%, 30\\%, 40\\%$ last week. How do you compute the PSI by hand?",
           "data": [
             {
               "label": "Three groups",
-              "content": "Distances: near, medium, far. In training: $50\\%, 30\\%, 20\\%$. Last week: $30\\%, 30\\%, 40\\%$."
+              "content": "We split distances into near, medium, and far. In training the shares are $50\\%, 30\\%, 20\\%$, and last week they were $30\\%, 30\\%, 40\\%$."
             },
             {
               "label": "Near",
@@ -155,21 +157,22 @@
             },
             {
               "label": "Total",
-              "content": "$0.24$. By the rule of thumb, that's almost a clear shift—worth looking into!"
+              "content": "The total is $0.24$, which by the rule of thumb is almost a clear shift and worth looking into."
             }
           ],
           "meta": {
-            "insight": "What if a group is empty? Then you'd divide by 0. So you replace empty shares with a tiny number, such as 0.0001."
+            "insight": "If a group is empty, you would divide by 0. Replace empty shares with a tiny number such as 0.0001 instead."
           }
         },
         {
           "id": "u-we-ks",
           "type": "worked-example",
           "title": "The KS distance by hand",
+          "content": "Compare an old sample $1, 2, 3, 4$ with a new sample $3, 4, 5, 6$ without binning. How do you compute the KS distance by hand?",
           "data": [
             {
               "label": "The idea",
-              "content": "Without binning: for each value, compare the share of old data and the share of new data that lie *at or below* it. The largest gap is the **[[KS distance]]** (named after Kolmogorov and Smirnov)."
+              "content": "Without binning, compare the share of old data and new data at or below each value. The largest gap is the **[[KS distance]]** (named after Kolmogorov and Smirnov)."
             },
             {
               "label": "The data",
@@ -177,15 +180,15 @@
             },
             {
               "label": "At 1 and 2",
-              "content": "Old: $\\frac14$ and $\\frac24$. New: $0$ and $0$. Gap: $0.25$ and $0.5$."
+              "content": "Old shares are $\\frac14$ and $\\frac24$, while new shares are $0$ and $0$. The gaps are $0.25$ and $0.5$."
             },
             {
               "label": "At 3 and 4",
-              "content": "Old: $\\frac34$ and $1$. New: $\\frac14$ and $\\frac24$. Gap: $0.5$ and $0.5$."
+              "content": "Old shares are $\\frac34$ and $1$, while new shares are $\\frac14$ and $\\frac24$. The gaps are $0.5$ and $0.5$."
             },
             {
               "label": "At 5 and 6",
-              "content": "Old: $1$ and $1$. New: $\\frac34$ and $1$. Gap: $0.25$ and $0$. The largest one: $0.5$."
+              "content": "Old shares are $1$ and $1$, while new shares are $\\frac34$ and $1$. The gaps are $0.25$ and $0$, so the largest gap is $0.5$."
             }
           ],
           "meta": {
@@ -410,33 +413,34 @@
           "data": {
             "variant": "definition",
             "label": "And if the truth comes late?",
-            "body": "You know whether a delivery was late after an hour, but whether a loan is repaid only after years. What can you do in the meantime? From strongest to weakest:\n\n1. **Label a small sample yourself.** 100 cases per week, checked by a human, are worth more than any statistic.\n2. **Faster stand-ins.** For a loan, is the *first* installment late? You know that after a month.\n3. **The PSI of the predictions.** If the model suddenly predicts \"late\" twice as often, something has happened in columns that it *uses*.\n4. **The PSI of the inputs**, sorted by how important the column is (B7.2). Useful for looking for the cause, but weak as an alarm.\n\nAnd monitor *subgroups*: a district with 3% of orders can break completely without noticeably moving overall accuracy."
+            "body": "You know whether a delivery was late after an hour, yet you only know whether a loan is repaid after years. In the meantime, try these options from strongest to weakest:\n\n1. **Label a small sample yourself.** Checking 100 cases per week by hand is worth more than any statistic.\n2. **Faster stand-ins.** For a loan, check whether the *first* installment is late, which you know after a month.\n3. **The PSI of the predictions.** If the model suddenly predicts \"late\" twice as often, something shifted in columns it actually *uses*.\n4. **The PSI of the inputs**, sorted by how important each column is (B7.2). This helps find the cause, though it is weak as an alarm.\n\nMonitor *subgroups* too, since a district with 3% of orders can break completely without noticeably moving overall accuracy."
           }
         },
         {
           "id": "u-we-prior",
           "type": "worked-example",
           "title": "Label drift: correct instead of retraining",
+          "content": "In training 10% of orders were late, while in the monsoon 25% are late, though the way late orders look hasn't changed. If the model outputs 60%, how do you adjust it using odds instead of retraining?",
           "data": [
             {
               "label": "The situation",
-              "content": "In training, 10% were late. Now, in the monsoon, it's 25%. The way late orders *look* hasn't changed. The model says: 60%."
+              "content": "In training 10% were late, and now in the monsoon 25% are late. The way late orders *look* has not changed, and the model predicts 60%."
             },
             {
               "label": "Think in odds",
-              "content": "(A5.2) The model's odds: $\\frac{0.6}{0.4} = 1.5$."
+              "content": "Using odds (A5.2), the model gives $\\frac{0.6}{0.4} = 1.5$."
             },
             {
               "label": "Old and new base rates",
-              "content": "Odds before: $\\frac{0.1}{0.9} = 0.111$. Now: $\\frac{0.25}{0.75} = 0.333$. Three times as large."
+              "content": "The base-rate odds were $\\frac{0.1}{0.9} = 0.111$ before and are $\\frac{0.25}{0.75} = 0.333$ now, which is three times as large."
             },
             {
               "label": "Correct",
-              "content": "$1.5 \\cdot 3 = 4.5$. As a probability: $\\frac{4.5}{5.5} \\approx 0.82$."
+              "content": "Multiplying gives $1.5 \\cdot 3 = 4.5$, which converts back to a probability of $\\frac{4.5}{5.5} \\approx 0.82$."
             },
             {
               "label": "Without any training!",
-              "content": "One multiplication, and the probabilities are right again. The order of the cases doesn't change."
+              "content": "One multiplication fixes the probabilities with no retraining, and the ranking of the cases stays the same."
             }
           ],
           "meta": {
@@ -531,30 +535,31 @@
           "id": "u-we-cusum",
           "type": "worked-example",
           "title": "Adding up patiently",
+          "content": "A monitor tracks daily accuracy against a target of $80\\%$, with an allowance of $2$ points and an alarm limit of $10$ points. Trace how the running sum triggers an alarm across four slightly bad days.",
           "data": [
             {
               "label": "The settings",
-              "content": "Target $80\\%$, allowance $2$ points, limit $10$ points."
+              "content": "The target is $80\\%$, with an allowance of $2$ points and an alarm limit of $10$ points."
             },
             {
               "label": "Day 1: 79%",
-              "content": "$1$ is missing, minus $2$ of allowance: $-1$. So $S = 0$."
+              "content": "Only $1$ point is missing, and subtracting the $2$ allowance gives $-1$, so $S = 0$."
             },
             {
               "label": "Day 2: 74%",
-              "content": "$6 - 2 = 4$. $S = 4$."
+              "content": "Subtracting the allowance gives $6 - 2 = 4$, so $S = 4$."
             },
             {
               "label": "Day 3: 73%",
-              "content": "$4 + 7 - 2 = 9$. Not yet!"
+              "content": "Adding this day gives $4 + 7 - 2 = 9$, which is not over the limit yet."
             },
             {
               "label": "Day 4: 75%",
-              "content": "$9 + 5 - 2 = 12$. Above 10: alarm."
+              "content": "Adding this day gives $9 + 5 - 2 = 12$. That is above 10, so the alarm fires."
             }
           ],
           "meta": {
-            "insight": "None of these days would be suspicious on its own. Together, they are."
+            "insight": "None of those days looked suspicious on its own, yet together they did."
           }
         },
         {
@@ -668,27 +673,27 @@
           "data": [
             {
               "label": "Never",
-              "content": "60% and 52%. For comparison: a coin has 50%."
+              "content": "Scores are 60% and 52%. For comparison, a coin flip gets 50%."
             },
             {
               "label": "Daily, with everything",
-              "content": "67% and 68%. 53 trainings, and still bad! The old data shout down the new ones."
+              "content": "Scores are 67% and 68% after 53 trainings, which is still bad because the old data shout down the new ones."
             },
             {
               "label": "Daily, last week only",
-              "content": "78% and 80%. The *window* was the important thing, not the frequency."
+              "content": "Scores jump to 78% and 80%. The *window* mattered, not the frequency."
             },
             {
               "label": "Weekly",
-              "content": "77% and 78% with only 8 trainings. Nearly as good."
+              "content": "Scores are 77% and 78% with only 8 trainings, which is nearly as good."
             },
             {
               "label": "After an alarm",
-              "content": "79% and 77% with 5 trainings on average. It only does something if it's necessary, but it needs fresh labels."
+              "content": "Scores are 79% and 77% with 5 trainings on average. It only retrains when needed, though it requires fresh labels."
             }
           ],
           "meta": {
-            "insight": "Which window is the right one? Try it out with walk-forward validation (B7.3): the past knows how fast your world changes."
+            "insight": "To pick the right window, test it with walk-forward validation (B7.3), since the past shows how fast your world changes."
           },
           "content": "Read the long-run accuracy and compute cost of each retraining policy across a shifting distribution."
         },
