@@ -146,14 +146,15 @@
           "id": "u-we",
           "type": "worked-example",
           "title": "How many tries are enough?",
+          "content": "How many random tries do you need to have roughly a 95% chance of hitting the best 5% of your search range?",
           "data": [
             {
               "label": "Goal",
-              "content": "We want at least one try among the best 5% of all the settings in our range."
+              "content": "We want at least one try to land in the best 5% of our range."
             },
             {
               "label": "One try",
-              "content": "It misses with the probability $0.95$."
+              "content": "One single try misses with probability $0.95$."
             },
             {
               "label": "60 tries",
@@ -161,11 +162,11 @@
             },
             {
               "label": "Result",
-              "content": "With about 95% probability, at least one hits."
+              "content": "So with about 95% probability, at least one try hits."
             }
           ],
           "meta": {
-            "insight": "The number of knobs doesn't appear in this calculation! But careful: it only says \"among the best 5% of your range\". If the range is bad, the best 5% are bad, too."
+            "insight": "Notice that the number of knobs never enters this math! Still, it only guarantees the best 5% of *your* range — if the range is bad, so is its top 5%."
           }
         },
         {
@@ -244,74 +245,77 @@
           "id": "u-we-halving",
           "type": "worked-example",
           "title": "Halving with 27 settings",
+          "content": "You start with 27 candidate settings and a full budget of 27 per winner. Trace successive halving to see how much compute it saves over running every setting at full budget.",
           "data": [
             {
               "label": "Round 1",
-              "content": "27 settings with the budget 1 each (say, 1,000 rows). Cost: 27."
+              "content": "All 27 settings run with budget 1 each (say, 1,000 rows), costing 27 total."
             },
             {
               "label": "Round 2",
-              "content": "The best 9, with the budget 3. Cost: 27."
+              "content": "The best 9 settings run with budget 3 each, costing 27 total."
             },
             {
               "label": "Round 3",
-              "content": "The best 3, with the budget 9. Cost: 27."
+              "content": "The best 3 settings run with budget 9 each, costing 27 total."
             },
             {
               "label": "Round 4",
-              "content": "The winner, with the full budget of 27. Cost: 27."
+              "content": "The single winner runs with the full budget of 27, costing 27."
             },
             {
               "label": "Together",
-              "content": "$108$, instead of $27 \\cdot 27 = 729$. Nearly seven times as cheap!"
+              "content": "Total cost is $108$ instead of $27 \\cdot 27 = 729$ — nearly seven times cheaper!"
             },
             {
               "label": "The danger",
-              "content": "A low learning rate starts slowly and wins in the end. It gets thrown out in round 1. *Hyperband* therefore runs several versions at the same time, some of them with a more generous start."
+              "content": "A low learning rate starts slowly yet finishes best, so it gets dropped in round 1. *Hyperband* solves this by running several versions together, some starting with a larger budget."
             }
           ],
           "meta": {
-            "insight": "Every round costs the same. That's no coincidence: a third of the settings, three times the budget."
+            "insight": "Every round costs the same because each keeps one third of settings at three times the budget."
           }
         },
         {
           "id": "u-we-ei",
           "type": "worked-example",
           "title": "Expected improvement, calculated",
+          "content": "With a current best error of $5.0$ (lower is better), compare safe Candidate A, adventurous Candidate B, and weak Candidate C using expected improvement.",
           "data": [
             {
               "label": "Our best error so far",
-              "content": "$5.0$. Smaller is better. Two candidates for the next try."
+              "content": "Our best error so far is $5.0$ (smaller is better), and we compare candidates for the next try."
             },
             {
               "label": "Candidate A: safe",
-              "content": "Expected $4.8$, uncertainty $0.1$. It's nearly always better than 5.0, but only by about $0.2$. Expected improvement: $0.20$."
+              "content": "Expected error is $4.8$ with uncertainty $0.1$. It almost always beats 5.0, though only by about $0.2$, giving expected improvement $0.20$."
             },
             {
               "label": "Candidate B: adventurous",
-              "content": "Expected $5.2$, so *worse*! But the uncertainty is $1.0$. In 42% of the cases, it's still better than 5.0, and then often by a lot. Expected improvement: $0.31$."
+              "content": "Expected error is $5.2$ (worse!), yet uncertainty is $1.0$. It beats 5.0 in 42% of cases — often by a lot — giving expected improvement $0.31$."
             },
             {
               "label": "Decision",
-              "content": "B. Even though the mean says it's worse."
+              "content": "Pick B, even though its average looks worse."
             },
             {
               "label": "The formula",
-              "content": "With $z = \\frac{\\text{best} - \\mu}{\\sigma}$: $\\;\\text{EI} = (\\text{best} - \\mu)\\,\\Phi(z) + \\sigma\\,\\varphi(z)$. For B: $z = -0.2$, so $-0.2 \\cdot 0.42 + 1 \\cdot 0.39 = 0.31$ ✓."
+              "content": "With $z = \\frac{\\text{best} - \\mu}{\\sigma}$, we get $\\;\\text{EI} = (\\text{best} - \\mu)\\,\\Phi(z) + \\sigma\\,\\varphi(z)$. For B, $z = -0.2$, giving $-0.2 \\cdot 0.42 + 1 \\cdot 0.39 = 0.31$ ✓."
             },
             {
               "label": "Candidate C",
-              "content": "Expected $5.5$, uncertainty $0.2$: practically $0$. We know that it's bad there, so nobody goes there again."
+              "content": "Expected error is $5.5$ with uncertainty $0.2$, giving practically $0$. We already know that region is bad, so nobody checks there again."
             }
           ],
           "meta": {
-            "insight": "A bad result isn't a wasted try. It crosses out an area."
+            "insight": "A bad result is not a wasted try; it crosses out a whole region."
           }
         },
         {
           "id": "u-we-tpe",
           "type": "worked-example",
           "title": "The way Optuna does it: compare good and bad tries",
+          "content": "After sorting your past tries into 4 good runs and 12 bad runs, compare how often low, medium, and high learning rates appeared in each group. Where does TPE search next?",
           "data": [
             {
               "label": "16 tries behind us",
@@ -319,23 +323,23 @@
             },
             {
               "label": "Where were the learning rates?",
-              "content": "*Good:* 0 low, 3 medium, 1 high. *Bad:* 6 low, 2 medium, 4 high."
+              "content": "Among *good* tries: 0 low, 3 medium, 1 high. Among *bad* tries: 6 low, 2 medium, 4 high."
             },
             {
               "label": "The ratio of the shares",
-              "content": "Medium: $\\frac{3/4}{2/12} = 4.5$. High: $\\frac{1/4}{4/12} = 0.75$. Low: $0$."
+              "content": "Medium gives $\\frac{3/4}{2/12} = 4.5$, high gives $\\frac{1/4}{4/12} = 0.75$, and low gives $0$."
             },
             {
               "label": "The next try",
-              "content": "Draw where the ratio is large: medium. (Smooth curves instead of three boxes, and never exactly 0, so that no area dies out completely.)"
+              "content": "Sample where the ratio is highest: medium. (Real TPE uses smooth curves instead of boxes, and never exactly 0 so no region dies off.)"
             },
             {
               "label": "Why is this popular?",
-              "content": "It also works with *categories* and with knobs that only exist sometimes (*the depth only matters if the model is a tree*)."
+              "content": "It handles *categories* and conditional knobs that only exist sometimes (like tree depth, which matters only when the model is a tree)."
             }
           ],
           "meta": {
-            "insight": "This method is called TPE (tree-structured Parzen estimator). It's the default in the library Optuna."
+            "insight": "This method is TPE (tree-structured Parzen estimator), the default inside Optuna."
           }
         },
         {
@@ -375,22 +379,23 @@
           "id": "u-we-search",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "Compare grid search, random search, and Bayesian search across the same number of trainings. When is Bayesian optimization worth the extra setup?",
           "data": [
             {
               "label": "The dice beat the grid",
-              "content": "$0.33$ against $0.67$. The grid only knows three values of the most important knob, and the best one lies between two of them."
+              "content": "Random search scores $0.33$ versus grid's $0.67$, because the grid checks only three values of the main knob while the best value sits in between."
             },
             {
               "label": "The Bayesian search",
-              "content": "After 20 tries ($0.23$), it's better than random search after 40 ($0.33$)."
+              "content": "After 20 tries ($0.23$), Bayesian search already beats random search after 40 tries ($0.33$)."
             },
             {
               "label": "When is it worth it?",
-              "content": "If *one* training takes an hour. If it takes a second, simply roll the dice 500 times: that needs no extra library and runs on all cores at the same time."
+              "content": "Use it when *one* training takes an hour. If training takes a second, simply roll the dice 500 times across all cores with no extra library."
             },
             {
               "label": "How large is the difference really?",
-              "content": "All this is about tenths. A missing feature or 10% wrong labels often cost ten times as much."
+              "content": "These tweaks fight over tenths, whereas a missing feature or 10% wrong labels often cost ten times more."
             }
           ],
           "meta": {
@@ -754,26 +759,27 @@
           "id": "u-we-top",
           "type": "worked-example",
           "title": "Read the result like a detective",
+          "content": "Inspect the top five runs from a random search across learning rate and depth. Which knob matters, which value should you pick, and should you keep tuning?",
           "data": [
             {
               "label": "The best five of 40 tries",
-              "content": "Learning rate: $0.03, \\; 0.05, \\; 0.04, \\; 0.03, \\; 0.06$. Depth: $2, \\; 7, \\; 4, \\; 3, \\; 6$. Errors: $4.10$ to $4.13$."
+              "content": "Learning rates are $0.03, \\; 0.05, \\; 0.04, \\; 0.03, \\; 0.06$, depths are $2, \\; 7, \\; 4, \\; 3, \\; 6$, and errors span $4.10$ to $4.13$."
             },
             {
               "label": "The learning rate",
-              "content": "All between 0.03 and 0.06, although 0.001 to 1 was allowed. This knob *matters*, and we've found its place."
+              "content": "All five sit between 0.03 and 0.06 even though 0.001 to 1 was allowed — this knob *matters*, and we found its sweet spot."
             },
             {
               "label": "The depth",
-              "content": "Anything from 2 to 7. It hardly matters. Take the smallest: simpler, faster, less overfitting."
+              "content": "Depths span 2 to 7, so it barely matters. Pick the smallest one: simpler, faster, and less overfitting."
             },
             {
               "label": "The errors",
-              "content": "$4.10$ or $4.13$: with a wobble of $0.05$, that's a tie. The *winner* isn't special."
+              "content": "Between $4.10$ and $4.13$ with wobble $0.05$, that is a tie — the *winner* is nothing special."
             },
             {
               "label": "The next step",
-              "content": "Stop turning. You're on a flat plateau, and that's good news: small changes won't break anything."
+              "content": "Stop tuning! You sit on a flat plateau, which is good news because tiny tweaks will not break anything."
             }
           ],
           "meta": {
@@ -809,7 +815,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Unfair comparisons.** \"Our new method beats the old one!\" Often, the new one was tuned for weeks, and the old one ran with default values. In a fair comparison, both get the same budget. When people repeated some celebrated results this way, the advantage was gone.\n\n**Large networks.** One training can cost a fortune, so nobody tries 60 settings. People tune on small versions, and transfer the settings to the large one.\n\n**Competitions.** On the public ranking, some teams adapt to the visible test data with hundreds of attempts. On the hidden data, they then fall by hundreds of places. That's exactly the luck of the winner.\n\n**Electricity.** A thousand unnecessary trainings cost money and energy. Early stopping and halving are also good manners.\n\n**In a team.** \"We used 40 random settings, 5 folds, seed 0\" is one sentence in the report. With it, everybody can repeat your search."
+          "content": "**Unfair comparisons.** Claims like \"our new method beats the old one\" often hide weeks of tuning for the new model versus defaults for the old. Under equal budgets, many celebrated gains vanish.\n\n**Large networks.** When one training run costs a fortune, nobody tries 60 settings. Teams tune on smaller versions and transfer those settings up.\n\n**Competitions.** Hundreds of attempts tune to the public leaderboard, only to drop hundreds of places on the hidden test set — pure winner's luck.\n\n**Electricity.** A thousand unnecessary runs burn real money and energy, so early stopping and halving are good manners too.\n\n**In a team.** Writing \"40 random settings, 5 folds, seed 0\" in one sentence lets anyone reproduce your exact search."
         },
         {
           "id": "u-summary",
