@@ -70,7 +70,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Three layers",
-            "body": "A **[[time series]]** is a list of measurements with a fixed order: cups per day, temperature per hour, heartbeats, share prices.\n\nNearly every series is made of three layers:\n\n- **[[Trend]]:** the slow, long movement. The stall is becoming better known.\n- **[[Seasonality]]:** a pattern that repeats with a *fixed* period. Every Saturday is strong. Every December is cold. (The word is also used for the week and the day!)\n- **Rest:** everything else. Rain, a broken stove, chance.\n\n$$y_t = T_t + S_t + R_t$$\n\nThe small $t$ is the number of the day. To take a series apart like this is called *decomposition*."
+            "body": "A **[[time series]]** is a list of measurements in a fixed order, like cups per day, temperature per hour, heartbeats, or share prices.\n\nNearly every series is made of three layers:\n\n- **[[Trend]]:** the slow, long-term movement as the stall becomes better known.\n- **[[Seasonality]]:** a pattern repeating with a *fixed* period, like every Saturday or every December. (The word covers weeks and days too.)\n- **Rest:** everything else, including rain, a broken stove, and chance.\n\n$$y_t = T_t + S_t + R_t$$\n\nThe small $t$ marks the day number, and taking a series apart like this is called *decomposition*."
           }
         },
         {
@@ -203,33 +203,34 @@
           "data": {
             "variant": "note",
             "label": "How do you separate the layers?",
-            "body": "The trick is an average over *exactly one period*:\n\n1. **Trend:** for each day, take the mean of the 7 days around it (3 before, the day itself, 3 after). Every weekday is in it exactly once, so the weekly pattern cancels out. This is the **[[moving average]]**.\n2. **Season:** subtract the trend. Then take the mean of all Mondays, all Tuesdays, and so on.\n3. **Rest:** subtract both.\n\nIf the period is even (such as 12 months), the window has no single middle point, so you take 13 values and give the first and last ones half weight."
+            "body": "The trick is averaging over *exactly one period*:\n\n1. **Trend:** take the mean of the 7 days around each day (3 before, itself, 3 after). Every weekday appears once, so the weekly pattern cancels out — this is the **[[moving average]]**.\n2. **Season:** subtract the trend, then average all Mondays, all Tuesdays, and so on.\n3. **Rest:** subtract both layers from the series.\n\nWhen the period is even (like 12 months), there is no single middle point, so take 13 values and give the ends half weight."
           }
         },
         {
           "id": "u-we-parts",
           "type": "worked-example",
           "title": "Taking a small series apart by hand",
+          "content": "Take three repeats of a 3-day mini-week: $10, 20, 12 \\mid 13, 23, 15 \\mid 16, 26, 18$. Separate the trend, seasonal pattern, and rest by hand.",
           "data": [
             {
               "label": "The data",
-              "content": "A mini-week with only 3 days, three times: $10, 20, 12 \\mid 13, 23, 15 \\mid 16, 26, 18$."
+              "content": "We have a 3-day mini-week repeated three times: $10, 20, 12 \\mid 13, 23, 15 \\mid 16, 26, 18$."
             },
             {
               "label": "The trend",
-              "content": "Take the mean of each 3-day window: $\\frac{10 + 20 + 12}{3} = 14$, $\\frac{20 + 12 + 13}{3} = 15$, then $16, 17, 18, 19, 20$. A perfect line: one cup more per day."
+              "content": "Average each 3-day window: $\\frac{10 + 20 + 12}{3} = 14$, $\\frac{20 + 12 + 13}{3} = 15$, then $16, 17, 18, 19, 20$ — a clean line rising by one cup per day."
             },
             {
               "label": "Without the trend",
-              "content": "$20 - 14 = 6$, $12 - 15 = -3$, $13 - 16 = -3$, $23 - 17 = 6$, and so on."
+              "content": "Subtracting the trend gives $20 - 14 = 6$, $12 - 15 = -3$, $13 - 16 = -3$, $23 - 17 = 6$, and so on."
             },
             {
               "label": "The season",
-              "content": "First day: $-3$. Second day: $+6$. Third day: $-3$. Together: 0, as it should be."
+              "content": "The seasonal values are $-3$ on day one, $+6$ on day two, and $-3$ on day three, summing to 0 as they should."
             },
             {
               "label": "The rest",
-              "content": "$0$ everywhere — our toy example is completely clean. In real life, this is where the surprises live."
+              "content": "The rest is $0$ everywhere because our toy example is completely clean. In real life, this is where surprises live."
             }
           ],
           "meta": {
@@ -240,30 +241,31 @@
           "id": "u-we-log",
           "type": "worked-example",
           "title": "When the waves grow with the sea",
+          "content": "Suppose normal days sell 100 cups and festivals sell 120 in year one, then 200 and 240 two years later. Why does a multiplicative model fit better than an additive one?",
           "data": [
             {
               "label": "The situation",
-              "content": "In the first year, 100 cups on a normal day, and 120 at a festival. Two years later: 200 and 240."
+              "content": "In the first year, normal days sell 100 cups and festivals sell 120; two years later, the numbers are 200 and 240."
             },
             {
               "label": "Subtract",
-              "content": "The festival brings 20 cups, and later 40. The season isn't constant!"
+              "content": "Subtracting gives 20 extra cups at first and 40 later, so the season is not constant!"
             },
             {
               "label": "Divide",
-              "content": "$\\frac{120}{100} = 1.2$ and $\\frac{240}{200} = 1.2$. In *percent*, it's constant: $+20\\%$."
+              "content": "Dividing gives $\\frac{120}{100} = 1.2$ and $\\frac{240}{200} = 1.2$, so in *percent* it stays constant at $+20\\%$."
             },
             {
               "label": "The model for this",
-              "content": "$y_t = T_t \\cdot S_t \\cdot R_t$. *Multiplicative* instead of additive."
+              "content": "We write this as $y_t = T_t \\cdot S_t \\cdot R_t$, which is *multiplicative* instead of additive."
             },
             {
               "label": "The trick",
-              "content": "Take the logarithm: $\\ln y_t = \\ln T_t + \\ln S_t + \\ln R_t$. Now it's additive again! The festival is always $+\\ln 1.2 \\approx 0.18$."
+              "content": "Taking the logarithm gives $\\ln y_t = \\ln T_t + \\ln S_t + \\ln R_t$, making it additive again, where the festival is always $+\\ln 1.2 \\approx 0.18$."
             }
           ],
           "meta": {
-            "insight": "Sales, visitors and prices are nearly always multiplicative. If the ups and downs in the picture grow together with the level, take the logarithm first."
+            "insight": "Sales, visitors, and prices are nearly always multiplicative. When swings grow with the level, take the logarithm first."
           }
         },
         {
@@ -279,14 +281,15 @@
           "id": "u-we-acf",
           "type": "worked-example",
           "title": "Autocorrelation by hand",
+          "content": "The series $1, 3, 1, 3, 1, 3, 1, 3$ alternates between bad and good days with mean 2. Compute its autocorrelation at lag 1 and lag 2 by hand.",
           "data": [
             {
               "label": "The data",
-              "content": "The helper cleans the stove every second day. Bad mood, good mood: $1, 3, 1, 3, 1, 3, 1, 3$."
+              "content": "The helper cleans the stove every second day, giving $1, 3, 1, 3, 1, 3, 1, 3$."
             },
             {
               "label": "Distances from the mean",
-              "content": "The mean is 2: $-1, 1, -1, 1, -1, 1, -1, 1$."
+              "content": "Subtracting the mean of 2 leaves $-1, 1, -1, 1, -1, 1, -1, 1$."
             },
             {
               "label": "The denominator",
@@ -294,7 +297,7 @@
             },
             {
               "label": "Lag 1",
-              "content": "Each with its predecessor: 7 products, each of them $-1$. $r_1 = \\frac{-7}{8} \\approx -0.88$. If yesterday was good, today is bad."
+              "content": "Pairing each value with its predecessor gives 7 products of $-1$, so $r_1 = \\frac{-7}{8} \\approx -0.88$: a good day means a bad next day."
             },
             {
               "label": "Lag 2",
@@ -382,30 +385,31 @@
           "id": "u-we-eff",
           "type": "worked-example",
           "title": "365 days aren't 365 examples",
+          "content": "You have $364$ daily residuals with spread $8$ and lag-1 autocorrelation $r_1 = 0.6$. How does autocorrelation shrink the effective sample size and widen the standard error?",
           "data": [
             {
               "label": "The question",
-              "content": "What is the mean of the residual, and how precisely do we know it? Its spread is $8$, and there are $364$ days."
+              "content": "We want the mean of the residual and its precision, given spread $8$ over $364$ days."
             },
             {
               "label": "If all the days were independent",
-              "content": "Standard error: $\\frac{8}{\\sqrt{364}} \\approx 0.42$ (A5.8)."
+              "content": "Assuming independence gives a standard error of $\\frac{8}{\\sqrt{364}} \\approx 0.42$ (A5.8)."
             },
             {
               "label": "But they aren't",
-              "content": "Today resembles yesterday, with $r_1 = 0.6$. A rainy week isn't 7 independent pieces of evidence for bad business, but rather one or two."
+              "content": "Today resembles yesterday ($r_1 = 0.6$), so a rainy week counts as one or two pieces of evidence rather than 7 independent ones."
             },
             {
               "label": "The effective number",
-              "content": "For a memory that fades evenly: $n \\cdot \\frac{1 - r_1}{1 + r_1} = 364 \\cdot \\frac{0.4}{1.6} = 91$."
+              "content": "With an evenly fading memory, the effective count is $n \\cdot \\frac{1 - r_1}{1 + r_1} = 364 \\cdot \\frac{0.4}{1.6} = 91$."
             },
             {
               "label": "The honest uncertainty",
-              "content": "$\\frac{8}{\\sqrt{91}} \\approx 0.84$. Twice as large!"
+              "content": "The honest standard error is $\\frac{8}{\\sqrt{91}} \\approx 0.84$, which is twice as large!"
             }
           ],
           "meta": {
-            "insight": "Every formula with a square root of n assumes independent examples. With a time series, it's far too optimistic. That also holds for A/B tests over several days."
+            "insight": "Every formula with a square root of n assumes independent examples, making it far too optimistic on time series — including multi-day A/B tests."
           }
         },
         {
@@ -467,6 +471,7 @@
           "id": "u-we-diff",
           "type": "worked-example",
           "title": "Differences by hand",
+          "content": "Apply differencing at lag 1 to a straight trend ($10, 12, 14, 16$) and at lag 1 and lag 3 to the mini-week. How do you turn differences back into forecasts?",
           "data": [
             {
               "label": "Straight trend",
@@ -482,11 +487,11 @@
             },
             {
               "label": "And back again",
-              "content": "The last known value plus the predicted change. If the last three days were $16, 26, 18$, the next ones are $19, 29, 21$."
+              "content": "Add the predicted change to the last known value. From $16, 26, 18$, the next three days become $19, 29, 21$."
             }
           ],
           "meta": {
-            "insight": "You predict the change, and then add it to what you already know. That's also the trick that makes trees able to follow a trend. We'll come to that in part 4."
+            "insight": "You predict the change and add it back to what you know. That trick also lets trees follow a trend, as we will see in part 4."
           }
         },
         {
@@ -555,48 +560,50 @@
           "id": "u-we-table",
           "type": "worked-example",
           "title": "Building the table by hand",
+          "content": "Given cup sales from Monday to Friday ($100, 110, 105, 120, 130$), build lag and rolling-mean rows without leaking the target. What goes wrong if you include today?",
           "data": [
             {
               "label": "The series",
-              "content": "Monday to Friday: $100, 110, 105, 120, 130$ cups."
+              "content": "Monday through Friday sales are $100, 110, 105, 120, 130$ cups."
             },
             {
               "label": "The row for Wednesday",
-              "content": "Yesterday: $110$. The day before: $100$. Mean of the last two: $105$. Target: $105$."
+              "content": "Yesterday is $110$, the day before is $100$, the two-day mean is $105$, and the target is $105$."
             },
             {
               "label": "The row for Thursday",
-              "content": "Yesterday: $105$. The day before: $110$. Mean: $107.5$. Target: $120$."
+              "content": "Yesterday is $105$, the day before is $110$, the mean is $107.5$, and the target is $120$."
             },
             {
               "label": "The row for Friday",
-              "content": "$120$, $105$, mean $112.5$. Target: $130$."
+              "content": "The lags are $120$ and $105$, their mean is $112.5$, and the target is $130$."
             },
             {
               "label": "Monday and Tuesday",
-              "content": "They have no complete past. These rows drop out."
+              "content": "These days lack a complete past, so both rows are dropped."
             },
             {
               "label": "The classic mistake",
-              "content": "A mean *including today*: on Thursday, $\\frac{105 + 120}{2} = 112.5$. The target is hidden inside! The model calculates it back: $2 \\cdot 112.5 - 105 = 120$. Error 0, and totally useless."
+              "content": "Including today on Thursday gives $\\frac{105 + 120}{2} = 112.5$, hiding the target inside. The model recovers $2 \\cdot 112.5 - 105 = 120$ with error 0 — totally useless."
             }
           ],
           "meta": {
-            "insight": "In pandas: first shift, then the mean. Never the other way round."
+            "insight": "In pandas, always shift first and take the mean second, never the other way around."
           }
         },
         {
           "id": "u-we-horizon",
           "type": "worked-example",
           "title": "How far ahead do you want to see?",
+          "content": "Meena must order milk 7 days ahead and wants to forecast daily sales a week in advance. Which lags are allowed, and how does cheating with yesterday's sales change the error?",
           "data": [
             {
               "label": "The situation",
-              "content": "The milk has to be ordered a week in advance. So Meena wants to know *today* how many cups she'll sell in 7 days. This distance is called the **horizon**."
+              "content": "Milk must be ordered a week ahead, so Meena needs to forecast sales 7 days from *today*. That distance is called the **horizon**."
             },
             {
               "label": "May I use the value of the day before?",
-              "content": "For next Friday, that would be next Thursday. Nobody knows it yet. No!"
+              "content": "For next Friday, yesterday would be next Thursday, which nobody knows yet — so no!"
             },
             {
               "label": "The smallest permitted lag",
@@ -604,15 +611,15 @@
             },
             {
               "label": "What does it cost?",
-              "content": "In our experiment: with yesterday's value, the average error is $6.7$ cups. Without it: $8.4$."
+              "content": "In our test, using yesterday's sales gives error $6.7$ cups, while removing it gives $8.4$."
             },
             {
               "label": "The conclusion",
-              "content": "The larger error is the *honest* one. Whoever promises the smaller one for a forecast a week ahead has made a mistake."
+              "content": "The larger error is the *honest* one. Anyone claiming the smaller error for a week-ahead forecast made a mistake."
             }
           ],
           "meta": {
-            "insight": "First ask: when is the decision made, and what's known at that moment? Only then build features."
+            "insight": "Ask first when the decision happens and what is known at that moment, and only then build features."
           }
         },
         {
@@ -630,7 +637,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 5: Walk forward",
-            "body": "Back to the helper. He shuffled the days. So his model knew the neighbours of each test day, on both sides, and only had to fill in the gap between them.\n\nThe honest test imitates real life: **always learn from the past, and test with the future.** Then move on a little, and do it again. This is called **[[walk-forward validation]]** (or *backtesting*):\n\n1. Learn with weeks 1 to 4, and test with week 5.\n2. Learn with weeks 1 to 5, and test with week 6.\n3. And so on. At the end: the mean of the errors.\n\nIf your horizon is 7 days, leave a *gap* between learning and testing as well, if your features or targets reach into it."
+            "body": "Back to the helper: because he shuffled the days, his model saw both neighbours of every test day and only had to fill the gap.\n\nThe honest test mirrors real life: **always train on the past and test on the future,** moving forward step by step. This is called **[[walk-forward validation]]** (or *backtesting*):\n\n1. Train on weeks 1 to 4, then test on week 5.\n2. Train on weeks 1 to 5, then test on week 6.\n3. Repeat until the end, then average the errors.\n\nIf your horizon is 7 days, also leave a *gap* between training and testing whenever features or targets reach across it."
           }
         },
         {
