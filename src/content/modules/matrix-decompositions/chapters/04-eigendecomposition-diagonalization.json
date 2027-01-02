@@ -31,6 +31,14 @@
     {
       "term": "matrix square root",
       "definition": "For a symmetric positive definite matrix $S = Q\\Lambda Q^\\top$, the matrix $S^{1/2} = Q\\Lambda^{1/2}Q^\\top$, which squares to $S$."
+    },
+    {
+      "term": "algebraic multiplicity",
+      "definition": "How often an eigenvalue is a root of the characteristic polynomial."
+    },
+    {
+      "term": "geometric multiplicity",
+      "definition": "The dimension of an eigenvalue's eigenspace: how many independent eigenvectors it has. It's never larger than the algebraic multiplicity."
     }
   ],
   "stages": {
@@ -59,6 +67,16 @@
             "label": "Theorem (When can we diagonalise?)",
             "body": "$A \\in \\mathbb{R}^{n \\times n}$ is diagonalisable exactly when it has $n$ linearly independent eigenvectors, i.e. an **[[eigenbasis]]**. A sufficient condition is having $n$ **distinct** eigenvalues (eigenvectors for distinct eigenvalues are always independent).",
             "proof": "$A = PDP^{-1}$ is the same as $AP = PD$. Column $i$ of $AP$ is $A\\mathbf{v}_i$; column $i$ of $PD$ is $\\lambda_i\\mathbf{v}_i$. So $AP = PD$ says exactly that each column of $P$ is an eigenvector, and $P$ is invertible exactly when those $n$ eigenvectors are independent."
+          }
+        },
+        {
+          "id": "u-distinct",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Theorem (Different eigenvalues give independent eigenvectors)",
+            "body": "If $\\mathbf{v}_1, \\dots, \\mathbf{v}_k$ are eigenvectors of $A$ for $k$ **different** eigenvalues, then they're linearly independent.\n\nThat's why $n$ different eigenvalues are always enough: each of them brings at least one eigenvector, none of these is a mixture of the others, and $n$ independent vectors in $\\mathbb{R}^n$ form a basis.\n\nThe idea of the proof is a little trick that you'll see again: the matrix $A - \\lambda_1 I$ sends $\\mathbf{v}_1$ to $\\mathbf{0}$, and it only *rescales* all the other eigenvectors. So you can use it to delete one vector from an equation.",
+            "proof": "**Two vectors first.** Suppose that $\\alpha_1\\mathbf{v}_1 + \\alpha_2\\mathbf{v}_2 = \\mathbf{0}$. Multiply by $A - \\lambda_1 I$. Because $(A - \\lambda_1 I)\\mathbf{v}_1 = \\mathbf{0}$ and $(A - \\lambda_1 I)\\mathbf{v}_2 = (\\lambda_2 - \\lambda_1)\\mathbf{v}_2$, what remains is $\\alpha_2(\\lambda_2 - \\lambda_1)\\mathbf{v}_2 = \\mathbf{0}$. Neither the bracket nor the vector is zero, so $\\alpha_2 = 0$. Then $\\alpha_1\\mathbf{v}_1 = \\mathbf{0}$, and $\\alpha_1 = 0$ as well. **Now $k$ vectors.** Suppose that the statement is already proved for $k - 1$ vectors, and that $\\alpha_1\\mathbf{v}_1 + \\dots + \\alpha_k\\mathbf{v}_k = \\mathbf{0}$. Multiply by $A - \\lambda_1 I$ again: $\\alpha_2(\\lambda_2 - \\lambda_1)\\mathbf{v}_2 + \\dots + \\alpha_k(\\lambda_k - \\lambda_1)\\mathbf{v}_k = \\mathbf{0}$. These are only $k - 1$ vectors, so all the numbers in front of them are 0. The brackets aren't 0, so $\\alpha_2 = \\dots = \\alpha_k = 0$, and then $\\alpha_1 = 0$, too."
           }
         },
         {
@@ -91,6 +109,16 @@
           "id": "u-geometry",
           "type": "text",
           "content": "**Reading $PDP^{-1}$ right to left** (exactly like the change of basis $S^{-1}AS$ in A1.7): $P^{-1}$ converts a vector into eigen-coordinates, $D$ stretches each eigen-coordinate by its eigenvalue, and $P$ converts back. In its eigenbasis every diagonalisable matrix is just a stretch along independent axes. All the apparent \"mixing\" in $A$'s entries comes from looking at it in the wrong basis."
+        },
+        {
+          "id": "u-similar",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Theorem (Similar matrices have the same eigenvalues)",
+            "body": "Two matrices $A$ and $B$ are *similar* if $A = SBS^{-1}$ for an invertible $S$ (A1.7): they describe the same map in two different bases. Then they have\n\n- the same characteristic polynomial, and so the same eigenvalues,\n- the same trace and the same determinant.\n\nThis makes sense, because a stretch factor belongs to the *map* and not to the coordinates that you happen to use. In this language, *$A$ is diagonalisable* means exactly: **$A$ is similar to a diagonal matrix**, and its eigenvalues are the diagonal entries.\n\n**Be careful with the other direction.** The same eigenvalues don't make two matrices similar. The shear $\\begin{bmatrix} 1 & 1 \\\\ 0 & 1 \\end{bmatrix}$ and the identity $I$ both have the eigenvalue 1 twice, but $SIS^{-1} = I$ for every $S$, so the identity is only similar to itself.",
+            "proof": "Write $\\lambda I = S(\\lambda I)S^{-1}$. Then $\\det(A - \\lambda I) = \\det(SBS^{-1} - S(\\lambda I)S^{-1}) = \\det\\big(S(B - \\lambda I)S^{-1}\\big) = \\det(S)\\,\\det(B - \\lambda I)\\,\\det(S^{-1}) = \\det(B - \\lambda I)$, because $\\det(S)\\det(S^{-1}) = 1$. The same polynomial has the same roots. Trace and determinant are the sum and the product of these roots (A3.2), so they're equal as well."
+          }
         },
         {
           "id": "u-viz",
@@ -250,13 +278,145 @@
           }
         },
         {
+          "id": "u-mult",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Two ways to count an eigenvalue",
+            "body": "If all the eigenvalues are different, you can always diagonalise. The open question is what happens when an eigenvalue appears **more than once**. To answer it, count each eigenvalue in two ways:\n\n- The **[[algebraic multiplicity]]** (AM) of $\\lambda$ is how often it's a root of the characteristic polynomial. For $(\\lambda - 5)^3(\\lambda - 7)^2$, the eigenvalue 5 has the algebraic multiplicity 3, and 7 has 2.\n- The **[[geometric multiplicity]]** (GM) of $\\lambda$ is the dimension of its eigenspace, so it's the number of *independent eigenvectors* that you find for it. By rank–nullity (A1.6), it's\n\n$$\\text{GM}(\\lambda) = n - \\operatorname{rk}(A - \\lambda I).$$\n\nThe first number says how many eigenvectors you *need* from this eigenvalue, and the second one says how many you *get*."
+          }
+        },
+        {
+          "id": "u-we-mult",
+          "type": "worked-example",
+          "title": "One number makes the difference",
+          "content": "Look at $A = \\begin{bmatrix} 3 & 0 & 1 \\\\ 1 & 2 & 1 \\\\ 0 & 0 & 2 \\end{bmatrix}$ and $B = \\begin{bmatrix} 3 & 0 & 1 \\\\ 1 & 2 & 0 \\\\ 0 & 0 & 2 \\end{bmatrix}$. They differ in a single entry. Which of them can be diagonalised?",
+          "data": [
+            {
+              "label": "The characteristic polynomial",
+              "content": "Expand along the last row. Both matrices give $(2 - \\lambda)\\cdot(3 - \\lambda)(2 - \\lambda)$. So both have the eigenvalue 2 with AM 2, and the eigenvalue 3 with AM 1."
+            },
+            {
+              "label": "The eigenspace of 2 for A",
+              "content": "$A - 2I = \\begin{bmatrix} 1 & 0 & 1 \\\\ 1 & 0 & 1 \\\\ 0 & 0 & 0 \\end{bmatrix}$ has rank 1, so GM $= 3 - 1 = 2$. Two independent eigenvectors are $(0, 1, 0)$ and $(-1, 0, 1)$."
+            },
+            {
+              "label": "The eigenspace of 2 for B",
+              "content": "$B - 2I = \\begin{bmatrix} 1 & 0 & 1 \\\\ 1 & 0 & 0 \\\\ 0 & 0 & 0 \\end{bmatrix}$ has rank 2, so GM $= 3 - 2 = 1$. There's only $(0, 1, 0)$ and its multiples."
+            },
+            {
+              "label": "The eigenvalue 3",
+              "content": "For both matrices, the eigenvector is $(1, 1, 0)$."
+            },
+            {
+              "label": "The result for A",
+              "content": "We have $2 + 1 = 3$ independent eigenvectors, so $A = PDP^{-1}$ with $P = \\begin{bmatrix} 0 & -1 & 1 \\\\ 1 & 0 & 1 \\\\ 0 & 1 & 0 \\end{bmatrix}$ and $D = \\operatorname{diag}(2, 2, 3)$ ✓."
+            },
+            {
+              "label": "The result for B",
+              "content": "We only have $1 + 1 = 2$ of them, and we need 3. $B$ is defective, and it can't be diagonalised."
+            }
+          ],
+          "meta": {
+            "insight": "The characteristic polynomial alone can't tell you. It's the same for both matrices, and only the eigenspaces show the difference."
+          }
+        },
+        {
+          "id": "u-gm-am",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Theorem (You never get more than you need)",
+            "body": "For every eigenvalue $\\lambda$ of a matrix,\n\n$$1 \\;\\leq\\; \\text{GM}(\\lambda) \\;\\leq\\; \\text{AM}(\\lambda).$$\n\nSo the number of independent eigenvectors can be too small, but never too large. And if an eigenvalue is a *simple* root (AM 1), both numbers are 1 and you have nothing to check.",
+            "proof": "GM is at least 1, because every eigenvalue has an eigenvector. For the other half, let $g = \\text{GM}(\\lambda_0)$, and take $g$ independent eigenvectors $\\mathbf{v}_1, \\dots, \\mathbf{v}_g$ for $\\lambda_0$. Add more vectors until you have a basis of $\\mathbb{R}^n$, and put them all into the columns of $S$. In this basis, the map is $L = S^{-1}AS$. Its first $g$ columns are easy: $\\mathbf{v}_i$ is only multiplied by $\\lambda_0$, so column $i$ has $\\lambda_0$ on the diagonal and 0 everywhere else. Therefore $L = \\begin{bmatrix} \\lambda_0 I_g & X \\\\ 0 & Y \\end{bmatrix}$, and $\\det(L - \\lambda I) = (\\lambda_0 - \\lambda)^g\\,\\det(Y - \\lambda I)$. So $\\lambda_0$ is at least a $g$-fold root. Because $A$ and $L$ are similar, they have the same polynomial, and $\\text{AM}(\\lambda_0) \\geq g$."
+          }
+        },
+        {
+          "id": "u-diag-test",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Theorem (The complete test)",
+            "body": "A matrix $A \\in \\mathbb{R}^{n \\times n}$ can be diagonalised with real $P$ and $D$ exactly when both of these are true:\n\n1. It has $n$ **real** eigenvalues, counted with their algebraic multiplicity.\n2. $\\text{GM}(\\lambda) = \\text{AM}(\\lambda)$ for **every** eigenvalue.\n\nIf you allow complex numbers, the first condition is always satisfied (A7.5), and only the second one is left.",
+            "proof": "Let $\\lambda_1, \\dots, \\lambda_k$ be the different eigenvalues, with $\\sum_i \\text{AM}(\\lambda_i) = n$. **If $A$ can be diagonalised,** there are $n$ independent eigenvectors. The eigenspace of $\\lambda_i$ contains at most $\\text{GM}(\\lambda_i)$ of them, so $n \\leq \\sum_i \\text{GM}(\\lambda_i) \\leq \\sum_i \\text{AM}(\\lambda_i) = n$. Both sides are equal, so there's no room for a difference, and each GM equals its AM. **If all the GMs equal the AMs,** take a basis of each eigenspace. Together, these are $n$ eigenvectors, and we only have to show that they're independent. Suppose that a mixture of them gives $\\mathbf{0}$. Collect the terms for each eigenvalue into one vector $\\mathbf{w}_i$, so that $\\mathbf{w}_1 + \\dots + \\mathbf{w}_k = \\mathbf{0}$. Each $\\mathbf{w}_i$ is either $\\mathbf{0}$ or an eigenvector for $\\lambda_i$. Eigenvectors for different eigenvalues are independent, so they can't add up to $\\mathbf{0}$, and all the $\\mathbf{w}_i$ have to be $\\mathbf{0}$. Inside one eigenspace, we started from a basis, so all the numbers in the mixture are 0."
+          }
+        },
+        {
+          "id": "u-table-test",
+          "type": "comparison",
+          "title": "Can I diagonalise it? Check in this order",
+          "data": {
+            "headers": [
+              "What you see",
+              "Answer",
+              "Example"
+            ],
+            "items": [
+              [
+                "The matrix is symmetric",
+                "yes, always, and even with perpendicular eigenvectors (see below)",
+                "$\\begin{bmatrix} 2 & 1 \\\\ 1 & 2 \\end{bmatrix}$"
+              ],
+              [
+                "$n$ different real eigenvalues",
+                "yes",
+                "$\\begin{bmatrix} 4 & 1 \\\\ 2 & 3 \\end{bmatrix}$"
+              ],
+              [
+                "Fewer than $n$ real eigenvalues, even if you count repeated ones",
+                "not with real numbers, perhaps with complex ones",
+                "$\\begin{bmatrix} 0 & -1 \\\\ 1 & 0 \\end{bmatrix}$"
+              ],
+              [
+                "$n$ real eigenvalues, some of them repeated",
+                "compare GM and AM, but only for the repeated ones",
+                "$\\begin{bmatrix} 3 & 0 \\\\ 0 & 3 \\end{bmatrix}$ yes, $\\begin{bmatrix} 3 & 1 \\\\ 0 & 3 \\end{bmatrix}$ no"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-fill-mult",
+          "type": "fill-step",
+          "title": "Your turn: is it defective?",
+          "data": {
+            "explanation": "The factor $(\\lambda - 1)$ appears three times. $4 - 2 = 2$ eigenvectors belong to 1. The eigenvalue 6 is a simple root, so it brings exactly one more: $2 + 1 = 3$.",
+            "steps": [
+              {
+                "content": "A $4 \\times 4$ matrix has the characteristic polynomial $(\\lambda - 1)^3(\\lambda - 6)$, and $A - I$ has rank 2."
+              },
+              {
+                "blank": true,
+                "prompt": "The algebraic multiplicity of 1 is $\\;?$",
+                "format": "numeric",
+                "answer": "3"
+              },
+              {
+                "blank": true,
+                "prompt": "The geometric multiplicity of 1 is $\\;?$",
+                "format": "numeric",
+                "answer": "2"
+              },
+              {
+                "blank": true,
+                "prompt": "How many independent eigenvectors are there in total (for 1 and 6 together)?",
+                "format": "numeric",
+                "answer": "3"
+              },
+              {
+                "content": "We need 4 of them for a basis, so this matrix is defective."
+              }
+            ]
+          }
+        },
+        {
           "id": "u-spectral",
           "type": "callout",
           "data": {
             "variant": "theorem",
             "label": "Theorem (Spectral theorem)",
             "body": "If $S \\in \\mathbb{R}^{n \\times n}$ is **symmetric**, then all its eigenvalues are real, and its eigenvectors can be chosen **orthonormal**. So\n\n$$S = Q\\Lambda Q^\\top,$$\n\nwith $Q$ orthogonal (A2.4) and $\\Lambda$ diagonal. No inverse is needed, since $Q^{-1} = Q^\\top$. Geometrically, every symmetric matrix is a **rotation into perpendicular axes, a stretch along them, and a rotation back**.",
-            "proof": "(Sketch of the orthogonality part.) If $S\\mathbf{u} = \\lambda\\mathbf{u}$ and $S\\mathbf{v} = \\mu\\mathbf{v}$ with $\\lambda \\neq \\mu$, then $\\lambda\\,\\mathbf{u}^\\top\\mathbf{v} = (S\\mathbf{u})^\\top\\mathbf{v} = \\mathbf{u}^\\top S\\mathbf{v} = \\mu\\,\\mathbf{u}^\\top\\mathbf{v}$, using $S^\\top = S$. Since $\\lambda \\neq \\mu$, $\\mathbf{u}^\\top\\mathbf{v} = 0$. (Real eigenvalues, and the case of repeated eigenvalues, need a little more work.)"
+            "proof": "**Different eigenvalues give perpendicular eigenvectors.** If $S\\mathbf{u} = \\lambda\\mathbf{u}$ and $S\\mathbf{v} = \\mu\\mathbf{v}$ with $\\lambda \\neq \\mu$, then $\\lambda\\,\\mathbf{u}^\\top\\mathbf{v} = (S\\mathbf{u})^\\top\\mathbf{v} = \\mathbf{u}^\\top S\\mathbf{v} = \\mu\\,\\mathbf{u}^\\top\\mathbf{v}$, using $S^\\top = S$. Since $\\lambda \\neq \\mu$, $\\mathbf{u}^\\top\\mathbf{v} = 0$. **The eigenvalues are real:** see the proof in A3.2. **Repeated eigenvalues don't cause any trouble, either.** Take one eigenvalue $\\lambda_1$ with a unit eigenvector $\\mathbf{q}_1$, and look at all the vectors $\\mathbf{w}$ that are perpendicular to $\\mathbf{q}_1$. Then $\\mathbf{q}_1^\\top(S\\mathbf{w}) = (S\\mathbf{q}_1)^\\top\\mathbf{w} = \\lambda_1\\,\\mathbf{q}_1^\\top\\mathbf{w} = 0$, so $S\\mathbf{w}$ is perpendicular to $\\mathbf{q}_1$ as well: $S$ never leaves this smaller space. If the columns of $B$ are an orthonormal basis of it, then $B^\\top SB$ is again a symmetric matrix, but one size smaller. It has an eigenvector, too, which gives $\\mathbf{q}_2 \\perp \\mathbf{q}_1$. Repeat this until you have $n$ perpendicular eigenvectors."
           }
         },
         {
@@ -378,6 +538,8 @@
             "points": [
               "$A = PDP^{-1}$: eigenvectors in $P$'s columns, eigenvalues on $D$'s diagonal, in matching order.",
               "A matrix is diagonalisable ⟺ it has $n$ independent eigenvectors; $n$ distinct eigenvalues is enough, whereas shears are defective.",
+              "Eigenvectors for different eigenvalues are independent. Similar matrices have the same eigenvalues, trace and determinant.",
+              "Algebraic multiplicity counts the roots, and geometric multiplicity counts the independent eigenvectors: $1 \\leq \\text{GM} \\leq \\text{AM}$. A matrix with $n$ real eigenvalues is diagonalisable ⟺ GM = AM for each of them.",
               "In its eigenbasis, $A$ just stretches each axis. $A^k = PD^kP^{-1}$; long-run behaviour is set by the largest $|\\lambda|$.",
               "Spectral theorem: symmetric $S = Q\\Lambda Q^\\top$ with real eigenvalues and orthonormal $Q$; $S = \\sum_i \\lambda_i\\mathbf{q}_i\\mathbf{q}_i^\\top$.",
               "Symmetric $S$ is positive definite ⟺ all eigenvalues $> 0$; then $S^{1/2} = Q\\Lambda^{1/2}Q^\\top$.",
@@ -386,7 +548,8 @@
             "formulas": [
               "A = PDP^{-1}",
               "A^k = PD^kP^{-1}",
-              "S = Q\\Lambda Q^\\top = \\sum_i \\lambda_i\\,\\mathbf{q}_i\\mathbf{q}_i^\\top"
+              "S = Q\\Lambda Q^\\top = \\sum_i \\lambda_i\\,\\mathbf{q}_i\\mathbf{q}_i^\\top",
+              "\\text{GM}(\\lambda) = n - \\operatorname{rk}(A - \\lambda I)"
             ]
           }
         }
@@ -427,6 +590,19 @@
               "numpy"
             ],
             "expectedOutput": "A == P D P^-1: True\nA^20 via eigenvalues == repeated product: True\nweek 100, starting all at stall A: [0.6667, 0.3333]"
+          }
+        },
+        {
+          "id": "r-code-mult",
+          "type": "runnable-code",
+          "title": "Count the eigenvectors: the two matrices from the example",
+          "data": {
+            "code": "import numpy as np\n\ndef multiplicities(A, tol=1e-6):\n    n = len(A)\n    left = sorted(np.linalg.eigvals(A).real)               # both test matrices have real eigenvalues\n    table = []\n    while left:\n        value = left[0]\n        algebraic = sum(abs(v - value) < tol for v in left)\n        geometric = int(n - np.linalg.matrix_rank(A - value * np.eye(n), tol=tol))\n        table.append((round(float(value), 3), algebraic, geometric))\n        left = left[algebraic:]\n    return table\n\nA = np.array([[3.0, 0, 1], [1, 2, 1], [0, 0, 2]])\nB = np.array([[3.0, 0, 1], [1, 2, 0], [0, 0, 2]])          # only one number is different\nfor name, M in (('A', A), ('B', B)):\n    table = multiplicities(M)\n    for value, algebraic, geometric in table:\n        print(f'{name}: eigenvalue {value}  algebraic {algebraic}  geometric {geometric}')\n    print('   can be diagonalised:', all(a == g for _, a, g in table))\n\nP = np.array([[0.0, -1, 1], [1, 0, 1], [0, 1, 0]])         # the eigenvectors of A as columns\nprint(np.round(np.linalg.inv(P) @ A @ P, 6) + 0.0)",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "A: eigenvalue 2.0  algebraic 2  geometric 2\nA: eigenvalue 3.0  algebraic 1  geometric 1\n   can be diagonalised: True\nB: eigenvalue 2.0  algebraic 2  geometric 1\nB: eigenvalue 3.0  algebraic 1  geometric 1\n   can be diagonalised: False\n[[2. 0. 0.]\n [0. 2. 0.]\n [0. 0. 3.]]"
           }
         },
         {
