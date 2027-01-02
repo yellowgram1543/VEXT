@@ -982,6 +982,15 @@
           "content": "**Small data, many features.** Some datasets have a few hundred examples and thousands of features, for example measurements of gene activity. Many perfect borders exist there, and the widest street is a sensible choice.\n\n**Text.** For classifying documents by their words, linear SVMs were among the best methods for a long time. They're still a strong and very fast baseline (`LinearSVC` in scikit-learn).\n\n**On top of a neural network.** You can take the vectors of a trained network as features and separate them with a linear SVM. This often works with only a few examples per class.\n\n**The margin lives on.** Face recognition networks are trained with losses that demand a margin between people, and not only the right answer. The same goes for models that rank search results.\n\n**A way of thinking.** \"Correct\" isn't enough; \"correct with a safety distance\" is better. You'll find this idea again and again."
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: the SVM",
+            "body": "- **The widest street:** `SVC(kernel='linear', C=1e6)`. There's no setting called *hard margin*, but a huge `C` makes every violation so expensive that it comes to the same (B3.4 explains `C`).\n- **The border** $\\mathbf{w}$ and $b$: `coef_[0]` and `intercept_[0]`. `coef_` only exists for the linear kernel.\n- **The supporters:** `support_vectors_` holds the points, and `support_` holds their row numbers.\n- **Their forces:** `dual_coef_` holds $\\alpha_i y_i$, *with* the sign. So $\\mathbf{w} = \\sum_i \\alpha_i y_i\\mathbf{x}_i$ is `dual_coef_ @ support_vectors_`.\n- **The score** $\\mathbf{w}^T\\mathbf{x} + b$: `decision_function(X)`. It's $\\pm 1$ on the edges.\n- **The width** $\\frac{2}{\\lVert\\mathbf{w}\\rVert}$: there's no attribute for it. Calculate `2 / np.linalg.norm(coef_[0])`.\n\n**Two traps.** `SVC()` uses the RBF kernel by default, not a straight line, so write `kernel='linear'` if you want one. And its training time grows faster than the square of the number of examples. Beyond some ten thousand, take `LinearSVC`, which finds (almost) the same line much faster, but doesn't tell you the support vectors."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -1396,6 +1405,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "after round   1: w = (0.067, 0.733), width 2.716\nafter round   2: w = (0.013, 0.680), width 2.941\nafter round 200: w = (0.000, 0.667), width 3.000\nforces: {(1, 3): 0.222, (2, 6): 0.0, (0, 0): 0.167, (4, 0): 0.056, (2, -3): 0.0}"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: read the street from the model",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import make_blobs\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC, LinearSVC\nX = np.array([(1, 3), (2, 6), (0, 0), (4, 0), (2, -3)], dtype=float)              # two chai, three coffee drinkers\ny = np.array([1, 1, -1, -1, -1])\n\nsvm = SVC(kernel='linear', C=1e6).fit(X, y)                                       # a huge C: (nearly) a hard margin\nw, b = svm.coef_[0], svm.intercept_[0]\nprint('w =', w.round(3), '  b =', round(b, 3), '  width of the street:', round(2 / np.linalg.norm(w), 2))\nprint('support vectors:', svm.support_vectors_.tolist(), '  (rows', svm.support_.tolist(), 'of X)')\nprint('alpha times y:', svm.dual_coef_[0].round(3))\nprint('w from the supporters:', (svm.dual_coef_ @ svm.support_vectors_)[0].round(3))\nprint('scores:', svm.decision_function(X).round(2), '  on the edges: -1 and +1')\n\nbig, labels = make_blobs(600, centers=[(0, 0), (3, 1)], random_state=0)\nbig[:, 1] *= 1000                                                                 # the second feature in another unit\nfor name, model in (('RBF, raw numbers', SVC(C=1)),\n                    ('RBF, standardized', make_pipeline(StandardScaler(), SVC(C=1))),\n                    ('LinearSVC, standardized', make_pipeline(StandardScaler(), LinearSVC(C=1, dual=False)))):\n    model.fit(big[:400], labels[:400])\n    print(f'{name:<25} {model.score(big[400:], labels[400:]):.1%} right on new points')",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "w = [0.    0.667]   b = -1.0   width of the street: 3.0\nsupport vectors: [[0.0, 0.0], [4.0, 0.0], [1.0, 3.0]]   (rows [2, 3, 0] of X)\nalpha times y: [-0.167 -0.056  0.222]\nw from the supporters: [0.    0.667]\nscores: [ 1.  3. -1. -1. -3.]   on the edges: -1 and +1\nRBF, raw numbers          71.0% right on new points\nRBF, standardized         95.0% right on new points\nLinearSVC, standardized   95.5% right on new points"
           }
         },
         {
