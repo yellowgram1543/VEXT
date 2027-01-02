@@ -42,6 +42,7 @@ print("small", *SMALL, sep="\n")
 # by hand
 z = np.array([1.0, 3, 5, 7])
 assert z.mean() == 4 and z.var() == 5 and np.allclose((z - 4) / 5 ** 0.5, [-1.342, -0.447, 0.447, 1.342], atol=0.001)
+assert near(400 - 200 * 1.0 * 0, 400) and near(math.sqrt(2 / 3), 0.816, 0.001) and near(163.3 / 0.8165, 200, 0.1)
 assert near(2 * 1.342 + 10, 12.68, 0.005) and near(0.9 ** 22, 0.0985, 0.0001) and near(0.9 * 0 + 0.1 * 4, 0.4)
 zh, rt = (z - 4) / 5 ** 0.5, 5 ** 0.5
 d = np.array([1.0, 0, 0, 0])
@@ -180,6 +181,14 @@ It usually stands between the matrix and the activation: `Linear â†’ BatchNorm â
         ("The knobs", r"Say, $\gamma = 2$ and $\beta = 10$: $7.32, \; 9.11, \; 10.89, \; 12.68$."),
         ("What's been achieved?", r"Whatever the layer before it does, whether it delivers values around 4 or around 4,000: here, the mean is always 10, and the spread always 2. Only $\gamma$ and $\beta$ can change that, and they change slowly.")],
         "One column per neuron, one row per example. Normalise down the COLUMN: axis=0."),
+    worked("u-we-table", "Three examples, two neurons: read the table in the right direction", [
+        ("The outputs of a layer", r"$Z = \begin{pmatrix} 1 & 200 \\ 2 & 400 \\ 3 & 600 \end{pmatrix}$. Each row is an example, and each column is a neuron."),
+        ("The first column", r"Mean $2$, variance $\frac23$, spread $0.816$. Normalised: $-1.22, \; 0, \; 1.22$."),
+        ("The second column", r"Mean $400$, spread $163.3$. Normalised: $-1.22, \; 0, \; 1.22$."),
+        ("Look!", r"Both columns are the same now. The second neuron was 200 times as loud. For the next layer, this difference no longer exists."),
+        ("Is that a loss?", r"No. *How loud* a neuron is on average says nothing about an example. Interesting is only: *is this example above or below the average?* That's still there."),
+        ("And the next step", r"ReLU lets through what's positive: about half of the examples. So no neuron is always off, and none is always on (C1.3).")],
+        "Batch norm asks for each neuron: compared with the others in this batch, is this example high or low?"),
     callout("u-knobs", "key-idea", "Why first take everything away, and then give it back?", r"""
 It sounds like nonsense: first force the mean to 0, and then allow any mean again by means of $\beta$. Why not leave it out altogether?
 
@@ -233,6 +242,13 @@ The stored numbers aren't weights. They aren't learned with slopes. In PyTorch, 
         ("The consequence", r"If you examine after only 5 steps, the stored numbers are still completely wrong, and the network looks terrible, although it's fine."),
         ("Careful with the name", r"PyTorch calls the 0.1 `momentum`: the share of the *new* value. In momentum for SGD, 0.9 is the share of the *old* one. Exactly the other way round!")],
         "With very short trainings or very small data sets, set the 0.1 higher, or calculate the numbers again at the end with the whole training data."),
+    worked("u-we-company", "One picture, three kinds of company", [
+        ("The picture", r"A neuron delivers $z = 12$ for it. Over the whole training, the mean was $10$ and the spread $2$."),
+        ("In usual company", r"The batch has about the same mean: $\frac{12 - 10}{2} = 1$."),
+        ("Among louder ones", r"The batch has the mean $20$ and the spread $3$: $\frac{12 - 20}{3} = -2.7$. The *same* picture is now far below the average. Behind the ReLU: 0!"),
+        ("All alone", r"Its own mean is $12$: $\frac{0}{0}$, and thanks to $\varepsilon$, 0. Nothing is left of it."),
+        ("In examination mode", r"Always $\frac{12 - 10}{2} = 1$, whatever the others are like.")],
+        "In the training, the small differences in company are useful noise. In the examination, they'd be injustice."),
     compare("u-table-modes", "Two mistakes, two symptoms", ["What was forgotten", "What you see"], [
         ["`eval()` before the examination", "The answer for a picture depends on the other pictures in the batch. With a single picture: all outputs are equal, or there's an error message"],
         ["`train()` after the examination", "The training uses the old stored numbers. The loss suddenly jumps or explodes"],
@@ -283,6 +299,22 @@ For all these cases, there's *layer normalization* (C2.7), which normalises over
         ("A pleasant consequence", r"Even with a batch of 4, that's still 3,136 numbers. They aren't independent, but it's much better than 4. So image layers tolerate small batches better."),
         ("In PyTorch", r"`nn.BatchNorm2d(64)`: 64 pairs of knobs, so 128 numbers to learn, and another 128 that are stored.")],
         "Always ask: for which numbers is the same statistics meant to hold? Average over these."),
+    callout("u-pytorch", "note", "In PyTorch", r"""
+- `nn.BatchNorm1d(n)` for (batch, n), and `nn.BatchNorm2d(channels)` for pictures.
+- `nn.Linear(a, b, bias=False)` in front of it.
+- `net.train()` and `net.eval()` switch over (C3.2). When fine-tuning, call `eval()` for the frozen part as well.
+- `nn.SyncBatchNorm.convert_sync_batchnorm(net)` for several graphics cards.
+- No weight decay for $\gamma$ and $\beta$: they have only one dimension, so they land in the right group by themselves (C2.3).
+
+**With batches of 1** in training mode, PyTorch gives an error message: *Expected more than 1 value per channel when training*. The usual cause: the *last* batch of an epoch consists of a single example. The cure: `drop_last=True` when loading the data (C3.3)."""),
+    worked("u-we-debug", "Good in training, bad in the examination: is it the normalization?", [
+        ("The test", r"Take a batch of *training* pictures. Calculate the loss once in `train()` and once in `eval()` mode, without changing anything."),
+        ("Both about equal?", r"Then the normalization is innocent. Look for overfitting (C2.5)."),
+        ("Very different?", r"Then the stored means don't fit. Why?"),
+        ("Too few steps", r"After 5 steps, the stored values are still far from the truth. Wait, or increase the share of the new value."),
+        ("Too small batches, or dropout in front of it", r"The variance in training is systematically different from the one in the examination."),
+        ("The data have changed during the training", r"For example, because the augmentation was switched off at the end. Then calculate the stored values once more at the end, with 100 batches and without changing any weights.")],
+        "The same data, two modes. This one comparison separates problems of normalization from all the others."),
     worked("u-we-fuse", "For use: make it disappear", [
         ("In the examination, everything is fixed", r"$\mu, \sigma^2, \gamma, \beta$ are ordinary numbers. Then the box is just a stretch and a shift."),
         ("Put it into the layer before it", r"$\gamma\frac{(\mathbf x W + b) - \mu}{s} + \beta = \mathbf x\left(W\frac\gamma s\right) + \left(\frac{(b - \mu)\gamma}{s} + \beta\right)$."),
