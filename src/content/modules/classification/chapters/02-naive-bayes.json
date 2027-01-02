@@ -1001,6 +1001,14 @@
               "answer": "15000",
               "tolerance": 0.5,
               "hint": "One per word and class."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "Bernoulli naive Bayes, and both classes are equally frequent. The word *free* is in $50\\%$ of the spam messages and in $10\\%$ of the normal ones. A *link* is in $40\\%$ of the spam messages and in $20\\%$ of the normal ones. A message has a link, but not the word *free*. What's the probability of spam? (3 decimals)",
+              "answer": "0.526",
+              "tolerance": 0.001,
+              "hint": "Every feature gives a factor for each class, also the one that's missing. Then divide by the sum of both scores."
             }
           ]
         },
@@ -1028,6 +1036,20 @@
               "tests": "_s = {'chai': (0.5, 50, 10), 'coffee': (0.5, 25, 5)}\nassert gaussian_class(35, _s) == 'chai' and gaussian_class(30, _s) == 'coffee'\nassert gaussian_class(35, {'chai': (0.1, 50, 10), 'coffee': (0.9, 25, 5)}) == 'coffee', 'use the prior'\nassert gaussian_class(0, {'wide': (0.5, 0, 10), 'narrow': (0.5, 0, 1)}) == 'narrow', 'a narrow bell is higher: divide by std'",
               "hints": [
                 "The factor $\\frac{1}{\\sqrt{2\\pi}}$ is the same for all classes. The factor $\\frac{1}{\\sigma}$ isn't."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `bernoulli_log_score(x, prior, shares)` for Bernoulli naive Bayes: the logarithm of the prior plus one logarithm for each feature. `x` is a list of 0s and 1s, and `shares` holds the probability of each feature in this class. Round to 3 decimals.",
+              "initialCode": "import math\n\ndef bernoulli_log_score(x, prior, shares):\n    score = math.log(prior)\n    # TODO: add one term for each feature,\n    #       also for the features that are missing\n    return round(score, 3)\n\nmessage = [1, 0]                    # 'free' is there, 'click' isn't\nprint('spam  ', bernoulli_log_score(message, 0.5, [0.6, 0.4]))\nprint('normal', bernoulli_log_score(message, 0.5, [0.2, 0.1]))",
+              "solution": "import math\n\ndef bernoulli_log_score(x, prior, shares):\n    score = math.log(prior)\n    for there, p in zip(x, shares):\n        score += math.log(p if there else 1 - p)\n    return round(score, 3)\n\nmessage = [1, 0]                    # 'free' is there, 'click' isn't\nprint('spam  ', bernoulli_log_score(message, 0.5, [0.6, 0.4]))\nprint('normal', bernoulli_log_score(message, 0.5, [0.2, 0.1]))",
+              "expected": "spam   -1.715\nnormal -2.408",
+              "tests": "import math\nassert bernoulli_log_score([1, 0], 0.5, [0.6, 0.4]) == -1.715, 'the message from the lesson, for spam'\nassert bernoulli_log_score([1, 0], 0.5, [0.2, 0.1]) == -2.408, 'and for normal messages'\nassert bernoulli_log_score([0, 0, 0], 1.0, [0.5, 0.5, 0.5]) == round(3 * math.log(0.5), 3), 'missing features count, too'\nassert bernoulli_log_score([1, 1], 0.2, [0.9, 0.1]) == round(math.log(0.2 * 0.9 * 0.1), 3)\nassert bernoulli_log_score([], 0.3, []) == round(math.log(0.3), 3), 'without any features, only the prior is left'",
+              "hints": [
+                "`zip(x, shares)` walks through the features and their probabilities together.",
+                "If the feature is missing, use the probability that it's missing.",
+                "Add the logarithms instead of multiplying the probabilities."
               ]
             }
           ]
