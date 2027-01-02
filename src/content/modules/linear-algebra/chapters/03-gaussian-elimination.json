@@ -35,6 +35,10 @@
     {
       "term": "solution set",
       "definition": "The collection of all vectors $\\mathbf{x}$ that satisfy every equation in the linear system $A\\mathbf{x} = \\mathbf{b}$ (empty, a single vector, or infinitely many vectors)."
+    },
+    {
+      "term": "special solution",
+      "definition": "A solution of $A\\mathbf{x} = \\mathbf{0}$ in which one free variable is 1 and the other free variables are 0. There's one for each free variable, and together they describe all the solutions."
     }
   ],
   "stages": {
@@ -309,6 +313,97 @@
           }
         },
         {
+          "id": "u-null-recipe",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "The recipe: all the solutions of Ax = 0",
+            "body": "The homogeneous system $A\\mathbf{x} = \\mathbf{0}$ always has the solution $\\mathbf{x} = \\mathbf{0}$. The interesting question is whether there are others, and how to write *all* of them down. This recipe always works:\n\n1. **Row-reduce** $A$ to reduced row echelon form. The right side stays $\\mathbf{0}$ the whole time, so you don't have to write it down.\n2. **Mark the free variables,** which are the unknowns whose columns have no pivot.\n3. **Build one [[special solution]] for each free variable:** set this one to 1 and all the other free variables to 0, and then read the basic variables from the rows.\n4. **Mix them.** Every solution is a sum of multiples of the special solutions. There are as many of them as there are free variables.\n\nIf there are no free variables, then $\\mathbf{x} = \\mathbf{0}$ is the only solution.\n\nTwo names for later: the set of all these solutions is called the *null space* of $A$ (A1.4), and the special solutions form a *basis* of it (A1.6). In other words, you describe infinitely many solutions with a handful of vectors.",
+            "proof": "**Nothing is missing.** Let $\\mathbf{x}$ be any solution whose free variables have the values $t_1, \\dots, t_f$. Mix the special solutions with exactly these numbers. The mixture is a solution as well, and it has the same free variables as $\\mathbf{x}$. But the free variables determine the basic ones, so both vectors are equal. **Nothing is superfluous.** In the place of free variable $k$, special solution $k$ has a 1, and all the others have a 0. So no special solution can be mixed from the others."
+          }
+        },
+        {
+          "id": "u-we-null",
+          "type": "worked-example",
+          "title": "Two free variables, two special solutions",
+          "content": "Find all the solutions of $A\\mathbf{x} = \\mathbf{0}$ for $A = \\begin{bmatrix} 1 & 2 & 1 & 4 \\\\ 2 & 4 & 3 & 11 \\\\ 1 & 2 & 0 & 1 \\end{bmatrix}$.",
+          "data": [
+            {
+              "label": "Clear column 1",
+              "content": "$R_2 \\leftarrow R_2 - 2R_1$ and $R_3 \\leftarrow R_3 - R_1$ give $\\begin{bmatrix} 1 & 2 & 1 & 4 \\\\ 0 & 0 & 1 & 3 \\\\ 0 & 0 & -1 & -3 \\end{bmatrix}$."
+            },
+            {
+              "label": "Clear column 3",
+              "content": "Column 2 has no pivot, so the next one is in column 3. $R_3 \\leftarrow R_3 + R_2$ and $R_1 \\leftarrow R_1 - R_2$ give $\\begin{bmatrix} 1 & 2 & 0 & 1 \\\\ 0 & 0 & 1 & 3 \\\\ 0 & 0 & 0 & 0 \\end{bmatrix}$."
+            },
+            {
+              "label": "Mark the free variables",
+              "content": "The pivots are in columns 1 and 3, so $x_2$ and $x_4$ are free. The rows say $x_1 = -2x_2 - x_4$ and $x_3 = -3x_4$."
+            },
+            {
+              "label": "First special solution",
+              "content": "With $x_2 = 1$ and $x_4 = 0$, we get $x_1 = -2$ and $x_3 = 0$, so $\\mathbf{s}_1 = (-2, 1, 0, 0)$."
+            },
+            {
+              "label": "Second special solution",
+              "content": "With $x_2 = 0$ and $x_4 = 1$, we get $x_1 = -1$ and $x_3 = -3$, so $\\mathbf{s}_2 = (-1, 0, -3, 1)$."
+            },
+            {
+              "label": "All the solutions",
+              "content": "$\\mathbf{x} = s\\,(-2, 1, 0, 0) + t\\,(-1, 0, -3, 1)$ for any numbers $s$ and $t$."
+            },
+            {
+              "label": "Check one of them",
+              "content": "Put $\\mathbf{s}_2$ into row 2 of the original matrix: $2 \\cdot (-1) + 3 \\cdot (-3) + 11 \\cdot 1 = 0$ ✓."
+            }
+          ],
+          "meta": {
+            "insight": "The numbers in the special solutions are the entries of the free columns with the opposite sign. With some practice, you can read them straight off the reduced form."
+          }
+        },
+        {
+          "id": "u-we-which-b",
+          "type": "worked-example",
+          "title": "For which right-hand sides is there a solution at all?",
+          "content": "Take the same matrix $A$, but now with an unknown right side $\\mathbf{b} = (b_1, b_2, b_3)$. For which $\\mathbf{b}$ can $A\\mathbf{x} = \\mathbf{b}$ be solved? And what are all the solutions for $\\mathbf{b} = (3, 7, 2)$?",
+          "data": [
+            {
+              "label": "Carry the letters along",
+              "content": "Do the same row operations with $[A \\mid \\mathbf{b}]$. The right side becomes $b_2 - 2b_1$ in row 2, and $(b_3 - b_1) + (b_2 - 2b_1) = b_3 + b_2 - 3b_1$ in row 3."
+            },
+            {
+              "label": "Read the zero row",
+              "content": "Row 3 now says $0 = b_3 + b_2 - 3b_1$. This is the only condition: the system can be solved exactly when $b_3 + b_2 = 3b_1$."
+            },
+            {
+              "label": "Test our right side",
+              "content": "For $(3, 7, 2)$, we get $2 + 7 = 9$ and $3 \\cdot 3 = 9$ ✓. For $(1, 1, 1)$, it would be $2 \\neq 3$, so there's no solution."
+            },
+            {
+              "label": "One particular solution",
+              "content": "Set both free variables to 0. Then $x_3 = b_2 - 2b_1 = 1$ and $x_1 = b_1 - x_3 = 2$, so $\\mathbf{x}_p = (2, 0, 1, 0)$."
+            },
+            {
+              "label": "Add the homogeneous part",
+              "content": "$\\mathbf{x} = (2, 0, 1, 0) + s\\,(-2, 1, 0, 0) + t\\,(-1, 0, -3, 1)$. The second half comes from the example above, and it's the same for every right side."
+            }
+          ],
+          "meta": {
+            "insight": "Every zero row of $A$ puts one condition on $\\mathbf{b}$. The right sides that pass all the conditions form the *column space* of $A$, which you'll meet in A1.4."
+          }
+        },
+        {
+          "id": "u-qc-special",
+          "type": "quick-check",
+          "data": {
+            "question": "The reduced form of $A$ is $\\begin{bmatrix} 1 & 3 & 0 \\\\ 0 & 0 & 1 \\end{bmatrix}$. Build the special solution with $x_2 = 1$. What's its first entry $x_1$?",
+            "format": "numeric",
+            "answer": "-3",
+            "tolerance": 0.001,
+            "explanation": "Row 1 says $x_1 + 3x_2 = 0$, so $x_1 = -3$. Row 2 says $x_3 = 0$, and the special solution is $(-3, 1, 0)$."
+          }
+        },
+        {
           "id": "u-we-none",
           "type": "worked-example",
           "title": "How does Gaussian elimination reveal a system with no solution?",
@@ -451,6 +546,7 @@
               "Gaussian elimination reaches row echelon form (a staircase of pivots); back-substitution then solves from the bottom up.",
               "A row $[0 \\cdots 0 \\mid c]$ with $c \\neq 0$ means no solution. Otherwise, columns without pivots are free variables (infinitely many solutions); no free variables means one solution.",
               "General solution = one particular solution + every solution of $A\\mathbf{x} = \\mathbf{0}$.",
+              "To solve $A\\mathbf{x} = \\mathbf{0}$, build one special solution for each free variable (this one is 1, and the other free ones are 0). Every solution is a mixture of them.",
               "Row-reducing $[A \\mid I]$ to $[I \\mid A^{-1}]$ computes the inverse."
             ],
             "formulas": [
@@ -616,6 +712,17 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "   1     1     1     6\n   0     2     1     7\n   0     0   3/2   9/2\n\n1 2 3"
+          }
+        },
+        {
+          "id": "r-code-null",
+          "type": "runnable-code",
+          "title": "All the solutions of Ax = 0, found by a program",
+          "data": {
+            "code": "from fractions import Fraction as F\n\ndef rref(rows):\n    M, pivots, r = [[F(x) for x in row] for row in rows], [], 0\n    for c in range(len(M[0])):\n        p = next((i for i in range(r, len(M)) if M[i][c] != 0), None)\n        if p is None:\n            continue                                  # no pivot here: this unknown is free\n        M[r], M[p] = M[p], M[r]\n        M[r] = [x / M[r][c] for x in M[r]]\n        for i in range(len(M)):\n            if i != r:\n                M[i] = [x - M[i][c] * y for x, y in zip(M[i], M[r])]\n        pivots.append(c)\n        r += 1\n    return M, pivots\n\ndef special_solutions(A):\n    R, pivots = rref(A)\n    n, result = len(A[0]), []\n    for free in [c for c in range(n) if c not in pivots]:\n        x = [F(0)] * n\n        x[free] = F(1)                                # this free variable is 1, the others stay 0\n        for row, p in zip(R, pivots):\n            x[p] = -row[free]                         # the sign flips when it changes sides\n        result.append(x)\n    return result\n\nA = [[1, 2, 1, 4], [2, 4, 3, 11], [1, 2, 0, 1]]\nS = special_solutions(A)\nfor x in S:\n    print('special solution', [int(v) for v in x], '  A x =', [int(sum(a * v for a, v in zip(row, x))) for row in A])\n\nmix = [3 * u - 2 * v for u, v in zip(*S)]\nprint('3 times the first minus 2 times the second:', [int(v) for v in mix], '  A x =', [int(sum(a * v for a, v in zip(row, mix))) for row in A])",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "special solution [-2, 1, 0, 0]   A x = [0, 0, 0]\nspecial solution [-1, 0, -3, 1]   A x = [0, 0, 0]\n3 times the first minus 2 times the second: [-4, 3, 6, -2]   A x = [0, 0, 0]"
           }
         },
         {
