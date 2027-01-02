@@ -60,10 +60,11 @@
           "id": "u-we-shapes",
           "type": "worked-example",
           "title": "Reading the shapes of real data",
+          "content": "Read the axis shapes of real image and text tensors — `(3, 224, 224)`, `(32, 3, 224, 224)`, and `(8, 128, 512)` — and see what each axis and index means.",
           "data": [
             {
               "label": "A colour picture",
-              "content": "`(3, 224, 224)`: three colours, each with 224 rows and 224 columns."
+              "content": "A colour picture has shape `(3, 224, 224)`: three colours, each with 224 rows and 224 columns."
             },
             {
               "label": "A batch of pictures",
@@ -71,7 +72,7 @@
             },
             {
               "label": "Texts",
-              "content": "`(8, 128, 512)`: 8 texts, 128 words each, 512 numbers for each word."
+              "content": "A batch of texts has shape `(8, 128, 512)`: 8 texts, 128 words each, and 512 numbers per word."
             },
             {
               "label": "What does position [2, 5] mean?",
@@ -288,6 +289,7 @@
           "id": "u-we-broadcast",
           "type": "worked-example",
           "title": "Three cases, step by step",
+          "content": "Apply NumPy's broadcasting rules to pairs of shapes — including $(5, 4)$ with a vector and $(8, 7, 6)$ from $(1, 7, 1)$ — and see how `v[:, None]` and `keepdims=True` prevent shape bugs.",
           "data": [
             {
               "label": "(5, 4) and (4,)",
@@ -491,10 +493,11 @@
           "id": "u-we-einsum",
           "type": "worked-example",
           "title": "The first einsum by hand",
+          "content": "Evaluate `einsum` expression `'ij,j->i'` by hand for $A = \\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}$ and $v = (5, 6)$, and compare it with `'ij,j->ij'`.",
           "data": [
             {
               "label": "The task",
-              "content": "`'ij,j->i'` with $A = \\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}$ and $v = (5, 6)$."
+              "content": "Evaluate `'ij,j->i'` on $A = \\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}$ and $v = (5, 6)$."
             },
             {
               "label": "Read it",
@@ -502,11 +505,11 @@
             },
             {
               "label": "For i = 0",
-              "content": "$j = 0$: $1 \\cdot 5$. $j = 1$: $2 \\cdot 6$. Sum: $17$."
+              "content": "For $j = 0$ we get $1 \\cdot 5$, and for $j = 1$ we get $2 \\cdot 6$, which sum to $17$."
             },
             {
               "label": "For i = 1",
-              "content": "$3 \\cdot 5 + 4 \\cdot 6 = 39$."
+              "content": "The second row gives $3 \\cdot 5 + 4 \\cdot 6 = 39$."
             },
             {
               "label": "The result",
@@ -575,6 +578,7 @@
           "id": "u-we-attention",
           "type": "worked-example",
           "title": "The heart of a transformer in one line",
+          "content": "You have 8 texts, each with 128 questions and 128 keys of length 64. Express all question-key dot products per text in a single `einsum` line.",
           "data": [
             {
               "label": "The situation",
@@ -582,11 +586,11 @@
             },
             {
               "label": "Give names",
-              "content": "Questions: $(b, q, d)$. Keys: $(b, k, d)$. Target output: $(b, q, k)$."
+              "content": "Name the axes: questions $(b, q, d)$, keys $(b, k, d)$, and target output $(b, q, k)$."
             },
             {
               "label": "Write it down",
-              "content": "`einsum('bqd,bkd->bqk', Q, K)`—and you're done."
+              "content": "Write `einsum('bqd,bkd->bqk', Q, K)` and you're done."
             },
             {
               "label": "Check it",
@@ -614,6 +618,7 @@
           "id": "u-we-order",
           "type": "worked-example",
           "title": "The same result, 100 times cheaper",
+          "content": "Compare the number of multiplications needed to compute $A \\cdot B \\cdot C$ for matrices of shapes $(10, 1000)$, $(1000, 5)$, and $(5, 500)$ in the two orders $(AB)C$ versus $A(BC)$.",
           "data": [
             {
               "label": "The task",
