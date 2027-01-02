@@ -100,26 +100,27 @@
           "id": "u-we",
           "type": "worked-example",
           "title": "One new customer goes through the chain",
+          "content": "A fitted pipeline holds a scaler (mean 20, spread 3) and a linear model ($w = 5, b = 1$). Trace one new customer with value 26 through `predict`.",
           "data": [
             {
               "label": "After fit",
-              "content": "The scaler has learned the mean 20 and the standard deviation 3. The linear model has learned $w = 5$ and $b = 1$."
+              "content": "The scaler learned mean 20 and standard deviation 3, while the linear model learned $w = 5$ and $b = 1$."
             },
             {
               "label": "New value",
-              "content": "A customer comes with 26."
+              "content": "A new customer arrives with value 26."
             },
             {
               "label": "Scale",
-              "content": "$\\frac{26 - 20}{3} = 2$. Nothing new is learned."
+              "content": "Scaling gives $\\frac{26 - 20}{3} = 2$, learning nothing new."
             },
             {
               "label": "Predict",
-              "content": "$5 \\cdot 2 + 1 = 11$."
+              "content": "The model predicts $5 \\cdot 2 + 1 = 11$."
             }
           ],
           "meta": {
-            "insight": "A single customer is enough. With his own mean and standard deviation (0!), nobody could calculate anything."
+            "insight": "One single customer is enough, whereas using their own mean and standard deviation (0!) would make calculation impossible."
           }
         },
         {
@@ -408,7 +409,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Useful extras",
-          "content": "**Prepare the target too.** `TransformedTargetRegressor(regressor=pipe, func=np.log1p, inverse_func=np.expm1)` trains on the logarithm of the target and converts the predictions back automatically (B6.1).\n\n**Look inside.** `pipe.named_steps[\"model\"].coef_` shows the weights, and `pipe[:-1].get_feature_names_out()` the matching column names. Without the names, weights after one-hot encoding are unreadable.\n\n**Save time.** With `memory=\"folder\"`, a pipeline remembers the results of expensive steps. That's worth it if you try many models on the same preparation.\n\n**Swap whole steps.** In the grid, you can replace an entire step: `{\"model\": [Ridge(), RandomForestRegressor()]}`. Even `\"passthrough\"` is allowed, to skip a step. So you can test whether scaling helps at all.\n\n**Choosing columns by type.** `make_column_selector(dtype_include=\"number\")` finds all the number columns by itself. Practical, but dangerous with postcodes.\n\n**Beyond scikit-learn.** For large projects, there are tools that chain whole programs: load the data, check it, train, test, publish. The idea is the same as on Meena's card, only with more steps and with a schedule.",
+          "content": "**Prepare the target too.** `TransformedTargetRegressor(regressor=pipe, func=np.log1p, inverse_func=np.expm1)` trains on the target's logarithm and converts predictions back automatically (B6.1).\n\n**Look inside.** `pipe.named_steps[\"model\"].coef_` shows the weights, and `pipe[:-1].get_feature_names_out()` gives matching column names so one-hot weights stay readable.\n\n**Save time.** Setting `memory=\"folder\"` caches expensive steps, saving work when testing many models on the same preparation.\n\n**Swap whole steps.** Inside a grid, replace an entire step: `{\"model\": [Ridge(), RandomForestRegressor()]}`. Use `\"passthrough\"` to skip a step and test whether scaling helps.\n\n**Choosing columns by type.** `make_column_selector(dtype_include=\"number\")` selects every numeric column automatically — handy, though risky with postcodes.\n\n**Beyond scikit-learn.** Large projects chain whole programs to load, check, train, test, and publish — the same idea as Meena's card, just with more steps and a schedule.",
           "data": {
             "level": "advanced"
           }
@@ -417,7 +418,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**A famous mistake in science.** In studies with gene data (few patients, thousands of genes), the genes were repeatedly chosen with all the data first, and only then was the model tested. Several celebrated results turned out to be pure chance. The experiment in the next stage shows you how easily that happens.\n\n**Two teams, two truths.** One team trains in Python, and another one rebuilds the preparation for the app in a different language. A median here, a mean there, and the model is worse than in the test, without any error message. A packed pipeline prevents this.\n\n**Retraining at night.** Many models are trained anew every day with fresh data. Nobody sits there and checks each step. That only works if everything runs in one chain.\n\n**Explaining a decision.** \"Why was I rejected in March?\" With a saved pipeline, a data version and a seed, you can repeat the calculation from March exactly.\n\n**Working in a team.** A pipeline is also a document: in twenty lines, a colleague sees everything that happens to the data."
+          "content": "**A famous mistake in science.** Gene studies with few patients and thousands of genes often picked genes on all data before testing, turning pure chance into celebrated results. The next stage shows how easily that happens.\n\n**Two teams, two truths.** One team trains in Python while another rebuilds preprocessing in a different language. Tiny mismatches like median versus mean quietly degrade production without errors; one packed pipeline prevents this.\n\n**Retraining at night.** Many models retrain daily on fresh data with nobody watching each step, which only works inside one chain.\n\n**Explaining a decision.** A saved pipeline, data version, and seed let you reproduce exactly why someone was rejected in March.\n\n**Working in a team.** A pipeline doubles as documentation, letting a colleague read everything done to the data in twenty lines."
         },
         {
           "id": "u-summary",
