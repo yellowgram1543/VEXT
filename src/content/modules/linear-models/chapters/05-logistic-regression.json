@@ -1003,6 +1003,15 @@
           "content": "**The last layer.** A neural network for yes/no questions ends with exactly this: a weighted sum, a sigmoid and the log-loss. Everything before it only serves to find good features for a logistic regression (C1.2).\n\n**One neuron.** Logistic regression *is* a single neuron. If you understand this chapter, you've already understood the smallest neural network and its training.\n\n**Credit scoring.** Banks have used logistic models for decades. Each feature adds or subtracts points, and this can be explained to customers and authorities.\n\n**Medicine.** A sentence like \"this habit multiplies the odds of the illness by 2.5\" usually comes from the weight of a logistic regression. Careful when reading: odds aren't probabilities. Only for rare events are the two nearly the same.\n\n**Advertising.** \"Will this person click?\" is predicted billions of times a day, often by very large logistic models, because they're fast and give usable probabilities.\n\n**The baseline.** For every classification problem on tables, train a logistic regression first. It's surprisingly often hard to beat."
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: logistic regression",
+            "body": "- **The model** $p = \\sigma(\\mathbf{w}^T\\mathbf{x} + b)$: `LogisticRegression().fit(X, y)`.\n- **The weights** $\\mathbf{w}$ and $b$: `coef_[0]` and `intercept_[0]`. `coef_` is a table with one row, and that explains the `[0]`.\n- **The score** $z$ (the log-odds): `decision_function(X)`.\n- **The probability** $p$: `predict_proba(X)[:, 1]`. Column 0 is the probability of the *other* class.\n- **The decision:** `predict(X)` always cuts at $0.5$. For another threshold, write `predict_proba(X)[:, 1] > 0.2`.\n- **The odds factor** $e^{w}$: `np.exp(coef_[0])`.\n\n**Three traps.**\n\n- **`C` is the penalty turned upside down.** scikit-learn minimises $C\\sum_i \\ell_i + \\frac12\\lVert\\mathbf{w}\\rVert^2$, so a *small* `C` means a *strong* penalty. From version 1.10 on, the setting is called `alpha`, with `alpha = 1/C`, and `C` gives a warning.\n- **A penalty is always switched on** ($C = 1$). If you want the plain weights from this chapter, choose a huge `C`, such as `1e6`.\n- **Scale first,** or the penalty treats the features unfairly. Then a weight means *one standard deviation more*. For one original unit, divide it by `scaler.scale_`."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -1161,6 +1170,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "step  1: w = 0.000   pulls: +1.00  -0.50  -0.50  +1.00   sum +1.000\nstep  2: w = 0.250   pulls: +0.76  -0.56  -0.56  +0.76   sum +0.386\nstep  3: w = 0.346   pulls: +0.67  -0.59  -0.59  +0.67   sum +0.162\nstep 12: w = 0.420   pulls: +0.60  -0.60  -0.60  +0.60   sum +0.000\ntry it: change the second label to 0 and the third one to 1, and look at w after 1000 steps"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: weights, odds and the strength of the penalty",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import log_loss\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nrng = np.random.default_rng(0)\nn = 600\nX = np.c_[rng.poisson(4, n), rng.integers(0, 2, n), rng.normal(300, 100, n)]      # visits, has a card, rupees per visit\nscore = -2 + 0.5 * X[:, 0] + 1.2 * X[:, 1]                                        # the rupees don't matter\ny = (rng.random(n) < 1 / (1 + np.exp(-score))).astype(int)                        # 1 = comes back\nX_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)\n\nmodel = make_pipeline(StandardScaler(), LogisticRegression(C=1.0)).fit(X_train, y_train)\nscaler, clf = model[0], model[-1]\nprint('accuracy on new customers:', round(model.score(X_test, y_test), 2), '  log-loss:', round(log_loss(y_test, model.predict_proba(X_test)), 2))\n\nZ = scaler.transform(X_test[:3])\nby_hand = 1 / (1 + np.exp(-(Z @ clf.coef_[0] + clf.intercept_[0])))               # sigmoid(w x + b)\nprint('predict_proba:', model.predict_proba(X_test[:3])[:, 1].round(3), '  by hand:', by_hand.round(3))\nfor name, w, s in zip(['visits', 'card', 'rupees'], clf.coef_[0], scaler.scale_):\n    print(f'{name:<7} one more unit multiplies the odds by {np.exp(w / s):.2f}')  # w / s: back to the original unit\n\np = model.predict_proba(X_train)[:, 1]\npull = scaler.transform(X_train).T @ (p - y_train)                                # the sum of (p - y) x\nprint('w + C * pull is 0:', np.allclose(clf.coef_[0] + 1.0 * pull, 0, atol=0.01))\nfor C in (0.001, 0.1, 10):\n    small = make_pipeline(StandardScaler(), LogisticRegression(C=C)).fit(X_train, y_train)\n    print(f'C = {C:<5}  weights', small[-1].coef_[0].round(2))",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "accuracy on new customers: 0.71   log-loss: 0.54\npredict_proba: [0.744 0.732 0.519]   by hand: [0.744 0.732 0.519]\nvisits  one more unit multiplies the odds by 1.66\ncard    one more unit multiplies the odds by 2.72\nrupees  one more unit multiplies the odds by 1.00\nw + C * pull is 0: True\nC = 0.001  weights [ 0.07  0.04 -0.02]\nC = 0.1    weights [ 0.84  0.43 -0.26]\nC = 10     weights [ 0.98  0.51 -0.31]"
           }
         },
         {
