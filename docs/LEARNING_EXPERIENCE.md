@@ -51,6 +51,7 @@ In use:
 | Three novels by Jane Austen, 1811 to 1817 (Project Gutenberg selection of NLTK) | the same address, `gutenberg.zip` | Copyright has expired | D1.2 (measured tables) |
 | All 18 books of the same selection, 2.1 million words | the same file | Copyright has expired | D1.4, D1.5 (measured tables) |
 | GloVe vectors, 50 numbers, 400,000 words (Pennington, Socher, Manning 2014) | `github.com/RaRe-Technologies/gensim-data/releases/download/glove-wiki-gigaword-50/glove-wiki-gigaword-50.gz`, checked with SHA-256 | Public domain (PDDL) | D1.5 (notebook) |
+| Universal Declaration of Human Rights in many languages | `raw.githubusercontent.com/nltk/nltk_data/550b6625bcef1f2abff2ff770a5a0d272c9c6b2a/packages/corpora/udhr2.zip` | Public domain | D1.6 (notebook) |
 | Bike Sharing, 731 days in Washington, D.C. (Fanaee-T, Gama 2013, UCI) | `raw.githubusercontent.com/christophM/interpretable-ml-book/8f470c85e5ed4ebd69de74425cb9832f1bdc25eb/data/bike-sharing-daily.csv` | CC BY 4.0 (UCI) | B2.7 |
 
 ## 4. Data detective problems

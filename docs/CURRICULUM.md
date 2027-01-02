@@ -692,7 +692,7 @@ Update the status as chapters are finished: `todo` → `draft` → `reviewed` �
 | C1 Neural Networks | 8 | 8 draft (`01-perceptron`, `02-multilayer-perceptron`, `03-activation-functions`, `04-why-hidden-layers-work`, `05-loss-functions`, `06-backpropagation-by-hand`, `07-backpropagation-with-matrices`, `08-training-a-network`), 0 todo |
 | C2 Training Deep Nets | 10 | 10 draft (`01-weight-initialization`, `02-momentum-and-rmsprop`, `03-adam-and-adamw`, `04-learning-rate-schedules`, `05-regularization`, `06-batch-normalization`, `07-layer-norm-and-rmsnorm`, `08-residual-connections`, `09-debugging-training`, `10-build-your-own-framework`). Module content complete |
 | C3 PyTorch | 8 | 8 draft (`01-tensors-and-autograd`, `02-nn-module`, `03-datasets-and-dataloaders`, `04-the-training-loop`, `05-gpu-saving-loading`, `06-faster-training`, `07-jax`, `08-final-project`). Module content complete |
-| D1 Text and Words | 8 | 5 draft (`01-cleaning-text`, `02-n-gram-language-models`, `03-sentiment-and-honest-labels`, `04-word2vec`, `05-glove-fasttext-and-bias`), 3 todo |
+| D1 Text and Words | 8 | 6 draft (`01-cleaning-text`, `02-n-gram-language-models`, `03-sentiment-and-honest-labels`, `04-word2vec`, `05-glove-fasttext-and-bias`, `06-subword-tokenizers`), 2 todo |
 | D2 Networks That Read and Write | 10 | todo |
 | D3 Structure in Sentences | 8 | todo |
 | D4 Finding and Understanding | 10 | todo |

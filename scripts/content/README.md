@@ -34,12 +34,14 @@ scripts/content/
     d1_3_sentiment.py                # generates chapters/03-sentiment-and-honest-labels.json
     d1_4_word2vec.py                 # generates chapters/04-word2vec.json (needs gensim and scipy)
     d1_5_glove.py                    # generates chapters/05-glove-fasttext-and-bias.json and its notebook (needs gensim and scikit-learn)
+    d1_6_subword.py                  # generates chapters/06-subword-tokenizers.json and its notebook (needs tiktoken and sentencepiece)
     solutions/
       01-cleaning-text.apply.py
       02-n-gram-language-models.apply.py
       03-sentiment-and-honest-labels.apply.py
       04-word2vec.apply.py
       05-glove-fasttext-and-bias.apply.py
+      06-subword-tokenizers.apply.py
   training-deep-nets/
     lab.py                           # torch experiments behind the measured tables of C2
     c2_1_initialization.py           # generates chapters/01-weight-initialization.json
