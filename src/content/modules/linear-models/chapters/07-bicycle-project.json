@@ -84,6 +84,7 @@
           "id": "u-we-look",
           "type": "worked-example",
           "title": "Two things at the same time",
+          "content": "Look at daily bicycle rentals across the months of 2011 and 2012. What two patterns appear in the numbers, and why do they matter for forecasting?",
           "data": [
             {
               "label": "The seasons",
@@ -91,19 +92,19 @@
             },
             {
               "label": "The growth",
-              "content": "April 2012 has far more rentals than April 2011: 5,807 instead of 3,162. The rental is new, and becomes better known."
+              "content": "April 2012 has far more rentals than April 2011, with 5,807 instead of 3,162. The rental service is new, so it is becoming better known."
             },
             {
               "label": "How large is the growth?",
-              "content": "On average over the year, from $3{,}406$ to $5{,}600$ per day. That's a factor of $1.64$."
+              "content": "The yearly average rises from $3{,}406$ to $5{,}600$ per day, which is a factor of $1.64$."
             },
             {
               "label": "Why does this matter so much?",
-              "content": "Whoever learns only from 2011 has never seen a day with 7,000 rentals. And *like a year ago* will be far too low."
+              "content": "Anyone who learns only from 2011 has never seen a day with 7,000 rentals. That also means *like a year ago* will be far too low."
             },
             {
               "label": "The name for it",
-              "content": "If the level of a series rises or falls for a long time, this is a **[[trend]]**. What returns every year is a **[[season]]**. Both are in our data, and you mustn't mix them up."
+              "content": "When the level of a series rises or falls for a long time, we call it a **[[trend]]**. What returns every year is a **[[season]]**, and both are in our data."
             }
           ],
           "meta": {
@@ -116,7 +117,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Stage 2: Look, and distrust",
-            "body": "This table has been used in thousands of courses. It has no empty fields, and no duplicates. And still, there are mistakes in it. So for each column, ask:\n\n1. **What does it mean,** and in which unit?\n2. **When was it known?** In the evening before, or only afterwards?\n3. **Which values are impossible?**\n4. **Do two columns contradict each other?**\n5. **Is a column too good to be true?**"
+            "body": "This table has been used in thousands of courses, and it has no empty fields or duplicates. Even so, it still contains mistakes, so ask five questions about each column:\n\n1. **What does it mean,** and in which unit?\n2. **When was it known?** Was it known the evening before, or only afterwards?\n3. **Which values are impossible?**\n4. **Do two columns contradict each other?**\n5. **Is a column too good to be true?**"
           }
         },
         {
@@ -135,6 +136,7 @@
           "id": "u-we-detective",
           "type": "worked-example",
           "title": "Four finds",
+          "content": "You check the bicycle rental table for errors and suspicious columns. What four problems turn up, and how should you handle each one?",
           "data": [
             {
               "label": "10 March 2011: a humidity of 0%",
@@ -142,23 +144,23 @@
             },
             {
               "label": "17 August 2012: 26 degrees, and it feels like 0",
-              "content": "Each of the two numbers is possible on its own. Only *together* do they make no sense. We found it with a line: fit *feels* from *degrees*, and look for the largest residual. So regression is also a tool for finding mistakes."
+              "content": "Each of the two numbers looks possible on its own, and they only stop making sense *together*. We found it by fitting a line from *degrees* to *feels* and checking the largest residual. That makes regression a tool for finding mistakes too."
             },
             {
               "label": "29 October 2012: 22 rentals",
-              "content": "A mistake? No! On this day, Hurricane Sandy came. The number is right, and the day is unusual. So it stays in."
+              "content": "Is this a mistake? No, because Hurricane Sandy arrived on this day. The number is right and the day is simply unusual, so it stays in the data."
             },
             {
               "label": "`casual + registered = cnt`",
-              "content": "On all 731 days. Two columns that together *are* the answer. More about this in a moment."
+              "content": "This holds on all 731 days, giving two columns that together *are* the answer. We will look closer at this in a moment."
             },
             {
               "label": "What's the difference between the first three?",
-              "content": "A wrong value you repair. A strange but true value you keep. To find out which one it is, you don't need statistics. You need a newspaper."
+              "content": "You repair a wrong value, and you keep a strange but true value. To tell which one it is, you need a newspaper rather than statistics."
             }
           ],
           "meta": {
-            "insight": "Write down each find, and what you decided. In a year, somebody will ask."
+            "insight": "Write down every find and what you decided to do about it. In a year, someone will ask."
           }
         },
         {
@@ -177,26 +179,27 @@
           "id": "u-we-leak",
           "type": "worked-example",
           "title": "Ask the evening before",
+          "content": "Before building a model, you check which columns are actually available when Ravi makes his decision the evening before. Which columns leak the future, and why is measured weather tricky?",
           "data": [
             {
               "label": "`casual` and `registered`",
-              "content": "How many people rented without being members, and how many with. Together, that's everybody."
+              "content": "These columns count how many people rented without being members and how many rented with membership. Together, they add up to everybody."
             },
             {
               "label": "Why must we not use them?",
-              "content": "They're counted *tomorrow*. In the evening, when Ravi decides, these two fields are empty."
+              "content": "They are counted *tomorrow*. In the evening, when Ravi decides, both fields are still empty."
             },
             {
               "label": "Would you notice it from the result?",
-              "content": "An average miss of 0.0: here, yes. But if you take only `registered`, you get a model that's merely *suspiciously good*. And then many people are pleased, instead of distrusting it."
+              "content": "An average miss of 0.0 makes the leak obvious here. If you keep only `registered`, though, the model is just *suspiciously good*, and many people celebrate instead of distrusting it."
             },
             {
               "label": "And the weather of the day?",
-              "content": "Good question! The table contains the weather as it was *measured*. Ravi only has the *forecast*. So our result will be a little too good. We can't repair this, because nobody saved the old forecasts. But it belongs in the report."
+              "content": "The table holds the weather as it was *measured*, while Ravi only has the *forecast*. Our result will look a little too good, and we cannot fix it because nobody saved the old forecasts. Still, it belongs in the report."
             }
           ],
           "meta": {
-            "insight": "For each column: could I have filled it in the evening before? If not, out with it. This is called a *leak* (B1.2)."
+            "insight": "For each column, ask whether you could have filled it in the evening before. If not, leave it out, because it is a *leak* (B1.2)."
           }
         },
         {
@@ -263,6 +266,7 @@
           "id": "u-we-split",
           "type": "worked-example",
           "title": "Why is the mixed grade so much better?",
+          "content": "Compare splitting the rental days at random against splitting from past to future. Why is the random-split error of 582 misleading compared with 871?",
           "data": [
             {
               "label": "Mixed at random: wrong by 582",
@@ -270,15 +274,15 @@
             },
             {
               "label": "Past → future: wrong by 871",
-              "content": "Now it doesn't know anything about October. That's how it will be for Ravi."
+              "content": "Here the model knows nothing about October. That matches the real task Ravi faces."
             },
             {
               "label": "So how large is the self-deception?",
-              "content": "$\\frac{871}{582} \\approx 1.5$. In real life, the error is one and a half times as large as promised."
+              "content": "The ratio is $\\frac{871}{582} \\approx 1.5$. In real life, the error is one and a half times as large as the random split promised."
             },
             {
               "label": "When may you mix?",
-              "content": "If the examples have no order, and have nothing to do with each other. For example, 1,000 flowers on a meadow. With days, weeks and customers who return, nearly never."
+              "content": "You may mix examples when they have no order and nothing to do with each other, like 1,000 flowers on a meadow. With days, weeks, and returning customers, you almost never may."
             }
           ],
           "meta": {
@@ -310,34 +314,35 @@
           "id": "u-we-simple",
           "type": "worked-example",
           "title": "What the five rules tell you",
+          "content": "Five simple rules are tested as forecasts for the bicycle rentals, from the overall mean down to the last seven days. What does each rule's error teach you about the data?",
           "data": [
             {
               "label": "Always the mean so far: 2,071",
-              "content": "Hopeless. The mean contains the whole small year 2011."
+              "content": "This rule is hopeless because the mean still includes all of the much smaller year 2011."
             },
             {
               "label": "Like a year ago: 2,300",
-              "content": "Even worse! The season is right, but the growth is missing."
+              "content": "This is even worse. The season is right, but the growth is missing."
             },
             {
               "label": "Like last week: 1,003",
-              "content": "The same weekday, and the level is nearly right. But the weather has changed."
+              "content": "It matches the same weekday and gets the level nearly right, but the weather has changed."
             },
             {
               "label": "Like yesterday: 847",
-              "content": "Meena's rule. Level and season are right."
+              "content": "This is Meena's rule, and it gets both the level and the season right."
             },
             {
               "label": "Mean of the last seven days: 784",
-              "content": "The best one here. One single day is random, and a mean of seven is calmer (A5.5)."
+              "content": "This is the best simple rule here. A single day is noisy, while a mean of seven is calmer (A5.5)."
             },
             {
               "label": "What did we learn from this?",
-              "content": "The most important thing is the *level at the moment*. Any model that doesn't know it will have a hard time. We'd never have noticed this if we'd begun with the model."
+              "content": "The most important factor is the *level at the moment*, and any model that does not know it will struggle. We would never have noticed that if we had started with the model."
             }
           ],
           "meta": {
-            "insight": "Simple rules aren't only a yardstick. They also show what the data are made of."
+            "insight": "Simple rules are not just a yardstick. They also show what the data are made of."
           }
         },
         {
@@ -472,34 +477,35 @@
           "id": "u-we-hand",
           "type": "worked-example",
           "title": "One forecast by hand",
+          "content": "Using a linear model with temperature hinges and a yearly trend learned from the first 609 days, predict the rentals for 1 September 2012 at 25 degrees. What does the yearly slope assume?",
           "data": [
             {
               "label": "The model",
-              "content": "Four columns, learned from the first 609 days, rounded: $568 + 145 \\cdot \\text{degrees} - 99 \\cdot \\max(0, \\text{degrees} - 20) - 324 \\cdot \\max(0, \\text{degrees} - 27) + 2006 \\cdot \\text{years}$."
+              "content": "Here are the four columns learned from the first 609 days, rounded: $568 + 145 \\cdot \\text{degrees} - 99 \\cdot \\max(0, \\text{degrees} - 20) - 324 \\cdot \\max(0, \\text{degrees} - 27) + 2006 \\cdot \\text{years}$."
             },
             {
               "label": "The day",
-              "content": "1 September 2012: that's $1.67$ years after the start. Let's say that 25 degrees are forecast."
+              "content": "The date 1 September 2012 is $1.67$ years after the start. Let's say 25 degrees are forecast."
             },
             {
               "label": "The temperature",
-              "content": "$145 \\cdot 25 = 3625$, and $-99 \\cdot 5 = -495$. The third part is 0, because 25 is below 27."
+              "content": "We get $145 \\cdot 25 = 3625$ and $-99 \\cdot 5 = -495$. The third part is 0 because 25 is below 27."
             },
             {
               "label": "The level",
-              "content": "$568 + 2006 \\cdot 1.67 = 3918$."
+              "content": "The level term gives $568 + 2006 \\cdot 1.67 = 3918$."
             },
             {
               "label": "Together",
-              "content": "$3918 + 3625 - 495 = 7048$ rentals."
+              "content": "Adding the pieces together gives $3918 + 3625 - 495 = 7048$ rentals."
             },
             {
               "label": "What does the 2,006 mean?",
-              "content": "Each year, 2,006 rentals per day are added. So the model believes that it goes on like this *forever*. In the year 2030, half of Washington would be on a bicycle. A trend is only borrowed from the past."
+              "content": "It means 2,006 rentals per day are added each year, as if growth continues *forever*. By the year 2030, half of Washington would be on a bicycle, so remember that a trend is only borrowed from the past."
             }
           ],
           "meta": {
-            "insight": "Above 20 degrees, one more degree brings 46 instead of 145. Above 27, it costs 278. The hinges say it so clearly that Ravi understands it, too."
+            "insight": "Above 20 degrees, one more degree adds 46 instead of 145, while above 27 it costs 278. The hinges state this so clearly that Ravi understands it too."
           }
         },
         {
@@ -518,34 +524,35 @@
           "id": "u-we-build",
           "type": "worked-example",
           "title": "Read the staircase",
+          "content": "Columns are added one group at a time to the forecast model, starting from temperature alone. How much does each addition lower the error compared with *like yesterday* at 847?",
           "data": [
             {
               "label": "Only the temperature: 1,533",
-              "content": "Much worse than *like yesterday*. A good column alone isn't a good model yet."
+              "content": "This is much worse than *like yesterday*. A good column alone does not make a good model yet."
             },
             {
               "label": "+ time: 873",
-              "content": "The largest step. Now the model knows that the rental is growing."
+              "content": "This is the biggest jump, because now the model knows that the rental service is growing."
             },
             {
               "label": "+ weather: 776, + weekday: 759",
-              "content": "The weather helps. The weekday hardly does! Why? On working days, the members cycle to work, and at weekends, the tourists come. Together, it's about the same."
+              "content": "Weather helps, while the weekday barely changes anything. On working days members ride to work, and at weekends tourists arrive, so the totals are about the same."
             },
             {
               "label": "+ two hinges: 623",
-              "content": "Two columns that cost nothing, and they bring 136. That's more than the weather and the weekday together. It pays to look at the picture."
+              "content": "These two columns cost nothing, yet they cut the error by 136 — more than weather and weekday together. It pays to look at the plot."
             },
             {
               "label": "+ yesterday and the last seven days: 566",
-              "content": "The simple rule isn't the *enemy* of the model. It can become a column of it."
+              "content": "The simple rule does not have to be the model's *enemy*. It can become a column inside it."
             },
             {
               "label": "Where are we?",
-              "content": "*Like yesterday*: 847. Our line: 566. So a third of the error is gone."
+              "content": "*Like yesterday* gives 847 and our line gives 566, so a third of the error is gone."
             }
           ],
           "meta": {
-            "insight": "No column was added because \"more is better\", but because it was measured. And always on the days for trying things out, never on those of the examination."
+            "insight": "No column was added because \"more is better\", only because measuring proved it helped. Always measure on the trial days, never on the final examination days."
           }
         },
         {
@@ -573,10 +580,11 @@
           "id": "u-we-rain",
           "type": "worked-example",
           "title": "What does rain really cost?",
+          "content": "Compare the effect of rain in a plain average against its weight inside the model, using the 18 rainy days in the data. Why do the two numbers disagree, and what should you tell Ravi?",
           "data": [
             {
               "label": "Simply compared: 2,802 fewer",
-              "content": "The mean of all the rainy days, minus the mean of all the dry ones."
+              "content": "This is the mean of all rainy days minus the mean of all dry days."
             },
             {
               "label": "In the model: 1,451 fewer",
@@ -584,19 +592,19 @@
             },
             {
               "label": "Where is the other half?",
-              "content": "Rainy days are different in other ways, too. It's windier, and more humid. And with only 18 such days, chance decides which season and which year they fall in. All this, the simple comparison blames on the rain."
+              "content": "Rainy days differ in other ways too: they are windier and more humid. With only 18 such days, chance also decides their season and year, and the simple comparison blames all of that on rain."
             },
             {
               "label": "So is 1,451 the truth?",
-              "content": "Not quite, either. The humidity is so high *because* it's raining. But the model compares a rainy day with a dry one that's *equally humid*. So a part of the rain is hidden in the weight of the humidity."
+              "content": "Not quite either, because humidity is high *because* it is raining. The model compares a rainy day with a dry day that is *equally humid*, so part of the rain's effect hides in humidity's weight."
             },
             {
               "label": "What do you say to Ravi?",
-              "content": "*\"When it rains, expect about 1,500 to 2,800 fewer.\"* And that's honest: 18 days don't give more than that."
+              "content": "Tell him: *\"When it rains, expect about 1,500 to 2,800 fewer.\"* That is honest, because 18 days cannot tell you more than that."
             }
           ],
           "meta": {
-            "insight": "A weight answers exactly one question: everything else equal. Ask yourself whether this is the question that you have."
+            "insight": "A weight answers one narrow question: what changes when everything else stays equal. Ask yourself whether that is the question you actually have."
           }
         },
         {
@@ -615,34 +623,35 @@
           "id": "u-we-twins",
           "type": "worked-example",
           "title": "Two columns fight over one job",
+          "content": "Two columns, *degrees* and *feels like*, say almost the same thing. What happens to their individual weights on odd versus even days, and how can ridge or dropping one column fix it?",
           "data": [
             {
               "label": "A correlation of 0.99",
-              "content": "*Degrees* and *feels like* say almost the same thing."
+              "content": "The columns *degrees* and *feels like* say almost the same thing."
             },
             {
               "label": "Learned from the odd days",
-              "content": "$-39$ for degrees, and $+119$ for feels. So does warmth drive people away?"
+              "content": "The weights are $-39$ for degrees and $+119$ for feels. It looks as if warmth drives people away."
             },
             {
               "label": "Learned from the even days",
-              "content": "$+90$ and $+12$. Completely different!"
+              "content": "The weights flip to $+90$ and $+12$, which is completely different."
             },
             {
               "label": "Look at the sum",
-              "content": "$+80$ and $+102$. This is nearly equal. So the data know the *joint* effect quite well. They just don't know how to divide it between the two."
+              "content": "The sums are $+80$ and $+102$, which are nearly equal. The data know the *joint* effect well, and only struggle to split it between the two columns."
             },
             {
               "label": "Ridge (B2.4)",
-              "content": "It doesn't like large weights, so it divides the work fairly: 49 and 47, and then 59 and 36. Much calmer."
+              "content": "Ridge does not like large weights, so it splits the work fairly: 49 and 47, then 59 and 36. Both stay much calmer."
             },
             {
               "label": "The simplest solution",
-              "content": "Throw one of the two out. *Feels like* also had a broken sensor."
+              "content": "Just drop one of the two columns. *Feels like* also had a broken sensor."
             }
           ],
           "meta": {
-            "insight": "If two columns say the same, their single weights mean nothing. The forecast can still be good. This is called *collinearity*."
+            "insight": "When two columns say the same thing, their individual weights mean nothing, even though the forecast can still be good. This is called *collinearity*."
           }
         },
         {
@@ -658,34 +667,35 @@
           "id": "u-we-memory",
           "type": "worked-example",
           "title": "How much is an old day still worth?",
+          "content": "With an exponential decay memory of 120 days, how much weight do past days still carry? What trade-off appears when you shorten or lengthen that memory?",
           "data": [
             {
               "label": "A memory of 120 days",
-              "content": "Yesterday: $e^{-1/120} = 0.99$."
+              "content": "Yesterday has weight $e^{-1/120} = 0.99$."
             },
             {
               "label": "A month ago",
-              "content": "$e^{-30/120} = 0.78$."
+              "content": "A month ago has weight $e^{-30/120} = 0.78$."
             },
             {
               "label": "Four months ago",
-              "content": "$e^{-1} = 0.37$."
+              "content": "Four months ago has weight $e^{-1} = 0.37$."
             },
             {
               "label": "A year ago",
-              "content": "$e^{-365/120} = 0.05$. Almost forgotten."
+              "content": "A year ago has weight $e^{-365/120} = 0.05$, so it is almost forgotten."
             },
             {
               "label": "How many days does the model still have?",
-              "content": "All the weights added up: about $120$. It learns as if it had 120 days, and no longer 600."
+              "content": "All weights add up to about $120$. The model learns as if it had 120 days rather than 600."
             },
             {
               "label": "The price",
-              "content": "17 weights from 120 days: that's getting tight. If the memory is too short, the model chases after every random day. So there's a best value in the middle. It's the same balance as in B1.3."
+              "content": "Fitting 17 weights on 120 days starts to get tight. If the memory is too short, the model chases random days, so the best value sits in the middle just like in B1.3."
             }
           ],
           "meta": {
-            "insight": "A short memory follows quickly, and trembles. A long one is calm, and comes too late."
+            "insight": "A short memory reacts quickly and trembles. A long memory stays calm, but reacts too late."
           }
         },
         {
@@ -730,34 +740,35 @@
           "id": "u-we-exam",
           "type": "worked-example",
           "title": "Read the result like a sceptic",
+          "content": "On the final test period, the line scores an error of 628, while *like yesterday* scores 916. What checks should you run before calling this a win?",
           "data": [
             {
               "label": "628 instead of 514",
-              "content": "The examination is harder than the trial. This is normal, and the 628 is the number that you write in the report."
+              "content": "The examination is harder than the trial, which is normal. The number 628 is the one you write in the report."
             },
             {
               "label": "Compared with *like yesterday*",
-              "content": "$1 - \\frac{628}{916} = 31\\%$. Nearly a third of the error is gone. Meena has to pay for the chai."
+              "content": "The relative drop is $1 - \\frac{628}{916} = 31\\%$, so nearly a third of the error is gone. Meena has to pay for the chai."
             },
             {
               "label": "Is that chance?",
-              "content": "Day by day, our line is better by $290$ on average. The standard error is $83$. So the 95% range is about $125$ to $455$: clearly above 0."
+              "content": "Day by day, our line beats the rule by $290$ on average, with a standard error of $83$. That puts the 95% range around $125$ to $455$, which is clearly above 0."
             },
             {
               "label": "Is it always better?",
-              "content": "No! On 61% of the days. On the other 39%, Meena's rule was closer."
+              "content": "No, it wins on 61% of the days. On the other 39%, Meena's rule was closer."
             },
             {
               "label": "Two measures, two stories",
-              "content": "On average, we're wrong by 628, and on a typical day (the median) by only 401. So there must be a few days on which everything goes wrong. Those are the ones we'll look at now."
+              "content": "The mean error is 628 while the typical day's median error is only 401. That tells us a few days went badly wrong, and we will inspect those next."
             },
             {
               "label": "And the line with only temperature and time?",
-              "content": "1,193: much *worse* than the simple rule. Anyone who'd stopped there, and hadn't measured the rule, would have sold Ravi a step backwards."
+              "content": "Its error is 1,193, which is much *worse* than the simple rule. Anyone who stopped there without checking the rule would have sold Ravi a step backwards."
             }
           ],
           "meta": {
-            "insight": "One number is never enough: next to it belong the simple rule, the uncertainty, and the typical day."
+            "insight": "One number is never enough. Always report the simple rule, the uncertainty, and the typical day beside it."
           }
         },
         {
@@ -785,34 +796,35 @@
           "id": "u-we-worst",
           "type": "worked-example",
           "title": "Seven days, and two causes",
+          "content": "Out of 122 test days, just 7 days drive $26\\%$ of the total error. What happened on those dates, and should you add new features and re-score the same test set?",
           "data": [
             {
               "label": "22 and 24 November",
-              "content": "Thanksgiving, the largest family holiday in the USA. Many people leave the city for the whole weekend. Our column `holiday` only knows the Thursday."
+              "content": "These were Thanksgiving, the biggest family holiday in the USA, when many people leave the city all weekend. Our `holiday` column only marks the Thursday."
             },
             {
               "label": "29 and 30 October",
-              "content": "Hurricane Sandy. Buses and trains stood still."
+              "content": "These were Hurricane Sandy, when buses and trains stood still."
             },
             {
               "label": "22, 24 and 29 December",
-              "content": "The time around Christmas. Again, `holiday` only knows a single day."
+              "content": "These fell around Christmas, and again `holiday` only marks a single day."
             },
             {
               "label": "How much do they weigh?",
-              "content": "These 7 of 122 days make up $26\\%$ of the whole error. Without them, we'd be wrong by $494$ on average, and not by $628$."
+              "content": "Those 7 of 122 days create $26\\%$ of the whole error. Without them, the average miss would be $494$ instead of $628$."
             },
             {
               "label": "What would you do?",
-              "content": "For holidays: a new column, *days around a large holiday*. For the storm: nothing! No model learns that from two years. There, a human has to decide."
+              "content": "For holidays, add a new column for *days around a large holiday*. For the storm, add nothing, because no model learns that from two years and a human must decide there."
             },
             {
               "label": "And may we put the column in now, and examine again?",
-              "content": "Put it in: yes, for next year. But we've *seen* the examination now. If we measure on the same days again, we're grading ourselves. For an honest number, we need new days."
+              "content": "Add the column for next year, yes. However, we have already *seen* the examination, so measuring on the same days again only grades ourselves — an honest score needs new days."
             }
           ],
           "meta": {
-            "insight": "The worst mistakes teach you more than the average. Look up the dates!"
+            "insight": "The worst mistakes teach you more than the average. Always look up the dates."
           }
         },
         {
@@ -831,30 +843,31 @@
           "id": "u-we-range",
           "type": "worked-example",
           "title": "A range is a promise",
+          "content": "You give Ravi an 80% prediction range built from the last 100 misses, and check how often actual rentals fall inside it. What happens when the seasons change?",
           "data": [
             {
               "label": "Where does the width come from?",
-              "content": "From our own mistakes: of the last 100 misses, 80% were smaller than this. No formula, and no assumption about a bell curve."
+              "content": "We take it straight from our last 100 misses, where 80% were smaller than this width. There is no formula and no bell-curve assumption."
             },
             {
               "label": "31 December 2012",
-              "content": "2,539, and with 80% between 1,564 and 3,514. In fact, there were 2,729."
+              "content": "The forecast is 2,539, with an 80% range from 1,564 to 3,514. The actual count was 2,729."
             },
             {
               "label": "Was the promise kept?",
-              "content": "Only 71% of the days were inside, and not 80%."
+              "content": "Only 71% of the days landed inside the range, not 80%."
             },
             {
               "label": "Why?",
-              "content": "The width was measured in summer, when the days are alike. Then came the storm and the holidays. The future was more varied than the past."
+              "content": "The width was measured in summer when days are similar, and then came the storm and holidays. The future turned out more varied than the past."
             },
             {
               "label": "What do you tell Ravi?",
-              "content": "*\"On 7 of 10 days, it's within this range.\"* So the 71%, and not the 80%. What counts is what was measured."
+              "content": "Tell him: *\"On 7 of 10 days, it's within this range.\"* Report the measured 71%, not the promised 80%."
             }
           ],
           "meta": {
-            "insight": "For planning, the range is often more useful than the number in the middle. But check whether it's true."
+            "insight": "For planning, a range is often more useful than a single middle number. Just check whether it actually holds."
           }
         },
         {
@@ -882,34 +895,35 @@
           "id": "u-we-van",
           "type": "worked-example",
           "title": "Why order with a probability of only 40%?",
+          "content": "Calling in extra staff costs 80 euros either way, while being short on a busy day loses 300 euros. Should you order staff when the chance of a busy day is only 40%, and how trustworthy are the model's probabilities?",
           "data": [
             {
               "label": "Order it",
-              "content": "It costs 80 euros, whatever happens."
+              "content": "Ordering costs 80 euros no matter what happens."
             },
             {
               "label": "Don't order it",
-              "content": "In 40 of 100 cases, we lose 300 euros. On average, $0.4 \\cdot 300 = 120$ euros."
+              "content": "Skipping it loses 300 euros in 40 of 100 cases, which averages $0.4 \\cdot 300 = 120$ euros."
             },
             {
               "label": "So",
-              "content": "80 is less than 120: order it, although the day will *probably* be quiet. The limit isn't 50%! It depends on the costs."
+              "content": "Since 80 is less than 120, you should order even though the day will *probably* be quiet. The threshold is not 50%; it depends on the costs."
             },
             {
               "label": "What does it bring in four months?",
-              "content": "6,300 euros instead of 7,100 with *if yesterday was busy*. That's $800$ euros. Nice, but not a fortune."
+              "content": "Over four months, the cost drops to 6,300 euros instead of 7,100 for *if yesterday was busy*. That saves $800$ euros — nice, though not a fortune."
             },
             {
               "label": "Do the probabilities mean anything?",
-              "content": "Below 20%: really busy on 0 of 43 days. Above 80%: on 94%. Good at both ends. But in the middle, with 20 to 80%, only 27% were busy. There, the model is too optimistic."
+              "content": "Below 20%, days were busy 0 of 43 times, and above 80% they were busy 94% of the time. In the middle (20 to 80%), only 27% were busy, so the model is too optimistic there."
             },
             {
               "label": "In the report",
-              "content": "*The model is good at saying: clearly quiet, clearly busy. In between, it overestimates.* And 30 days are few, so this could still change."
+              "content": "*The model is good at separating clearly quiet and clearly busy days, and overestimates in between.* Also note that 30 days are few, so this could still shift."
             }
           ],
           "meta": {
-            "insight": "First the probability, then the costs, and only then the decision. Never mix them up."
+            "insight": "Compute the probability first, then bring in the costs, and only then decide. Never mix them up."
           }
         },
         {
@@ -1012,7 +1026,7 @@
           "title": "Isn't a line too simple for the real world?",
           "meta": {
             "misconception": "For real data, you surely need something more powerful. Lines are only for learning.",
-            "correction": "We tried it out: a random forest (B4.1) with the same columns, learned anew every week, is wrong by about 800 in the same four months. Our line is wrong by 628. How can that be? Trees can't continue a trend: they never forecast more than they've already seen. And 600 days are few. The line got the knowledge about hinges, level and memory *from us*. With a hundred times as many days, and dozens of columns, it can be the other way round. So measure it, and begin with the line."
+            "correction": "We tested it: a random forest (B4.1) with the same columns, retrained every week, misses by about 800 over the same four months while our line misses by 628. Trees cannot continue a trend, because they never forecast beyond what they have already seen, and 600 days are few. Our line also received our knowledge about hinges, level, and memory. With a hundred times as many days and dozens of columns, the winner could flip, so always measure and start with the line."
           }
         },
         {
