@@ -1056,6 +1056,15 @@
           "content": "**Cells of the body.** Biologists measure the activity of thousands of genes in single cells. A t-SNE or UMAP map of a hundred thousand cells reveals islands of cell types, appearing in nearly every paper alongside lively debate over how far to interpret them.\n\n**What has the network learned?** Map the inner-layer vectors of a few thousand images. If classes separate cleanly, the network understood them; if a \"dog\" sits among cats, check the image for a wrong label.\n\n**Exploring collections of texts.** Turn each text into a vector with a language model and draw the map. You can stroll through 50,000 customer comments like a city, with districts for each topic.\n\n**Finding errors.** Tiny isolated islands are often duplicates, broken files, or forgotten test data.\n\n**The usual recipe:** run PCA down to about 50 dimensions first, then t-SNE or UMAP, then color points by labels you already know."
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: t-SNE, and UMAP next door",
+            "body": "**t-SNE** is part of scikit-learn: `TSNE(n_components=2, perplexity=30, random_state=0).fit_transform(X)`.\n\n- **The number of friends:** `perplexity`. It must be smaller than the number of examples.\n- **The loss** $\\sum p_{ij}\\ln\\frac{p_{ij}}{q_{ij}}$: `kl_divergence_` after training. Only compare it between runs with the *same* perplexity.\n- **The start:** `init='pca'` is the default.\n- **Is the map honest?** `trustworthiness(X, M)` checks whether neighbours on the map are also neighbours in the data. 1 is perfect.\n\n**UMAP** is a package of its own. Install `umap-learn`, and then write `umap.UMAP(n_neighbors=15, min_dist=0.1).fit_transform(X)`. `n_neighbors` plays the role of the perplexity, and `min_dist` says how closely the points may be packed. (It doesn't run in the browser here, so the program in the next stage only uses t-SNE.)\n\n**Two traps.** `TSNE` has no `transform`: you can't place a *new* example on an existing map, and so it can't be a step in front of a model. UMAP can do this. And with hundreds of features, first reduce them to about 50 with PCA. That's faster, and it removes noise."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -1247,6 +1256,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "                 A to B   B to C   ratio\nin the data:          5       40     8.0\non the map:         9.3      9.1     1.0"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: two maps, and a test of how honest they are",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.manifold import TSNE, trustworthiness\nfrom sklearn.neighbors import KNeighborsClassifier\nX, y = load_digits(return_X_y=True)\nX, y = X[:500], y[:500]                                       # 500 images with 64 pixels\n\ndef same_digit(M):                                            # how often is the nearest neighbour the same digit?\n    near = KNeighborsClassifier(1).fit(M, y).kneighbors(return_distance=False)[:, 0]\n    return np.mean(y[near] == y)\n\nprint(f'all 64 pixels:           nearest neighbour is the same digit: {same_digit(X):.0%}')\nflat = PCA(2).fit_transform(X)\nprint(f'PCA with 2 components:   {same_digit(flat):.0%}   trustworthiness {trustworthiness(X, flat, n_neighbors=10):.2f}')\nfor perplexity in (5, 30):\n    tsne = TSNE(n_components=2, perplexity=perplexity, init='pca', learning_rate='auto', random_state=0)\n    M = tsne.fit_transform(X)\n    print(f't-SNE, perplexity {perplexity:>2}:    {same_digit(M):.0%}   trustworthiness {trustworthiness(X, M, n_neighbors=10):.2f}   KL divergence {tsne.kl_divergence_:.1f}')\nprint('can it place a new image on the map?', hasattr(tsne, 'transform'))",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "all 64 pixels:           nearest neighbour is the same digit: 99%\nPCA with 2 components:   65%   trustworthiness 0.86\nt-SNE, perplexity  5:    99%   trustworthiness 0.99   KL divergence 0.5\nt-SNE, perplexity 30:    99%   trustworthiness 0.99   KL divergence 0.4\ncan it place a new image on the map? False"
           }
         },
         {
