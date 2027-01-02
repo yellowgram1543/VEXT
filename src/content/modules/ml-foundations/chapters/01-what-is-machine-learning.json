@@ -63,7 +63,7 @@
           "data": {
             "variant": "definition",
             "label": "Two ways to get a program",
-            "body": "- **Classical programming:** a person writes the rules. Rules + data → answers.\n- **[[machine learning]]:** a person supplies examples. Data + answers → rules.\n\nThe \"rule\" that comes out is a **[[model]]**: a function with adjustable numbers, called **parameters**. *Learning* means choosing these numbers so that the model fits the examples and, above all, works on new ones."
+            "body": "- **Classical programming:** a person writes the rules directly, so rules plus data produce answers.\n- **[[machine learning]]:** a person supplies examples, so data plus answers produce the rules.\n\nThe \"rule\" that comes out is a **[[model]]**, which is a function with adjustable numbers called **parameters**. *Learning* means choosing these numbers so that the model fits the examples and, above all, works on new ones."
           }
         },
         {
@@ -240,7 +240,7 @@
           "data": {
             "variant": "theorem",
             "label": "The recipe behind almost everything",
-            "body": "Most supervised methods consist of three parts that you can exchange separately:\n\n1. **Model:** which functions $f_\\theta$ do we allow? For example all straight lines $wx + b$.\n2. **Loss:** how bad is a prediction? For example the squared error.\n3. **Optimizer:** how do we find the parameters $\\theta$ with the smallest loss? For example gradient descent.\n\nTogether:\n\n$$\\hat\\theta = \\arg\\min_\\theta \\; \\frac1N \\sum_{i=1}^{N} \\ell\\big(f_\\theta(\\mathbf{x}_i),\\, y_i\\big).$$\n\n$\\arg\\min$ means: the $\\theta$ at which the smallest value occurs. When you meet a new method, ask for these three parts first."
+            "body": "Most supervised methods consist of three parts that you can swap separately:\n\n1. **Model:** which functions $f_\\theta$ we allow, such as all straight lines $wx + b$.\n2. **Loss:** how bad a prediction is, such as the squared error.\n3. **Optimizer:** how we find the parameters $\\theta$ with the smallest loss, such as gradient descent.\n\nPutting them together gives:\n\n$$\\hat\\theta = \\arg\\min_\\theta \\; \\frac1N \\sum_{i=1}^{N} \\ell\\big(f_\\theta(\\mathbf{x}_i),\\, y_i\\big).$$\n\nHere $\\arg\\min$ means the $\\theta$ where the smallest value occurs. Whenever you meet a new method, ask for these three parts first."
           }
         },
         {
@@ -299,6 +299,7 @@
           "id": "u-we",
           "type": "worked-example",
           "title": "The recipe with three numbers",
+          "content": "You are given three data points $(1, 3)$, $(2, 5)$, and $(3, 7)$ and the model $\\hat y = 2x + b$ starting at $b = 0$. How does one gradient-descent step with learning rate $0.5$ update $b$ using the mean squared error?",
           "data": [
             {
               "label": "Data and model",
@@ -306,15 +307,15 @@
             },
             {
               "label": "Loss",
-              "content": "The predictions are 2, 4, 6. Each is 1 too low, so the mean squared error is $\\frac{1 + 1 + 1}{3} = 1$."
+              "content": "The predictions are 2, 4, and 6, so each is 1 too low and the mean squared error is $\\frac{1 + 1 + 1}{3} = 1$."
             },
             {
               "label": "Optimizer",
-              "content": "The slope of the loss with respect to $b$ is the mean of $2(\\hat y - y)$, which is $-2$. With the learning rate $0.5$: $b \\leftarrow 0 - 0.5 \\cdot (-2) = 1$."
+              "content": "The slope of the loss with respect to $b$ is the mean of $2(\\hat y - y)$, which equals $-2$, so with learning rate $0.5$ we update $b \\leftarrow 0 - 0.5 \\cdot (-2) = 1$."
             },
             {
               "label": "Result",
-              "content": "$\\hat y = 2x + 1$ gives 3, 5, 7. The loss is 0."
+              "content": "Now $\\hat y = 2x + 1$ predicts 3, 5, and 7, which brings the loss down to 0."
             }
           ],
           "meta": {
@@ -451,7 +452,7 @@
           "data": {
             "variant": "key-idea",
             "label": "A project from start to finish",
-            "body": "1. **Frame the problem.** What exactly do you predict, for whom, and what is known at that time?\n2. **Collect and look at the data.**\n3. **Split** it, and put the test data away.\n4. **Baseline.**\n5. **Train** models, compare them, and improve the features.\n6. **Test once** on the data you put away.\n7. **Use it, and watch it.** The world changes, and the model doesn't notice by itself.\n\nThe first step looks harmless and decides the most. In the Apply stage you'll practise it on five problems."
+            "body": "1. **Frame the problem.** Decide what exactly you predict, who it is for, and what is known at prediction time.\n2. **Collect and look at the data** so you catch mistakes and gaps early.\n3. **Split** the data and put the test set away before modeling.\n4. **Baseline.** Build a simple starting rule to measure against.\n5. **Train** models, compare them, and improve the features.\n6. **Test once** on the held-out data you put away.\n7. **Use it, and watch it,** because the world changes and the model won't notice by itself.\n\nThe first step looks harmless, yet it decides the most, and you'll practise it on five problems in the Apply stage."
           }
         },
         {
@@ -467,7 +468,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Machine learning around you",
-          "content": "**Email.** Spam or not: classification. The labels come from people who press \"report spam\".\n\n**Maps.** The arrival time is regression, learned from millions of trips.\n\n**Shops.** \"Customers like you\" often begins with grouping: unsupervised.\n\n**Banks.** Is this card payment unusual? There are few labelled frauds, so supervised and unsupervised methods are combined.\n\n**Games and robots.** Reinforcement learning, often in a simulator, because mistakes cost nothing there.\n\n**Chat assistants.** Several kinds in a row: first self-supervised training on huge amounts of text, then supervised training on good example answers, and then reinforcement learning from feedback (Part D).\n\n**What stays the same.** Whether the model has 2 parameters or many billions, you'll find a model, a loss and an optimizer, and the question whether it works on new data."
+          "content": "**Email.** Deciding whether a message is spam is a classification task, where the labels come from people pressing \"report spam\".\n\n**Maps.** Predicting arrival time is a regression task learned from millions of trips.\n\n**Shops.** Recommendations like \"customers like you\" often begin with grouping similar shoppers, which is unsupervised learning.\n\n**Banks.** Spotting an unusual card payment combines supervised and unsupervised methods because there are very few labelled frauds.\n\n**Games and robots.** These rely on reinforcement learning, often trained in a simulator where mistakes cost nothing.\n\n**Chat assistants.** They chain several stages together: first self-supervised training on huge amounts of text, then supervised training on good example answers, and finally reinforcement learning from feedback (Part D).\n\n**What stays the same.** Whether a model has 2 parameters or many billions, you'll still find a model, a loss, an optimizer, and the same core question of whether it works on new data."
         },
         {
           "id": "u-summary",
