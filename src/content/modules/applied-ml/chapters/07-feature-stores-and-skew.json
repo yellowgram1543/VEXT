@@ -52,33 +52,34 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Two numbers that should be one",
-            "body": "**[[Training-serving skew]]** happens when the model receives different inputs in production than in training, even though the *world* hasn't changed. It isn't drift (B7.6)—it's self-inflicted. The usual causes:\n\n1. **Two recipes.** One team writes the logic in Python, and another reimplements it in the app's language, reading the spec slightly differently.\n2. **Two timestamps.** Training uses today's complaint count, while the app uses yesterday evening's.\n3. **Two ways of handling gaps.** A missing rating becomes 0 in one place and the mean in another.\n4. **Forgotten state.** Training standardized with a mean of 10, while production computes a new mean on the fly from recent requests.\n5. **Two units or codes.** Meters versus kilometers; Monday is 0 in Python, but 1 or 2 in some databases.\n\nNone of these raises an error message. The model happily keeps predicting with the wrong spoon."
+            "body": "**[[Training-serving skew]]** happens when a model sees different inputs in production than in training, even though the *world* hasn't changed. It is not drift (B7.6); it is self-inflicted. The usual causes are:\n\n1. **Two recipes.** One team writes the logic in Python, and another rewrites it in the app's language, reading the spec slightly differently.\n2. **Two timestamps.** Training uses today's complaint count, while the app uses yesterday evening's.\n3. **Two ways of handling gaps.** A missing rating becomes 0 in one place and the mean in another.\n4. **Forgotten state.** Training standardized with a mean of 10, while production computes a fresh mean from recent requests.\n5. **Two units or codes.** Meters get mixed with kilometers, or Monday is 0 in Python and 1 or 2 in a database.\n\nNone of these throws an error message, so the model keeps predicting with the wrong inputs."
           }
         },
         {
           "id": "u-we-state",
           "type": "worked-example",
           "title": "The forgotten state",
+          "content": "In training, distances have mean $10$ and spread $4$ km. What happens when a serving app recomputes the mean and spread from the last 100 lunchtime orders instead of saving the training values?",
           "data": [
             {
               "label": "In training",
-              "content": "The distances have the mean $10$ and the spread $4$ (in km). The model learned with $\\frac{x - 10}{4}$."
+              "content": "In training, distances have mean $10$ and spread $4$ km, so the model learned with $\\frac{x - 10}{4}$."
             },
             {
               "label": "A new order",
-              "content": "$12$ km. Right: $\\frac{12 - 10}{4} = 0.5$. A bit further than usual."
+              "content": "A new order is $12$ km. Using the right formula gives $\\frac{12 - 10}{4} = 0.5$, which is a bit further than usual."
             },
             {
               "label": "The app's mistake",
-              "content": "It standardizes with the last 100 orders. It's lunchtime, everything is close by: mean $6$, spread $2$."
+              "content": "The app standardizes using the last 100 orders. At lunchtime everything is close by, with mean $6$ and spread $2$."
             },
             {
               "label": "What the model sees",
-              "content": "$\\frac{12 - 6}{2} = 3$. *Extremely* far! It raises the alarm."
+              "content": "The model receives $\\frac{12 - 6}{2} = 3$, which looks *extremely* far and triggers a false alarm."
             },
             {
               "label": "The rule",
-              "content": "Everything *learned* from the training data (means, standard deviations, vocabularies, imputation values) belongs to the model and must be shipped with it—never recomputed at serving time."
+              "content": "Everything *learned* from training data — means, standard deviations, vocabularies, and fill values — belongs to the model. Ship it together, and never recompute it while serving."
             }
           ],
           "meta": {
@@ -89,30 +90,31 @@
           "id": "u-we-check",
           "type": "worked-example",
           "title": "Finding skew: put the numbers side by side",
+          "content": "You log the inputs sent to a model for 1,000 orders and recalculate the same orders with the training code. What do different mismatch rates across columns tell you?",
           "data": [
             {
               "label": "Collect",
-              "content": "The app writes down which inputs it gave to the model, for 1,000 orders."
+              "content": "First, the app records the exact inputs it sent to the model for 1,000 orders."
             },
             {
               "label": "Recalculate",
-              "content": "For *the same* orders and *the same* moment, you calculate the features once more, with the training code."
+              "content": "For *the same* orders and *the same* moment, recalculate every feature using the training code."
             },
             {
               "label": "Compare column by column",
-              "content": "Distance: 0% different. Weekday: 100% different. Rating: 19%."
+              "content": "Suppose distance is 0% different, weekday is 100% different, and rating is 19% different."
             },
             {
               "label": "Interpret",
-              "content": "100% points to a different definition (Monday as 0 vs. 1). 19% is probably missing values handled differently. A few percent usually comes from timing—something changed between the two calculations."
+              "content": "A 100% mismatch points to a different definition (Monday as 0 vs. 1), and 19% suggests missing values handled differently. A few percent usually comes from timing changes."
             },
             {
               "label": "Only then",
-              "content": "Look at the means only afterward. For weekday, both versions have nearly the same mean, so you'd never have caught it!"
+              "content": "Check the means only afterward. For weekday, both versions share nearly the same mean, so you would never have caught it that way."
             }
           ],
           "meta": {
-            "insight": "Comparing distributions (PSI) isn't enough here. You need the same row twice. This test takes one hour, and should run every day."
+            "insight": "Comparing distributions (PSI) is not enough here; you need the same row twice. This check takes an hour to build and should run every day."
           }
         },
         {
@@ -121,13 +123,14 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Time travel",
-            "body": "Now for the most treacherous mistake. To train a model, you need past cases: *on March 20, Asha canceled*. To get her features, you check the customer table and see 6 complaints. Done?\n\nNo! That table shows *today's* state. On March 20, she only had 2; the other four came *afterward*, because of the cancellation.\n\nA **[[point-in-time join]]** gives each training row the exact values known at *its* timestamp—the latest value *before* that moment. For this, you need the timestamped *history* of each feature, not just its current state.\n\n**More precisely:** every value has *two* timestamps—when it *happened*, and when *we knew* about it. If complaints are only loaded into the database overnight, a complaint filed at 3 p.m. isn't known at 5 p.m. yet. The second timestamp is the one that counts."
+            "body": "Now comes the most treacherous mistake. Suppose you know *on March 20, Asha canceled*, and checking the customer table today shows 6 complaints.\n\nThat is wrong, because that table shows *today's* state. On March 20 she only had 2; the other four arrived *afterward* because of the cancellation.\n\nA **[[point-in-time join]]** gives each training row the latest value known at *its* timestamp, strictly *before* that moment. That requires the timestamped *history* of each feature, not just its current state.\n\n**More precisely:** every value has *two* timestamps — when it *happened*, and when *we knew* about it. If complaints load overnight, a complaint filed at 3 p.m. is not known at 5 p.m. yet, and the second timestamp is what counts."
           }
         },
         {
           "id": "u-we-join",
           "type": "worked-example",
           "title": "Building the table by hand",
+          "content": "Given the complaint history and order events for Asha and Ravi, build the training table using a point-in-time join. Which complaint count belongs to each event?",
           "data": [
             {
               "label": "The history of the complaints",
@@ -135,7 +138,7 @@
             },
             {
               "label": "The events",
-              "content": "Asha orders on 5 March (stays), and on 20 March (cancels). Ravi orders on 10 March (stays)."
+              "content": "Asha orders on 5 March (stays) and 20 March (cancels), while Ravi orders on 10 March (stays)."
             },
             {
               "label": "Asha, 5 March",
@@ -151,7 +154,7 @@
             }
           ],
           "meta": {
-            "insight": "The same person can appear several times, each time with different values. A training row isn't a customer, but a customer AT ONE MOMENT."
+            "insight": "The same person can appear several times with different values. A training row is not a customer, it is a customer at one moment."
           }
         },
         {
@@ -571,23 +574,23 @@
           "data": [
             {
               "label": "One model, once per night (batch)",
-              "content": "No! The training code and the nightly job can be the same function. Skew nearly impossible."
+              "content": "No, because the training code and the nightly job can be the same function, making skew nearly impossible."
             },
             {
               "label": "One model live, all inputs come with the request",
-              "content": "No. A saved pipeline (B6.3) is enough."
+              "content": "No, because a saved pipeline (B6.3) is enough."
             },
             {
               "label": "One live model using historical values",
-              "content": "Not necessarily. A timestamped table, a small fast cache, and *one* shared function are enough—you'll build that in the Apply stage."
+              "content": "Not necessarily. A timestamped table, a small fast cache, and *one* shared function are enough — and you will build that in Apply."
             },
             {
               "label": "Ten teams, fifty models, many shared features",
-              "content": "Yes. At this scale, everyone keeps rebuilding the same features, and nobody knows which *number of orders* is the right one."
+              "content": "Yes. At that scale, teams keep rebuilding the same features, and nobody agrees on which *number of orders* is right."
             },
             {
               "label": "The simple alternative",
-              "content": "*Log and wait:* the app writes down every input it uses. After a few weeks, you train with exactly these numbers. No skew, no time travel, but you have to wait for each new feature."
+              "content": "*Log and wait:* the app saves every input it uses, and after a few weeks you train on those exact numbers. That avoids skew and time travel, though you must wait for new features."
             }
           ],
           "meta": {
@@ -631,30 +634,31 @@
           "id": "u-we-fresh",
           "type": "worked-example",
           "title": "What's a minute worth?",
+          "content": "Compare fraud-detection performance when a payment counter arrives in real time, slightly delayed, or after one hour. When is streaming infrastructure worth the cost?",
           "data": [
             {
               "label": "In real time",
-              "content": "$0.95$. A thief makes many payments within a few minutes, and the counter gives him away."
+              "content": "Score is $0.95$. A thief makes many payments within a few minutes, so the live counter gives them away."
             },
             {
               "label": "After 15 minutes",
-              "content": "$0.77$. Many thieves have long been finished by then."
+              "content": "Score drops to $0.77$, because many thieves have already finished by then."
             },
             {
               "label": "After one hour",
-              "content": "$0.66$. The counter is nearly worthless. Only the amount still helps."
+              "content": "Score drops to $0.66$, leaving the counter nearly worthless while only the amount still helps."
             },
             {
               "label": "The decision",
-              "content": "Here, it's worth building a streaming system. The curve proves it, *before* the first server is bought."
+              "content": "Here a streaming system is worth building, and the curve proves it *before* you buy the first server."
             },
             {
               "label": "The flip side",
-              "content": "For *average spend over the last 90 days*, the same curve would be flat—streaming would be wasted money."
+              "content": "For *average spend over the last 90 days*, the same curve stays flat, so streaming would waste money."
             }
           ],
           "meta": {
-            "insight": "Draw this curve for each feature that somebody wants \"in real time\". Usually, one or two out of thirty are left."
+            "insight": "Draw this curve for every feature someone asks for \"in real time\". Usually only one or two out of thirty truly need it."
           }
         },
         {
