@@ -38,6 +38,10 @@
     {
       "term": "credible interval",
       "definition": "A range that contains the unknown value with a given probability according to the posterior. It needs a prior."
+    },
+    {
+      "term": "conjugate prior",
+      "definition": "A prior that fits the likelihood so well that the posterior belongs to the same family. Updating then only changes its parameters, as with Beta and yes/no data."
     }
   ],
   "stages": {
@@ -343,6 +347,232 @@
           }
         },
         {
+          "id": "u-beta-shape",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "What the two numbers of a Beta distribution do",
+            "body": "A Beta distribution lives between 0 and 1, so it's made for an unknown *probability*. Its density is\n\n$$f(p) = \\frac{1}{B(a, b)}\\;p^{a - 1}(1 - p)^{b - 1}, \\qquad a, b > 0.$$\n\nThe $B(a, b)$ in front is only a number that makes the area 1. You'll rarely need it. What matters is how $a$ and $b$ shape the curve, because that's how you put a belief into numbers:\n\n- **The mean** is $\\frac{a}{a + b}$. Twice as much $a$ as $b$ means: *probably around two thirds*.\n- **The sum** $a + b$ says how *sure* you are. A large sum makes a narrow hill.\n- **Below 1, the curve turns round.** Then it's highest at the edges: *nearly always or nearly never, but hardly anything in between*."
+          }
+        },
+        {
+          "id": "u-table-beta",
+          "type": "comparison",
+          "title": "Choose a prior: which belief fits which curve?",
+          "data": {
+            "headers": [
+              "Distribution",
+              "Mean",
+              "Shape",
+              "The belief behind it"
+            ],
+            "items": [
+              [
+                "Beta(1, 1)",
+                "0.5",
+                "completely flat",
+                "I have no idea"
+              ],
+              [
+                "Beta(2, 2)",
+                "0.5",
+                "a wide hill in the middle",
+                "probably near one half, but I'm not sure"
+              ],
+              [
+                "Beta(20, 20)",
+                "0.5",
+                "a narrow hill in the middle",
+                "one half, and it takes a lot to convince me otherwise"
+              ],
+              [
+                "Beta(5, 2)",
+                "0.71",
+                "a hill on the right",
+                "most people will like it"
+              ],
+              [
+                "Beta(2, 5)",
+                "0.29",
+                "a hill on the left",
+                "most people won't like it"
+              ],
+              [
+                "Beta(0.5, 0.5)",
+                "0.5",
+                "high at both edges",
+                "everybody or nobody, I just don't know which"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-viz-beta-shape",
+          "type": "visualizer",
+          "title": "Shape a belief with a and b",
+          "data": {
+            "lens": "function-plot",
+            "visualizerData": {
+              "x": {
+                "min": 0.01,
+                "max": 0.99,
+                "label": "unknown probability p"
+              },
+              "y": {
+                "min": 0,
+                "max": 6,
+                "label": "density"
+              },
+              "params": [
+                {
+                  "name": "a",
+                  "min": 0.5,
+                  "max": 20,
+                  "step": 0.5,
+                  "value": 5,
+                  "label": "a"
+                },
+                {
+                  "name": "b",
+                  "min": 0.5,
+                  "max": 20,
+                  "step": 0.5,
+                  "value": 2,
+                  "label": "b"
+                }
+              ],
+              "functions": [
+                {
+                  "expr": "gamma(a + b)/(gamma(a)*gamma(b))*x^(a - 1)*(1 - x)^(b - 1)",
+                  "label": "Beta(a, b)",
+                  "color": "#7B287D"
+                }
+              ],
+              "points": [
+                {
+                  "x": "a/(a + b)",
+                  "y": "0",
+                  "label": "mean",
+                  "color": "#E07A5F"
+                }
+              ],
+              "instructions": "Set a and b to 1: every value of p is equally plausible. Raise both together to 10: the hill stays in the middle and gets narrower. Then set both to 0.5: the curve turns round, and the edges become the most plausible places. Finally, build a belief that says: about 80%, and I'm quite sure."
+            }
+          }
+        },
+        {
+          "id": "u-conj",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Why this works so smoothly: conjugate priors",
+            "body": "Normally, Bayes' theorem needs the *evidence* in the denominator. This is an integral over all the possible values of $p$, and for most models nobody can solve it. Here, we didn't need it at all. Why?\n\nThe prior and the likelihood have the **same form**: both are a power of $p$ times a power of $1 - p$. If you multiply them, you only add the exponents, and the result is a Beta density again. So you recognise the answer by its shape, and the constant in front is already known.\n\nIf the posterior belongs to the same family as the prior, the prior is called a **[[conjugate prior]]** for this likelihood. This is practical for three reasons:\n\n- **Updating is only adding.** No integral, and no simulation.\n- **You can go on and on.** Today's posterior is tomorrow's prior. Updating with 3 of 4 and then with 27 of 36 gives the same result as updating with 30 of 40 at once.\n- **The numbers mean something:** they act like examples that you've seen before.\n\nThe price is that you have to choose your belief from one family. If it doesn't fit, you need approximations or random sampling (A7.3)."
+          }
+        },
+        {
+          "id": "u-table-conj",
+          "type": "comparison",
+          "title": "The most important pairs",
+          "data": {
+            "headers": [
+              "You observe",
+              "Unknown number",
+              "Conjugate prior",
+              "What gets updated"
+            ],
+            "items": [
+              [
+                "yes or no (Bernoulli, binomial)",
+                "the probability",
+                "Beta",
+                "the successes and the failures"
+              ],
+              [
+                "one of K kinds (categorical)",
+                "all K probabilities",
+                "Dirichlet",
+                "one count per kind"
+              ],
+              [
+                "a count per hour (Poisson)",
+                "the rate",
+                "Gamma",
+                "the total count and the hours"
+              ],
+              [
+                "a normal value with known variance",
+                "the mean",
+                "normal",
+                "a weighted average of prior mean and data"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-point",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "One number instead of a whole curve: mean or peak?",
+            "body": "The posterior is a complete curve, but sometimes you have to name one number. After $k$ successes in $n$ attempts with the prior $\\text{Beta}(a, b)$, there are two usual choices:\n\n$$\\text{posterior mean} = \\frac{a + k}{a + b + n}, \\qquad \\text{MAP (the peak)} = \\frac{a + k - 1}{a + b + n - 2}.$$\n\n(The formula for the peak is valid if $a + k$ and $b + n - k$ are both larger than 1. Otherwise, the curve is highest at an edge.)\n\n- **The mean** is the best guess if large errors are especially bad, because it minimises the squared error (A5.5). It's also the probability that the *next* attempt is a success.\n- **The peak** is the single most plausible value. You'll meet it again in B1.4, because it's what most training procedures calculate.\n\nWith a lot of data, the two are almost the same. With little data, they can be far apart.\n\n**Watch out when you compare formulas:** in B1.4, a prior with $a$ and $b$ *imaginary customers* stands for the peak of a $\\text{Beta}(a + 1, b + 1)$. Here, $a$ and $b$ count for the mean. Both are correct, they just count from a different starting point.",
+            "proof": "**The peak.** The posterior is $\\text{Beta}(\\alpha, \\beta)$ with $\\alpha = a + k$ and $\\beta = b + n - k$. Up to a constant, its logarithm is $(\\alpha - 1)\\ln p + (\\beta - 1)\\ln(1 - p)$. Set the derivative to 0: $\\frac{\\alpha - 1}{p} = \\frac{\\beta - 1}{1 - p}$, so $(\\alpha - 1)(1 - p) = (\\beta - 1)p$, and $p = \\frac{\\alpha - 1}{\\alpha + \\beta - 2}$. **The mean** of a $\\text{Beta}(\\alpha, \\beta)$ is $\\int_0^1 p\\,f(p)\\,dp = \\frac{B(\\alpha + 1, \\beta)}{B(\\alpha, \\beta)} = \\frac{\\alpha}{\\alpha + \\beta}$."
+          }
+        },
+        {
+          "id": "u-we-point",
+          "type": "worked-example",
+          "title": "Three answers to the same question",
+          "content": "Three of four customers like the new recipe. Your prior is $\\text{Beta}(2, 2)$. Compare the maximum likelihood estimate, the peak of the posterior and its mean. Then do the same for another recipe that *nobody* out of five liked, with the flat prior $\\text{Beta}(1, 1)$.",
+          "data": [
+            {
+              "label": "Only the data",
+              "content": "Maximum likelihood gives $\\frac34 = 0.75$."
+            },
+            {
+              "label": "The posterior",
+              "content": "$\\text{Beta}(2 + 3,\\; 2 + 1) = \\text{Beta}(5, 3)$."
+            },
+            {
+              "label": "Its peak",
+              "content": "$\\frac{5 - 1}{5 + 3 - 2} = \\frac46 \\approx 0.67$."
+            },
+            {
+              "label": "Its mean",
+              "content": "$\\frac{5}{5 + 3} = 0.625$."
+            },
+            {
+              "label": "Why this order?",
+              "content": "The prior pulls both towards one half. The mean is pulled more strongly, because it also takes the long tail on the left into account."
+            },
+            {
+              "label": "The second recipe",
+              "content": "The posterior is $\\text{Beta}(1, 6)$. It falls from the left edge all the way, so the peak is at $0$, the same as with maximum likelihood."
+            },
+            {
+              "label": "But its mean",
+              "content": "$\\frac17 \\approx 0.14$. It says: *probably bad, but I wouldn't bet that nobody will ever like it.*"
+            },
+            {
+              "label": "Which one do you report?",
+              "content": "For a prediction about the next customer, take the mean. An estimate of exactly 0 after five people would be too bold."
+            }
+          ],
+          "meta": {
+            "insight": "There isn't one right way to shorten a curve to a number. Say which one you've used, and if you can, give the credible interval as well."
+          }
+        },
+        {
+          "id": "u-qc-map",
+          "type": "quick-check",
+          "data": {
+            "question": "Your prior is $\\text{Beta}(3, 2)$, and 4 of 5 customers are happy. Where's the peak (MAP) of the posterior?",
+            "format": "numeric",
+            "answer": "0.75",
+            "tolerance": 0.001,
+            "explanation": "The posterior is $\\text{Beta}(7, 3)$, and its peak is $\\frac{7 - 1}{10 - 2} = \\frac68 = 0.75$. (Its mean is $0.7$.)"
+          }
+        },
+        {
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Consistency, smoothing and better bootstrap intervals",
@@ -368,7 +598,9 @@
               "The 95% describes the method: about 95% of such intervals catch the true value.",
               "Zero events in $n$ trials: the rate may still be up to about $3/n$.",
               "Bootstrap: resample the data with replacement and recompute the statistic. It measures uncertainty; it doesn't add information.",
-              "Beta–Bernoulli: add successes to $a$ and failures to $b$."
+              "Beta–Bernoulli: add successes to $a$ and failures to $b$.",
+              "Beta(a, b) is the conjugate prior for a probability: updating means adding successes and failures. The mean is a/(a + b), and the sum a + b says how sure you are.",
+              "The mean and the peak (MAP) of a posterior are two different answers, and they only agree with a lot of data."
             ],
             "formulas": [
               "\\text{MSE} = \\text{bias}^2 + \\text{variance}",
