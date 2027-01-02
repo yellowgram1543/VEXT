@@ -31,6 +31,22 @@
     {
       "term": "RoPE",
       "definition": "Rotary position embedding: each word vector is rotated by an angle corresponding to its position."
+    },
+    {
+      "term": "conjugate transpose",
+      "definition": "$A^*$ (also $A^H$): the transpose with every entry conjugated. It takes the place of the transpose when numbers are complex."
+    },
+    {
+      "term": "complex inner product",
+      "definition": "$\\mathbf{x}^*\\mathbf{y} = \\sum_j \\bar x_j y_j$. The conjugate makes sure that $\\mathbf{x}^*\\mathbf{x}$ is a real, positive length."
+    },
+    {
+      "term": "Hermitian matrix",
+      "definition": "A complex matrix with $A^* = A$, the complex version of a symmetric matrix. Its eigenvalues are real."
+    },
+    {
+      "term": "unitary matrix",
+      "definition": "A square complex matrix with $U^*U = I$, the complex version of an orthogonal matrix. It keeps lengths, and its eigenvalues have the length 1."
     }
   ],
   "stages": {
@@ -48,7 +64,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "Complex numbers have a bad reputation because they're usually introduced as a trick with a square root. In reality, they're the simplest language there is for *rotating* and *oscillating*. You need them for waves (A7.6), and nearly every modern language model uses them to track where each word appears. This chapter has five parts:\n\n1. **The number i:** a quarter turn, and why calculating with it is easy.\n2. **Length and angle:** a second way of writing the same number.\n3. **Multiplying means rotating and stretching:** Euler's formula.\n4. **Roots of unity,** and why some matrices rotate.\n5. **RoPE:** how a transformer reads a word's position from an angle.\n\nYou'll need sine and cosine, rotations (A2.6), and eigenvalues (A3.2). A good place for a break is after part 3."
+            "body": "Complex numbers have a bad reputation because they're usually introduced as a trick with a square root. In reality, they're the simplest language there is for *rotating* and *oscillating*. You need them for waves (A7.6), and nearly every modern language model uses them to track where each word appears. This chapter has five parts:\n\n1. **The number i:** a quarter turn, and why calculating with it is easy.\n2. **Length and angle:** a second way of writing the same number.\n3. **Multiplying means rotating and stretching:** Euler's formula.\n4. **Roots of unity,** and why some matrices rotate.\n5. **RoPE:** how a transformer reads a word's position from an angle.\n\nYou'll need sine and cosine, rotations (A2.6), and eigenvalues (A3.2). A good place for a break is after part 3.\n\nAfter part 5, there's also an **optional part** about vectors and matrices with complex numbers (Hermitian and unitary matrices). It's there for university courses, and you can skip it."
           }
         },
         {
@@ -648,6 +664,478 @@
           }
         },
         {
+          "id": "u-opt-map",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Optional part: vectors and matrices with complex numbers",
+            "body": "**You can skip this part.** Nothing later in VEXT depends on it, and the quiz doesn't ask about it. If you want to go on, jump to *Why this matters in machine learning*.\n\nIt's here because many university courses in linear algebra for machine learning include it. You'll also need it for signal processing and for quantum computing. So it isn't a summary: you'll find the full explanations, the proofs, and examples to calculate by hand. Open the four boxes in this order:\n\n1. **Complex vectors:** how to measure lengths and right angles.\n2. **Hermitian matrices:** the complex version of symmetric matrices.\n3. **Unitary matrices:** the complex version of orthogonal matrices.\n4. **The spectral theorem:** both together, and a complete example.\n\nYou should know parts 1 to 3 of this chapter, eigenvalues (A3.2) and the real spectral theorem (A3.4)."
+          }
+        },
+        {
+          "id": "u-opt-vectors",
+          "type": "go-deeper",
+          "title": "Optional 1: Complex vectors",
+          "content": "What changes if the entries of a vector may be complex? Adding and scaling stay the same. Only *length* and *angle* need a new definition, and everything in the other three boxes follows from it.",
+          "data": {
+            "level": "optional",
+            "blocks": [
+              {
+                "id": "u-opt-cn",
+                "type": "callout",
+                "data": {
+                  "variant": "definition",
+                  "label": "The space of complex vectors",
+                  "body": "$\\mathbb{C}^n$ is the set of all columns with $n$ complex numbers. It's a vector space like $\\mathbb{R}^n$ (A1.4), but the numbers that you multiply with may be complex, too. You calculate entry by entry:\n\n- **Adding:** $\\begin{bmatrix} i \\\\ 1 + i \\end{bmatrix} + \\begin{bmatrix} 2 \\\\ 3 - 2i \\end{bmatrix} = \\begin{bmatrix} 2 + i \\\\ 4 - i \\end{bmatrix}$.\n- **Scaling:** $(2 + i)\\begin{bmatrix} 1 \\\\ 3i \\end{bmatrix} = \\begin{bmatrix} 2 + i \\\\ -3 + 6i \\end{bmatrix}$, because $(2 + i) \\cdot 3i = 6i + 3i^2$.\n- **Mixing:** a linear combination is still a sum of multiples, $\\alpha_1\\mathbf{z}_1 + \\dots + \\alpha_k\\mathbf{z}_k$, now with complex $\\alpha$'s. Span, independence, basis and rank mean the same as before.\n\nOne operation is new, the **[[conjugate transpose]]**. Flip the sign of every $i$-part, and turn the column into a row:\n\n$$\\mathbf{z} = \\begin{bmatrix} 2 + i \\\\ -3 + 6i \\end{bmatrix} \\quad\\Rightarrow\\quad \\mathbf{z}^* = \\begin{bmatrix} 2 - i & -3 - 6i \\end{bmatrix}.$$\n\nIt doesn't matter which of the two steps you do first. You read $\\mathbf{z}^*$ as *z star*. Many books write $\\mathbf{z}^H$ instead, where the $H$ stands for Hermitian."
+                }
+              },
+              {
+                "id": "u-opt-we-length",
+                "type": "worked-example",
+                "title": "Why does the ordinary dot product fail?",
+                "content": "How long is the vector $\\mathbf{z} = (1, i)$? First try the usual formula $\\sqrt{\\mathbf{z}^\\top\\mathbf{z}}$, and then repair it.",
+                "data": [
+                  {
+                    "label": "The usual formula",
+                    "content": "$\\mathbf{z}^\\top\\mathbf{z} = 1^2 + i^2 = 1 - 1 = 0$. A vector that isn't zero would have the length 0, and that can't be right."
+                  },
+                  {
+                    "label": "What went wrong?",
+                    "content": "For a real number, $x^2$ is its squared distance from 0. For a complex number, the squared distance is $|z|^2 = \\bar z z$, and not $z^2$."
+                  },
+                  {
+                    "label": "The repair",
+                    "content": "Use the star: $\\mathbf{z}^*\\mathbf{z} = \\bar 1 \\cdot 1 + \\bar i \\cdot i = 1 + (-i)(i) = 1 + 1 = 2$."
+                  },
+                  {
+                    "label": "The length",
+                    "content": "$\\lVert\\mathbf{z}\\rVert = \\sqrt2$, which is what Pythagoras gives for two entries of length 1 ✓."
+                  },
+                  {
+                    "label": "Real vectors",
+                    "content": "Here, the conjugate changes nothing, so $\\mathbf{z}^*\\mathbf{z} = \\mathbf{z}^\\top\\mathbf{z}$. The new formula includes the old one."
+                  }
+                ],
+                "meta": {
+                  "insight": "Whenever you see a transpose in a formula for real matrices, the complex version has a star there. Remember this, and you can translate most of linear algebra by yourself."
+                }
+              },
+              {
+                "id": "u-opt-inner",
+                "type": "callout",
+                "data": {
+                  "variant": "theorem",
+                  "label": "The complex inner product and its rules",
+                  "body": "For $\\mathbf{x}, \\mathbf{y} \\in \\mathbb{C}^n$, the **[[complex inner product]]** is\n\n$$\\mathbf{x}^*\\mathbf{y} = \\bar x_1 y_1 + \\bar x_2 y_2 + \\dots + \\bar x_n y_n.$$\n\nThe result is a complex number. Four rules are all you need:\n\n1. **Swapping conjugates:** $\\mathbf{y}^*\\mathbf{x} = \\overline{\\mathbf{x}^*\\mathbf{y}}$. So the order matters now.\n2. **Linear on the right:** $\\mathbf{x}^*(\\alpha\\mathbf{y} + \\beta\\mathbf{z}) = \\alpha\\,\\mathbf{x}^*\\mathbf{y} + \\beta\\,\\mathbf{x}^*\\mathbf{z}$.\n3. **On the left, numbers come out conjugated:** $(\\alpha\\mathbf{x})^*\\mathbf{y} = \\bar\\alpha\\,\\mathbf{x}^*\\mathbf{y}$.\n4. **Positive:** $\\mathbf{x}^*\\mathbf{x} = |x_1|^2 + \\dots + |x_n|^2$ is always real, and it's larger than 0 unless $\\mathbf{x} = \\mathbf{0}$.\n\nThe **length** is $\\lVert\\mathbf{x}\\rVert = \\sqrt{\\mathbf{x}^*\\mathbf{x}}$, and two vectors are **orthogonal** if $\\mathbf{x}^*\\mathbf{y} = 0$.\n\n**Watch out when you read other books:** some of them put the conjugate on the second vector instead, $\\sum_j x_j\\bar y_j$. This is just as correct, but rules 2 and 3 then change sides. Here, we always conjugate the first one, as `np.vdot(x, y)` does.",
+                  "proof": "**1.** $\\overline{\\bar x_j y_j} = x_j\\bar y_j = \\bar y_j x_j$. Add this up over all $j$. **2.** and **3.** Multiply out the brackets entry by entry, and use $\\overline{\\alpha x_j} = \\bar\\alpha\\,\\bar x_j$. **4.** $\\bar x_j x_j = |x_j|^2$ is real and never negative. The sum is 0 only if every term is 0."
+                }
+              },
+              {
+                "id": "u-opt-we-inner",
+                "type": "worked-example",
+                "title": "An inner product in both orders",
+                "content": "Calculate $\\mathbf{x}^*\\mathbf{y}$ and $\\mathbf{y}^*\\mathbf{x}$ for $\\mathbf{x} = (1 + i,\\; 2)$ and $\\mathbf{y} = (3,\\; 1 - i)$.",
+                "data": [
+                  {
+                    "label": "Conjugate the first vector",
+                    "content": "$\\mathbf{x}^* = \\begin{bmatrix} 1 - i & 2 \\end{bmatrix}$."
+                  },
+                  {
+                    "label": "Multiply and add",
+                    "content": "$\\mathbf{x}^*\\mathbf{y} = (1 - i) \\cdot 3 + 2 \\cdot (1 - i) = 3 - 3i + 2 - 2i = 5 - 5i$."
+                  },
+                  {
+                    "label": "Now the other order",
+                    "content": "$\\mathbf{y}^* = \\begin{bmatrix} 3 & 1 + i \\end{bmatrix}$, so $\\mathbf{y}^*\\mathbf{x} = 3(1 + i) + (1 + i) \\cdot 2 = 5 + 5i$."
+                  },
+                  {
+                    "label": "Compare",
+                    "content": "The two results are conjugates of each other, as rule 1 says ✓."
+                  }
+                ],
+                "meta": {
+                  "insight": "If one order gives 0, the other one does, too. So you can still simply say that two vectors are orthogonal to each other."
+                }
+              },
+              {
+                "id": "u-opt-qc-len",
+                "type": "quick-check",
+                "data": {
+                  "question": "What's $\\mathbf{x}^*\\mathbf{x}$ for $\\mathbf{x} = (1 + i,\\; 2)$?",
+                  "format": "numeric",
+                  "answer": "6",
+                  "tolerance": 0.001,
+                  "explanation": "$|1 + i|^2 + |2|^2 = 2 + 4 = 6$. So the length is $\\sqrt6$."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-opt-hermitian",
+          "type": "go-deeper",
+          "title": "Optional 2: Hermitian matrices",
+          "content": "Symmetric matrices are the good ones among the real matrices (A3.2): real eigenvalues and perpendicular eigenvectors. Which complex matrices are just as good?",
+          "data": {
+            "level": "optional",
+            "blocks": [
+              {
+                "id": "u-opt-herm",
+                "type": "callout",
+                "data": {
+                  "variant": "definition",
+                  "label": "The star of a matrix, and Hermitian matrices",
+                  "body": "For a complex matrix, $A^*$ is the transpose with every entry conjugated:\n\n$$A = \\begin{bmatrix} 1 & 2i \\\\ 3 + i & 5 \\\\ 1 - i & 0 \\end{bmatrix} \\quad\\Rightarrow\\quad A^* = \\begin{bmatrix} 1 & 3 - i & 1 + i \\\\ -2i & 5 & 0 \\end{bmatrix}.$$\n\nIt follows the same rules as the transpose: $(A^*)^* = A$ and $(AB)^* = B^*A^*$.\n\nA **[[Hermitian matrix]]** is a square matrix with\n\n$$A^* = A, \\qquad\\text{so}\\qquad a_{jk} = \\overline{a_{kj}}.$$\n\nIn words: mirror the matrix at its diagonal and flip the sign of every $i$-part, and nothing has changed. The name honours the French mathematician Charles Hermite.\n\nA *real* matrix has no $i$-parts to flip. So for real matrices, Hermitian means the same as symmetric, and everything in this box is true for real symmetric matrices, too."
+                }
+              },
+              {
+                "id": "u-opt-we-fill",
+                "type": "worked-example",
+                "title": "What does a 2 × 2 Hermitian matrix look like?",
+                "content": "A $2 \\times 2$ matrix is Hermitian. Its first row is $\\begin{bmatrix} 4 & 1 - 2i \\end{bmatrix}$. What do you know about the second row? And could the first entry have been $4 + i$?",
+                "data": [
+                  {
+                    "label": "The entry below the diagonal",
+                    "content": "It's the conjugate of its mirror image: $a_{21} = \\overline{a_{12}} = 1 + 2i$."
+                  },
+                  {
+                    "label": "The diagonal",
+                    "content": "An entry on the diagonal is its own mirror image, so $a_{jj} = \\overline{a_{jj}}$. Only real numbers are equal to their conjugate. So $4 + i$ is impossible, and $a_{22}$ can be any *real* number."
+                  },
+                  {
+                    "label": "The general form",
+                    "content": "$\\begin{bmatrix} a & c + di \\\\ c - di & b \\end{bmatrix}$ with four real numbers $a, b, c, d$."
+                  },
+                  {
+                    "label": "The special case",
+                    "content": "With $d = 0$, this is an ordinary symmetric matrix."
+                  }
+                ],
+                "meta": {
+                  "insight": "Here's a quick test by eye: is the diagonal real, and is every pair across the diagonal conjugate? Then the matrix is Hermitian. A matrix like $\\begin{bmatrix} 1 & i \\\\ i & 1 \\end{bmatrix}$ is symmetric, but *not* Hermitian."
+                }
+              },
+              {
+                "id": "u-opt-herm-thm",
+                "type": "callout",
+                "data": {
+                  "variant": "theorem",
+                  "label": "Three facts about Hermitian matrices",
+                  "body": "Let $A$ be Hermitian. Then\n\n1. $\\mathbf{x}^*A\\mathbf{x}$ is a **real** number for every complex vector $\\mathbf{x}$,\n2. all the eigenvalues are **real**,\n3. eigenvectors for different eigenvalues are **orthogonal**.\n\nThe first fact is the reason why you can still ask whether $\\mathbf{x}^*A\\mathbf{x} > 0$, and so whether a complex matrix is *positive definite*. For complex numbers in general, *larger than 0* has no meaning."
+                }
+              },
+              {
+                "id": "u-opt-we-proof",
+                "type": "worked-example",
+                "title": "The proofs: move the star to the other side",
+                "content": "Show all three facts. The only tool you need is this: because $A^* = A$, we have $(A\\mathbf{x})^*\\mathbf{y} = \\mathbf{x}^*A^*\\mathbf{y} = \\mathbf{x}^*A\\mathbf{y}$. So $A$ may move from one side of the inner product to the other.",
+                "data": [
+                  {
+                    "label": "Fact 1: take the conjugate",
+                    "content": "A number is real if it's equal to its conjugate. For a number, the star *is* the conjugate. So $\\overline{\\mathbf{x}^*A\\mathbf{x}} = (\\mathbf{x}^*A\\mathbf{x})^* = \\mathbf{x}^*A^*\\mathbf{x} = \\mathbf{x}^*A\\mathbf{x}$ ✓."
+                  },
+                  {
+                    "label": "Fact 2: start with an eigenvector",
+                    "content": "Let $A\\mathbf{v} = \\lambda\\mathbf{v}$ with $\\mathbf{v} \\neq \\mathbf{0}$. Multiply by $\\mathbf{v}^*$ from the left: $\\mathbf{v}^*A\\mathbf{v} = \\lambda\\,\\mathbf{v}^*\\mathbf{v}$."
+                  },
+                  {
+                    "label": "Solve for λ",
+                    "content": "$\\lambda = \\frac{\\mathbf{v}^*A\\mathbf{v}}{\\mathbf{v}^*\\mathbf{v}}$. The top is real by fact 1, and the bottom is a positive real number. So $\\lambda$ is real ✓."
+                  },
+                  {
+                    "label": "Fact 3: two eigenvectors",
+                    "content": "Let $A\\mathbf{v}_1 = \\lambda_1\\mathbf{v}_1$ and $A\\mathbf{v}_2 = \\lambda_2\\mathbf{v}_2$ with $\\lambda_1 \\neq \\lambda_2$. Calculate $\\mathbf{v}_1^*A\\mathbf{v}_2$ in two ways."
+                  },
+                  {
+                    "label": "A works to the right",
+                    "content": "$\\mathbf{v}_1^*(A\\mathbf{v}_2) = \\lambda_2\\,\\mathbf{v}_1^*\\mathbf{v}_2$."
+                  },
+                  {
+                    "label": "A works to the left",
+                    "content": "$(A\\mathbf{v}_1)^*\\mathbf{v}_2 = \\overline{\\lambda_1}\\,\\mathbf{v}_1^*\\mathbf{v}_2 = \\lambda_1\\,\\mathbf{v}_1^*\\mathbf{v}_2$. The bar disappears because $\\lambda_1$ is real by fact 2."
+                  },
+                  {
+                    "label": "Subtract",
+                    "content": "$(\\lambda_2 - \\lambda_1)\\,\\mathbf{v}_1^*\\mathbf{v}_2 = 0$. The bracket isn't 0, so $\\mathbf{v}_1^*\\mathbf{v}_2 = 0$ ✓."
+                  }
+                ],
+                "meta": {
+                  "insight": "These are the proofs from A3.2 again, with a star in the place of each transpose."
+                }
+              },
+              {
+                "id": "u-opt-qc-herm",
+                "type": "quick-check",
+                "data": {
+                  "question": "$\\begin{bmatrix} 5 & 2 + 3i \\\\ z & 1 \\end{bmatrix}$ is Hermitian. What's the imaginary part of $z$?",
+                  "format": "numeric",
+                  "answer": "-3",
+                  "tolerance": 0.001,
+                  "explanation": "$z$ is the conjugate of $2 + 3i$, so $z = 2 - 3i$."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-opt-unitary",
+          "type": "go-deeper",
+          "title": "Optional 3: Unitary matrices",
+          "content": "Orthogonal matrices rotate and reflect, and they never change a length (A2.4). The complex version does the same, and its eigenvalues lie on the unit circle from part 3.",
+          "data": {
+            "level": "optional",
+            "blocks": [
+              {
+                "id": "u-opt-uni",
+                "type": "callout",
+                "data": {
+                  "variant": "definition",
+                  "label": "Unitary matrices",
+                  "body": "A **[[unitary matrix]]** $U$ is a square matrix whose columns are orthonormal: each has the length 1, and any two of them are orthogonal. With the star, you can say it in one line:\n\n$$U^*U = I.$$\n\nEntry $(j, k)$ of $U^*U$ is the inner product of column $j$ with column $k$. So the 1s on the diagonal say *length 1*, and the 0s say *orthogonal*.\n\nOrthonormal columns are independent, and $U$ is square, so $U$ is invertible. Therefore $U^{-1} = U^*$, and $UU^* = I$ holds as well. You get the inverse for free.\n\nA *real* unitary matrix is exactly an orthogonal matrix, with $Q^\\top Q = I$.\n\n**You've already seen one.** RoPE multiplies each pair of numbers by $e^{im\\theta_j}$. As a matrix, this is $\\operatorname{diag}(e^{im\\theta_0}, e^{im\\theta_1}, \\dots)$, and it's unitary. That's why the length of a word vector doesn't change."
+                }
+              },
+              {
+                "id": "u-opt-uni-thm",
+                "type": "callout",
+                "data": {
+                  "variant": "theorem",
+                  "label": "Three facts about unitary matrices",
+                  "body": "Let $U$ be unitary. Then\n\n1. it keeps all inner products, $(U\\mathbf{x})^*(U\\mathbf{y}) = \\mathbf{x}^*\\mathbf{y}$, and therefore all lengths, $\\lVert U\\mathbf{x}\\rVert = \\lVert\\mathbf{x}\\rVert$,\n2. every eigenvalue has the **length 1**: $|\\lambda| = 1$, so $\\lambda = e^{i\\varphi}$ for some angle $\\varphi$,\n3. eigenvectors for different eigenvalues are **orthogonal**.\n\nAll of this is true for real orthogonal matrices, too. Their only possible *real* eigenvalues are therefore $1$ and $-1$, and all the others come in pairs $e^{\\pm i\\varphi}$. For a rotation in the plane by the angle $\\varphi$, the eigenvalues are exactly $e^{\\pm i\\varphi}$.",
+                  "proof": "**1.** $(U\\mathbf{x})^*(U\\mathbf{y}) = \\mathbf{x}^*U^*U\\mathbf{y} = \\mathbf{x}^*\\mathbf{y}$. With $\\mathbf{y} = \\mathbf{x}$, this gives the length. **2.** Let $U\\mathbf{v} = \\lambda\\mathbf{v}$. Then $\\lVert\\mathbf{v}\\rVert = \\lVert U\\mathbf{v}\\rVert = \\lVert\\lambda\\mathbf{v}\\rVert = |\\lambda|\\,\\lVert\\mathbf{v}\\rVert$, and $\\lVert\\mathbf{v}\\rVert \\neq 0$, so $|\\lambda| = 1$. **3.** Let $U\\mathbf{v}_1 = \\lambda_1\\mathbf{v}_1$ and $U\\mathbf{v}_2 = \\lambda_2\\mathbf{v}_2$ with $\\lambda_1 \\neq \\lambda_2$. By 1, $\\mathbf{v}_1^*\\mathbf{v}_2 = (U\\mathbf{v}_1)^*(U\\mathbf{v}_2) = \\bar\\lambda_1\\lambda_2\\,\\mathbf{v}_1^*\\mathbf{v}_2$, so $(1 - \\bar\\lambda_1\\lambda_2)\\,\\mathbf{v}_1^*\\mathbf{v}_2 = 0$. Could the bracket be 0? Then $\\bar\\lambda_1\\lambda_2 = 1$. Multiply by $\\lambda_1$ and use $\\lambda_1\\bar\\lambda_1 = |\\lambda_1|^2 = 1$: you get $\\lambda_2 = \\lambda_1$, which we've excluded. So $\\mathbf{v}_1^*\\mathbf{v}_2 = 0$."
+                }
+              },
+              {
+                "id": "u-opt-we-uni",
+                "type": "worked-example",
+                "title": "Test a matrix, and find its eigenvalues",
+                "content": "Is $U = \\frac{1}{\\sqrt2}\\begin{bmatrix} 1 & i \\\\ i & 1 \\end{bmatrix}$ unitary? If it is, check all three facts with its eigenvalues and eigenvectors.",
+                "data": [
+                  {
+                    "label": "The star",
+                    "content": "$U^* = \\frac{1}{\\sqrt2}\\begin{bmatrix} 1 & -i \\\\ -i & 1 \\end{bmatrix}$."
+                  },
+                  {
+                    "label": "Multiply",
+                    "content": "$U^*U = \\frac12\\begin{bmatrix} 1 + 1 & i - i \\\\ -i + i & 1 + 1 \\end{bmatrix} = I$ ✓. It's unitary. (Without the conjugate, $U^\\top U$ would be $\\begin{bmatrix} 0 & i \\\\ i & 0 \\end{bmatrix}$.)"
+                  },
+                  {
+                    "label": "The eigenvalues",
+                    "content": "Leave the factor $\\frac{1}{\\sqrt2}$ out for a moment. $(1 - \\mu)^2 - i^2 = 0$ means $(1 - \\mu)^2 = -1$, so $\\mu = 1 \\pm i$. With the factor, $\\lambda = \\frac{1 \\pm i}{\\sqrt2}$."
+                  },
+                  {
+                    "label": "Their length",
+                    "content": "$|\\lambda| = \\frac{\\sqrt2}{\\sqrt2} = 1$ ✓. They're the points at $+45°$ and $-45°$ on the unit circle."
+                  },
+                  {
+                    "label": "The eigenvectors",
+                    "content": "For $\\mu = 1 + i$, the first row says $-i\\,v_1 + i\\,v_2 = 0$, so $\\mathbf{v} = (1, 1)$. For $\\mu = 1 - i$, it says $i\\,v_1 + i\\,v_2 = 0$, so $\\mathbf{w} = (1, -1)$."
+                  },
+                  {
+                    "label": "Orthogonal?",
+                    "content": "$\\mathbf{v}^*\\mathbf{w} = 1 - 1 = 0$ ✓."
+                  }
+                ],
+                "meta": {
+                  "insight": "A unitary matrix is a rotation of each eigen-direction by its own angle. It never stretches anything."
+                }
+              },
+              {
+                "id": "u-opt-qc-uni",
+                "type": "quick-check",
+                "data": {
+                  "question": "$0.6 + bi$ with $b > 0$ is an eigenvalue of a unitary matrix. What's $b$?",
+                  "format": "numeric",
+                  "answer": "0.8",
+                  "tolerance": 0.001,
+                  "explanation": "The length must be 1, so $0.36 + b^2 = 1$ and $b = 0.8$."
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "u-opt-spectral",
+          "type": "go-deeper",
+          "title": "Optional 4: The complex spectral theorem",
+          "content": "Now the two kinds of matrices come together. A Hermitian matrix is a stretch along perpendicular axes, and a unitary matrix turns these axes into place.",
+          "data": {
+            "level": "optional",
+            "blocks": [
+              {
+                "id": "u-opt-spec",
+                "type": "callout",
+                "data": {
+                  "variant": "theorem",
+                  "label": "Theorem (Spectral theorem for Hermitian matrices)",
+                  "body": "If $A$ is a Hermitian $n \\times n$ matrix, then $\\mathbb{C}^n$ has an orthonormal basis of eigenvectors of $A$, and all the eigenvalues are real. So\n\n$$A = UDU^*,$$\n\nwhere the columns of $U$ are the eigenvectors (and $U$ is unitary), and $D$ is a diagonal matrix with *real* entries.\n\nPeople say that $A$ is **unitarily diagonalizable**. The eigenvalues don't have to be different. Even with repeated ones, there are always enough eigenvectors, so a Hermitian matrix is never defective.\n\nFor a *real* symmetric matrix, you can choose real eigenvectors, and the theorem becomes $S = Q\\Lambda Q^\\top$ from A3.4.",
+                  "proof": "**One eigenvector exists.** The characteristic polynomial has at least one root in $\\mathbb{C}$ (the fundamental theorem of algebra), so there's an eigenvalue $\\lambda_1$ with a unit eigenvector $\\mathbf{u}_1$, and $\\lambda_1$ is real. **The rest stays separate.** Look at all the vectors $\\mathbf{w}$ that are orthogonal to $\\mathbf{u}_1$. For each of them, $\\mathbf{u}_1^*(A\\mathbf{w}) = (A\\mathbf{u}_1)^*\\mathbf{w} = \\lambda_1\\mathbf{u}_1^*\\mathbf{w} = 0$. So $A\\mathbf{w}$ is orthogonal to $\\mathbf{u}_1$ again, and $A$ never leaves this smaller space. **Make it smaller, and repeat.** Put an orthonormal basis of this space into the columns of an $n \\times (n - 1)$ matrix $B$. Then $B^*AB$ is Hermitian and has the size $n - 1$. By the same argument, it has an eigenvector $\\mathbf{c}$, and $B\\mathbf{c}$ is an eigenvector of $A$ that's orthogonal to $\\mathbf{u}_1$. After $n$ rounds, you have $n$ orthonormal eigenvectors. We never needed the eigenvalues to be different."
+                }
+              },
+              {
+                "id": "u-opt-we-spec",
+                "type": "worked-example",
+                "title": "A complete example by hand",
+                "content": "Diagonalise the Hermitian matrix $A = \\begin{bmatrix} 2 & 1 + i \\\\ 1 - i & 3 \\end{bmatrix}$ with a unitary matrix, and check the result.",
+                "data": [
+                  {
+                    "label": "Trace and determinant",
+                    "content": "The trace is 5. The determinant is $6 - (1 + i)(1 - i) = 6 - 2 = 4$."
+                  },
+                  {
+                    "label": "The eigenvalues",
+                    "content": "$\\lambda^2 - 5\\lambda + 4 = (\\lambda - 1)(\\lambda - 4)$, so they're 1 and 4. Both are real, as promised."
+                  },
+                  {
+                    "label": "The eigenvector for 1",
+                    "content": "The first row of $(A - I)\\mathbf{v} = \\mathbf{0}$ says $v_1 + (1 + i)v_2 = 0$. With $v_2 = 1$, we get $\\mathbf{v} = (-1 - i,\\; 1)$."
+                  },
+                  {
+                    "label": "The eigenvector for 4",
+                    "content": "The second row of $(A - 4I)\\mathbf{w} = \\mathbf{0}$ says $(1 - i)w_1 - w_2 = 0$. With $w_1 = 1$, we get $\\mathbf{w} = (1,\\; 1 - i)$."
+                  },
+                  {
+                    "label": "Are they orthogonal?",
+                    "content": "$\\mathbf{v}^*\\mathbf{w} = (-1 + i) \\cdot 1 + 1 \\cdot (1 - i) = 0$ ✓. Don't forget to conjugate $\\mathbf{v}$."
+                  },
+                  {
+                    "label": "Make the lengths 1",
+                    "content": "$\\lVert\\mathbf{v}\\rVert^2 = 2 + 1 = 3$ and $\\lVert\\mathbf{w}\\rVert^2 = 1 + 2 = 3$. Divide both by $\\sqrt3$."
+                  },
+                  {
+                    "label": "Put it together",
+                    "content": "$U = \\frac{1}{\\sqrt3}\\begin{bmatrix} -1 - i & 1 \\\\ 1 & 1 - i \\end{bmatrix}$ and $D = \\begin{bmatrix} 1 & 0 \\\\ 0 & 4 \\end{bmatrix}$."
+                  },
+                  {
+                    "label": "Check the upper right entry",
+                    "content": "In $UDU^*$, it's $\\frac13\\big[1 \\cdot (-1 - i) \\cdot 1 + 4 \\cdot 1 \\cdot (1 + i)\\big] = \\frac13(3 + 3i) = 1 + i$ ✓."
+                  },
+                  {
+                    "label": "Check the diagonal",
+                    "content": "$\\frac13(1 \\cdot 2 + 4 \\cdot 1) = 2$ ✓ and $\\frac13(1 \\cdot 1 + 4 \\cdot 2) = 3$ ✓."
+                  }
+                ],
+                "meta": {
+                  "insight": "The steps are the same as for a real symmetric matrix. There are two traps: conjugate in every inner product, and use the star instead of the inverse at the end."
+                }
+              },
+              {
+                "id": "u-opt-fill",
+                "type": "fill-step",
+                "title": "Your turn: a Hermitian matrix",
+                "data": {
+                  "explanation": "$(2i)(-2i) = -4i^2 = 4$, so the determinant is $1 - 4 = -3$. $\\lambda^2 - 2\\lambda - 3 = (\\lambda - 3)(\\lambda + 1)$. And $|i|^2 + |1|^2 = 2$.",
+                  "steps": [
+                    {
+                      "content": "$A = \\begin{bmatrix} 1 & 2i \\\\ -2i & 1 \\end{bmatrix}$. It's Hermitian, because $\\overline{2i} = -2i$."
+                    },
+                    {
+                      "blank": true,
+                      "prompt": "The trace is $\\;?$",
+                      "format": "numeric",
+                      "answer": "2"
+                    },
+                    {
+                      "blank": true,
+                      "prompt": "The determinant is $1 \\cdot 1 - (2i)(-2i) = \\;?$",
+                      "format": "numeric",
+                      "answer": "-3"
+                    },
+                    {
+                      "blank": true,
+                      "prompt": "The larger eigenvalue is $\\;?$",
+                      "format": "numeric",
+                      "answer": "3"
+                    },
+                    {
+                      "blank": true,
+                      "prompt": "The smaller eigenvalue is $\\;?$",
+                      "format": "numeric",
+                      "answer": "-1"
+                    },
+                    {
+                      "content": "An eigenvector for 3 is $\\mathbf{v} = (i, 1)$: the first row gives $i + 2i = 3i$ ✓."
+                    },
+                    {
+                      "blank": true,
+                      "prompt": "Its squared length $\\mathbf{v}^*\\mathbf{v}$ is $\\;?$",
+                      "format": "numeric",
+                      "answer": "2"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "u-opt-table",
+                "type": "comparison",
+                "title": "The dictionary: from real to complex",
+                "data": {
+                  "headers": [
+                    "Idea",
+                    "Real",
+                    "Complex"
+                  ],
+                  "items": [
+                    [
+                      "Space",
+                      "$\\mathbb{R}^n$",
+                      "$\\mathbb{C}^n$"
+                    ],
+                    [
+                      "Flip a matrix",
+                      "transpose $A^\\top$",
+                      "conjugate transpose $A^*$"
+                    ],
+                    [
+                      "Inner product",
+                      "$\\mathbf{x}^\\top\\mathbf{y}$",
+                      "$\\mathbf{x}^*\\mathbf{y}$"
+                    ],
+                    [
+                      "Squared length",
+                      "$x_1^2 + \\dots + x_n^2$",
+                      "$\\lvert x_1\\rvert^2 + \\dots + \\lvert x_n\\rvert^2$"
+                    ],
+                    [
+                      "Orthogonal",
+                      "$\\mathbf{x}^\\top\\mathbf{y} = 0$",
+                      "$\\mathbf{x}^*\\mathbf{y} = 0$"
+                    ],
+                    [
+                      "Real eigenvalues",
+                      "symmetric: $S^\\top = S$",
+                      "Hermitian: $A^* = A$"
+                    ],
+                    [
+                      "Keeps lengths",
+                      "orthogonal: $Q^\\top Q = I$",
+                      "unitary: $U^*U = I$"
+                    ],
+                    [
+                      "Spectral theorem",
+                      "$S = Q\\Lambda Q^\\top$",
+                      "$A = UDU^*$"
+                    ],
+                    [
+                      "In NumPy",
+                      "`A.T`, `np.dot`, `eigh`",
+                      "`A.conj().T`, `np.vdot`, `eigh`"
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "u-opt-normal",
+                "type": "callout",
+                "data": {
+                  "variant": "note",
+                  "label": "Which matrices have orthonormal eigenvectors at all?",
+                  "body": "Hermitian matrices have them, and so do unitary ones. Is there one rule for both? Yes: a complex matrix can be written as $A = UDU^*$ with a unitary $U$ and a diagonal $D$ exactly when\n\n$$A^*A = AA^*.$$\n\nSuch matrices are called **normal**. You can test the three cases quickly:\n\n- **Hermitian:** both sides are $A^2$. All the eigenvalues lie on the *real line*.\n- **Unitary:** both sides are $I$. All the eigenvalues lie on the *unit circle*.\n- **The shear** $\\begin{bmatrix} 1 & 1 \\\\ 0 & 1 \\end{bmatrix}$ isn't normal: $A^*A = \\begin{bmatrix} 1 & 1 \\\\ 1 & 2 \\end{bmatrix}$, but $AA^* = \\begin{bmatrix} 2 & 1 \\\\ 1 & 1 \\end{bmatrix}$.\n\n**Where you'll meet all this again:** in quantum computing, every gate is a unitary matrix, and every quantity that you can measure is a Hermitian one. Measured values have to be real numbers, and that's exactly what fact 2 guarantees. In A7.6, the table of the Fourier transform is unitary once you divide it by $\\sqrt n$. That's why it never loses any energy of a signal."
+                }
+              }
+            ]
+          }
+        },
+        {
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "Complex numbers as matrices, quaternions, and complex derivatives",
@@ -868,6 +1356,30 @@
               "numpy"
             ],
             "expectedOutput": "lengths unchanged: True\nsame scores 5,000 words later: True\nbut the order of the words matters: True\na word compared with itself at the distance 0, 1, 2, 5, 20: [1.   0.95 0.83 0.7  0.72]"
+          }
+        },
+        {
+          "id": "r-opt-code",
+          "type": "go-deeper",
+          "title": "Optional: Hermitian and unitary matrices in NumPy",
+          "content": "This belongs to the optional part of the chapter. It checks the examples that you calculated by hand, and it shows what happens if you forget the conjugate.",
+          "data": {
+            "level": "optional",
+            "blocks": [
+              {
+                "id": "r-opt-code-run",
+                "type": "runnable-code",
+                "title": "The star, eigh, and a typical mistake",
+                "data": {
+                  "code": "import numpy as np\nstar = lambda M: M.conj().T                                  # the conjugate transpose\n\nx, y = np.array([1 + 1j, 2]), np.array([3, 1 - 1j])\nprint('x* y =', np.vdot(x, y), '   y* x =', np.vdot(y, x), '   length of x squared =', np.vdot(x, x).real)\n\nA = np.array([[2, 1 + 1j], [1 - 1j, 3]])\nprint('\\nHermitian:', np.allclose(A, star(A)), '   symmetric (wrong test, no conjugate):', np.allclose(A, A.T))\nvalues, U = np.linalg.eigh(A)                                # eigh also works for Hermitian matrices\nprint('eigenvalues:', np.round(values, 6))\nprint('U* U = I:', np.allclose(star(U) @ U, np.eye(2)), '   A = U D U*:', np.allclose(U @ np.diag(values) @ star(U), A))\nprint('with .T instead of the star:', np.allclose(U @ np.diag(values) @ U.T, A))\n\nW = np.array([[1, 1j], [1j, 1]]) / np.sqrt(2)\nv = np.array([3 - 1j, 2 + 5j])\nprint('\\nlength before and after W:', round(float(np.linalg.norm(v)), 4), round(float(np.linalg.norm(W @ v)), 4))\nfor value in sorted(np.linalg.eigvals(W), key=lambda z: z.imag):\n    print(f'eigenvalue of W: {value.real:.3f} {value.imag:+.3f}i   length {abs(value):.3f}   angle {np.degrees(np.angle(value)):.0f} degrees')",
+                  "editable": true,
+                  "packages": [
+                    "numpy"
+                  ],
+                  "expectedOutput": "x* y = (5-5j)    y* x = (5+5j)    length of x squared = 6.0\n\nHermitian: True    symmetric (wrong test, no conjugate): False\neigenvalues: [1. 4.]\nU* U = I: True    A = U D U*: True\nwith .T instead of the star: False\n\nlength before and after W: 6.245 6.245\neigenvalue of W: 0.707 -0.707i   length 1.000   angle -45 degrees\neigenvalue of W: 0.707 +0.707i   length 1.000   angle 45 degrees"
+                }
+              }
+            ]
           }
         },
         {
