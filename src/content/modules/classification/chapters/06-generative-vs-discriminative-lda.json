@@ -1382,6 +1382,15 @@
           "content": "**The most famous flowers in the world.** Fisher demonstrated his method in 1936 with 150 iris flowers of three species and four measurements each. This small table is still in nearly every machine learning library.\n\n**Will this company go bankrupt?** In 1968, Edward Altman used discriminant analysis on five numbers from balance sheets. His *Z-score* is one weighted sum with a limit, just like our $2 \\cdot \\text{stay} - \\text{spending} - 6$. It's still quoted today.\n\n**Medicine with few patients.** 80 patients and 30 lab values are normal in a study. There, a shrunk LDA is often a hard opponent for much more complicated methods, and it can be explained on one page.\n\n**Recognising faces and voices.** *Fisherfaces* reduce photos to a few numbers that separate *people*, and not the lighting. In speaker recognition, LDA was a standard step for compressing voices for many years.\n\n**The big sisters.** Today, \"generative AI\" means models that learn what texts or images look like, and then produce new ones. It's the same basic idea: learn the portrait $p(\\mathbf{x})$, and not only a border. The portraits have just become unimaginably richer than a bell.\n\n**A trap in job interviews.** The abbreviation LDA has a second meaning: *Latent Dirichlet Allocation*, a method for finding topics in texts. It has nothing to do with this chapter. Ask which one is meant!"
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: LDA and QDA",
+            "body": "- **One common shape:** `LinearDiscriminantAnalysis()`.\n- **A shape for each class:** `QuadraticDiscriminantAnalysis()`.\n- **The centres** $\\boldsymbol\\mu_k$: `means_`, one row per class.\n- **The shares** $\\pi_k$: `priors_`. They're taken from the data. If your training data doesn't show the real shares, set them yourself: `priors=[0.9, 0.1]`.\n- **The border** $\\mathbf{w} = S^{-1}(\\boldsymbol\\mu_1 - \\boldsymbol\\mu_0)$: `coef_` and `intercept_`, as in logistic regression.\n- **Shrinking:** `solver='lsqr', shrinkage='auto'` for LDA, and `reg_param` for QDA.\n- **The camera:** `LinearDiscriminantAnalysis(n_components=2).fit(X, y).transform(X)`. Unlike PCA, it needs `y`.\n\n**Two traps.** The default solver (`'svd'`) doesn't know `shrinkage` and stops with an error, so you always have to set both together. And scikit-learn divides the common covariance matrix by $n$, while we divided by $n - K$. With very little data, its weights are therefore slightly larger than yours."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -1577,6 +1586,20 @@
               "numpy"
             ],
             "expectedOutput": "students who fall asleep   LDA border   logistic border\n                       0         6.85              6.74\n                       1         7.65              6.74\n                       3         9.25              6.75\n                       5        10.84              6.76"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: same border, and what shrinkage is worth",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.discriminant_analysis import LinearDiscriminantAnalysis as LDA, QuadraticDiscriminantAnalysis as QDA\nfrom sklearn.linear_model import LogisticRegression\nrng = np.random.default_rng(0)\ndef customers(n):                                             # minutes and cups: both groups have the same slanted shape\n    shape = [[9, 2.5], [2.5, 1]]\n    return np.vstack([rng.multivariate_normal(m, shape, n) for m in ((6, 2), (9, 2))]), np.repeat([0, 1], n)\nX, y = customers(60)\nX_new, y_new = customers(3000)\n\nlda = LDA(solver='lsqr').fit(X, y)\ninside = np.vstack([X[y == k] - X[y == k].mean(axis=0) for k in (0, 1)])\nS = inside.T @ inside / len(X)                                # scikit-learn divides by n, not by n - K\nw = np.linalg.solve(S, lda.means_[1] - lda.means_[0])\nprint('centres:', lda.means_.round(2).tolist(), '  shares:', lda.priors_)\nprint('w from scikit-learn:', lda.coef_[0].round(3), '  by hand S^-1 (m1 - m0):', w.round(3))\nfor name, m in (('LDA', lda), ('QDA', QDA()), ('logistic regression', LogisticRegression())):\n    print(f'{name:<20} {m.fit(X, y).score(X_new, y_new):.0%} right on new customers')\n\ndef survey(n):                                                # 40 questions, and every one of them helps a little\n    g = np.repeat([0, 1], n)\n    return rng.normal(size=(2 * n, 40)) + 0.25 * g[:, None], g\n(Q, g), (Q_new, g_new) = survey(25), survey(3000)\nfor name, m in (('without shrinkage', LDA(solver='lsqr')), (\"shrinkage='auto'\", LDA(solver='lsqr', shrinkage='auto'))):\n    print(f'40 features, 50 people, {name:<18} {m.fit(Q, g).score(Q_new, g_new):.0%}')\n\nY = np.repeat([0, 1, 2], 50)                                  # LDA as a camera: three groups, four features\nZ = rng.normal(size=(150, 4)) + np.array([[0, 0, 0, 0], [3, 0, 3, 0], [0, 3, 0, 3]])[Y]\nprint('picture of four features:', LDA(n_components=2).fit(Z, Y).transform(Z).shape)",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "centres: [[5.98, 2.09], [9.83, 2.25]]   shares: [0.5 0.5]\nw from scikit-learn: [ 1.096 -2.593]   by hand S^-1 (m1 - m0): [ 1.096 -2.593]\nLDA                  82% right on new customers\nQDA                  82% right on new customers\nlogistic regression  81% right on new customers\n40 features, 50 people, without shrinkage  55%\n40 features, 50 people, shrinkage='auto'   71%\npicture of four features: (150, 2)"
           }
         },
         {
