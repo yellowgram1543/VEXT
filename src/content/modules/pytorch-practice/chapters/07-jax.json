@@ -43,7 +43,7 @@
           "data": {
             "variant": "key-idea",
             "label": "What this chapter is about",
-            "body": "PyTorch isn't the only tool. **JAX** comes from Google, and is used for some of the largest models in the world and a lot in science: physics, chemistry, biology. It looks like NumPy, but it *thinks* differently: there are no objects that remember something, only **functions**.\n\nYou don't have to switch. But whoever has seen the same thing in two languages understands it better. And some things that are hard in PyTorch are one word in JAX. Six parts:\n\n1. **Nothing is changed:** arrays and pure functions.\n2. **`grad`:** a function that makes functions.\n3. **`jit`:** translating, and what gets lost in the process.\n4. **Dice:** randomness without a memory.\n5. **`vmap` and trees:** written for one, applied to many.\n6. **A whole training:** and when you should choose which tool.\n\nYou need C3.1 (autograd), C3.4 (the loop) and C3.6 (`torch.compile`). A good place for a break is after part 3."
+            "body": "PyTorch isn't the only tool. **JAX** comes from Google and is widely used for huge models and in science, including physics, chemistry, and biology. It looks like NumPy, yet it *thinks* differently: there are no objects holding state, only **functions**.\n\nYou don't have to switch, though seeing the same idea in two languages deepens understanding. Some tasks that feel hard in PyTorch are one word in JAX. Six parts:\n\n1. **Nothing is changed:** arrays and pure functions.\n2. **`grad`:** a function that makes functions.\n3. **`jit`:** translating, and what gets lost in the process.\n4. **Dice:** randomness without a memory.\n5. **`vmap` and trees:** written for one, applied to many.\n6. **A whole training:** and when you should choose which tool.\n\nYou need C3.1 (autograd), C3.4 (the loop), and C3.6 (`torch.compile`). A good place for a break is after part 3."
           }
         },
         {
@@ -52,7 +52,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: Nothing is changed",
-            "body": "`jax.numpy` (usually `jnp`) has nearly the same commands as NumPy. But arrays are **unchangeable**. `x[0] = 5` is forbidden. Instead: `y = x.at[0].set(5)` makes a *new* array.\n\nBehind this is the most important idea of JAX, the **[[pure function]]**:\n\n1. The result depends *only* on the inputs.\n2. The function changes *nothing* outside: no list, no variable, no screen.\n\nSame input, same output. Always. What do you gain from this? JAX may do anything with such a function: take its derivative, translate it, calculate it a thousand times at the same time, divide it among eight cards. It knows that nothing surprising will happen."
+            "body": "`jax.numpy` (usually `jnp`) uses nearly the same commands as NumPy, except arrays are **unchangeable**. `x[0] = 5` is forbidden; instead, `y = x.at[0].set(5)` creates a *new* array.\n\nBehind this sits the key idea of JAX, the **[[pure function]]**:\n\n1. The result depends *only* on the inputs.\n2. The function changes *nothing* outside: no list, no variable, no screen.\n\nSame input, same output, always. In return, JAX can differentiate it, translate it, run it a thousand times in parallel, or split it across eight cards. It knows nothing surprising will happen."
           }
         },
         {
@@ -71,30 +71,31 @@
           "id": "u-we-pure",
           "type": "worked-example",
           "title": "Pure or not?",
+          "content": "Check several short Python functions and a PyTorch layer call to decide whether each one is pure. What do you change to make an impure function pure?",
           "data": [
             {
               "label": "`def f(x): return x ** 2 + 1`",
-              "content": "Pure."
+              "content": "This function is pure."
             },
             {
               "label": "`def f(x): print(x); return x`",
-              "content": "Not pure: it does something outside. (The printing would only happen while it's being translated.)"
+              "content": "This is not pure, because it has an outside effect. (The printing would only happen during tracing.)"
             },
             {
               "label": "`def f(x): return x * factor`, with `factor` from outside",
-              "content": "Pure only for as long as `factor` never changes. Dangerous! Better: `f(x, factor)`."
+              "content": "This is pure only while `factor` never changes, which is risky. Passing it in as `f(x, factor)` is safer."
             },
             {
               "label": "`def f(x): x = x.at[0].set(0); return x`",
-              "content": "Pure. The name `x` is only used again inside. The array outside stays as it was."
+              "content": "This is pure. The name `x` is only reassigned inside, so the array outside stays untouched."
             },
             {
               "label": "`net(x)` in PyTorch",
-              "content": "Not pure: the result depends on the weights in the object, on `train()` or `eval()`, and on the dice."
+              "content": "This is not pure, because the result depends on hidden object weights, on `train()` or `eval()`, and on the dice."
             },
             {
               "label": "How do you make it pure?",
-              "content": "Everything that it needs becomes an *input*: `forward(params, x, key)`. Everything that changes becomes an *output*."
+              "content": "Make everything it needs an *input* (`forward(params, x, key)`), and make everything that changes an *output*."
             }
           ],
           "meta": {
@@ -126,18 +127,19 @@
           "id": "u-we-grad",
           "type": "worked-example",
           "title": "Check by hand",
+          "content": "Given the model $w \\cdot x + b$ with $w = 1, b = 0$ and two examples $x = (1, 2)$ with targets $(3, 5)$, compute the squared-error loss and its slopes by hand.",
           "data": [
             {
               "label": "The model",
-              "content": "$w \\cdot x + b$ with $w = 1, b = 0$. Two examples: $x = (1, 2)$, targets $(3, 5)$."
+              "content": "We use $w \\cdot x + b$ with $w = 1, b = 0$, and two examples $x = (1, 2)$ with targets $(3, 5)$."
             },
             {
               "label": "The errors",
-              "content": "$1 - 3 = -2$ and $2 - 5 = -3$."
+              "content": "The errors are $1 - 3 = -2$ and $2 - 5 = -3$."
             },
             {
               "label": "The loss",
-              "content": "$\\frac{4 + 9}{2} = 6.5$ ✓."
+              "content": "The mean squared error is $\\frac{4 + 9}{2} = 6.5$ ✓."
             },
             {
               "label": "The slope for $w$",
@@ -149,11 +151,11 @@
             },
             {
               "label": "What came back?",
-              "content": "`{'w': -8, 'b': -5}`: a dictionary like the one that went in. So the next step is easy: go through both at the same time."
+              "content": "It returns `{'w': -8, 'b': -5}`, matching the input dictionary's shape. That makes the update step easy: walk through both together."
             }
           ],
           "meta": {
-            "insight": "Whatever shape the weights have, their slopes have the same one. This makes everything that follows very short."
+            "insight": "Whatever shape the weights have, their slopes share the exact same shape. That keeps all the code that follows very short."
           }
         },
         {
@@ -204,34 +206,35 @@
           "id": "u-we-trap",
           "type": "worked-example",
           "title": "Three surprises, one cause",
+          "content": "When you wrap a function with `jit`, three surprises can happen: changing `factor` does nothing, appending to a list leaves one item, and an `if` check fails. Why do they share one cause?",
           "data": [
             {
               "label": "`factor` was changed, and nothing happened",
-              "content": "While tracing, `factor` was $2.0$. This number has gone into the plan as a fixed value. Nobody looks at the variable any more."
+              "content": "While tracing, `factor` was $2.0$, so that number was baked into the plan as a fixed constant. The variable is no longer read."
             },
             {
               "label": "The list only got one entry",
-              "content": "`append` is Python, and not a calculation with tracers. It's not in the plan."
+              "content": "`append` is plain Python rather than a tracer operation, so it never enters the plan."
             },
             {
               "label": "`if x > 0` is an error",
-              "content": "A tracer has no value. Python asks *yes or no?*, and nobody can answer."
+              "content": "A tracer has no concrete value, so Python cannot answer the *yes or no?* question."
             },
             {
               "label": "The common cause",
-              "content": "Your function is run *once*, without values. What counts is only what happens to the tracers."
+              "content": "Your function runs *once* without concrete values, and only operations on tracers end up in the plan."
             },
             {
               "label": "The ways out",
-              "content": "Values from outside: as an argument. Cases: `jnp.where` (calculate both, and choose) or `jax.lax.cond`. Loops: `jax.lax.scan`. Printing: `jax.debug.print`."
+              "content": "Pass outside values as arguments. Use `jnp.where` or `jax.lax.cond` for branches, `jax.lax.scan` for loops, and `jax.debug.print` for printing."
             },
             {
               "label": "And if a value really is a fixed setting?",
-              "content": "`static_argnums`: then JAX makes a plan of its own for each value. Good for *number of layers*, and bad for *learning rate*."
+              "content": "Use `static_argnums` so JAX compiles a separate plan per value. That works well for *number of layers*, and poorly for *learning rate*."
             }
           ],
           "meta": {
-            "insight": "Read a function with jit as if it was being read aloud to somebody who only knows the shapes."
+            "insight": "Read a function with jit as if describing it aloud to someone who only knows the shapes."
           }
         },
         {
@@ -267,26 +270,27 @@
           "id": "u-we-times",
           "type": "worked-example",
           "title": "Read the table",
+          "content": "Compare training speed with no `jit`, with `jit` around one step, and with `jit` around the whole epoch across 93 steps. What causes the speedup?",
           "data": [
             {
               "label": "Without a translation",
-              "content": "0.61 seconds. Each of the 93 steps consists of dozens of small orders from Python."
+              "content": "It takes 0.61 seconds, because each of the 93 steps sends dozens of small orders from Python."
             },
             {
               "label": "`jit` around one step",
-              "content": "9 times as fast. Now it's only 93 orders."
+              "content": "It runs 9 times faster, because Python now sends only 93 orders."
             },
             {
               "label": "`jit` around the whole epoch",
-              "content": "26 times as fast. *One* order. Python isn't involved any more at all."
+              "content": "It runs 26 times faster with *one* order, so Python is no longer involved at all."
             },
             {
               "label": "The first epoch",
-              "content": "It contains the translation. Here, that's 0.1 seconds. With large networks, it can be several minutes."
+              "content": "The first epoch includes translation time, which is 0.1 seconds here and can take several minutes for large networks."
             },
             {
               "label": "Is JAX faster than PyTorch, then?",
-              "content": "You can't tell that from this table. For a few large matrix products, both are about the same. JAX is good when there are many small operations, or on TPUs, Google's own cards."
+              "content": "You can't conclude that from this table. Both are similar for a few large matrix products, while JAX shines on many small operations or on Google's TPUs."
             }
           ],
           "meta": {
@@ -318,34 +322,35 @@
           "id": "u-we-keys",
           "type": "worked-example",
           "title": "Dropout in a training with 1,000 steps",
+          "content": "In a 1,000-step training loop with dropout, compare two buggy ways of handling JAX random keys against splitting and folding keys properly.",
           "data": [
             {
               "label": "Wrong",
-              "content": "One key for the whole training, `key = jax.random.key(0)`, and `bernoulli(key, ...)` in every step. The *same* units are deleted a thousand times. Half of the network never learns."
+              "content": "Using `key = jax.random.key(0)` with `bernoulli(key, ...)` on every step deletes the *same* units a thousand times, so half the network never learns."
             },
             {
               "label": "Also wrong",
-              "content": "`key = jax.random.key(step)` for the dropout, **and** the same one for mixing the data. Now the two depend on each other. You'd never notice it, but it isn't random any more."
+              "content": "Reusing `key = jax.random.key(step)` for both dropout **and** shuffling ties the two together. You would never notice it, yet it is no longer independent randomness."
             },
             {
               "label": "Right",
-              "content": "At the start: `order, drop = jax.random.split(key)`. One for each *purpose*."
+              "content": "Start with `order, drop = jax.random.split(key)` so each *purpose* gets its own key."
             },
             {
               "label": "And in each step",
-              "content": "`jax.random.fold_in(drop, step)`. One for each *step*."
+              "content": "In each step, call `jax.random.fold_in(drop, step)` so each *step* gets its own key."
             },
             {
               "label": "And in each layer",
-              "content": "`jax.random.fold_in(k, i)`. One for each *layer*."
+              "content": "In each layer, call `jax.random.fold_in(k, i)` so each *layer* gets its own key."
             },
             {
               "label": "The reward",
-              "content": "If something strange happens in step 731, you can repeat exactly *this* step, without the 730 before it. In PyTorch, you'd have to have saved the state of the dice."
+              "content": "If step 731 behaves strangely, you can replay that exact step without the 730 before it. In PyTorch, you would need the saved state of the dice."
             }
           ],
           "meta": {
-            "insight": "Think of keys like paths: training / dropout / step 731 / layer 2. Each place has one of its own."
+            "insight": "Think of keys like paths: training / dropout / step 731 / layer 2, giving each spot its own key."
           }
         },
         {
@@ -373,34 +378,35 @@
           "id": "u-we-vmap",
           "type": "worked-example",
           "title": "Read the combination from the inside to the outside",
+          "content": "Read the nested call `jax.jit`, `jax.vmap`, `jax.grad`, and `loss` from the inside out on a batch of four examples. Why doesn't swapping `grad` and `vmap` work?",
           "data": [
             {
               "label": "`loss(w, x, t)`",
-              "content": "One example. A number comes out."
+              "content": "It takes one example and returns one scalar number."
             },
             {
               "label": "`jax.grad(loss)`",
-              "content": "One example. A slope comes out, as large as `w`: $(3,)$."
+              "content": "It differentiates for one example and returns a slope with the shape of `w`, which is $(3,)$."
             },
             {
               "label": "`jax.vmap(..., (None, 0, 0))`",
-              "content": "`w` for everybody, `x` and `t` one by one. Four examples: $(4, 3)$."
+              "content": "It shares `w` across everyone while stepping through `x` and `t`, giving shape $(4, 3)$ for four examples."
             },
             {
               "label": "`jax.jit(...)`",
-              "content": "The same, translated."
+              "content": "This runs the exact same computation, just translated into a compiled plan."
             },
             {
               "label": "And the other way round, `jax.grad(jax.vmap(loss))`?",
-              "content": "Error: `grad` only works if *one number* comes out, and here there are four. First take the mean: `lambda ...: jax.vmap(loss, ...)(...).mean()`."
+              "content": "This gives an error because `grad` only works when *one number* comes out, and here there are four. Take the mean first: `lambda ...: jax.vmap(loss, ...)(...).mean()`."
             },
             {
               "label": "What are single slopes good for?",
-              "content": "To find strange examples (Apply), to protect private data (no single person may have too much influence), and to see whether the examples of a batch agree."
+              "content": "Single slopes let you spot strange examples (Apply), protect privacy by limiting each person's influence, and check whether examples in a batch agree."
             }
           ],
           "meta": {
-            "insight": "Say aloud what goes in and what comes out at each stage. Then even four tools inside each other are easy."
+            "insight": "Say aloud what goes in and what comes out at each layer. Even four nested tools become easy that way."
           }
         },
         {
@@ -449,34 +455,35 @@
           "id": "u-we-state",
           "type": "worked-example",
           "title": "Where has everything gone?",
+          "content": "When moving a training loop from PyTorch to JAX, where do the weights, slopes, optimizer step, and train/eval mode live?",
           "data": [
             {
               "label": "The weights",
-              "content": "In PyTorch: inside `net`. Here: in `params`, an ordinary list of dictionaries. You can print it, save it, or send it by e-mail."
+              "content": "In PyTorch they live inside `net`, while in JAX they sit in `params`, an ordinary list of dictionaries you can print, save, or email."
             },
             {
               "label": "The slopes",
-              "content": "In PyTorch: in `p.grad`. Here: in the variable `slopes`, and after the step, they're gone."
+              "content": "In PyTorch they live in `p.grad`, while in JAX they sit in `slopes` and disappear after the step."
             },
             {
               "label": "The step",
-              "content": "In PyTorch, `optimizer.step()` changes the weights, wherever they are. Here, `step` returns *new* ones. If you forget `params =`, nothing happens."
+              "content": "In PyTorch, `optimizer.step()` mutates weights in place. In JAX, `step` returns *new* weights, so forgetting `params =` leaves everything unchanged."
             },
             {
               "label": "The mode",
-              "content": "In PyTorch: `net.train()`. Here: the function gets a key, or it doesn't (see Reinforce)."
+              "content": "In PyTorch you call `net.train()`, while in JAX you simply pass a random key or omit it (see Reinforce)."
             },
             {
               "label": "Isn't it wasteful to make new weights every time?",
-              "content": "While translating, XLA notices that nobody needs the old ones any more, and uses their memory again. With `donate_argnums`, you can promise this explicitly."
+              "content": "During compilation, XLA sees when old weights are no longer needed and reuses their memory. `donate_argnums` promises this explicitly."
             },
             {
               "label": "Comparing two networks",
-              "content": "`params_a` and `params_b`, and the same `forward`. Nothing has to be copied, and nothing can be mixed up."
+              "content": "You pass `params_a` and `params_b` into the same `forward` function. Nothing gets copied or mixed up."
             }
           ],
           "meta": {
-            "insight": "You have to carry more in your hands. In return, nothing ever happens behind your back."
+            "insight": "You carry more explicitly in your hands, and in return nothing happens behind your back."
           }
         },
         {
@@ -507,10 +514,11 @@
           "id": "u-we-scan",
           "type": "worked-example",
           "title": "Calculate a scan",
+          "content": "Using the update rule $w \\leftarrow 0.8\\,w + 0.2\\,x$ starting at $0$, trace `scan` over the four inputs shown below. Why prefer `scan` over a plain Python loop?",
           "data": [
             {
               "label": "The rule",
-              "content": "$w \\leftarrow w - 0.2\\,(w - x)$, so $w \\leftarrow 0.8\\,w + 0.2\\,x$. The start: $0$."
+              "content": "We simplify $w \\leftarrow w - 0.2\\,(w - x)$ to $w \\leftarrow 0.8\\,w + 0.2\\,x$, starting from $0$."
             },
             {
               "label": "Input 1",
@@ -518,27 +526,27 @@
             },
             {
               "label": "Input 1",
-              "content": "$0.16 + 0.2 = 0.36$."
+              "content": "The second input gives $0.16 + 0.2 = 0.36$."
             },
             {
               "label": "Input 1",
-              "content": "$0.288 + 0.2 = 0.488$."
+              "content": "The third input gives $0.288 + 0.2 = 0.488$."
             },
             {
               "label": "Input 5",
-              "content": "$0.3904 + 1 = 1.3904$ ✓."
+              "content": "The final input gives $0.3904 + 1 = 1.3904$ ✓."
             },
             {
               "label": "Why not simply a `for` loop?",
-              "content": "It works, too! But while tracing, it's *rolled out*: 10,000 steps become 10,000 pieces of plan, and the translation takes for ever. `scan` stays one piece."
+              "content": "A loop works too, except tracing *unrolls* it, so 10,000 steps become 10,000 plan pieces and compilation takes forever. `scan` stays one piece."
             },
             {
               "label": "What else is that?",
-              "content": "A state that's carried along from word to word: exactly this is a recurrent network (D2.2)."
+              "content": "A state carried forward from word to word is exactly what a recurrent network does (D2.2)."
             }
           ],
           "meta": {
-            "insight": "scan: state in, state out, and a note along the way. It's the same pattern as the whole training."
+            "insight": "Think of scan as state in, state out, and a note along the way — the same pattern as a whole training loop."
           }
         },
         {
@@ -566,30 +574,31 @@
           "id": "u-we-sum",
           "type": "worked-example",
           "title": "Why can't backward() give you single slopes?",
+          "content": "For a batch of 64 photos, PyTorch returns the summed gradient $X^\\top D$ instead of 64 separate gradients. Compare computing single slopes in a loop against using `vmap`.",
           "data": [
             {
               "label": "What PyTorch does",
-              "content": "It carries the blame of all 64 photos back *together*. In each layer, it calculates $X^\\top D$: a matrix product that adds up over the photos at the same time (C1.7)."
+              "content": "It carries the blame of all 64 photos back *together*, computing $X^\\top D$ as one matrix product that sums across photos at once (C1.7)."
             },
             {
               "label": "The single parts",
-              "content": "$x_i^\\top d_i$ for each photo $i$ would be 64 matrices. They're never written down, because that would need 64 times the memory."
+              "content": "Storing $x_i^\\top d_i$ separately for each photo $i$ would create 64 matrices, taking 64 times as much memory."
             },
             {
               "label": "The clumsy way",
-              "content": "Call `backward()` 64 times, with one photo each."
+              "content": "You can call `backward()` 64 times, passing one photo each time."
             },
             {
               "label": "With `vmap`",
-              "content": "The same 64 matrices, but calculated in one go. Measured with 256 photos on our computer: 31 ms instead of 74 ms. On a graphics card, the difference is far larger."
+              "content": "This produces the same 64 matrices in one go. With 256 photos on our computer it took 31 ms instead of 74 ms, and GPUs widen that gap further."
             },
             {
               "label": "The price",
-              "content": "The memory. For a network with 100 million weights, 64 single slopes would be 26 GB. So it's for small networks, for parts of a network, or for small portions."
+              "content": "For a 100-million-weight network, 64 single slopes take 26 GB. Save this for small networks, parts of a network, or tiny batches."
             }
           ],
           "meta": {
-            "insight": "Nobody forbids you to have single slopes. They're just expensive, and that's why PyTorch doesn't show them by itself."
+            "insight": "Nothing stops you from getting single slopes. They are simply expensive, which is why PyTorch does not store them by default."
           }
         },
         {
@@ -755,7 +764,7 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**Forwards or backwards.** `jax.grad` goes backwards: good for many inputs and *one* output. `jax.jacfwd` goes forwards: good for few inputs and many outputs. The complete second derivative is calculated best with both: `jax.jacfwd(jax.grad(f))`. And curvature *in one direction*, $Hv$, costs only about as much as two slopes: `jax.jvp(jax.grad(f), (x,), (v,))`. You don't need the giant matrix for it (A4.5).\n\n**Look at the plan.** `jax.make_jaxpr(f)(x)` shows you what the tracing has written down, operation by operation. It's the best way to understand what `jit`, `grad` and `vmap` really do.\n\n**Many cards.** You say how an array is to be divided among the cards (`jax.sharding`), and `jit` divides up the calculation by itself, including the messages between the cards. The same program runs on one card and on a thousand.\n\n**Your own derivative.** With `jax.custom_vjp`, you write the way back yourself, for example if the automatic one is unstable with numbers (A7.2).\n\n**Libraries.** *Optax* for optimizers, *Flax* or *Equinox* for networks, *Orbax* for saving, *Diffrax* for differential equations, *NumPyro* for Bayesian statistics. Unlike PyTorch, there isn't *one* large package, but many small ones.\n\n**Why science likes it.** A simulation written in JAX can be derived with respect to its *settings*. Instead of trying out a thousand shapes of a wing, you let the slope tell you how to change it. This is called *differentiable programming*. The network is then only one part among many."
+          "content": "**Forwards or backwards.** `jax.grad` runs backward for many inputs and *one* output, while `jax.jacfwd` runs forward for few inputs and many outputs. Combining both gives the full second derivative: `jax.jacfwd(jax.grad(f))`. Curvature *in one direction*, $Hv$, costs roughly two slopes via `jax.jvp(jax.grad(f), (x,), (v,))`, avoiding the giant matrix (A4.5).\n\n**Look at the plan.** `jax.make_jaxpr(f)(x)` prints the traced operations one by one. It is the best way to see what `jit`, `grad`, and `vmap` really do.\n\n**Many cards.** Tell `jax.sharding` how to split an array across devices, and `jit` splits the math and communication automatically. The same code runs on one card or a thousand.\n\n**Your own derivative.** Use `jax.custom_vjp` to write the backward pass yourself when automatic differentiation is numerically unstable (A7.2).\n\n**Libraries.** Use *Optax* for optimizers, *Flax* or *Equinox* for networks, *Orbax* for saving, *Diffrax* for differential equations, and *NumPyro* for Bayesian statistics. Unlike PyTorch, JAX favors many small packages over one large one.\n\n**Why science likes it.** You can differentiate a JAX simulation with respect to its *settings*. Instead of testing a thousand wing shapes, let the slope show how to improve it — *differentiable programming*, where a network is just one piece among many."
         },
         {
           "id": "u-summary",
