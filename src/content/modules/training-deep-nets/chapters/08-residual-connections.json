@@ -99,10 +99,11 @@
           "id": "u-we-depth",
           "type": "worked-example",
           "title": "Read the table",
+          "content": "Compare deep networks of up to 30 blocks trained on digits without a residual road, with a road, and with a road plus layer normalization.",
           "data": [
             {
               "label": "The column 'no road'",
-              "content": "The deeper, the worse, and the *training loss* as well. With 30 blocks, the network gets not even half of the digits right. The riddle of 2015, on your own computer."
+              "content": "The deeper the network gets, the worse it performs, including the *training loss*. With 30 blocks, it gets less than half of the digits right — the riddle of 2015, right on your own computer."
             },
             {
               "label": "The column 'with a road'",
@@ -114,11 +115,11 @@
             },
             {
               "label": "Road + layer norm",
-              "content": "Another little bit more stable."
+              "content": "Adding layer norm makes training a little more stable still."
             },
             {
               "label": "What has been changed?",
-              "content": "One single character in the program: `x = f(x)` became `x = x + f(x)`."
+              "content": "Only one single character changed in the program: `x = f(x)` became `x = x + f(x)`."
             }
           ],
           "meta": {
@@ -131,25 +132,26 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: The road",
-            "body": "A **[[residual block]]** calculates\n\n$$\\text{out} = x + f(x).$$\n\n$f$ is a small network, for example `Linear → ReLU → Linear`. The $x$ next to it, which passes by $f$, is called the **[[skip connection]]**, or *shortcut*, or (as in our C2.7) the *road*.\n\n**Why \"residual\"?** Suppose the block should deliver $h(x)$. Then $f$ only has to learn the *rest*: $f(x) = h(x) - x$. What's to be *different*.\n\n**And doing nothing has become easy.** $f(x) = 0$: simply all the weights small. That's the state in which the network starts anyway, and to which weight decay pulls it back. From \"I have to rebuild the whole signal\" it has become \"I may add something if I have something to say\"."
+            "body": "A **[[residual block]]** calculates\n\n$$\\text{out} = x + f(x).$$\n\nHere $f$ is a small network, for example `Linear → ReLU → Linear`. The $x$ next to it, which passes by $f$, is called the **[[skip connection]]**, or *shortcut*, or (as in our C2.7) the *road*.\n\n**Why \"residual\"?** Suppose the block should deliver $h(x)$. Then $f$ only has to learn the *rest*, $f(x) = h(x) - x$, which is what needs to be *different*.\n\n**And doing nothing has become easy.** To get $f(x) = 0$, you simply keep all the weights small. That's the state in which the network starts anyway, and to which weight decay pulls it back. Instead of \"I have to rebuild the whole signal\", it becomes \"I may add something if I have something to say\"."
           }
         },
         {
           "id": "u-we-block",
           "type": "worked-example",
           "title": "A block, there and back, by hand",
+          "content": "Take a residual block with input $x = (1, 2)$, weights $W_1 = \\begin{pmatrix} 1 & -1 \\\\ 0 & 1 \\end{pmatrix}$, ReLU, and $W_2 = \\begin{pmatrix} 0.5 & 0 \\\\ 0 & 1 \\end{pmatrix}$. Compute the forward output $x + f(x)$ and send the blame $(1, 0)$ backwards through the block.",
           "data": [
             {
               "label": "The block",
-              "content": "$x = (1, 2)$, $W_1 = \\begin{pmatrix} 1 & -1 \\\\ 0 & 1 \\end{pmatrix}$, ReLU, $W_2 = \\begin{pmatrix} 0.5 & 0 \\\\ 0 & 1 \\end{pmatrix}$."
+              "content": "We have $x = (1, 2)$, $W_1 = \\begin{pmatrix} 1 & -1 \\\\ 0 & 1 \\end{pmatrix}$, a ReLU, and $W_2 = \\begin{pmatrix} 0.5 & 0 \\\\ 0 & 1 \\end{pmatrix}$."
             },
             {
               "label": "The side street",
-              "content": "$xW_1 = (1, \\; 1)$, ReLU changes nothing. Times $W_2$: $f(x) = (0.5, \\; 1)$."
+              "content": "First $xW_1 = (1, \\; 1)$, which ReLU leaves unchanged, and multiplying by $W_2$ gives $f(x) = (0.5, \\; 1)$."
             },
             {
               "label": "Add",
-              "content": "$x + f(x) = (1.5, \\; 3)$."
+              "content": "Adding the road gives $x + f(x) = (1.5, \\; 3)$."
             },
             {
               "label": "Now back",
@@ -157,11 +159,11 @@
             },
             {
               "label": "The side street",
-              "content": "$(1, 0)W_2^\\top = (0.5, \\; 0)$. Through the ReLU: the same. Times $W_1^\\top$: $(0.5, \\; 0)$."
+              "content": "Multiplying gives $(1, 0)W_2^\\top = (0.5, \\; 0)$, which passes unchanged through the ReLU and times $W_1^\\top$ stays $(0.5, \\; 0)$."
             },
             {
               "label": "Together",
-              "content": "$(1, 0) + (0.5, 0) = (1.5, \\; 0)$. The road has delivered the blame *unchanged*, and the side street has added something."
+              "content": "Together we get $(1, 0) + (0.5, 0) = (1.5, \\; 0)$. The road has delivered the blame *unchanged*, while the side street has added something."
             }
           ],
           "meta": {
@@ -172,6 +174,7 @@
           "id": "u-we-nothing",
           "type": "worked-example",
           "title": "How hard is it to do nothing?",
+          "content": "Suppose a layer must pass the input $x = (2, -1)$ through unchanged. Compare what weights are needed without a residual road versus with a road.",
           "data": [
             {
               "label": "The task",
@@ -183,7 +186,7 @@
             },
             {
               "label": "And then the ReLU",
-              "content": "$\\text{ReLU}(2, -1) = (2, 0)$. The second number is lost anyway!"
+              "content": "After the ReLU, we get $\\text{ReLU}(2, -1) = (2, 0)$, so the second number is lost anyway!"
             },
             {
               "label": "A way out with two matrices",
@@ -191,7 +194,7 @@
             },
             {
               "label": "With a road",
-              "content": "$f(x) = 0$. It's enough if *one* of the two matrices is zero."
+              "content": "With a road, we only need $f(x) = 0$, so it's enough if *one* of the two matrices is zero."
             },
             {
               "label": "Nearly nothing",
@@ -311,6 +314,7 @@
           "id": "u-we-leave",
           "type": "worked-example",
           "title": "What the experiment shows",
+          "content": "After training a 15-block network, remove a single block at random. Compare what happens in a plain network without a road versus a residual network with a road.",
           "data": [
             {
               "label": "Without a road",
@@ -318,7 +322,7 @@
             },
             {
               "label": "With a road",
-              "content": "Hardly any effect, *whichever* block is missing. No block is indispensable."
+              "content": "Removing a block has hardly any effect, *whichever* block is missing. No block is indispensable."
             },
             {
               "label": "Why?",
@@ -390,14 +394,15 @@
           "id": "u-we-zero",
           "type": "worked-example",
           "title": "Zero start: the first two steps",
+          "content": "Start a residual block with $W_2 = 0$ and random $W_1$. Follow the forward and backward passes over the first two training steps, and see what happens if both matrices start at 0.",
           "data": [
             {
               "label": "Step 1, forwards",
-              "content": "$W_2 = 0$, so $f(x) = 0$, and out comes $x$."
+              "content": "Since $W_2 = 0$, we get $f(x) = 0$, and the block outputs $x$."
             },
             {
               "label": "Step 1, backwards",
-              "content": "The slope for $W_2$: $h^\\top \\cdot \\text{blame}$. $h$ isn't 0, so there's a slope ✓. The slope for $W_1$: the blame passes through $W_2 = 0$, so it's 0."
+              "content": "For $W_2$, the slope is $h^\\top \\cdot \\text{blame}$, and since $h$ isn't 0, there is a slope ✓. For $W_1$, the blame passes through $W_2 = 0$, so its slope is 0."
             },
             {
               "label": "After step 1",
@@ -420,6 +425,7 @@
           "id": "u-we-size",
           "type": "worked-example",
           "title": "If the sizes don't match",
+          "content": "Suppose the input $x$ has 64 features while $f(x)$ has 128 features, so they cannot be added directly. Compare ways to match their sizes on the residual road.",
           "data": [
             {
               "label": "The problem",
@@ -427,11 +433,11 @@
             },
             {
               "label": "Solution 1: fill up with zeros",
-              "content": "$x$ gets 64 zeros. Costs nothing, but half of the road is empty."
+              "content": "Pad $x$ with 64 zeros. It costs nothing, but half of the road stays empty."
             },
             {
               "label": "Solution 2: a matrix on the road",
-              "content": "$xP + f(x)$ with $P$ of the shape $(64, 128)$. Called a *projection*. It's learned."
+              "content": "Compute $xP + f(x)$ using a learned matrix $P$ of shape $(64, 128)$, called a *projection*."
             },
             {
               "label": "But that's a toll station!",
@@ -454,6 +460,7 @@
           "id": "u-we-loud",
           "type": "worked-example",
           "title": "How loud does it get on the road?",
+          "content": "A signal with variance 1 passes through 24 residual blocks, each adding an independent part. Compare how the signal variance grows without normalization, with normalization before each block, and with a scaling factor of $\\frac{1}{\\sqrt{24}}$.",
           "data": [
             {
               "label": "The start",
@@ -461,15 +468,15 @@
             },
             {
               "label": "Parts as large as the signal itself",
-              "content": "Each part has the same variance as what's on the road: $1, 2, 4, 8, \\dots$ After 24 blocks: $2^{24} \\approx 16.8$ million. The signal is 4,096 times as loud."
+              "content": "Each part has the same variance as what's already on the road, growing as $1, 2, 4, 8, \\dots$ After 24 blocks it reaches $2^{24} \\approx 16.8$ million, making the signal 4,096 times as loud."
             },
             {
               "label": "With a norm before each block",
-              "content": "Now each part has the variance 1, no matter how loud it is on the road: $1 + 24 = 25$. The signal is 5 times as loud."
+              "content": "Now each part has variance 1 no matter how loud the road gets, so the total variance is $1 + 24 = 25$ and the signal is 5 times as loud."
             },
             {
               "label": "With a factor as well",
-              "content": "Multiplied by $\\frac{1}{\\sqrt{24}} = 0.204$: each part has the variance $\\frac{1}{24}$. Together: $1 + 1 = 2$, so 1.41 times as loud."
+              "content": "When multiplied by $\\frac{1}{\\sqrt{24}} = 0.204$, each part has variance $\\frac{1}{24}$. Together the variance is $1 + 1 = 2$, so the signal is 1.41 times as loud."
             },
             {
               "label": "A side effect of the norm",
@@ -493,18 +500,19 @@
           "id": "u-we-rate",
           "type": "worked-example",
           "title": "What the road doesn't protect you from",
+          "content": "Train a 20-block residual network with zero start and no normalization using plain SGD on digits. Check how it behaves when you raise the learning rate or use a random start instead.",
           "data": [
             {
               "label": "The experiment",
-              "content": "20 blocks with a road and a zero start, without any normalization, trained with plain SGD on the digits. You'll build exactly this in Apply."
+              "content": "We train 20 blocks with a road and a zero start, without any normalization, using plain SGD on the digits. You'll build exactly this in Apply."
             },
             {
               "label": "Learning rate 0.02",
-              "content": "Runs calmly, and gets about 92% of the new digits right. One block alone: 89%."
+              "content": "Training runs calmly and gets about 92% of the new digits right, compared with 89% for one block alone."
             },
             {
               "label": "Blocks left out",
-              "content": "With 12 blocks, every second one was removed after the training. Still 90%! For digits, a few blocks are enough. Don't expect this from a large language model."
+              "content": "In a 12-block version, every second block was removed after training and it still reached 90%. For digits, a few blocks are enough, though you shouldn't expect this from a large language model."
             },
             {
               "label": "Learning rate 0.05",
@@ -520,7 +528,7 @@
             },
             {
               "label": "The way out",
-              "content": "Layer norm before each block, and a warm-up (C2.4). This is why a modern block has both: the road *and* the norm."
+              "content": "The fix is layer norm before each block along with a warm-up (C2.4). This is why a modern block has both the road *and* the norm."
             }
           ],
           "meta": {
@@ -576,10 +584,11 @@
           "id": "u-we-transformer",
           "type": "worked-example",
           "title": "Count the roads in a language model",
+          "content": "Look at a small transformer language model with 12 blocks and 768 numbers per word. Count how many residual side streets sit on the road, what starting scale they use, and how many paths run through the model.",
           "data": [
             {
               "label": "One block",
-              "content": "`x = x + attention(norm1(x))` and then `x = x + mlp(norm2(x))`. So two side streets, and two plus signs."
+              "content": "Each block runs `x = x + attention(norm1(x))` and then `x = x + mlp(norm2(x))`, giving two side streets and two plus signs."
             },
             {
               "label": "A small model with 12 blocks",
@@ -599,7 +608,7 @@
             },
             {
               "label": "How many paths?",
-              "content": "$2^{24}$, about 17 million."
+              "content": "That creates $2^{24}$ paths, which is about 17 million."
             }
           ],
           "meta": {
@@ -610,14 +619,15 @@
           "id": "u-we-time",
           "type": "worked-example",
           "title": "A road is also a journey in small steps",
+          "content": "Write a stack of residual blocks as $x_{t+1} = x_t + f_t(x_t)$ and connect it to gradient descent, differential equations, and diffusion models.",
           "data": [
             {
               "label": "Look at it once more",
-              "content": "$x_{t+1} = x_t + f_t(x_t)$."
+              "content": "Each block updates the signal as $x_{t+1} = x_t + f_t(x_t)$."
             },
             {
               "label": "Where have you seen this?",
-              "content": "Gradient descent: $w \\leftarrow w - \\alpha\\nabla L$. A position, plus a small change. Each block is *one step*."
+              "content": "It looks just like gradient descent, $w \\leftarrow w - \\alpha\\nabla L$: a position plus a small change, where each block is *one step*."
             },
             {
               "label": "Many small steps",
