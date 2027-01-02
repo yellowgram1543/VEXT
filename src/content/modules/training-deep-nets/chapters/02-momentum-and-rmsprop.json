@@ -1118,7 +1118,7 @@
               "question": "Momentum (PyTorch's form) with $\\beta = 0.8$, and the slope is always 1. Which value does $v$ approach?",
               "answer": "5",
               "tolerance": 0.001,
-              "hint": "$\\frac{1}{1 - 0.8}$"
+              "hint": "With a constant slope $g$ and momentum $\\beta$, the velocity approaches $\\frac{g}{1 - \\beta}$."
             },
             {
               "id": "pm-2",
@@ -1126,7 +1126,7 @@
               "question": "AdaGrad: the slopes so far were $5$ and $12$, and $12$ was the last one. How long was the last step, divided by the rate? (2 decimals)",
               "answer": "0.92",
               "tolerance": 0.006,
-              "hint": "$\\frac{12}{\\sqrt{25 + 144}}$"
+              "hint": "AdaGrad divides the current slope $g_t$ by the square root of the sum of all squared slopes so far: $\\frac{g_t}{\\sqrt{\\sum_i g_i^2}}$."
             },
             {
               "id": "pm-3",
@@ -1134,7 +1134,7 @@
               "question": "RMSProp with $\\rho = 0.9$: $s = 4$, and the new slope is $4$. What's the new $s$?",
               "answer": "5.2",
               "tolerance": 0.001,
-              "hint": "$0.9 \\cdot 4 + 0.1 \\cdot 16$"
+              "hint": "RMSProp blends the old running average $s$ with the new squared slope $g^2$: $s_{\\text{new}} = \\rho s + (1 - \\rho) g^2$."
             },
             {
               "id": "pm-4",
@@ -1150,7 +1150,7 @@
               "question": "RMSProp with $\\rho = 0.99$ and $s = 0$. By which factor is the very first step longer than the rate?",
               "answer": "10",
               "tolerance": 0.01,
-              "hint": "$\\frac{1}{\\sqrt{1 - 0.99}}$"
+              "hint": "On the first step starting from zero, $s = (1 - \\rho) g^2$. Divide $g$ by $\\sqrt{s}$ to get the step factor $\\frac{1}{\\sqrt{1 - \\rho}}$."
             },
             {
               "id": "pm-6",
@@ -1158,7 +1158,7 @@
               "question": "AdaGrad with a constant slope. After 400 steps, what share of the first step is the length of a step?",
               "answer": "0.05",
               "tolerance": 0.0001,
-              "hint": "$\\frac{1}{\\sqrt{400}}$"
+              "hint": "With a constant slope over $t$ steps, the summed squared slope grows by a factor of $t$, so the step length scales by $\\frac{1}{\\sqrt{t}}$."
             },
             {
               "id": "pm-7",
@@ -1166,7 +1166,7 @@
               "question": "Nesterov: $x = 2$, $v = 10$, $\\alpha = 0.1$, $\\beta = 0.5$. At which place is the slope measured?",
               "answer": "1.5",
               "tolerance": 0.001,
-              "hint": "$2 - 0.1 \\cdot 0.5 \\cdot 10$"
+              "hint": "Nesterov peeks ahead by one momentum step before measuring the slope: $x_{\\text{look}} = x - \\alpha \\beta v$."
             },
             {
               "id": "pm-8",
@@ -1174,7 +1174,7 @@
               "question": "A paper uses $v \\leftarrow 0.95v + 0.05g$ with the rate $0.2$. Which rate do you set in PyTorch, with momentum $0.95$?",
               "answer": "0.01",
               "tolerance": 0.0001,
-              "hint": "$0.2 \\cdot 0.05$"
+              "hint": "The weighted update $v \\leftarrow \\beta v + (1 - \\beta) g$ with rate $\\alpha$ matches PyTorch's form using rate $\\alpha_{\\text{PT}} = \\alpha(1 - \\beta)$."
             },
             {
               "id": "pm-9",

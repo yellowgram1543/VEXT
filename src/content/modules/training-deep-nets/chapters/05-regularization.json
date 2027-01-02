@@ -1091,7 +1091,7 @@
               "question": "Dropout with $p = 0.75$. A neuron delivers $2$ and stays on. What's passed on in the training?",
               "answer": "8",
               "tolerance": 0.001,
-              "hint": "$\\frac{2}{0.25}$"
+              "hint": "Inverted dropout keeps the average unchanged by dividing surviving activations by the keep probability: $\\frac{h}{1 - p}$."
             },
             {
               "id": "pm-2",
@@ -1107,7 +1107,7 @@
               "question": "A layer with 200 neurons, $p = 0.3$. How many are switched off on average?",
               "answer": "60",
               "tolerance": 0.001,
-              "hint": "$200 \\cdot 0.3$"
+              "hint": "With $n$ neurons and drop probability $p$, the expected number switched off is $n p$."
             },
             {
               "id": "pm-4",
@@ -1115,7 +1115,7 @@
               "question": "Label smoothing with $0.2$ and 4 classes. Which target does the *right* class get?",
               "answer": "0.85",
               "tolerance": 0.001,
-              "hint": "$0.8 + \\frac{0.2}{4}$"
+              "hint": "Label smoothing with strength $\\varepsilon$ and $K$ classes gives the true class target $(1 - \\varepsilon) + \\frac{\\varepsilon}{K}$."
             },
             {
               "id": "pm-5",
@@ -1123,7 +1123,7 @@
               "question": "And a wrong one?",
               "answer": "0.05",
               "tolerance": 0.001,
-              "hint": "$\\frac{0.2}{4}$"
+              "hint": "Label smoothing spreads the reserved share $\\varepsilon$ evenly across all $K$ classes, so each wrong class gets $\\frac{\\varepsilon}{K}$."
             },
             {
               "id": "pm-6",
@@ -1131,7 +1131,7 @@
               "question": "Mixup with $\\lambda = 0.6$: a pixel is $5$ in the first picture and $10$ in the second one. What's its value?",
               "answer": "7",
               "tolerance": 0.001,
-              "hint": "$3 + 4$"
+              "hint": "Mixup blends the two pixel values $x_1$ and $x_2$ with weight $\\lambda$: $\\lambda x_1 + (1 - \\lambda) x_2$."
             },
             {
               "id": "pm-7",
@@ -1147,7 +1147,7 @@
               "question": "3 neurons, $p = 0.5$. With which probability are all three switched off at once? (3 decimals)",
               "answer": "0.125",
               "tolerance": 0.0005,
-              "hint": "$0.5^3$"
+              "hint": "Since each neuron drops independently with chance $p$, multiply $p$ by itself once per neuron: $p^n$."
             },
             {
               "id": "pm-9",
@@ -1155,7 +1155,7 @@
               "question": "40% of the labels are replaced by a random one of 10 classes. What share of the labels is still right? (2 decimals)",
               "answer": "0.64",
               "tolerance": 0.001,
-              "hint": "$0.6 + 0.4 \\cdot \\frac{1}{10}$"
+              "hint": "A label stays right if it was not replaced ($1 - r$), or if it was replaced ($r$) and the random choice out of $K$ classes hit the right one."
             }
           ]
         },

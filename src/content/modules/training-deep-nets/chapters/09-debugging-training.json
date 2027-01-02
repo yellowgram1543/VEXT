@@ -1040,7 +1040,7 @@
               "question": "A network sorts animals into 7 kinds. Which first loss do you expect? (2 decimals)",
               "answer": "1.95",
               "tolerance": 0.01,
-              "hint": "$\\ln 7$"
+              "hint": "When a network knows nothing across $K$ classes, each class gets probability $\\frac{1}{K}$, so initial cross-entropy loss is $-\\ln\\frac{1}{K} = \\ln K$."
             },
             {
               "id": "pm-2",
@@ -1048,7 +1048,7 @@
               "question": "The first loss is $6.9$, and that's as it should be. About how many classes are there?",
               "answer": "900..1100",
               "tolerance": 1,
-              "hint": "$e^{6.9}$"
+              "hint": "Invert the initial-loss formula $L = \\ln K$ using the exponential function: $K = e^L$."
             },
             {
               "id": "pm-3",
@@ -1056,7 +1056,7 @@
               "question": "$L(w) = w^2$, $w = 5$, $h = 0.1$. What does the measurement on both sides give?",
               "answer": "10",
               "tolerance": 0.001,
-              "hint": "$\\frac{26.01 - 24.01}{0.2}$"
+              "hint": "Two-sided numerical differentiation uses $\\frac{L(w + h) - L(w - h)}{2h}$."
             },
             {
               "id": "pm-4",
@@ -1064,7 +1064,7 @@
               "question": "And the one on one side (only upwards)?",
               "answer": "10.1",
               "tolerance": 0.001,
-              "hint": "$\\frac{26.01 - 25}{0.1}$"
+              "hint": "One-sided forward differentiation uses $\\frac{L(w + h) - L(w)}{h}$."
             },
             {
               "id": "pm-5",
@@ -1072,7 +1072,7 @@
               "question": "Learning rate $0.01$, rms of the slopes $0.05$, rms of the weights $0.25$. What's the update ratio?",
               "answer": "0.002",
               "tolerance": 1e-05,
-              "hint": "$\\frac{0.0005}{0.25}$"
+              "hint": "The update ratio compares the typical step size ($\\alpha \\cdot \\text{rms}(g)$) against the typical weight size: $\\frac{\\alpha \\cdot \\text{rms}(g)}{\\text{rms}(w)}$."
             },
             {
               "id": "pm-6",
@@ -1080,7 +1080,7 @@
               "question": "Among 1,024 changes in the program, there's one with the mistake. How many tests do you need at most if you always halve?",
               "answer": "10",
               "tolerance": 0.001,
-              "hint": "$2^{10}$"
+              "hint": "Each halving step cuts the candidate count in half, so the worst-case number of tests for $N$ changes is $\\log_2 N$."
             },
             {
               "id": "pm-7",
@@ -1088,7 +1088,7 @@
               "question": "Measured slope $3.0$, calculated slope $1.5$. How large is the relative error $\\frac{|a - b|}{|a| + |b|}$? (2 decimals)",
               "answer": "0.33",
               "tolerance": 0.005,
-              "hint": "$\\frac{1.5}{4.5}$. Exactly $\\frac13$ points to a forgotten factor 2!"
+              "hint": "Plug the measured slope $a$ and calculated slope $b$ into the formula given in the question. A relative error near one third often points to a missing factor of 2!"
             },
             {
               "id": "pm-8",
@@ -1096,7 +1096,7 @@
               "question": "400 test examples, 90% right. How large is the spread due to chance, in percentage points? (1 decimal)",
               "answer": "1.5",
               "tolerance": 0.05,
-              "hint": "$\\sqrt{\\frac{0.9 \\cdot 0.1}{400}}$"
+              "hint": "The standard error of a proportion $p$ over $n$ examples is $\\sqrt{\\frac{p(1 - p)}{n}}$. Convert the result to percentage points."
             },
             {
               "id": "pm-9",
@@ -1104,7 +1104,7 @@
               "question": "A prediction of the shape $(64, 1)$ minus a target of the shape $(64,)$. How many numbers does the result have?",
               "answer": "4096",
               "tolerance": 0.001,
-              "hint": "$64 \\cdot 64$"
+              "hint": "Subtracting shape $(n, 1)$ and shape $(n,)$ broadcasts both into an $n \\times n$ matrix, containing $n^2$ entries."
             }
           ]
         },

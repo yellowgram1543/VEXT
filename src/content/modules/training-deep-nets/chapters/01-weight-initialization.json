@@ -1218,7 +1218,7 @@
               "question": "A ReLU layer has 800 inputs. Which *variance* does He initialization use?",
               "answer": "0.0025",
               "tolerance": 1e-05,
-              "hint": "$\\frac{2}{800}$"
+              "hint": "He initialization divides 2 by the number of inputs: $\\sigma^2 = \\frac{2}{n}$."
             },
             {
               "id": "pm-2",
@@ -1226,7 +1226,7 @@
               "question": "And which spread (standard deviation)?",
               "answer": "0.05",
               "tolerance": 0.0001,
-              "hint": "$\\sqrt{0.0025}$"
+              "hint": "Use the result of the previous question: standard deviation is the square root of variance, $\\sigma = \\sqrt{\\sigma^2}$."
             },
             {
               "id": "pm-3",
@@ -1234,7 +1234,7 @@
               "question": "Xavier for a layer with 30 inputs and 20 outputs: which variance?",
               "answer": "0.04",
               "tolerance": 0.0001,
-              "hint": "$\\frac{2}{30 + 20}$"
+              "hint": "Xavier initialization uses $\\sigma^2 = \\frac{2}{n_{\\text{in}} + n_{\\text{out}}}$, where $n_{\\text{in}}$ and $n_{\\text{out}}$ are the input and output counts."
             },
             {
               "id": "pm-4",
@@ -1242,7 +1242,7 @@
               "question": "No activation function, 50 inputs with the mean square 1, weights with the variance $0.08$. What's the mean square of $z$?",
               "answer": "4",
               "tolerance": 0.001,
-              "hint": "$n \\sigma^2 q = 50 \\cdot 0.08$"
+              "hint": "Multiply the input count $n$, weight variance $\\sigma^2$, and input mean square $q$: $\\mathbb{E}[z^2] = n \\sigma^2 q$."
             },
             {
               "id": "pm-5",
@@ -1250,7 +1250,7 @@
               "question": "The signal is multiplied by $0.5$ in each layer. What's left of 1 after 6 layers? (4 decimals)",
               "answer": "0.0156",
               "tolerance": 0.0001,
-              "hint": "$0.5^6 = \\frac{1}{64}$"
+              "hint": "Multiply by the per-layer factor $f$ once for each layer $L$: $f^L$."
             },
             {
               "id": "pm-6",
@@ -1258,7 +1258,7 @@
               "question": "He, but with uniform numbers between $-a$ and $a$. The layer has 150 inputs. What's $a$?",
               "answer": "0.2",
               "tolerance": 0.001,
-              "hint": "$\\sqrt{\\frac{6}{150}}$"
+              "hint": "A uniform range $[-a, a]$ has variance $\\frac{a^2}{3}$. Set that equal to He variance $\\frac{2}{n}$ and solve for $a = \\sqrt{\\frac{6}{n}}$."
             },
             {
               "id": "pm-7",
@@ -1266,7 +1266,7 @@
               "question": "100 classes, all equally frequent. What should the first loss be? (2 decimals)",
               "answer": "4.61",
               "tolerance": 0.006,
-              "hint": "$\\ln 100$"
+              "hint": "A network that knows nothing gives each of the $K$ classes the same probability $p = \\frac{1}{K}$. Use the cross-entropy loss $-\\ln p$."
             },
             {
               "id": "pm-8",
@@ -1274,7 +1274,7 @@
               "question": "$10\\%$ of the examples are positive. Which bias does the last layer (sigmoid) get at the start? (2 decimals)",
               "answer": "-2.2",
               "tolerance": 0.006,
-              "hint": "$\\ln\\frac{0.1}{0.9}$"
+              "hint": "Set the initial bias to the log-odds of the positive share $p$: $b = \\ln\\frac{p}{1 - p}$."
             },
             {
               "id": "pm-9",
@@ -1282,7 +1282,7 @@
               "question": "ReLU, 32 neurons per layer, weights with the spread $0.5$. By which factor does the signal grow per layer?",
               "answer": "2",
               "tolerance": 0.001,
-              "hint": "$\\sqrt{\\frac12 \\cdot 32 \\cdot 0.25}$"
+              "hint": "ReLU keeps half the mean square per layer. Multiply that kept share by the neuron count $n$ and the weight variance $\\sigma^2$, then take the square root."
             }
           ]
         },

@@ -1005,7 +1005,7 @@
               "question": "A batch: $2, \\; 4, \\; 6$. What's $\\hat z$ for the 6, with $\\varepsilon = 0$? (2 decimals)",
               "answer": "1.22",
               "tolerance": 0.006,
-              "hint": "Mean $4$, variance $\\frac83$: $\\frac{2}{1.633}$"
+              "hint": "Subtract the batch mean $\\mu$ from the value $z$, then divide by the batch standard deviation $\\sigma = \\sqrt{\\frac{1}{n}\\sum_i (z_i - \\mu)^2}$."
             },
             {
               "id": "pm-2",
@@ -1013,7 +1013,7 @@
               "question": "$\\hat z = -0.5$, $\\gamma = 4$, $\\beta = 3$. What comes out?",
               "answer": "1",
               "tolerance": 0.001,
-              "hint": "$-2 + 3$"
+              "hint": "Batch norm scales and shifts the normalized value: $y = \\gamma \\hat z + \\beta$."
             },
             {
               "id": "pm-3",
@@ -1021,7 +1021,7 @@
               "question": "The stored variance is $10$, the variance of the batch is $20$, and the share of the new one is $0.1$. Which variance is stored afterwards?",
               "answer": "11",
               "tolerance": 0.001,
-              "hint": "$9 + 2$"
+              "hint": "A running average with momentum $\\rho$ computes $(1 - \\rho) s_{\\text{old}} + \\rho s_{\\text{batch}}$."
             },
             {
               "id": "pm-4",
@@ -1053,7 +1053,7 @@
               "question": "An image layer: batch 8, 32 channels, $16 \\times 16$ pixels. Over how many numbers is the mean of one channel taken?",
               "answer": "2048",
               "tolerance": 0.001,
-              "hint": "$8 \\cdot 16 \\cdot 16$"
+              "hint": "Batch norm averages each channel across the batch dimension and both spatial dimensions: $B \\cdot H \\cdot W$."
             },
             {
               "id": "pm-8",
@@ -1061,7 +1061,7 @@
               "question": "Fusing: $w = 2$, $b = 0$, $\\mu = 5$, $s = 4$, $\\gamma = 2$, $\\beta = 3$. What's the new bias?",
               "answer": "0.5",
               "tolerance": 0.001,
-              "hint": "$(0 - 5) \\cdot \\frac24 + 3$"
+              "hint": "Apply the affine transform to the normalized zero-input offset: $b_{\\text{new}} = \\frac{\\gamma (b - \\mu)}{s} + \\beta$."
             },
             {
               "id": "pm-9",

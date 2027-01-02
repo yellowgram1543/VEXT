@@ -1084,7 +1084,7 @@
               "question": "$\\beta_1 = 0.9$, $m = 2$, and the new slope is $12$. What's the new $m$?",
               "answer": "3",
               "tolerance": 0.001,
-              "hint": "$0.9 \\cdot 2 + 0.1 \\cdot 12$"
+              "hint": "Adam updates the first moment by blending old $m$ and new slope $g$: $m_{\\text{new}} = \\beta_1 m + (1 - \\beta_1) g$."
             },
             {
               "id": "pm-2",
@@ -1092,7 +1092,7 @@
               "question": "$\\beta_2 = 0.9$. After step 2, $v = 1.9$. What's $\\hat v$?",
               "answer": "10",
               "tolerance": 0.001,
-              "hint": "$\\frac{1.9}{1 - 0.81}$"
+              "hint": "Bias correction at step $t$ divides by $1 - \\beta_2^t$: $\\hat v = \\frac{v}{1 - \\beta_2^t}$."
             },
             {
               "id": "pm-3",
@@ -1100,7 +1100,7 @@
               "question": "$\\hat m = 0.6$, $\\hat v = 9$, $\\alpha = 0.01$. How long is the step?",
               "answer": "0.002",
               "tolerance": 1e-05,
-              "hint": "$0.01 \\cdot \\frac{0.6}{3}$"
+              "hint": "Adam's step length is the learning rate times the ratio of corrected moments: $\\alpha \\frac{|\\hat m|}{\\sqrt{\\hat v}}$."
             },
             {
               "id": "pm-4",
@@ -1124,7 +1124,7 @@
               "question": "Without the correction, $\\beta_1 = 0.9$, $\\beta_2 = 0.99$: by which factor is the first step too long?",
               "answer": "1",
               "tolerance": 0.001,
-              "hint": "$\\frac{0.1}{\\sqrt{0.01}}$"
+              "hint": "On the first step from zero, the uncorrected ratio is $\\frac{1 - \\beta_1}{\\sqrt{1 - \\beta_2}}$."
             },
             {
               "id": "pm-7",
@@ -1132,7 +1132,7 @@
               "question": "A network with 50 million weights, everything in `float32`. How many megabytes do the weights, $m$ and $v$ need together?",
               "answer": "600",
               "tolerance": 0.001,
-              "hint": "$3 \\cdot 50 \\cdot 4$"
+              "hint": "Count the bytes per `float32` value times the number of copies (weights, $m$, and $v$), then multiply by the parameter count."
             },
             {
               "id": "pm-8",
@@ -1140,7 +1140,7 @@
               "question": "Adam with batch 64 and the rate $0.001$ works well. Which rate do you try with batch 1,024, by the root rule?",
               "answer": "0.004",
               "tolerance": 0.0001,
-              "hint": "16 times the batch, $\\sqrt{16} = 4$ times the rate."
+              "hint": "The square-root rule multiplies the learning rate by $\\sqrt{\\frac{B_{\\text{new}}}{B_{\\text{old}}}}$, where $B$ is the batch size."
             },
             {
               "id": "pm-9",
@@ -1148,7 +1148,7 @@
               "question": "After how many steps has $1 - 0.9^t$ passed $0.9$ for the first time?",
               "answer": "22",
               "tolerance": 0.001,
-              "hint": "$0.9^{22} = 0.098$"
+              "hint": "Solve $1 - \\beta^t > p$ for the smallest whole step count $t$ (or test powers $\\beta^t < 1 - p$)."
             }
           ]
         },

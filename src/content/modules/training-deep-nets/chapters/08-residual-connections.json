@@ -991,7 +991,7 @@
               "question": "$x = 3$ and $f(x) = -0.5x$. What does the residual block deliver?",
               "answer": "1.5",
               "tolerance": 0.001,
-              "hint": "$3 - 1.5$"
+              "hint": "A residual block adds its input directly to the branch output: $y = x + f(x)$."
             },
             {
               "id": "pm-2",
@@ -999,7 +999,7 @@
               "question": "And by which factor is the blame multiplied in this block?",
               "answer": "0.5",
               "tolerance": 0.001,
-              "hint": "$1 - 0.5$"
+              "hint": "For $y = x + f(x)$, the derivative with respect to $x$ adds the shortcut slope to the branch slope: $1 + f'(x)$."
             },
             {
               "id": "pm-3",
@@ -1007,7 +1007,7 @@
               "question": "10 blocks, and each side street has the slope $0.05$. By which factor does the blame arrive at the front? (2 decimals)",
               "answer": "1.63",
               "tolerance": 0.006,
-              "hint": "$1.05^{10}$"
+              "hint": "Each residual block multiplies the backward signal by $1 + s$, where $s$ is the side-branch slope. Repeat for $L$ blocks: $(1 + s)^L$."
             },
             {
               "id": "pm-4",
@@ -1015,7 +1015,7 @@
               "question": "How many paths does a network with 10 blocks have?",
               "answer": "1024",
               "tolerance": 0.001,
-              "hint": "$2^{10}$"
+              "hint": "At each of the $L$ blocks, the signal can either skip or enter the branch, giving $2^L$ paths in total."
             },
             {
               "id": "pm-5",
@@ -1031,7 +1031,7 @@
               "question": "A network has 12 blocks, each with two matrices, and one layer each at the beginning and the end. How many layers with weights does it have?",
               "answer": "26",
               "tolerance": 0.001,
-              "hint": "$24 + 2$"
+              "hint": "Multiply the number of blocks by the matrices per block, then add the input and output layers."
             },
             {
               "id": "pm-7",
@@ -1039,7 +1039,7 @@
               "question": "You have 64 blocks. By which factor do you make the last weights of each one smaller, so that all of them together add the variance 1?",
               "answer": "0.125",
               "tolerance": 0.0001,
-              "hint": "$\\frac{1}{\\sqrt{64}}$"
+              "hint": "If each of $L$ blocks contributes variance $\\sigma_b^2$, scaling its last weights by $\\frac{1}{\\sqrt{L}}$ makes the total added variance equal 1."
             },
             {
               "id": "pm-8",
@@ -1047,7 +1047,7 @@
               "question": "A block goes from width 100 to width 300, with a matrix on the road (no bias). How many additional numbers does this cost?",
               "answer": "30000",
               "tolerance": 0.001,
-              "hint": "$100 \\cdot 300$"
+              "hint": "A bias-free linear projection from width $d_{\\text{in}}$ to width $d_{\\text{out}}$ stores a matrix of size $d_{\\text{in}} \\cdot d_{\\text{out}}$."
             },
             {
               "id": "pm-9",
@@ -1055,7 +1055,7 @@
               "question": "The block should deliver $h(x) = 1.1x$. What does $f$ have to learn for $x = 20$?",
               "answer": "2",
               "tolerance": 0.001,
-              "hint": "$22 - 20$"
+              "hint": "Since the block outputs $x + f(x)$, the residual branch must learn the difference $f(x) = h(x) - x$."
             }
           ]
         },

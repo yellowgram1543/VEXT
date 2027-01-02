@@ -1050,7 +1050,7 @@
               "question": "A `Linear` with $W = 4$, $b = 2$ gets $x = 3$, and from behind the blame $0.5$. What's the slope of $W$?",
               "answer": "1.5",
               "tolerance": 0.001,
-              "hint": "$3 \\cdot 0.5$"
+              "hint": "By the chain rule, the weight slope multiplies the incoming blame $d$ by the layer's saved input $x$."
             },
             {
               "id": "pm-2",
@@ -1058,7 +1058,7 @@
               "question": "Which blame does it pass on to the front?",
               "answer": "2",
               "tolerance": 0.001,
-              "hint": "$0.5 \\cdot 4$"
+              "hint": "The backward pass multiplies the incoming blame $d$ by the layer weight $W$ before passing it forward."
             },
             {
               "id": "pm-3",
@@ -1066,7 +1066,7 @@
               "question": "Now it's inside a `Residual`. Which blame goes to the front now?",
               "answer": "2.5",
               "tolerance": 0.001,
-              "hint": "$0.5 + 2$"
+              "hint": "A residual block adds the untouched shortcut blame $d$ to the branch blame from the previous question."
             },
             {
               "id": "pm-4",
@@ -1074,7 +1074,7 @@
               "question": "How many weights does `Sequential(Linear(10, 20), LayerNorm(20), ReLU(), Linear(20, 3))` have?",
               "answer": "323",
               "tolerance": 0.001,
-              "hint": "$220 + 40 + 63$"
+              "hint": "Count weights plus biases for each `Linear` layer ($d_{\\text{in}} d_{\\text{out}} + d_{\\text{out}}$) and $\\gamma$ plus $\\beta$ for `LayerNorm` ($2d$). `ReLU` has no parameters."
             },
             {
               "id": "pm-5",
@@ -1090,7 +1090,7 @@
               "question": "You want a batch of 256, but only 32 fit into the memory. By which factor do you multiply each portion?",
               "answer": "0.125",
               "tolerance": 1e-05,
-              "hint": "$\\frac{32}{256}$"
+              "hint": "Weight each micro-batch by its share of the full batch: $\\frac{b}{B}$, where $b$ is the chunk size and $B$ is the target batch size."
             },
             {
               "id": "pm-7",
@@ -1098,7 +1098,7 @@
               "question": "A network has 5 million weights with 4 bytes each. How many MB does a saved state with weights, $m$ and $v$ need?",
               "answer": "60",
               "tolerance": 0.001,
-              "hint": "$5 \\cdot 4 \\cdot 3$"
+              "hint": "Multiply the parameter count by bytes per parameter, then multiply by the number of stored tensors (weights, $m$, and $v$)."
             },
             {
               "id": "pm-8",
@@ -1114,7 +1114,7 @@
               "question": "The same, but with weight decay $0.5$.",
               "answer": "1.005",
               "tolerance": 0.0001,
-              "hint": "$1 - 0.01 \\cdot 0.5 \\cdot 1 + 0.01$"
+              "hint": "Subtract decoupled weight decay $\\alpha \\lambda w$ from the previous question's result (recall step 1 of AdamW moves by $\\alpha$ along the negative sign of the slope)."
             }
           ]
         },
