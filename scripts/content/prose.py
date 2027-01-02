@@ -13,6 +13,12 @@ The new file holds only the texts that were changed, in the same format:
 `apply` refuses a text if a formula, a number, a piece of code, a [[term]] or a list item has been lost, added
 or changed. The accepted texts are written, and the refused ones are listed with the reason. Everything else
 in the JSON stays exactly as it was.
+
+The same for hints of the calculations in Practice that give the solution away. One file holds a whole module:
+
+    python3 scripts/content/prose.py hints                # how many there are, module by module
+    python3 scripts/content/prose.py export-hints C2      # writes .prose/C2-hints.txt (a single chapter works, too: C2.3)
+    python3 scripts/content/prose.py apply-hints C2       # reads .prose/C2-hints.new.txt
 """
 import collections
 import glob
@@ -26,6 +32,7 @@ MODULES = {
     "A1": "linear-algebra", "A2": "analytic-geometry", "A3": "matrix-decompositions", "A4": "vector-calculus", "A5": "probability", "A6": "optimization", "A7": "math-for-ai",
     "B1": "ml-foundations", "B2": "linear-models", "B3": "classification", "B4": "ensembles", "B5": "unsupervised", "B6": "practical-ml", "B7": "applied-ml",
     "C1": "neural-networks", "C2": "training-deep-nets", "C3": "pytorch-practice"}
+HINT_MODULES = {**MODULES, "D1": "text-and-words"}
 # Which texts of a block are prose. Stories and quotes may be choppy: people talk like that.
 FIELDS = {
     "worked-example": ("content", "data/*/content", "meta/insight"), "callout": ("data/body", "data/proof"), "text": ("content",), "case-study": ("content",), "go-deeper": ("content", "data/blocks/*/content"),
@@ -38,7 +45,7 @@ CODE = re.compile(r"```.*?```|`[^`]*`", re.S)
 
 def path_of(code):
     module, number = code.upper().split(".")
-    found = glob.glob(os.path.join(ROOT, "src/content/modules", MODULES[module], "chapters", f"{int(number):02d}-*.json"))
+    found = glob.glob(os.path.join(ROOT, "src/content/modules", HINT_MODULES.get(module, "?"), "chapters", f"{int(number):02d}-*.json"))
     if len(found) != 1:
         sys.exit(f"There's no chapter {code}.")
     return found[0]
@@ -227,11 +234,127 @@ def apply(code):
     return 1 if refused else 0
 
 
+# ---------------------------------------------------------------------------
+# Hints
+# ---------------------------------------------------------------------------
+
+def is_calculation(formula):
+    """True for pure arithmetic, such as 0.9 \\cdot 2 + 0.1 \\cdot 12 or \\ln 20. Formulas with variables are fine."""
+    for side in re.split(r"=|\\approx|\\to|\\Rightarrow|\\leq?|\\geq?|<|>|,(?!\d{3})", formula.strip("$")):
+        side = re.sub(r"\\(?:text|operatorname|mathrm)\{[^}]*\}", " x ", side)
+        operators = re.findall(r"\\(?:frac|tfrac|dfrac|cdot|times|sqrt|ln|log|exp|sin|cos|div)|[+*/^]|(?<=[\d})])\s*-", side)
+        letters = re.sub(r"\\[a-zA-Z]+", lambda m: "" if re.match(r"\\(?:frac|tfrac|dfrac|cdot|times|sqrt|ln|log|exp|sin|cos|div|left|right|big|Big|pi|quad|,|;)", m[0]) else "x", side)
+        if operators and re.search(r"\d", side) and not re.search(r"[A-Za-df-z]", letters):
+            return True
+    return False
+
+
+def spoils(hint, answer):
+    """Why this hint gives the solution away, or an empty string."""
+    for m in MATH.findall(hint):
+        if is_calculation(m):
+            return f"it contains the calculation {m}"
+    plain = str(answer).replace(",", "")
+    if re.fullmatch(r"-?\d+(\.\d+)?", plain) and plain not in ("0", "1", "2", "-1"):
+        if plain.lstrip("-") in re.findall(r"\d+(?:\.\d+)?", hint.replace("{,}", "").replace(",", "")):
+            return f"it contains the answer {plain}"
+    return ""
+
+
+def chapters_of(code):
+    code = code.upper()
+    if "." in code:
+        return [(code, path_of(code))]
+    paths = sorted(glob.glob(os.path.join(ROOT, "src/content/modules", HINT_MODULES.get(code, "?"), "chapters", "*.json")))
+    if not paths:
+        sys.exit(f"There's no module {code}.")
+    return [(f"{code}.{int(os.path.basename(p)[:2])}", p) for p in paths]
+
+
+def hints_of(path):
+    """(raw, [(number of the question, question, answer, hint, position in the file)], all the questions)"""
+    raw, data, tokens, places = load(path)
+    questions = data["stages"]["practice"]["tabs"]["math"]["questions"]
+    out = []
+    for t, place in zip(tokens, places):
+        if place and place[0][:5] == ("stages", "practice", "tabs", "math", "questions") and len(place[0]) == 7 and place[0][6] == "hint":
+            q = questions[place[0][5]]
+            out.append((place[0][5], q["question"], q.get("answer"), place[1], t))
+    return raw, out, questions
+
+
+def hint_list():
+    print("hints that give the solution away | all | module")
+    for module in HINT_MODULES:
+        every = [h for _, p in chapters_of(module) for h in hints_of(p)[1]]
+        print(f"{sum(bool(spoils(h[3], h[2])) for h in every):4} {len(every):4}  {module}")
+
+
+def export_hints(code):
+    lines = []
+    for chapter, path in chapters_of(code):
+        _, hints, questions = hints_of(path)
+        for i, question, answer, hint, _ in hints:
+            if spoils(hint, answer):
+                lines.append(f"@@{chapter}-{i + 1}")
+                if i and re.search(r"\b(same|this|that|these|those|it|its|now)\b|^And\b|\.\.\.", question, re.I):
+                    lines.append(f"(question before: {questions[i - 1]['question']})")
+                lines.append(f"Q: {question}\nA: {answer}\nHint now: {hint}\n")
+    os.makedirs(os.path.join(ROOT, ".prose"), exist_ok=True)
+    out, text = os.path.join(ROOT, ".prose", code.upper() + "-hints.txt"), "\n".join(lines)
+    open(out, "w", encoding="utf-8").write(text)
+    print(f"{os.path.relpath(out, ROOT)}: {text.count('Hint now:')} hints, {len(text) // 4:,} tokens")
+
+
+def apply_hints(code):
+    source = os.path.join(ROOT, ".prose", code.upper() + "-hints.new.txt")
+    if not os.path.exists(source):
+        sys.exit(f"Write the new hints to {os.path.relpath(source, ROOT)} first.")
+    pieces = re.split(r"(?m)^@@([A-Z]\d\.\d+-\d+)\b[^\n]*\n", open(source, encoding="utf-8").read())
+    new = {k: v.strip() for k, v in zip(pieces[1::2], pieces[2::2])}
+    written, refused = 0, []
+    for chapter, path in chapters_of(code):
+        raw, hints, _ = hints_of(path)
+        changes = []
+        for i, _, answer, hint, token in hints:
+            text = new.pop(f"{chapter}-{i + 1}", None)
+            if text is None or text == hint:
+                continue
+            problem = "it's empty" if not text else spoils(text, answer)
+            if not problem and re.match(r"(Q|A|Hint now|Hint):", text):
+                problem = "write only the new hint, without Q:, A: or Hint:"
+            if not problem and len(text.split()) > 45:
+                problem = "it's longer than 45 words"
+            if not problem and (text.count("$") % 2 or any(m.count("{") != m.count("}") for m in MATH.findall(text))):
+                problem = "a $ or a bracket in a formula is missing"
+            if problem:
+                refused.append(f"@@{chapter}-{i + 1}: {problem}")
+            else:
+                changes.append((token.start(), token.end(), json.dumps(text, ensure_ascii=False)))
+        for start, end, text in sorted(changes, reverse=True):
+            raw = raw[:start] + text + raw[end:]
+        if changes:
+            json.loads(raw)
+            open(path, "w", encoding="utf-8", newline="").write(raw)
+            written += len(changes)
+    refused += [f"@@{k}: there's no such hint" for k in new]
+    left = sum(bool(spoils(h[3], h[2])) for _, p in chapters_of(code) for h in hints_of(p)[1])
+    print(f"{code.upper()}: {written} hints written, {len(refused)} refused. {left} still give the solution away.")
+    print("\n".join(refused))
+    return 1 if refused else 0
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     args = [a for a in sys.argv[1:] if a != "--all"]
     if args == ["list"]:
         show_list()
+    elif args == ["hints"]:
+        hint_list()
+    elif len(args) == 2 and args[0] == "export-hints":
+        export_hints(args[1])
+    elif len(args) == 2 and args[0] == "apply-hints":
+        sys.exit(apply_hints(args[1]))
     elif len(args) == 2 and args[0] == "export":
         export(args[1], "--all" in sys.argv)
     elif len(args) == 2 and args[0] == "apply":
