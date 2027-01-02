@@ -36,6 +36,7 @@ scripts/content/
     d1_5_glove.py                    # generates chapters/05-glove-fasttext-and-bias.json and its notebook (needs gensim and scikit-learn)
     d1_6_subword.py                  # generates chapters/06-subword-tokenizers.json and its notebook (needs tiktoken and sentencepiece)
     d1_7_topics.py                   # generates chapters/07-topic-models.json and its notebook (takes about two minutes)
+    d1_8_project.py                  # generates chapters/08-project-text-classifier.json and its notebook (the D1 project, in Colab)
     solutions/
       01-cleaning-text.apply.py
       02-n-gram-language-models.apply.py
@@ -44,6 +45,7 @@ scripts/content/
       05-glove-fasttext-and-bias.apply.py
       06-subword-tokenizers.apply.py
       07-topic-models.apply.py
+      08-project-text-classifier.apply.py
   training-deep-nets/
     lab.py                           # torch experiments behind the measured tables of C2
     c2_1_initialization.py           # generates chapters/01-weight-initialization.json

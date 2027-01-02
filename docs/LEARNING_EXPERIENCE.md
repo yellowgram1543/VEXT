@@ -50,9 +50,10 @@ In use:
 | Sentence Polarity v1.0, 10,662 sentences from film reviews (Pang, Lee 2005) | `raw.githubusercontent.com/nltk/nltk_data/550b6625bcef1f2abff2ff770a5a0d272c9c6b2a/packages/corpora/sentence_polarity.zip` | CC BY 4.0 | D1.1, D1.3 (measured tables), D1.5 (notebook) |
 | Three novels by Jane Austen, 1811 to 1817 (Project Gutenberg selection of NLTK) | the same address, `gutenberg.zip` | Copyright has expired | D1.2 (measured tables) |
 | All 18 books of the same selection, 2.1 million words | the same file | Copyright has expired | D1.4, D1.5 (measured tables) |
-| GloVe vectors, 50 numbers, 400,000 words (Pennington, Socher, Manning 2014) | `github.com/RaRe-Technologies/gensim-data/releases/download/glove-wiki-gigaword-50/glove-wiki-gigaword-50.gz`, checked with SHA-256 | Public domain (PDDL) | D1.5, D1.7 (notebooks) |
+| GloVe vectors, 50 numbers, 400,000 words (Pennington, Socher, Manning 2014) | `github.com/RaRe-Technologies/gensim-data/releases/download/glove-wiki-gigaword-50/glove-wiki-gigaword-50.gz`, checked with SHA-256 | Public domain (PDDL) | D1.5, D1.7, D1.8 (notebooks) |
 | Universal Declaration of Human Rights in many languages | `raw.githubusercontent.com/nltk/nltk_data/550b6625bcef1f2abff2ff770a5a0d272c9c6b2a/packages/corpora/udhr2.zip` | Public domain | D1.6 (notebook) |
 | State of the Union addresses 1945–2006, 65 speeches (collected by Kathleen Ahrens) | `raw.githubusercontent.com/nltk/nltk_data/550b6625bcef1f2abff2ff770a5a0d272c9c6b2a/packages/corpora/state_union.zip` | Public domain | D1.7 (notebook) |
+| SMS Spam Collection, 5,574 messages, 747 of them spam (Almeida, Gómez Hidalgo, UCI). Some of the spam is obscene: skip it when printing | `raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/5339710562cc46c4a32a369d63f1e8751a18a54e/data/sms.tsv` | CC BY 4.0 (UCI) | D1.8 |
 | Bike Sharing, 731 days in Washington, D.C. (Fanaee-T, Gama 2013, UCI) | `raw.githubusercontent.com/christophM/interpretable-ml-book/8f470c85e5ed4ebd69de74425cb9832f1bdc25eb/data/bike-sharing-daily.csv` | CC BY 4.0 (UCI) | B2.7 |
 
 ## 4. Data detective problems

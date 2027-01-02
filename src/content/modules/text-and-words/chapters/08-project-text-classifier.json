@@ -1,0 +1,1306 @@
+{
+  "id": "tw-project",
+  "slug": "08-project-text-classifier",
+  "title": "Project: A Filter for Meena's Messages",
+  "glossary": [
+    {
+      "term": "cost of errors",
+      "definition": "A price for each kind of mistake. It comes from the people who have to live with the mistakes, and not from the data.",
+      "latex": "c \\cdot FP + FN"
+    },
+    {
+      "term": "near-duplicates",
+      "definition": "Texts that are nearly the same, such as messages of one campaign. They belong in the same part of a split."
+    },
+    {
+      "term": "out-of-fold predictions",
+      "definition": "Each text is judged by a model that wasn't trained with it. Useful for choosing limits and for finding wrong labels."
+    },
+    {
+      "term": "leak",
+      "definition": "Information in the data that won't be there in real use, or that comes from how the data were collected."
+    },
+    {
+      "term": "paired bootstrap",
+      "definition": "Draw the test cases again many times, and compare two models on the same draw each time."
+    },
+    {
+      "term": "distribution shift",
+      "definition": "The data in use are different from the training data: another time, another place, other people."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "Two Hundred Samosas",
+          "content": "The phone number of the tea stall is painted on the wall, in large letters. That was a good idea, and it was a bad one. Orders come in on this number. So do lotteries, loans, and a bank that Meena has never heard of.\n\n\"Yesterday there were sixty,\" says Meena. \"I delete them in the evening, when I'm tired.\"\n\n\"How do you delete them?\" asks the niece.\n\n\"Quickly.\"\n\nFiroz clears his throat. He has written something down. *Order of the school, 200 samosas, sent on Monday at 18:40.* Nobody has seen this message.\n\nIt's quiet for a while. Then the niece says: \"I can build something that sorts out the bad ones.\"\n\n\"And if it sorts out the school?\" asks Meena.\n\nThe niece opens her notebook. At the top of the first page, she writes this sentence, and not the name of a model."
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this project is about",
+            "body": "You'll build a **text classifier** with real messages: a filter for spam. The technique is known: TF-IDF (B7.1) and logistic regression (B2.5). What's new is everything around it, and that decides whether the result is worth anything:\n\n1. **The question:** what does each mistake cost?\n2. **The data:** repetitions, wrong labels, and traces of the collectors.\n3. **The examination:** which grade holds for tomorrow?\n4. **The simplest rule,** and five models that have to beat it.\n5. **The examination, once,** with its uncertainty. And then the messages of today.\n\nAll the cells run in the **notebook**: [Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/d1-8-project-text-classifier.ipynb). Guess before you open an output! A good place for a break is after part 3.\n\n**One thing in advance:** the best part of this project isn't that the model wins. It's how *narrowly* it wins, and where it fails completely."
+          }
+        },
+        {
+          "id": "u-question",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: The question",
+            "body": "Write down four things before you load any data:\n\n- **What's decided?** Each message is either shown or blocked.\n- **What's spam?** *An advertisement or a fraud that the receiver didn't ask for.* This sentence sounds obvious. We'll need it in part 2, when we argue about labels.\n- **What does each mistake cost?** Spam in the inbox is annoying: 1 point. A lost order is bad: **10 points**. This number doesn't come from the data. It comes from Meena.\n- **What happens today, without a filter?** Meena reads everything. So *block nothing* is our first opponent.\n\nWith this **[[cost of errors]]**, every filter can be judged with a single number:\n\n$$\\text{cost} = 10 \\cdot (\\text{good messages blocked}) + 1 \\cdot (\\text{spam let through})$$"
+          }
+        },
+        {
+          "id": "u-nb-look",
+          "type": "notebook-code",
+          "title": "Look at it first",
+          "data": {
+            "code": "for name, k in (('good', 0), ('spam', 1)):\n    some = [t for t in raw[raw_y == k][(100, 300)[k]:] if polite(t) and (30, 90)[k] < len(t) < 135][:3]\n    print(f'{name}: {(raw_y == k).sum():,} messages, {np.mean([len(t) for t in raw[raw_y == k]]):.0f} characters on average')\n    for t in some:\n        print('   ', digits(t) if k else t)\nprint(f'never blocking anything would be right in {1 - raw_y.mean():.0%} of the cases')",
+            "output": "good: 4,827 messages, 71 characters on average\n    Hmm...my uncle just informed me that he's paying the school directly. So pls buy food.\n    here is my new address -apples&pairs&all that malarky\n    I am going to sao mu today. Will be done only at 12 \nspam: 747 messages, 139 characters on average\n    <forwarded from 00000>free entry into our £000 weekly comp just send the word enter to 00000 now. 00 t&c www.textcomp.com\n    tddnewsletter@emc0.co.uk (more games from thedailydraw) dear helen, dozens of free games - with great prizeswith..\n    download as many ringtones as u like no restrictions, 0000s 0 choose. u can even send 0 yr buddys. txt sir to 00000 £0 \nnever blocking anything would be right in 87% of the cases",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "1",
+            "ask": "How does spam differ from ordinary messages at first sight? Think of three things."
+          }
+        },
+        {
+          "id": "u-we-cost",
+          "type": "worked-example",
+          "title": "Why not simply the accuracy?",
+          "data": [
+            {
+              "label": "*Block nothing*",
+              "content": "Right in $\\frac{900}{1000} = 90\\%$ of the cases. Cost: $100 \\cdot 1 = 100$."
+            },
+            {
+              "label": "Filter A",
+              "content": "Blocks 90 of the spam messages, but also 15 good ones. Mistakes: $10 + 15 = 25$, so $97.5\\%$ right. Cost: $10 \\cdot 15 + 10 = 160$."
+            },
+            {
+              "label": "Filter B",
+              "content": "Blocks only 60 of the spam messages and 1 good one. Mistakes: $41$, so $95.9\\%$. Cost: $10 + 40 = 50$."
+            },
+            {
+              "label": "The order",
+              "content": "By accuracy: A, B, nothing. By cost: B, nothing, A. Filter A is *worse than no filter at all*."
+            }
+          ],
+          "meta": {
+            "insight": "The accuracy treats all the mistakes as equal. Meena doesn't."
+          },
+          "content": "1,000 messages arrive, 100 of them spam. Filter A finds 90 of them, but also blocks 15 good messages. Filter B finds 60, and blocks 1 good one. Which one should Meena take?"
+        },
+        {
+          "id": "u-data",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: Look for what's wrong with the data",
+            "body": "Real texts nearly always have the same three illnesses:\n\n**1. Repetitions.** Spam is sent in large numbers, with small changes: another name, another prize. Such **[[near-duplicates]]** aren't found by comparing whole texts. Our tool `campaigns` puts two messages in the same group if at least half of their groups of three words agree, or if they name the same phone number. We call such a group a **campaign**.\n\n**2. Wrong labels.** Somebody labelled thousands of messages, and got tired. How do you find the wrong ones without reading everything again? Let a model point at them: **[[out-of-fold predictions]]** show what a model thinks of a message that it *hasn't* seen (B1.5). Where it disagrees strongly with the label, you read.\n\n**3. Traces of the collectors.** Where do the texts come from? If spam and good messages come from different sources, a model can learn the *source* instead of the matter. We've seen something like this in D1.7, with *applause*."
+          }
+        },
+        {
+          "id": "u-nb-twins",
+          "type": "notebook-code",
+          "title": "How many different messages are there really?",
+          "data": {
+            "code": "print('exact repetitions:', len(raw) - len(set(raw)))\nprint('most frequent:', Counter(raw).most_common(2))\nfor name, k in (('good', 0), ('spam', 1)):\n    size = Counter(campaign[raw_y == k])\n    print(f'{name}: {(raw_y == k).sum():,} messages, but only {len(size):,} campaigns. The largest one has {max(size.values())} messages')\ngroup = next(g for g, n in Counter(campaign[raw_y == 1]).most_common() if all(polite(t) for t in raw[campaign == g]))\nprint('one campaign:')\nfor t in raw[campaign == group][:3]:\n    print('   ', digits(t)[:120])",
+            "output": "exact repetitions: 403\nmost frequent: [(\"Sorry, I'll call later\", 30), ('I cant pick the phone right now. Pls send a message', 12)]\ngood: 4,827 messages, but only 4,452 campaigns. The largest one has 36 messages\nspam: 747 messages, but only 423 campaigns. The largest one has 17 messages\none campaign:\n    00000000000 - rodger burns - msg = we tried to call you re your reply to our sms for a free nokia mobile + free camcorde\n    we tried to contact you re your reply to our offer of a video handset? 000 anytime networks mins? unlimited text? camcor\n    we tried to contact you re our offer of new video phone 000 anytime any network mins half price rental camcorder call 00",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "2",
+            "ask": "Spam is sent in large numbers, with small changes. How many of the 747 spam messages are really different from each other?"
+          }
+        },
+        {
+          "id": "u-we-twins",
+          "type": "worked-example",
+          "title": "How do repetitions make a grade too good?",
+          "data": [
+            {
+              "label": "Spam with a sibling in the training",
+              "content": "The model knows the text nearly by heart, and finds $97\\%$: $60 \\cdot 0.97 = 58.2$."
+            },
+            {
+              "label": "Spam of a new campaign",
+              "content": "Here it has to have understood something: $79\\%$, so $40 \\cdot 0.79 = 31.6$."
+            },
+            {
+              "label": "The grade",
+              "content": "$\\frac{58.2 + 31.6}{100} = 89.8\\%$."
+            },
+            {
+              "label": "What holds for tomorrow?",
+              "content": "Tomorrow's campaign doesn't exist yet. So $79\\%$ is the honest number, and $89.8\\%$ mostly says how many siblings the collection contains."
+            },
+            {
+              "label": "The remedy",
+              "content": "One message per campaign. Or: keep the repetitions, but put each campaign completely into *one* of the two parts."
+            }
+          ],
+          "meta": {
+            "insight": "Duplicates are cheating that nobody intended: the examination contains questions whose answers were in the textbook."
+          },
+          "content": "Of 100 spam messages in a test, 60 have a sibling of the same campaign in the training part. The model finds 97% of these, and 79% of the others. What's its grade, and what's wrong with it?"
+        },
+        {
+          "id": "u-nb-labels",
+          "type": "notebook-code",
+          "title": "Are the labels right?",
+          "data": {
+            "code": "some, labels = raw[first], raw_y[first]\np = out_of_fold(good_model(), some, labels)\nprint('The label says SPAM, and the model says: certainly not')\ndoubt = [i for i in np.argsort(p) if labels[i] == 1 and polite(some[i])][:16]\nfor i in doubt:\n    print(f'  {p[i]:.2f}  {digits(some[i])[:125]}')",
+            "output": "The label says SPAM, and the model says: certainly not\n  0.00  do you ever notice that when you're driving, anyone going slower than you is an idiot and everyone driving faster than you is\n  0.02  money i have won wining number 000 wot do i do next\n  0.02  how come it takes so little time for a child who is afraid of the dark to become a teenager who wants to stay out all night?\n  0.02  did you hear about the new \"divorce barbie\"? it comes with all of ken's stuff!\n  0.02  do you realize that in about 00 years, we'll have thousands of old ladies running around with tattoos?\n  0.03  romcapspam everyone around should be responding well to your presence since you are so warm and outgoing. you are bringing in\n  0.04  sorry i missed your call let's talk when you have the time. i'm on 00000000000\n  0.04  life has never been this much fun and great until you came in. you made it truly special for me. i won't forget you! enjoy @ \n  0.06  rct' thnq adrian for u text. rgds vatian\n  0.06  latest news! police station toilet stolen, cops have nothing to go on!\n  0.07  for sale - arsenal dartboard. good condition but no doubles or trebles!\n  0.07  thesmszone.com lets you send free anonymous and masked messages..im sending this message from there..do you see the potential\n  0.08  in the simpsons movie released in july 0000 name the band that died at the start of the film? a-green day, b-blue day, c-red \n  0.08  you will be receiving this week's triple echo ringtone shortly. enjoy it!\n  0.10  missed call alert. these numbers called but left no message. 00000000000\n  0.12  this message is brought to you by gmw ltd. and is not connected to the",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "3",
+            "ask": "We let the model point at messages where it disagrees most with the label. Read them slowly. For which ones is the *label* wrong, and not the model?"
+          }
+        },
+        {
+          "id": "u-we-labels",
+          "type": "worked-example",
+          "title": "Whose mistake is it?",
+          "data": [
+            {
+              "label": "*money i have won wining number 000 wot do i do next*",
+              "content": "Somebody asks for help after receiving spam. By our definition, this is **not** spam."
+            },
+            {
+              "label": "*thesmszone.com lets you send ... do you see the potential for abuse*",
+              "content": "A warning. Not spam either."
+            },
+            {
+              "label": "*sorry i missed your call let's talk when you have the time. i'm on 00000000000*",
+              "content": "This sounds like a friend. But it's a trap: whoever calls back pays a lot. The label is **right**, and the model is wrong."
+            },
+            {
+              "label": "*do you realize that in about 00 years ... tattoos?*",
+              "content": "A joke from a service that sends jokes for money. Here you can argue. So we leave the label as it is."
+            },
+            {
+              "label": "How did this happen?",
+              "content": "The spam comes from a website where people *complained* about spam. Some of the complaints were collected along with it."
+            },
+            {
+              "label": "What we do",
+              "content": "We correct seven labels where the matter is clear by our definition, and write down which ones."
+            }
+          ],
+          "meta": {
+            "insight": "The model points, and a person decides. Never delete messages just because the model finds them difficult: they're often the most important ones."
+          },
+          "content": "The list shows messages with the label *spam* that the model considers harmless. For which ones do you change the label?"
+        },
+        {
+          "id": "u-we-flatter",
+          "type": "worked-example",
+          "title": "The grade rises. Has the model become better?",
+          "data": [
+            {
+              "label": "Before",
+              "content": "$423$ spam messages, $38$ of them not found: $9.0\\%$ missed."
+            },
+            {
+              "label": "After",
+              "content": "Seven of these missed messages are no longer called spam. $416$ spam messages, $31$ not found: $7.5\\%$."
+            },
+            {
+              "label": "What has changed?",
+              "content": "Not the model. Only the yardstick."
+            },
+            {
+              "label": "And why only in one direction?",
+              "content": "We've only read messages where the model *disagreed* with the label. Wrong labels with which it *agrees* stay hidden, and they'd make the grade worse."
+            },
+            {
+              "label": "So",
+              "content": "Write down both numbers. And if it really matters, draw 200 messages at random, and have two people label them again (D1.3)."
+            }
+          ],
+          "meta": {
+            "insight": "Correcting labels with the help of a model is useful, but it always flatters this model a little."
+          },
+          "content": "A model misses 38 of 423 spam messages. We read these, and correct 7 labels, because they weren't spam. How much better does the model look now?"
+        },
+        {
+          "id": "u-nb-mask",
+          "type": "notebook-code",
+          "title": "A strange sign",
+          "data": {
+            "code": "has = np.array(['<#>' in t for t in raw])\nprint('messages with <#>:', has.sum(), '| of them spam:', raw_y[has].sum())\nfor t in [t for t in raw[has] if len(t) < 75][2:5]:\n    print('   ', t)\nnumber = np.array([long_number(t) for t in raw])\nprint(f'five digits in a row: {number[raw_y == 1].mean():.0%} of the spam, {number[raw_y == 0].mean():.1%} of the good messages')",
+            "output": "messages with <#>: 214 | of them spam: 0\n    Found it, ENC  <#> , where you at?\n    I sent you  <#>  bucks\n    I have printed it oh. So  <#>  come upstairs\nfive digits in a row: 81% of the spam, 0.1% of the good messages",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "4",
+            "ask": "`<#>` appears in many messages. What could it stand for? And what does it mean for a filter that looks for numbers?"
+          }
+        },
+        {
+          "id": "u-mask-result",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "An unpleasant discovery",
+            "body": "`<#>` stands for a **number that somebody removed**, to protect the students who gave away their messages. It occurs in 214 good messages, and in not a single spam message. In the spam, all the numbers are still there.\n\nSo *five digits in a row* is a sign for spam for two reasons:\n- Spam really wants you to call somewhere. That's real.\n- In the good messages, the numbers were **crossed out**. That's a trace of the collectors, a **[[leak]]** (C3.8).\n\nWe can't separate the two, because nobody knows which numbers stood there. So we write it down in the report: *in real life, the filter will block more good messages than in our examination.* Remember this sentence for part 5."
+          }
+        },
+        {
+          "id": "u-part3",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 3: An honest examination",
+            "body": "The question is always: **on what will the filter be used?** The examination has to look like that.\n\n- New campaigns will come. So no campaign may be in the training *and* in the test.\n- If you know the **author**: each author belongs to only one part. Otherwise, the model learns people's style.\n- If you know the **time**: train on the past, and test on the future (C3.8).\n\nOur collection contains neither senders nor dates. That's a real gap, and it belongs in the report. The campaigns are the best that we can do.\n\n**The order matters as well:** first find the campaigns, then divide. And the test part stays closed until the very end. Everything that you *choose* (the model, the limit, the words) is chosen with the rest."
+          }
+        },
+        {
+          "id": "u-nb-exam",
+          "type": "notebook-code",
+          "title": "Three examinations, three grades",
+          "data": {
+            "code": "def missed(texts, y):\n    p = out_of_fold(make_pipeline(TfidfVectorizer(sublinear_tf=True), LogisticRegression(C=10, max_iter=3000)), texts, y)\n    return (p[y == 1] <= 0.5).mean()\n\nprint(f'all the messages as they come  : {missed(raw, raw_y):.0%} of the spam gets through')\nonce = np.sort(np.unique(raw.astype(str), return_index=True)[1])\nprint(f'without exact repetitions      : {missed(raw[once], raw_y[once]):.0%}')\nprint(f'each campaign only once        : {missed(raw[first], raw_y[first]):.0%}')",
+            "output": "all the messages as they come  : 11% of the spam gets through\nwithout exact repetitions      : 12%\neach campaign only once        : 21%",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "5",
+            "ask": "The same model, and the same kind of examination. Only the table is different. Which of the three numbers holds for a campaign that starts tomorrow?"
+          }
+        },
+        {
+          "id": "u-qc-double",
+          "type": "quick-check",
+          "data": {
+            "question": "With all the messages as they come, 11% of the spam gets through, and with each campaign only once, it's 21%. How many points too good was the first number?",
+            "format": "numeric",
+            "answer": "10",
+            "tolerance": 0.001,
+            "explanation": "$21 - 11 = 10$ points. In other words: nearly twice as much spam gets through as the first examination promised."
+          }
+        },
+        {
+          "id": "u-part4",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: First the rule, then the models",
+            "body": "Before you train anything, write a **rule in one line**. It has three tasks:\n\n1. It's the opponent. A model that doesn't beat it isn't needed.\n2. It shows you how difficult the problem is.\n3. It's the emergency plan, if the model fails one day.\n\nThen come the models, from simple to complicated, and all of them with the *same* examination. Change only one thing at a time. Otherwise, you don't know what helped."
+          }
+        },
+        {
+          "id": "u-nb-rule",
+          "type": "notebook-code",
+          "title": "First of all, a rule without any learning",
+          "data": {
+            "code": "t, k = texts[dev], y[dev]\nprint(f'{len(dev):,} messages to work with, {k.sum()} of them spam')\nrules = {'block nothing': lambda s: False, 'contains \"free\"': lambda s: 'free' in s.lower(), 'contains \"call\"': lambda s: 'call' in s.lower(),\n         'contains £': lambda s: '£' in s, 'five digits in a row': long_number}\nprint('rule                    good ones blocked   spam let through   cost')\nfor name, rule in rules.items():\n    b = np.array([rule(s) for s in t])\n    print(f'{name:<24}{(b & (k == 0)).sum():>17}{(~b & (k == 1)).sum():>19}{cost(k, b):>7}')",
+            "output": "3,900 messages to work with, 333 of them spam\nrule                    good ones blocked   spam let through   cost\nblock nothing                           0                333    333\ncontains \"free\"                        50                246    746\ncontains \"call\"                       173                217   1947\ncontains £                              3                223    253\nfive digits in a row                    4                 93    133",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "6",
+            "ask": "A lost message costs as much as 10 spam messages that get through. Which of these rules is the best one?"
+          }
+        },
+        {
+          "id": "u-we-rule",
+          "type": "worked-example",
+          "title": "What does a rule cost?",
+          "data": [
+            {
+              "label": "*Five digits in a row*",
+              "content": "$10 \\cdot 4 + 93 = 133$."
+            },
+            {
+              "label": "*Contains £*",
+              "content": "$10 \\cdot 3 + 223 = 253$. Very careful, but it finds little."
+            },
+            {
+              "label": "*Block nothing*",
+              "content": "$10 \\cdot 0 + 333 = 333$."
+            },
+            {
+              "label": "*Contains \"call\"*",
+              "content": "$10 \\cdot 173 + 217 = 1{,}947$. Everybody writes *call me*."
+            },
+            {
+              "label": "The best one",
+              "content": "A single line of code lowers the cost from $333$ to $133$, so by $60\\%$."
+            }
+          ],
+          "meta": {
+            "insight": "Good rules come from looking at the data. This one doesn't describe the words of the spam, but what it *wants*: that you call a number."
+          },
+          "content": "On 3,900 messages (333 of them spam), the rule *five digits in a row* blocks 4 good messages and lets 93 spam messages through. What does it cost, and is that good?"
+        },
+        {
+          "id": "u-nb-models",
+          "type": "notebook-code",
+          "title": "Five models against one line",
+          "data": {
+            "code": "vectors = {}\nwith gzip.open(download('https://github.com/RaRe-Technologies/gensim-data/releases/download/glove-wiki-gigaword-50/glove-wiki-gigaword-50.gz', 'glove-50.gz'), 'rt', encoding='utf-8') as f:\n    next(f)\n    for _ in range(60000):\n        w, *numbers = f.readline().rstrip().split(' ')\n        vectors[w] = np.array(numbers, float)\nV = np.array([np.mean([vectors[w] for w in re.findall(r\"[a-z]+|\\d+|[^\\w\\s]\", s.lower()) if w in vectors] or [np.zeros(50)], axis=0) for s in texts])\n\nt, k = texts[dev], y[dev]\ndef line(name, p):\n    grid = np.arange(0.05, 1, 0.05)\n    limit = min(grid, key=lambda g: cost(k, p > g))            # the threshold with the lowest cost\n    b = p > limit\n    print(f'{name:<32}{(b & (k == 0)).sum():>10}{(~b & (k == 1)).sum():>10}{cost(k, b):>8}')\nprint('                                   blocked   through    cost')\nline('RULE: five digits in a row', np.array([0.5 * long_number(s) for s in t]))\nline('mean of GloVe vectors', out_of_fold(LogisticRegression(C=10, max_iter=3000), V[dev], k))\nline('naive Bayes, words', out_of_fold(make_pipeline(CountVectorizer(), MultinomialNB()), t, k))\nline('logistic regression, words', out_of_fold(logistic(), t, k))\nline('the same + digits and marks', out_of_fold(good_model(), t, k))\nline('pieces of 2 to 5 characters', out_of_fold(logistic(preprocessor=digits, analyzer='char_wb', ngram_range=(2, 5)), t, k))",
+            "output": "                                   blocked   through    cost\nRULE: five digits in a row               4        93     133\nmean of GloVe vectors                   12       263     383\nnaive Bayes, words                       2        77      97\nlogistic regression, words               1       145     155\nthe same + digits and marks              2        54      74\npieces of 2 to 5 characters              4        44      84",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "7",
+            "ask": "Does a model with thousands of weights beat the rule from the last cell? Put the five of them in order before you run it. (*blocked* = good messages lost, *through* = spam let through.)"
+          }
+        },
+        {
+          "id": "u-we-models",
+          "type": "worked-example",
+          "title": "What do we learn from this table?",
+          "data": [
+            {
+              "label": "Logistic regression with words: 155",
+              "content": "It's **worse than the rule** (133)! Thousands of weights lose against one line."
+            },
+            {
+              "label": "Why?",
+              "content": "The usual tool for taking texts apart throws away punctuation marks, and each phone number is a new word that never comes again. The best sign was thrown away during cleaning (D1.1)."
+            },
+            {
+              "label": "The same model, with digits turned into 0, and with punctuation: 74",
+              "content": "Not the model made the difference, but how the text was prepared."
+            },
+            {
+              "label": "Mean of GloVe vectors: 383",
+              "content": "Worse than blocking nothing (333). The mean blurs everything, and *u*, *txt* and *£1000* hardly mean anything to these vectors."
+            },
+            {
+              "label": "Pieces of characters: 84",
+              "content": "Just as good, within the uncertainty. It copes better with misspellings."
+            }
+          ],
+          "meta": {
+            "insight": "The simple model is hard to beat, and the simple *rule* even more so. Whoever doesn't measure the rule doesn't notice that his model is useless."
+          },
+          "content": "Here's the table with the costs of the rule and of five models. What do you tell Meena?"
+        },
+        {
+          "id": "u-nb-threshold",
+          "type": "notebook-code",
+          "title": "When do we block?",
+          "data": {
+            "code": "t, k = texts[dev], y[dev]\np = out_of_fold(good_model(), t, k)\nprint('block above   good ones blocked   spam let through   cost (1 : 10)   cost (1 : 1)')\nfor limit in (0.1, 0.3, 0.5, 0.7, 0.9):\n    b = p > limit\n    print(f'{limit:>8}{(b & (k == 0)).sum():>18}{(~b & (k == 1)).sum():>19}{cost(k, b):>16}{cost(k, b, 1):>15}')\nmiddle = (p > 0.5) & (p <= 0.9)\nprint(f'between 0.5 and 0.9, the model says {p[middle].mean():.0%} on average. Really spam: {k[middle].mean():.0%}')",
+            "output": "block above   good ones blocked   spam let through   cost (1 : 10)   cost (1 : 1)\n     0.1                38                 14             394             52\n     0.3                11                 24             134             35\n     0.5                 8                 38             118             46\n     0.7                 2                 54              74             56\n     0.9                 0                 96              96             96\nbetween 0.5 and 0.9, the model says 75% on average. Really spam: 88%",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "8",
+            "ask": "The same model, with five different limits. Where is the cheapest one if a lost message costs 10 times as much? And where if both mistakes cost the same?"
+          }
+        },
+        {
+          "id": "u-we-limit",
+          "type": "worked-example",
+          "title": "When should a message be blocked?",
+          "data": [
+            {
+              "label": "If we block",
+              "content": "The expected damage is $10 \\cdot (1 - p)$: perhaps it was a good one."
+            },
+            {
+              "label": "If we let it through",
+              "content": "The expected damage is $1 \\cdot p$."
+            },
+            {
+              "label": "Block if",
+              "content": "$p > 10 \\cdot (1 - p)$, so $11 p > 10$, so $p > \\frac{10}{11} = 0.91$."
+            },
+            {
+              "label": "But the best limit in the table is 0.7. Why?",
+              "content": "The calculation is right if $p$ is honest. Our model is too timid, though: for messages to which it gives $75\\%$ on average, $88\\%$ are really spam (calibration, B1.6)."
+            },
+            {
+              "label": "In practice",
+              "content": "Calculate the limit first, as a check. Then choose it with out-of-fold predictions, and *never* with the test part."
+            }
+          ],
+          "meta": {
+            "insight": "The model supplies a probability. Where to cut is decided by the costs, and not by the number 0.5."
+          },
+          "content": "A lost message costs 10 points, and spam in the inbox costs 1. From which probability $p$ on should a message be blocked?"
+        },
+        {
+          "id": "u-nb-weights",
+          "type": "notebook-code",
+          "title": "What has it learned?",
+          "data": {
+            "code": "model = good_model().fit(texts[dev], y[dev])\nwords, w = model[0].get_feature_names_out(), model[1].coef_[0]\norder = np.argsort(w)\nprint('spam:', '  '.join(f'[{words[i]}] {w[i]:.1f}' for i in order[::-1][:12]))\nprint('good:', '  '.join(f'[{words[i]}] {w[i]:.1f}' for i in order[:12]))\nfor t in ('Call me when you reach', 'Call 98350 12345 when you reach', 'FREE call 98350 12345 now!'):\n    print(f'{model.predict_proba([t])[0, 1]:.2f}  {t}')",
+            "output": "spam: [00000000000] 12.7  [00000] 10.9  [/] 10.6  [£] 8.1  [00] 8.0  [to 00000] 7.5  [reply] 7.3  [text] 7.2  [0000] 6.9  [0] 6.8  [free] 6.7  [txt] 6.2\ngood: [. .] -8.0  [i] -7.1  [my] -3.2  [: )] -3.1  [me] -2.7  [: -] -2.4  [call .] -2.4  [then] -2.4  [# >] -2.4  [< #] -2.4  [it] -2.3  [<] -2.2\n0.00  Call me when you reach\n0.64  Call 98350 12345 when you reach\n1.00  FREE call 98350 12345 now!",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "9",
+            "ask": "Which signs speak most strongly for spam, and which ones against it? (Each digit has become a 0.)"
+          }
+        },
+        {
+          "id": "u-we-weights",
+          "type": "worked-example",
+          "title": "Calculate one message",
+          "data": [
+            {
+              "label": "Only *call* and the basic value",
+              "content": "$-3.5 + 1.4 = -2.1$, and $\\sigma(-2.1) = 11\\%$."
+            },
+            {
+              "label": "With the phone number",
+              "content": "$-2.1 + 3.0 = 0.9$, and $\\sigma(0.9) = 71\\%$. Just over the limit of $0.7$!"
+            },
+            {
+              "label": "With a friendly word",
+              "content": "*Call me on ...*: $me$ counts $-0.8$. So $0.1$, and $52\\%$. Not blocked."
+            },
+            {
+              "label": "What does this show?",
+              "content": "A single sign can turn the decision. In the notebook, the same thing happens: *Call me when you reach* has 0%, and with a phone number instead of *me*, it's 64%."
+            },
+            {
+              "label": "The good thing about it",
+              "content": "You can explain each decision. If Meena asks why a message was blocked, there's an answer that she understands."
+            }
+          ],
+          "meta": {
+            "insight": "A linear model is a list with points for and against. You can read it, and you should do so before you trust it."
+          },
+          "content": "In a small filter, the basic value is $-3.5$, and the values (weight times TF-IDF) are: *call* $1.4$, a phone number $3.0$, and *me* $-0.8$. How does it judge *call*, *call + number*, and *call me + number*, with the limit 0.7?"
+        },
+        {
+          "id": "u-nb-few",
+          "type": "notebook-code",
+          "title": "How many labels do we need?",
+          "data": {
+            "code": "print('labelled messages   of them spam   spam found (at most 1 of 200 good ones blocked)')\nt, k = texts[dev], y[dev]\nfor n in (100, 300, 1000, 3000):\n    found, spam = [], []\n    for seed in range(5):\n        order = np.random.default_rng(seed).permutation(len(dev))\n        train, rest = order[:n], order[3000:]\n        p = good_model().fit(t[train], k[train]).predict_proba(t[rest])[:, 1]\n        good = np.sort(p[k[rest] == 0])\n        found.append((p[k[rest] == 1] > good[-1 - len(good) // 200]).mean())\n        spam.append(k[train].sum())\n    print(f'{n:>17}{np.mean(spam):>15.0f}{np.mean(found):>13.0%}')",
+            "output": "labelled messages   of them spam   spam found (at most 1 of 200 good ones blocked)\n              100              9          78%\n              300             29          87%\n             1000             85          94%\n             3000            255          94%",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "10",
+            "ask": "Labelling is work. How much does it bring to label 3,000 messages instead of 300?"
+          }
+        },
+        {
+          "id": "u-few-result",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "What's the next hour of work worth?",
+            "body": "With 100 labelled messages, and only about 9 of them spam, the filter already finds 78%. With 1,000, it's 94%, and with 3,000, it's still 94%.\n\nSo more labels of *this* kind hardly help any more. What would help: labels of a **different** kind, for example messages from this year. A curve like this one is the best argument when somebody asks whether the next 500 euros should go into labelling or into something else."
+          }
+        },
+        {
+          "id": "u-part5",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 5: The examination, and reality",
+            "body": "Now the test part is opened. **Once.** The model and the limit are fixed. Whatever comes out is written in the report, even if it hurts. If you change something afterwards and look again, it's no longer an examination.\n\nAnd a grade without its **range** isn't a grade. 83 spam messages aren't many: one message more or less already makes 1.2 points. So we show the Wilson range (A7.1), and we compare the two filters with the **[[paired bootstrap]]**: draw the test messages again and again, and count how often the model is cheaper than the rule *on the same draw*."
+          }
+        },
+        {
+          "id": "u-nb-test",
+          "type": "notebook-code",
+          "title": "The examination. Once.",
+          "data": {
+            "code": "p = out_of_fold(good_model(), texts[dev], y[dev])\nlimit = min(np.arange(0.05, 1, 0.05), key=lambda g: cost(y[dev], p > g))          # chosen with the working part only\na = good_model().fit(texts[dev], y[dev]).predict_proba(texts[test])[:, 1] > limit\nb, k = np.array([long_number(s) for s in texts[test]]), y[test]\n\ndef span(hits, n, z=1.96):                                    # the range of a share (Wilson, A7.1)\n    m, half = hits / n + z * z / (2 * n), z * math.sqrt(hits / n * (1 - hits / n) / n + z * z / (4 * n * n))\n    return f'{hits} of {n} = {hits / n:.0%} (from {(m - half) / (1 + z * z / n):.0%} to {(m + half) / (1 + z * z / n):.0%})'\n\nprint(f'{len(test)} messages that nobody has looked at. Limit: {limit:.2f}')\nfor name, x in (('rule', b), ('model', a)):\n    print(f'{name:<6} spam found: {span((x & (k == 1)).sum(), k.sum())}   good ones blocked: {(x & (k == 0)).sum()} of {(k == 0).sum()}   cost {cost(k, x)}')\nrng = np.random.default_rng(0)\ndraws = [rng.integers(len(k), size=len(k)) for _ in range(2000)]\ncheaper = np.mean([cost(k[d], a[d]) < cost(k[d], b[d]) for d in draws])\nprint(f'if the test is drawn again 2,000 times, the model is cheaper in {cheaper:.0%} of the cases')",
+            "output": "975 messages that nobody has looked at. Limit: 0.70\nrule   spam found: 60 of 83 = 72% (from 62% to 81%)   good ones blocked: 0 of 892   cost 23\nmodel  spam found: 74 of 83 = 89% (from 81% to 94%)   good ones blocked: 1 of 892   cost 19\nif the test is drawn again 2,000 times, the model is cheaper in 66% of the cases",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "11",
+            "ask": "Now the part that we put aside at the beginning. Is the model really better than the rule? And how certain is that with 83 spam messages?"
+          }
+        },
+        {
+          "id": "u-we-test",
+          "type": "worked-example",
+          "title": "Has the model won?",
+          "data": [
+            {
+              "label": "The costs",
+              "content": "Rule: $0 \\cdot 10 + 23 = 23$. Model: $1 \\cdot 10 + 9 = 19$."
+            },
+            {
+              "label": "Is that a proof?",
+              "content": "If the test is drawn again, the model is cheaper in 66% of the cases. That's hardly more than a tendency. A single good message more in the filter, and the rule would have won."
+            },
+            {
+              "label": "With the working part",
+              "content": "There it was $74$ against $133$, on four times as many messages. So we do have good reasons to believe in the model. But we had also *chosen* it there."
+            },
+            {
+              "label": "*1 of 892* lost. So 0.1%?",
+              "content": "The rule of thumb for zero cases: with $0$ of $892$, up to $\\frac{3}{892} = 0.34\\%$ would still be possible. With 3,000 messages a month, that's up to 10 lost ones."
+            },
+            {
+              "label": "The honest sentence",
+              "content": "*The model finds clearly more spam than the rule (89% against 72%). Whether it's also cheaper in total can't be decided with this test.*"
+            }
+          ],
+          "meta": {
+            "insight": "Don't say *the model is better*. Say by how much, how sure it is, and what it costs."
+          },
+          "content": "On the test, the rule blocks 0 good messages and lets 23 spam messages through. The model blocks 1, and lets 9 through. What do you write in the report?"
+        },
+        {
+          "id": "u-nb-today",
+          "type": "notebook-code",
+          "title": "And on Meena's phone, today?",
+          "data": {
+            "code": "today = {1: ['Dear customer, your KYC is pending. Your account will be blocked today. Click bit.ly/kyc-upd8',\n             'Your electricity will be disconnected tonight at 9.30 pm. Contact the officer at once',\n             'You are selected for a part time job, earn Rs 5000 daily from home. WhatsApp now',\n             'Your parcel is on hold. Update your address and pay Rs 25 here: post-help.top',\n             'Hi mum, my phone is broken, this is my new number. Can you send me some money?',\n             'Instant loan up to Rs 5,00,000 without documents. Apply now'],\n         0: ['Your OTP is 482913. Do not share it with anyone',\n             'Rs 250.00 debited from a/c XX1234 on 02-01. Not you? Call 1800 000 000',\n             'Your train 12393 leaves from platform 3 at 19:25',\n             'Didi, 20 chai for the school at 11 please',\n             'Gas cylinder booking confirmed. Delivery tomorrow',\n             'Hi Meena, my new number is 98350 12345. Firoz']}\nmodel = good_model().fit(texts, y)                             # now with everything that we have\nfor k in (1, 0):\n    print('SPAM' if k else 'GOOD')\n    for t in today[k]:\n        p = model.predict_proba([t])[0, 1]\n        print(f'  {p:.2f} {\"blocked\" if p > 0.7 else \"       \"} {t[:78]}')",
+            "output": "SPAM\n  0.34         Dear customer, your KYC is pending. Your account will be blocked today. Click \n  0.13         Your electricity will be disconnected tonight at 9.30 pm. Contact the officer \n  0.14         You are selected for a part time job, earn Rs 5000 daily from home. WhatsApp n\n  0.35         Your parcel is on hold. Update your address and pay Rs 25 here: post-help.top\n  0.00         Hi mum, my phone is broken, this is my new number. Can you send me some money?\n  0.39         Instant loan up to Rs 5,00,000 without documents. Apply now\nGOOD\n  0.04         Your OTP is 482913. Do not share it with anyone\n  0.99 blocked Rs 250.00 debited from a/c XX1234 on 02-01. Not you? Call 1800 000 000\n  0.91 blocked Your train 12393 leaves from platform 3 at 19:25\n  0.17         Didi, 20 chai for the school at 11 please\n  0.01         Gas cylinder booking confirmed. Delivery tomorrow\n  0.48         Hi Meena, my new number is 98350 12345. Firoz",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "12",
+            "ask": "We've written these twelve messages ourselves, in the style of what arrives on phones in India today. Six are spam. How many of them will a filter find that found 89% in the examination?"
+          }
+        },
+        {
+          "id": "u-today-result",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "What has happened here?",
+            "body": "Of six fraud messages in today's style, the filter finds **none**. And it blocks the message from the bank and the one about the train.\n\nNothing is broken. The filter does exactly what it has learned: *British spam before 2011* against *students in Singapore*. It doesn't know KYC, WhatsApp or electricity bills. And useful messages from a bank or the railway hardly occurred among the good ones. A message with many digits was always spam there, also because the other numbers had been crossed out.\n\nThis is called **[[distribution shift]]**: the world in which the model is used isn't the world from which its data come. An examination with a part of the *same* collection can never show this. Twelve messages that we wrote in ten minutes have shown it.\n\n(Twelve are far too few for a percentage. But they're enough to say: not like this.)"
+          }
+        },
+        {
+          "id": "u-pitfall",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "Our filter finds 89% of the spam. The number comes from an honest test, so that's what Meena will experience.",
+            "correction": "The number holds for *new campaigns of the same kind*: British spam from the years before 2011. It was honestly measured, but it answers a different question. Before you promise anything, take 200 messages from the place where the filter will really work, label them, and examine it with them. If you can't do that, write into the report, in the first line, what the number holds for."
+          }
+        },
+        {
+          "id": "u-report",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "The report",
+            "body": "**To Meena. One page.**\n\n**What we wanted:** block spam without losing orders. A lost message counts as much as 10 spam messages.\n\n**What we did:** 5,574 public messages, from which 4,875 remained after removing repetitions. Seven labels corrected (the list is attached).\n\n**Result in the examination:** the model finds 89% of the spam from new campaigns (81% to 94%), and lost 1 of 892 good messages. A rule with a single line finds 72% and lost none. In total, the model is probably cheaper, but that isn't certain.\n\n**Why you shouldn't switch it on yet:** the messages are old, and come from Britain and Singapore. In a small trial with twelve messages of today's kind, it found none of the six fraud messages, and blocked two useful ones.\n\n**What we suggest:** for four weeks, the filter only *marks* messages, and doesn't block anything. You press *right* or *wrong*. With these labels, we'll train it again, and then decide.\n\n**What we don't know:** who sent the messages and when. And in the good messages, numbers had been crossed out, so the filter will probably make more mistakes with phone numbers than in the examination."
+          }
+        },
+        {
+          "id": "u-traps",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Traps in text projects",
+            "body": "**Dividing first, and then looking for repetitions.** Then there are siblings in both parts. First the groups, then the division.\n\n**TF-IDF before the division.** If the vocabulary and the IDF values are calculated with all the texts, the test has already had a say. Put everything into a *pipeline* (B6.3).\n\n**Cleaning away the best sign.** Capital letters, punctuation, digits, links: for spam, that's half of the information. Try out each step of cleaning, and measure.\n\n**Choosing the limit with the test.** It seems harmless, because it's only *one* number. It isn't.\n\n**Labels from different sources.** All the spam from one website, all the good ones from another: then look for signs of the *source* (spelling, special characters, length).\n\n**Nobody feels responsible afterwards.** A filter ages. Somebody has to look at 50 blocked messages every week, or else you won't notice when the school's orders disappear again."
+          }
+        },
+        {
+          "id": "u-counter",
+          "type": "counterexample",
+          "title": "A bigger model isn't the next step",
+          "meta": {
+            "misconception": "The filter fails with today's messages, so we need a stronger model.",
+            "correction": "The model isn't the weak point here, but the data. A large language model would indeed recognise *KYC* and *electricity*, because it has read more recent texts (Part F). But without 200 labelled messages from Meena's phone, you wouldn't know *how well* it does so, either, nor how many orders it swallows. The next step is the same for every model: collect messages from the place where it's used. After that, you may compare."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "Opponents, private data, and doubtful cases",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**An opponent who reads along.** With most problems, the world doesn't care about your model. Spam is different: whoever sends it notices that nothing arrives any more, and changes the text. In the notebook (stage *Reinforce*), we do this ourselves: with two small tricks, the share of spam that's found falls from 84% to 40%, and for the rule from 72% to 3%. That's why real filters don't only look at the text. They also look at what's expensive to change: who's sending, how many messages per minute, where a link leads, and how many people have pressed *spam*.\n\n**Concept drift.** You can only notice ageing if you measure. Useful signals without any labels: the share of blocked messages per day, the share of words that the model doesn't know, and the distribution of the probabilities. If one of them jumps, somebody looks.\n\n**Private data.** Messages are among the most private things there are. Train on the phone itself if possible, and don't collect texts, but at most counts. With *federated learning*, the phones learn separately, and only changes to the weights are sent, and never the messages. And a model can remember parts of its training texts. With TF-IDF, that's easy to see: a rare name is simply in the vocabulary. So remove words that occur in fewer than, say, 5 messages from different people.\n\n**Active learning.** Which messages should Meena label? Not any 200, but mainly those about which the model is most uncertain, plus a few drawn at random. That often saves half of the work. But careful: the *examination* needs random messages, because the uncertain ones are more difficult than everyday life.\n\n**Two limits instead of one.** Between *show* and *block*, there's a third possibility: a folder called *doubtful*. You'll calculate this in Reinforce."
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Why this matters in machine learning",
+          "content": "**Email.** Filters with naive Bayes became famous around 2002, when the programmer Paul Graham described how well simple word counts work. The large providers use many signals at the same time today, but the questions are still those of this chapter: what does a lost message cost, and who tells us about it?\n\n**Support.** *Which department gets this letter?* is the same project with more classes. There, too, TF-IDF with a linear model is a strong opponent: it answers in a fraction of a millisecond, costs nearly nothing, and can explain itself. Many teams build it first, and only replace it if something better is *measurably* worth its price.\n\n**Hospitals.** A well-known case: a model for X-ray pictures seemed to recognise pneumonia, but it had partly learned which hospital a picture came from. In one of them, there were more sick people. That's our `<#>`, only more dangerous.\n\n**Authorities and banks.** They warn about fraud messages, and their warnings contain exactly the words of the fraud. A filter that only counts words blocks the warning, too. Our list of mistakes contains such a message."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "First the question and the costs, and then the data. In the formulas, $c$ is the price of a good message that gets blocked ($FP$), and spam that gets through ($FN$) costs 1.",
+              "Look for near-duplicates, and keep each campaign in one part. Otherwise, the grade is too good: 11% missed instead of 21%.",
+              "Let a model point at doubtful labels, and decide yourself. Write down what you've changed.",
+              "A rule with one line is the opponent. Logistic regression with plain words lost to it, and only won with digits and punctuation.",
+              "Open the test once, and give the range. 19 against 23 is not a proof.",
+              "An honest grade only holds for data of the same kind. With today's messages, the filter failed."
+            ],
+            "formulas": [
+              "\\text{cost} = c \\cdot FP + FN",
+              "\\text{block if } p > \\frac{c}{c + 1}"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Calculate the examination again",
+          "data": {
+            "code": "spam, good = 83, 892\nfound, lost = 74, 1\nprice = 10\nrecall = found / spam\npassed = spam - found\ncost = price * lost + passed\nrule_cost = price * 0 + (83 - 60)\nsaved = rule_cost - cost",
+            "trace": [
+              {
+                "line": 1,
+                "note": "The test part.",
+                "vars": {
+                  "spam": 83,
+                  "good": 892
+                }
+              },
+              {
+                "line": 2,
+                "note": "What the model did.",
+                "vars": {
+                  "spam": 83,
+                  "good": 892,
+                  "found": 74,
+                  "lost": 1
+                }
+              },
+              {
+                "line": 3,
+                "note": "A lost message counts tenfold.",
+                "vars": {
+                  "spam": 83,
+                  "good": 892,
+                  "found": 74,
+                  "lost": 1,
+                  "price": 10
+                }
+              },
+              {
+                "line": 4,
+                "note": "The share of the spam that was found.",
+                "vars": {
+                  "spam": 83,
+                  "good": 892,
+                  "found": 74,
+                  "lost": 1,
+                  "price": 10,
+                  "recall": 0.891566265060241
+                }
+              },
+              {
+                "line": 5,
+                "note": "How many got through?",
+                "vars": {
+                  "spam": 83,
+                  "good": 892,
+                  "found": 74,
+                  "lost": 1,
+                  "price": 10,
+                  "recall": 0.891566265060241,
+                  "passed": 9
+                }
+              },
+              {
+                "line": 6,
+                "note": "The cost of the model.",
+                "vars": {
+                  "spam": 83,
+                  "good": 892,
+                  "found": 74,
+                  "lost": 1,
+                  "price": 10,
+                  "recall": 0.891566265060241,
+                  "passed": 9,
+                  "cost": 19
+                }
+              },
+              {
+                "line": 7,
+                "note": "The rule: nobody lost, but 23 got through.",
+                "vars": {
+                  "spam": 83,
+                  "good": 892,
+                  "found": 74,
+                  "lost": 1,
+                  "price": 10,
+                  "recall": 0.891566265060241,
+                  "passed": 9,
+                  "cost": 19,
+                  "rule_cost": 23
+                }
+              },
+              {
+                "line": 8,
+                "note": "The difference: 4 points, on 975 messages.",
+                "vars": {
+                  "spam": 83,
+                  "good": 892,
+                  "found": 74,
+                  "lost": 1,
+                  "price": 10,
+                  "recall": 0.891566265060241,
+                  "passed": 9,
+                  "cost": 19,
+                  "rule_cost": 23,
+                  "saved": 4
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 4,
+                "variable": "passed",
+                "answer": "9"
+              },
+              {
+                "atStep": 5,
+                "variable": "cost",
+                "answer": "19"
+              },
+              {
+                "atStep": 7,
+                "variable": "saved",
+                "answer": "4"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-range",
+          "type": "runnable-code",
+          "title": "How large does a test have to be?",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\n\n# the rule really finds 72% of the spam, and the model really finds 89%. How often does a test show this clearly?\nfor spam in (20, 83, 300, 1000):\n    rule, model = rng.binomial(spam, 0.72, 5000) / spam, rng.binomial(spam, 0.89, 5000) / spam\n    low, high = np.percentile(model, [2.5, 97.5])\n    print(f'{spam:>5} spam messages in the test: the model gets a grade between {low:.0%} and {high:.0%}, and the rule looks at least as good in {np.mean(rule >= model):.1%} of the tests')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "   20 spam messages in the test: the model gets a grade between 75% and 100%, and the rule looks at least as good in 11.9% of the tests\n   83 spam messages in the test: the model gets a grade between 82% and 95%, and the rule looks at least as good in 0.3% of the tests\n  300 spam messages in the test: the model gets a grade between 85% and 92%, and the rule looks at least as good in 0.0% of the tests\n 1000 spam messages in the test: the model gets a grade between 87% and 91%, and the rule looks at least as good in 0.0% of the tests"
+          }
+        },
+        {
+          "id": "r-nb-errors",
+          "type": "notebook-code",
+          "title": "Read the mistakes",
+          "data": {
+            "code": "t, k = texts[dev], y[dev]\np = out_of_fold(good_model(), t, k)\nprint('good, but blocked:')\nfor i in np.argsort(-p):\n    if k[i] == 0 and p[i] > 0.5 and polite(t[i]):\n        print(f'   {p[i]:.2f}  {t[i][:110]}')\nthrough = np.array([i for i in np.flatnonzero((k == 1) & (p <= 0.7))])\ncaught = np.array([i for i in np.flatnonzero((k == 1) & (p > 0.7))])\nprint(f'spam: {len(caught)} caught, {len(through)} let through')\nfor name, sign in (('a long number', long_number), ('£', lambda s: '£' in s), ('shorter than 80 characters', lambda s: len(s) < 80)):\n    print(f'   {name:<28} caught {np.mean([sign(t[i]) for i in caught]):>4.0%}   let through {np.mean([sign(t[i]) for i in through]):>4.0%}')",
+            "output": "good, but blocked:\n   0.83  Host-based IDPS for linux systems.\n   0.81  hanks lotsly!\n   0.68  Yep then is fine 7.30 or 8.30 for ice age.\n   0.66  Your bill at 3 is £33.65 so thats not bad!\n   0.63  I (Career Tel) have added u as a contact on INDYAROCKS.COM to send FREE SMS. To remove from phonebook - sms NO\n   0.63  Please protect yourself from e-threats. SIB never asks for sensitive information like Passwords,ATM/SMS PIN th\n   0.62  Waiting for your call.\nspam: 279 caught, 54 let through\n   a long number                caught  81%   let through  24%\n   £                            caught  38%   let through   7%\n   shorter than 80 characters   caught   6%   let through  31%",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "13",
+            "ask": "Which kind of spam gets through? And which good messages get lost? Before you improve the model, sort its mistakes."
+          }
+        },
+        {
+          "id": "r-nb-tricks",
+          "type": "notebook-code",
+          "title": "The other side reads along",
+          "data": {
+            "code": "NAMES = 'zero one two three four five six seven eight nine'.split()\ndef dots(s):                                                  # free -> f.ree\n    return re.sub(r'(?i)\\b(free|win|won|prize|cash|claim|call|txt|text|urgent|reply|mobile|offer)\\b', lambda m: m[0][0] + '.' + m[0][1:], s)\ndef spelled(s):                                               # 12345 -> one two three four five\n    return re.sub(r'\\d{5,}', lambda m: ' '.join(NAMES[int(c)] for c in m[0]), s)\n\nt, k = texts[dev], y[dev]\ntricks = {'as it was': lambda s: s, 'f.ree instead of free': dots, 'numbers written as words': spelled, 'both': lambda s: dots(spelled(s))}\nfound = {name: [] for name in tricks}\nfor a, b in StratifiedKFold(5, shuffle=True, random_state=0).split(t, k):\n    model = good_model().fit(t[a], k[a])\n    for name, trick in tricks.items():\n        spam = np.array([trick(s) for s in t[b][k[b] == 1]], object)\n        found[name].append([(model.predict_proba(spam)[:, 1] > 0.7).sum(), sum(map(long_number, spam))])\nprint('                            model    rule')\nfor name, n in found.items():\n    print(f'{name:<26}{np.sum(n, axis=0)[0] / k.sum():>7.0%}{np.sum(n, axis=0)[1] / k.sum():>8.0%}')",
+            "output": "                            model    rule\nas it was                     84%     72%\nf.ree instead of free         70%     72%\nnumbers written as words      64%      3%\nboth                          40%      3%",
+            "notebook": "notebooks/d1-8-project-text-classifier.ipynb",
+            "cell": "14",
+            "ask": "A sender notices that his messages don't arrive any more, and changes them a little. How much spam do the model and the rule still find?"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: a folder for doubtful cases",
+          "data": {
+            "code": "import numpy as np\nrng = np.random.default_rng(0)\n\n# one month: 3,000 good messages and 300 spam, with the probabilities that a filter gives them\np = np.r_[rng.beta(0.3, 6, 3000), rng.beta(5, 1.2, 300)]\nspam = np.r_[np.zeros(3000, bool), np.ones(300, bool)]\n\nLOST, PASSED, LOOK = 10, 1, 0.3                              # costs: a lost message, spam in the inbox, one look into the folder 'doubtful'\ndef month(low, high):\n    blocked, inbox = p > high, p <= low\n    folder = ~blocked & ~inbox\n    return LOST * (blocked & ~spam).sum() + PASSED * (inbox & spam).sum() + LOOK * folder.sum(), blocked, folder\n\ngrid = np.arange(0.05, 1.0, 0.05)\none = min(grid, key=lambda g: month(g, g)[0])\ntwo = min(((a, b) for a in grid for b in grid if a <= b), key=lambda ab: month(*ab)[0])\nfor name, (a, b) in (('one limit', (one, one)), ('two limits, with a folder', two)):\n    c, blocked, folder = month(a, b)\n    print(f'{name:<26} inbox up to {a:.2f}, blocked above {b:.2f}: cost {c:.0f}, {(blocked & ~spam).sum()} good messages lost, {folder.sum()} to look at')\nprint('A person decides about the doubtful ones. And each of these decisions is a new label!')",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "one limit                  inbox up to 0.60, blocked above 0.60: cost 46, 2 good messages lost, 0 to look at\ntwo limits, with a folder  inbox up to 0.50, blocked above 0.70: cost 29, 0 good messages lost, 61 to look at\nA person decides about the doubtful ones. And each of these decisions is a new label!"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "We found the campaigns first, and kept one message from each.",
+              "We divided the messages into a working part and a test part.",
+              "We tried out 19 limits on the test part, and took the one with the lowest cost.",
+              "We reported the cost on the test part, with its range."
+            ],
+            "errorLine": 2,
+            "explanation": "The limit has to be chosen with the working part, with out-of-fold predictions. If you choose it with the test part, the reported cost is the best of 19 attempts, and so it's too good."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What does it help against?",
+          "data": {
+            "left": [
+              "Put each campaign into only one part",
+              "Out-of-fold predictions",
+              "A rule in one line",
+              "200 messages from the place of use",
+              "A range for each share"
+            ],
+            "right": [
+              "Grades that are too good because of repetitions",
+              "Wrong labels, and a limit chosen too optimistically",
+              "A model that nobody needs",
+              "Distribution shift that nobody notices",
+              "Conclusions from too small a test"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Each of these steps costs less than an hour. Leaving them out can cost the whole project."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What do you write down before you load the data?",
+                "back": "What's decided, what the classes mean, what each mistake costs, and what happens today."
+              },
+              {
+                "front": "Why are near-duplicates dangerous?",
+                "back": "They end up in the training and in the test. Then the model is asked what it already knows."
+              },
+              {
+                "front": "How do you find wrong labels quickly?",
+                "back": "With out-of-fold predictions. Read where the model disagrees strongly with the label."
+              },
+              {
+                "front": "Why does correcting labels like this flatter the model?",
+                "back": "You only find the wrong labels with which it disagrees."
+              },
+              {
+                "front": "From which probability on do you block if a lost message costs 10?",
+                "back": "From $\\frac{10}{11} \\approx 0.91$ on, if the probabilities are honest."
+              },
+              {
+                "front": "What did `<#>` stand for?",
+                "back": "For numbers that had been crossed out, and only in the good messages: a trace of the collectors."
+              },
+              {
+                "front": "Why did logistic regression lose to the rule at first?",
+                "back": "Cleaning had thrown away the punctuation, and each number was a new word."
+              },
+              {
+                "front": "What doesn't an honest test show?",
+                "back": "How the model does with data from a different time or place."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to Meena why a filter that finds 89% in the examination found none of the six fraud messages in today's style.",
+            "minChars": 100,
+            "modelAnswer": "The filter learned from messages that are more than 15 years old and come from Britain and Singapore. The examination used other messages from the same collection, so it only shows how well the filter does with new spam of the old kind. Today's fraud uses other words, for example KYC or WhatsApp, and the filter has never seen them. So the grade wasn't wrong, but it answered a different question. To find out how good it is for you, we need messages from your own phone.",
+            "rubric": [
+              "The data are old and come from somewhere else",
+              "The test comes from the same collection",
+              "New words that the filter doesn't know",
+              "Messages from the place of use are needed"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "A school receives 2,000 messages a month, 300 of them spam. A lost message from parents costs 30 points, and spam in the inbox costs 1. Filter A finds 270 spam messages, and blocks 8 good ones. Filter B finds 200, and blocks 1. (a) Calculate the recall, the precision and the cost of both. (b) At which price for a lost message are the two equally good? (c) From which probability on should be blocked? (d) Filter B blocked 1 of 1,700. What's a careful upper limit for the coming month?",
+          "solution": "**(a)** Filter A: recall $\\frac{270}{300} = 90\\%$, precision $\\frac{270}{278} = 97.1\\%$, cost $30 \\cdot 8 + 30 = 270$.\n\nFilter B: recall $66.7\\%$, precision $\\frac{200}{201} = 99.5\\%$, cost $30 \\cdot 1 + 100 = 130$.\n\nAnd *block nothing* would cost $300$.\n\n**(b)** $8c + 30 = c + 100$, so $7c = 70$, and $c = 10$. If a lost message costs less than 10 points, A is better, and otherwise B.\n\n**(c)** $\\frac{30}{31} = 0.97$. Assuming that the probabilities are honest. Close to 1, they often aren't, so check with out-of-fold predictions.\n\n**(d)** With only 1 case, the Wilson range for $\\frac{1}{1700}$ goes up to about $0.33\\%$. That's up to 6 lost messages a month. Nobody can promise *at most one* after this test. And for a school, even 6 may be too many: then the filter should only *mark*, and not block."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "search",
+          "instruction": "A company reports: *\"Our new classifier recognises angry customer emails with 97% accuracy. Trained on 50,000 emails from 2019 to 2023, tested on 10% of them, drawn at random. The labels come from our ticket system: whatever was forwarded to the complaints department counts as angry.\"* Find as many weak points as possible. What would you check first, and what would you ask for?",
+          "solution": "**The number**\n1. How many emails are angry? If it's 3%, then *nobody is angry* also has 97%. I'd ask for recall and precision, and for the result of a simple rule (exclamation marks, capital letters, *refund*).\n2. There's no range, and no cost: what does a missed angry customer cost, and what does a wrong alarm cost?\n\n**The division**\n3. Drawn at random: the same customer writes five times about the same matter, with the old email quoted below. So there are siblings in both parts. Divide by customer or by case.\n4. Trained and tested on the same years. The model will be used *now*. So: train up to 2022, test on 2023.\n\n**The labels**\n5. *Forwarded to the complaints department* isn't *angry*. Perhaps an employee forwards everything that contains the word *lawyer*. The model then learns the habits of employees.\n6. What does the department write into the email when forwarding it? A note such as *FW: complaint* would be a leak!\n7. Friendly complaints and angry praise: what do the labels say about them?\n\n**Check first:** number 6, because it takes five minutes: look at the 20 words with the largest weights. Then number 3: divide by customer, and examine again.\n\n**Ask for:** 300 emails from last month, drawn at random, and labelled by two people with a written definition. That's one day of work, and it's worth more than all the 50,000 old labels together."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "Meena agrees: for four weeks, the filter only marks messages, and she presses *right* or *wrong*. But she doesn't have much time: at most 5 minutes a day, so about 20 messages. How do you choose these 20? How do you find out after four weeks whether you may switch on the blocking? And what do you do with messages that contain private things?",
+          "solution": "**The 20 messages a day, in two groups**\n- **10 drawn at random** from all the messages. They're the *examination*. Never train with them. After 28 days, there are 280, and perhaps 40 of them are spam.\n- **10 about which the filter is most uncertain,** or which it would block. They're for *learning*. Not from the same campaign twice.\n\nMix the two, and don't show Meena what the filter thinks. Otherwise, she tends to agree with it.\n\n**After four weeks**\n1. Train again with the old data plus the 280 messages for learning. Give the new ones more weight, because they're the right world.\n2. Examine with the random ones. 40 spam messages give a wide range: with 32 found, it's 80%, from 65% to 90%. That's enough for *better than nothing*, and not for a fine comparison.\n3. For lost messages, 240 good ones aren't enough to prove anything small: with 0 lost, up to 1.2% are still possible. So in addition, Meena looks at **everything** that would have been blocked. That's a short list, and here every mistake counts.\n\n**My condition for switching on:** not a single order among the would-be blocked messages of four weeks, and clearly cheaper than the rule. And even then, blocked messages go to a folder that's kept for 30 days, and aren't deleted. Numbers in the address book are never blocked. This rule is worth more than any model.\n\n**Private things:** the messages stay on her phone. I don't get a copy, but only the words and their counts, without names and numbers. People who write to Meena didn't agree to appear in a collection. What I need as an example, we make up ourselves."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** Choose a text classifier that would really help in your own surroundings: in your hostel, at your college, in a family WhatsApp group, in a shop. Plan the project completely, on one page: the question, the costs, the data, the examination, the simplest rule, and the report. Then answer the hardest question: under which circumstances would you *not* build it?",
+          "solution": "There isn't only one right answer. Here's one plan as an example: **notices at a college**. Every day, 30 messages arrive in the class group, and the two that matter get lost.\n\n**1. The question.** *Does this message contain something that I have to do by a certain date?* Two people label 50 messages with this definition. If they often disagree, the definition isn't good enough yet.\n\n**2. Costs.** Missing an examination date: 50 points. An unimportant message among the important ones: 1 point. So mark generously. It's the other way round than with spam!\n\n**3. Data.** The group of the last two terms, with everybody's agreement, without names. Look for repetitions: the same notice is forwarded five times, with *Fwd:* and a smiley. Each notice is one campaign.\n\n**4. Examination.** Train on the older term, and test on the newer one. Otherwise, the model knows the name of the examination already.\n\n**5. The simplest rule.** Contains a date, or one of the words *deadline, last date, submit, exam, tomorrow*. I suspect that it finds 80%.\n\n**6. Models.** TF-IDF with logistic regression, with digits as 0 and with punctuation. The messages mix Hindi and English in Latin letters, so pieces of characters will probably help.\n\n**7. The report.** Found dates with their range, compared with the rule. Plus a list of *all* the missed ones, because there are only a few, and each one counts.\n\n**When would I not build it?**\n- If the rule is good enough. Then the project is finished after one afternoon, and that's a success.\n- If a better *habit* solves the problem: a second group in which only the class representative may write.\n- If people rely on it, and nobody looks at the group any more. Then one single missed message is worse than today's mess.\n- If I can't get the agreement of those whose messages I need.\n- If nobody will look after it next term.\n\nIf your plan contains a sentence like *then I'd rather not build it*, you've understood more than somebody who only knows how to train."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "A filter blocks 3 good messages and lets 40 spam messages through. A lost message costs 10 points, and spam in the inbox costs 1. What's the cost?",
+              "answer": "70",
+              "tolerance": 0.001,
+              "hint": "Multiply each kind of mistake by its price, and add."
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "A lost message costs 20 points, and spam in the inbox costs 1. From which probability on should a message be blocked, if the probabilities are honest? (2 decimals)",
+              "answer": "0.95",
+              "tolerance": 0.005,
+              "hint": "Compare the expected damage of blocking with that of letting through, and solve for the probability."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "In a test, half of the spam messages have a sibling in the training. The model finds 98% of these and 70% of the others. What recall does the test show, in percent?",
+              "answer": "84",
+              "tolerance": 0.05,
+              "hint": "Take the weighted mean of the two groups."
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "And how many percentage points too good is this compared with new campaigns?",
+              "answer": "14",
+              "tolerance": 0.05,
+              "hint": "Compare with the group that the model can't know."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "1,000 messages, 60 of them spam. What accuracy, in percent, does a filter have that never blocks anything?",
+              "answer": "94",
+              "tolerance": 0.05,
+              "hint": "It's right for each good message."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "In a text filter, the basic value is $-2$, and the message contains signs with the values $+2.5$, $+1.8$ and $-0.8$. What probability does the model give? (2 decimals)",
+              "answer": "0.82",
+              "tolerance": 0.005,
+              "hint": "Add everything, and then put it into the sigmoid function."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "A model blocks 50 messages, and 45 of them are spam. There were 60 spam messages altogether. What's the precision, in percent?",
+              "answer": "90",
+              "tolerance": 0.05,
+              "hint": "Precision looks at the blocked messages only."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "A model misses 30 of 300 spam messages. Afterwards, 10 of the missed ones turn out to be no spam at all. What's the recall now, in percent? (1 decimal)",
+              "answer": "93.1",
+              "tolerance": 0.06,
+              "hint": "Both numbers change: the missed ones, and all the spam messages."
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "Filter A loses 5 good messages and lets 20 spam messages through. Filter B loses 1, and lets 60 through. At which price for a lost message do both cost the same?",
+              "answer": "10",
+              "tolerance": 0.001,
+              "hint": "Write down both costs with an unknown price, and set them equal."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `same_campaign(a, b, limit=0.5)`. Turn both messages into small letters, replace each digit by `#`, and split them at spaces. Form the set of all **pairs** of neighbouring words. Return True if the number of common pairs, divided by the number of different pairs altogether (Jaccard), is at least `limit`. If a message has fewer than two words, only an exactly equal list of words counts.",
+              "initialCode": "def same_campaign(a, b, limit=0.5):\n    # TODO\n    pass\n\nprint(same_campaign('You won 1000 pounds call now', 'you won 5000 pounds call us now'))",
+              "solution": "def same_campaign(a, b, limit=0.5):\n    words = [''.join('#' if c.isdigit() else c for c in t.lower()).split() for t in (a, b)]\n    if min(len(w) for w in words) < 2:\n        return words[0] == words[1]\n    A, B = (set(zip(w, w[1:])) for w in words)\n    return len(A & B) / len(A | B) >= limit\n\nprint(same_campaign('You won 1000 pounds call now', 'you won 5000 pounds call us now'))",
+              "expected": "True",
+              "tests": "assert same_campaign('You won 1000 pounds call now', 'you won 5000 pounds call us now') is not None, 'nothing is returned yet'\nassert same_campaign('You won 1000 pounds call now', 'you won 5000 pounds call us now') == True, '4 common pairs of 7'\nassert same_campaign('You won 1000 pounds call now', 'you won 5000 pounds call us now', 0.6) == False, '4 of 7 is less than 0.6'\nassert same_campaign('call me now', 'now call me', 0.5) == False, '1 common pair of 3: the order counts'\nassert same_campaign('ok', 'OK') == True and same_campaign('ok', 'yes') == False, 'messages with one word'\nassert same_campaign('ok', 'ok then') == False\nassert same_campaign('code 12', 'code 99') == True and same_campaign('code 12', 'code 123') == False, 'each digit becomes one #'",
+              "hints": [
+                "`zip(words, words[1:])` gives the pairs.",
+                "`A & B` contains the common ones, and `A | B` all of them."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `best_limit(labels, p, price)`. `labels` contains 1 for spam, and `p` the probabilities. A message is blocked if its probability is **at least** the limit. As limits, try out every value that occurs in `p`, and also `1.01` (block nothing). Return the pair `(limit, cost)` with the lowest cost: `price` for each blocked good message, and 1 for each spam message that gets through. In a tie, take the largest limit.",
+              "initialCode": "def best_limit(labels, p, price):\n    # TODO\n    pass\n\nprint(best_limit([1, 0, 1, 0], [0.9, 0.7, 0.6, 0.1], 10))",
+              "solution": "def best_limit(labels, p, price):\n    best = None\n    for limit in sorted(set(p) | {1.01}, reverse=True):\n        lost = sum(y == 0 and q >= limit for y, q in zip(labels, p))\n        through = sum(y == 1 and q < limit for y, q in zip(labels, p))\n        c = price * lost + through\n        if best is None or c < best[1]:\n            best = (limit, c)\n    return best\n\nprint(best_limit([1, 0, 1, 0], [0.9, 0.7, 0.6, 0.1], 10))",
+              "expected": "(0.9, 1)",
+              "tests": "assert best_limit([1, 0, 1, 0], [0.9, 0.7, 0.6, 0.1], 10) is not None, 'nothing is returned yet'\nassert tuple(best_limit([1, 0, 1, 0], [0.9, 0.7, 0.6, 0.1], 10)) == (0.9, 1)\nassert tuple(best_limit([1, 0, 1, 0], [0.9, 0.7, 0.6, 0.1], 0.5)) == (0.6, 0.5), 'if a lost message is cheap, block more'\nassert tuple(best_limit([0, 0, 1], [0.9, 0.8, 0.2], 10)) == (1.01, 1), 'sometimes, blocking nothing is the best'\nassert tuple(best_limit([1, 0], [0.9, 0.5], 0)) == (0.9, 0), 'in a tie, the largest limit'\nassert tuple(best_limit([1, 1, 0], [0.5, 0.5, 0.5], 1)) == (0.5, 1), 'equal probabilities are blocked together'",
+              "hints": [
+                "Go through the limits from the largest to the smallest.",
+                "Only replace the best one if the new cost is really lower."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `split_by_group(groups, share)`. `groups[i]` is the campaign of message `i`. Return two sorted lists of positions, `(train, test)`, so that no campaign is in both. Go through the campaigns in the order in which they first occur, and put each one **completely** into the test, as long as the test doesn't become larger than `share * len(groups)` by doing so. All the others go into the training.",
+              "initialCode": "def split_by_group(groups, share):\n    # TODO\n    pass\n\nprint(split_by_group(['a', 'b', 'a', 'c', 'd'], 0.4))",
+              "solution": "def split_by_group(groups, share):\n    members = {}\n    for i, g in enumerate(groups):\n        members.setdefault(g, []).append(i)\n    train, test = [], []\n    for m in members.values():\n        (test if len(test) + len(m) <= share * len(groups) else train).extend(m)\n    return sorted(train), sorted(test)\n\nprint(split_by_group(['a', 'b', 'a', 'c', 'd'], 0.4))",
+              "expected": "([1, 3, 4], [0, 2])",
+              "tests": "assert split_by_group(['a', 'b', 'a', 'c', 'd'], 0.4) is not None, 'nothing is returned yet'\n_f = lambda g, s: tuple(list(x) for x in split_by_group(g, s))\nassert _f(['a', 'b', 'a', 'c', 'd'], 0.4) == ([1, 3, 4], [0, 2])\nassert _f(['a', 'a', 'a', 'b', 'c', 'a'], 0.4) == ([0, 1, 2, 5], [3, 4]), 'a is too large for the test, but b and c still fit in'\nassert _f([1, 2, 3, 4], 0.5) == ([2, 3], [0, 1])\nassert _f([1, 1], 0.5) == ([0, 1], []), 'rather no test than a divided campaign'\nassert _f(['x', 'y', 'x', 'y', 'z'], 0.6) == ([1, 3], [0, 2, 4]), 'x fits in, y does not, and z does'",
+              "hints": [
+                "First collect the positions of each campaign in a dictionary. It keeps the order.",
+                "Check before adding whether the whole campaign still fits in."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 1, *The busiest phone numbers*.** Write `busiest` there (the button *Open in Colab* is in the Understand stage, the problem is under *Part 2*). When the tests pass, the check prints an output. Paste it here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\n...0705: in 16 different spam messages\n...9402: in 12 different spam messages\n...0324: in 8 different spam messages\nnumbers that occur in good messages, too: 0\n\"\"\"\nprint(output)",
+              "expected": "\n...0705: in 16 different spam messages\n...9402: in 12 different spam messages\n...0324: in 8 different spam messages\nnumbers that occur in good messages, too: 0",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '1279c89759b25325', 'This is not the output of Practice 1. Copy everything below the line that begins with All right!'",
+              "hints": [
+                "`re.sub(r'(?<=\\d)[ -](?=\\d)', '', t)` removes a single space or dash between two digits.",
+                "Turn the messages into a set first, and then the numbers in each message, too."
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "**In the notebook: Practice 2, *The grade that was too good*.** Repair the examination that finds 100% of the spam. Paste the output here.",
+              "initialCode": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\"\"\"\nprint(output)",
+              "solution": "# Paste the output of the notebook between the quotes\noutput = \"\"\"\nbefore: 100% of the spam found\nhonest: 76% of the spam found\n\"\"\"\nprint(output)",
+              "expected": "\nbefore: 100% of the spam found\nhonest: 76% of the spam found",
+              "tests": "import hashlib, re\n_text = ' '.join(str(output).split('to the page:')[-1].lower().split())\nassert _text, 'Solve Practice 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'd20f7b770c707345', 'This is not the output of Practice 2. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(97, 100), (70, 83)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+              "hints": [
+                "Ask of each line: does the test have a say in it?",
+                "The order is: one message per campaign, divide, out-of-fold predictions in the training part, limit."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Logistic regression with plain words costs 155 points, and the rule *five digits in a row* 133. What's the best next step?",
+              "options": [
+                "Use a larger neural network",
+                "Report the accuracy, because it looks better there",
+                "Find out what the rule sees and the model doesn't, and change the preparation of the text",
+                "Remove the rule from the comparison"
+              ],
+              "correctAnswer": 2,
+              "explanation": "The rule saw digits, and the model only saw number-words that never came again. With digits as 0 and with punctuation, the cost fell to 74."
+            },
+            {
+              "id": "pcon-2",
+              "question": "In the good messages, all the phone numbers were crossed out before publication, and in the spam, they weren't. What follows for a filter that looks for numbers?",
+              "options": [
+                "It looks better in the examination than it will be in real life",
+                "It looks worse in the examination than it will be in real life",
+                "Nothing, since this affects training and test in the same way",
+                "It can't be trained"
+              ],
+              "correctAnswer": 0,
+              "explanation": "Precisely because it affects training and test in the same way, the examination doesn't show it."
+            },
+            {
+              "id": "pcon-3",
+              "question": "The test shows a cost of 19 for the model and 23 for the rule, and the model is cheaper in 66% of the bootstrap draws. What may you write?",
+              "options": [
+                "The model is significantly better",
+                "Both are equally good",
+                "The rule is better, because it's simpler",
+                "The model found more spam. Whether it's cheaper in total isn't certain after this test"
+              ],
+              "correctAnswer": 3,
+              "explanation": "66% is a tendency. *Not proven* doesn't mean *equally good*, either."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Practical",
+          "question": "What makes the grade of a text classifier look too good? Select all.",
+          "correctAnswer": [
+            0,
+            2,
+            3
+          ],
+          "explanation": "A range doesn't change the grade, and a simple rule makes the comparison more honest.",
+          "options": [
+            "Siblings of test messages in the training part",
+            "Giving the range of the grade",
+            "Choosing the limit with the test part",
+            "Traces of the source, such as numbers crossed out in only one class",
+            "Comparing with a simple rule"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "A filter blocks 2 good messages, and lets 54 spam messages through. A lost message costs 10 points, and spam in the inbox costs 1. What's the cost?",
+          "correctAnswer": "74",
+          "explanation": "$10 \\cdot 2 + 54$",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If the test messages were never used for training or for choosing anything, the grade shows how well the filter will do on Meena's phone today.",
+          "correctAnswer": 1,
+          "explanation": "False. It only holds for messages of the same kind. Ours were old, and came from other countries.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "A lost message costs 4 points, and spam in the inbox costs 1. From which probability on should a message be blocked, if the probabilities are honest?",
+          "correctAnswer": "0.8",
+          "explanation": "$p > 4(1 - p)$, so $p > \\frac{4}{5}$",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "How do you find wrong labels among 5,000 messages in one hour?",
+          "correctAnswer": 1,
+          "explanation": "A model that hasn't seen the message points at the suspicious ones, and you decide by reading.",
+          "options": [
+            "Delete all the messages on which the model makes a mistake",
+            "Read the messages where the out-of-fold prediction disagrees most strongly with the label",
+            "Read the first 200 messages",
+            "Train on everything, and look at where the training error is high"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "Of 423 campaigns of spam, a model misses 21% if each campaign occurs only once. How many campaigns are that? (Round to a whole number.)",
+          "correctAnswer": "89",
+          "explanation": "$423 \\cdot 0.21 = 88.8$",
+          "tolerance": 0.5
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "What's wrong with this examination?",
+          "correctAnswer": 2,
+          "explanation": "The vocabulary and the IDF values come from all the messages, including the test ones. The vectorizer belongs in the pipeline.",
+          "code": "X = TfidfVectorizer().fit_transform(texts)\nX_tr, X_te, y_tr, y_te = train_test_split(X, y, stratify=y)\nmodel = LogisticRegression().fit(X_tr, y_tr)\nprint(cost(y_te, model.predict_proba(X_te)[:, 1] > 0.7))",
+          "options": [
+            "`stratify=y` isn't allowed for texts",
+            "The limit has to be 0.5",
+            "TF-IDF was calculated before the division, so the test has already had a say",
+            "Logistic regression can't be used with TF-IDF"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Practical",
+          "question": "With 1,000 labelled messages, a filter finds 94% of the spam, and with 3,000, it also finds 94%. In real use, it finds hardly any. What should the next labels be?",
+          "correctAnswer": 0,
+          "explanation": "More of the same doesn't help any more. What's missing is the world in which the filter is used.",
+          "options": [
+            "Messages from the place where the filter is used",
+            "3,000 more messages from the same collection",
+            "Only messages that are longer than 100 characters",
+            "None, a larger model solves the problem"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring the steps of an honest text project into the right order.",
+          "correctAnswer": [
+            3,
+            1,
+            4,
+            0,
+            2
+          ],
+          "explanation": "Question, data, division, choosing, examining.",
+          "items": [
+            "Compare the rule and the models with the working part, and choose the limit",
+            "Find near-duplicates and wrong labels",
+            "Open the test part once, and give the range",
+            "Write down the question and the costs",
+            "Divide the data, each campaign completely into one part"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Practical",
+          "question": "An interviewer asks: *\"You have 100,000 labelled customer messages, and should build a classifier. What does your first week look like?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Clarify the decision, the definition of the classes, and the costs of each kind of error",
+            "Look at the data: sources, near-duplicates, leaks, label quality (agreement of two people)",
+            "Split honestly: by customer or campaign, and by time; lock away the test set",
+            "Start with a simple rule, then TF-IDF with a linear model as a strong baseline",
+            "Choose the threshold by cost on out-of-fold predictions; analyse the errors by groups",
+            "Report with uncertainty, test on fresh data from production, and plan monitoring"
+          ],
+          "explanation": "Don't begin with the model. Interviewers listen for whether you ask about the costs and the source of the labels first."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Your own filter, examined honestly.** You solve the three milestones in the notebook (under *Part 3: Apply*), and paste the outputs here.\n\n1. `choose` and `compare`: the limit that suits the costs, and the answer to *could this be chance?*\n2. `build`: your own filter. It has to be at least 15% cheaper than the rule, on messages that it has never seen. Perhaps you'll notice that your clever ideas bring little compared with the model from the lesson. That's not a failure, but the most important result of this project: write it down.\n3. `report`: four lines that hide nothing. The check also prints your complete report with real numbers. Read it as if you were Meena: would you switch on this filter?\n\n[Open the notebook in Colab](https://colab.research.google.com/github/yellowgram1543/VEXT/blob/master/notebooks/d1-8-project-text-classifier.ipynb)",
+      "initialCode": "# Solve the milestones in the notebook. When the tests pass, each one prints an output.\n# Paste the three outputs between the quotes, and run the tests.\noutput_1 = \"\"\"\n\"\"\"\n\noutput_2 = \"\"\"\n\"\"\"\n\noutput_3 = \"\"\"\n\"\"\"\n",
+      "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'd788cb6e415bff36', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.2, 0.4), (0.6, 0.8), (95, 100)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'\nimport hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '9553063408b0384c', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(31.9, 32.1), (5, 27.3)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'\nimport hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'd487b09a3762ab0f', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(70, 99), (0, 100)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "Decide, and say how sure you are",
+          "description": "Limit by cost, and a paired bootstrap.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_1).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 1 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'd788cb6e415bff36', 'This is not the output of milestone 1. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(0.2, 0.4), (0.6, 0.8), (95, 100)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        },
+        {
+          "id": "m2",
+          "title": "Your filter",
+          "description": "At least 15% cheaper than the rule.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_2).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 2 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == '9553063408b0384c', 'This is not the output of milestone 2. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(31.9, 32.1), (5, 27.3)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        },
+        {
+          "id": "m3",
+          "title": "The report",
+          "description": "Ranges, comparison, and today's messages.",
+          "tests": "import hashlib, re\n_text = ' '.join(str(output_3).split('to the page:')[-1].lower().split())\nassert _text, 'Solve milestone 3 in the notebook, and paste its output between the quotes'\nassert hashlib.sha256(re.sub(r'[-+]?\\d+\\.\\d+|\\d+%', '#', _text).encode()).hexdigest()[:16] == 'd487b09a3762ab0f', 'This is not the output of milestone 3. Copy everything below the line that begins with All right!'\nfor _n, (_low, _high) in zip(re.findall(r'[-+]?\\d+\\.\\d+|\\d+%', _text), [(70, 99), (0, 100)]):\n    assert _low <= float(_n.rstrip('%')) <= _high, f'The words are right, but the number {_n} is not in the range that we expect'"
+        }
+      ]
+    }
+  }
+}
