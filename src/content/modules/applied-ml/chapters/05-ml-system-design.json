@@ -68,67 +68,69 @@
           "data": {
             "variant": "definition",
             "label": "Part 1: From a wish to a task",
-            "body": "Nobody comes to you and says: \"Please minimize the cross-entropy.\" They say: \"We want happier customers.\" **[[Framing]]** means turning such a wish into a precise task. Seven questions, always in this order:\n\n1. **Decision.** Which action changes because of the prediction? (No action: no project.)\n2. **Do we need ML?** Would a rule be enough, such as \"distance above 5 km and rain\"?\n3. **Target.** What exactly is $y$? Can it be measured, and when?\n4. **Unit.** Is one row one order, one customer, or one hour?\n5. **Moment.** When is the prediction made, and what is known at that moment?\n6. **Mistakes.** What does each kind of mistake cost?\n7. **Opponent.** What is done today without a model?\n\nOnly then should you think about models—including in an interview!"
+            "body": "Nobody asks you to \"minimize the cross-entropy\"; they say \"we want happier customers.\" **[[Framing]]** turns that wish into a concrete task using seven questions in order:\n\n1. **Decision.** Which action changes based on the prediction? (No action means no project.)\n2. **Do we need ML?** Would a simple rule like \"distance above 5 km and rain\" be enough?\n3. **Target.** What exactly is $y$, can it be measured, and when?\n4. **Unit.** Is one row an order, a customer, or an hour?\n5. **Moment.** When is the prediction made, and what is known right then?\n6. **Mistakes.** What does each kind of mistake cost?\n7. **Opponent.** What is done today without a model?\n\nOnly after answering these should you think about models — including in interviews."
           }
         },
         {
           "id": "u-we-frame",
           "type": "worked-example",
           "title": "The late delivery, framed properly",
+          "content": "Frame the late-delivery warning project using the seven questions above. What is the decision, target, prediction moment, cost of mistakes, and simple rule to beat?",
           "data": [
             {
               "label": "The decision",
-              "content": "If a delivery will probably be late, the customer immediately gets an honest message and a small voucher (5 rupees)."
+              "content": "When a delivery looks likely to be late, the customer immediately gets an honest warning and a small 5-rupee voucher."
             },
             {
               "label": "Without ML?",
-              "content": "The rule \"more than 5 km and rain\" finds 30% of the late ones. That's our opponent."
+              "content": "The rule \"more than 5 km and rain\" catches 30% of late deliveries, making it our opponent."
             },
             {
               "label": "The target",
-              "content": "$y = 1$ if the food arrives more than 10 minutes after the promised time. We know that an hour later: wonderful, fast labels."
+              "content": "Set $y = 1$ if food arrives more than 10 minutes past the promised time. We learn this an hour later, giving fast labels."
             },
             {
               "label": "The moment",
-              "content": "When the customer presses *order*. The traffic *now* is known, but not the traffic in 20 minutes. And the name of the driver isn't known yet!"
+              "content": "We predict when the customer taps *order*. Current traffic is known, while traffic in 20 minutes and the driver's name are not known yet."
             },
             {
               "label": "The mistakes",
-              "content": "A late delivery without a warning: on average, 40 rupees (annoyance, refund, lost customers). A false warning: 5 rupees for the voucher."
+              "content": "An unwarned late delivery costs 40 rupees on average (annoyance, refund, lost customers), while a false warning costs 5 rupees for the voucher."
             }
           ],
           "meta": {
-            "insight": "The helper's traffic data only arrives in the evening. Asking question 5 would have caught that on the first day instead of after three months."
+            "insight": "The helper's traffic data arrives only in the evening. Question 5 would have caught that on day one instead of after three months."
           }
         },
         {
           "id": "u-we-value",
           "type": "worked-example",
           "title": "Is it worth it at all?",
+          "content": "With 10,000 daily orders, 5% late, 40 rupees per missed delay, and 5 rupees per false alarm, estimate the daily value of a realistic model before building it.",
           "data": [
             {
               "label": "The upper limit",
-              "content": "10,000 orders per day, 5% of them late, 40 rupees each: $10{,}000 \\cdot 0.05 \\cdot 40 = 20{,}000$ rupees per day. Not even a *perfect* model can save more."
+              "content": "With 10,000 daily orders, 5% late, and 40 rupees each, the ceiling is $10{,}000 \\cdot 0.05 \\cdot 40 = 20{,}000$ rupees per day. Even a *perfect* model cannot save more."
             },
             {
               "label": "A realistic model",
-              "content": "It finds 60% of the late ones. A warning only prevents half of the damage: $500 \\cdot 0.6 \\cdot 0.5 \\cdot 40 = 6{,}000$ rupees."
+              "content": "Finding 60% of late deliveries and preventing half the damage saves $500 \\cdot 0.6 \\cdot 0.5 \\cdot 40 = 6{,}000$ rupees."
             },
             {
               "label": "The false alarms",
-              "content": "It warns 5% of the punctual ones: $9{,}500 \\cdot 0.05 \\cdot 5 = 2{,}375$ rupees."
+              "content": "Warning 5% of punctual orders costs $9{,}500 \\cdot 0.05 \\cdot 5 = 2{,}375$ rupees."
             },
             {
               "label": "The profit",
-              "content": "$6{,}000 - 2{,}375 = 3{,}625$ rupees per day."
+              "content": "Net profit is $6{,}000 - 2{,}375 = 3{,}625$ rupees per day."
             },
             {
               "label": "And the other side",
-              "content": "Servers, data, and above all the people who maintain it. If that costs more than 3,625 rupees per day, the best decision is not to build it."
+              "content": "Factor in servers, data, and the people maintaining it. If that exceeds 3,625 rupees per day, the best choice is not to build it."
             }
           ],
           "meta": {
-            "insight": "This calculation takes ten minutes and can save entire years. Do it before you load the first row of data."
+            "insight": "This math takes ten minutes and can save entire years. Run it before loading the first row of data."
           }
         },
         {
@@ -192,30 +194,31 @@
           "id": "u-we-threshold",
           "type": "worked-example",
           "title": "From the costs to the threshold",
+          "content": "A false alarm costs 5 rupees and a missed delay costs 40 rupees. Should you warn when the risk is 15%, and what is the exact probability threshold?",
           "data": [
             {
               "label": "The question",
-              "content": "The model says: 15% risk of a delay. Warn or not?"
+              "content": "The model reports a 15% risk of delay — should we warn or not?"
             },
             {
               "label": "If we warn",
-              "content": "In 85% of cases, it's unnecessary: $0.85 \\cdot 5 = 4.25$ rupees."
+              "content": "Warning is unnecessary 85% of the time, costing $0.85 \\cdot 5 = 4.25$ rupees on average."
             },
             {
               "label": "If we don't",
-              "content": "In 15% of cases, it goes wrong: $0.15 \\cdot 40 = 6$ rupees. So we should warn!"
+              "content": "Not warning goes wrong 15% of the time, costing $0.15 \\cdot 40 = 6$ rupees on average, so we should warn!"
             },
             {
               "label": "Where's the limit?",
-              "content": "Where both costs are equal: $(1 - p) \\cdot 5 = p \\cdot 40$, so $p = \\frac{5}{5 + 40} \\approx 0.11$."
+              "content": "Both costs match when $(1 - p) \\cdot 5 = p \\cdot 40$, giving threshold $p = \\frac{5}{5 + 40} \\approx 0.11$."
             },
             {
               "label": "In general",
-              "content": "$t = \\frac{c_{\\text{false alarm}}}{c_{\\text{false alarm}} + c_{\\text{missed}}}$. This only holds if the probabilities are honest (*calibrated*, B1.6)."
+              "content": "In general, $t = \\frac{c_{\\text{false alarm}}}{c_{\\text{false alarm}} + c_{\\text{missed}}}$, assuming honest (*calibrated*, B1.6) probabilities."
             }
           ],
           "meta": {
-            "insight": "The threshold 0.5 is nearly always wrong. It only fits if both mistakes cost exactly the same."
+            "insight": "A threshold of 0.5 is almost always wrong, fitting only when both mistakes cost exactly the same."
           }
         },
         {
@@ -293,23 +296,23 @@
           "data": [
             {
               "label": "Newsletter with three suggestions",
-              "content": "Batch. It's sent at 7 in the morning anyway."
+              "content": "Use batch serving, because the newsletter is sent at 7 in the morning anyway."
             },
             {
               "label": "Is this payment fraud?",
-              "content": "Online. The important facts are only a few seconds old: *third payment in two minutes, from another country*."
+              "content": "Use online serving, because the crucial facts are seconds old: *third payment in two minutes from another country*."
             },
             {
               "label": "Will this customer leave us next month?",
-              "content": "Batch, once a week. The answer changes slowly."
+              "content": "Use batch serving once a week, because the answer changes slowly."
             },
             {
               "label": "The late delivery",
-              "content": "Online: traffic and orders change every minute."
+              "content": "Use online serving, because traffic and orders change every minute."
             },
             {
               "label": "Count for the batch",
-              "content": "1 million users, 20 ms each: $20{,}000$ seconds, so $5.6$ hours on one machine. 100 suggestions for each, 8 bytes: $800$ megabytes. No problem at all."
+              "content": "For 1 million users at 20 ms each, one machine finishes in $20{,}000$ seconds ($5.6$ hours). Storing 100 suggestions of 8 bytes each takes $800$ megabytes — completely easy."
             }
           ],
           "meta": {
@@ -612,30 +615,31 @@
           "id": "u-we-canary",
           "type": "worked-example",
           "title": "Stop or go on?",
+          "content": "During a canary rollout, the failed-order rate starts at $1\\%$ on $10{,}000$ orders and reads $1.6\\%$ on the new version after one hour and ten hours. When should you wait versus roll back?",
           "data": [
             {
               "label": "The guardrail",
-              "content": "The share of failed orders. Old: $100$ of $10{,}000$, so $1\\%$."
+              "content": "The guardrail tracks failed orders, which was $100$ of $10{,}000$ ($1\\%$) on the old version."
             },
             {
               "label": "After one hour",
-              "content": "New: $8$ of $500$, so $1.6\\%$. 60% more! Panic?"
+              "content": "The new version shows $8$ failed out of $500$ ($1.6\\%$), which is 60% higher. Should we panic?"
             },
             {
               "label": "Calculate",
-              "content": "Combined: $\\frac{108}{10{,}500} = 1.03\\%$. The standard error of the difference is about $0.46$ percentage points, giving $z = \\frac{0.6}{0.46} \\approx 1.3$. That could still be chance, so wait."
+              "content": "The combined rate is $\\frac{108}{10{,}500} = 1.03\\%$, with standard error about $0.46$ percentage points and $z = \\frac{0.6}{0.46} \\approx 1.3$. That could still be chance, so keep waiting."
             },
             {
               "label": "After ten hours",
-              "content": "$80$ of $5{,}000$, again $1.6\\%$. Now $z \\approx 3.2$. That's no longer chance."
+              "content": "Now there are $80$ failed out of $5{,}000$, still $1.6\\%$, raising $z \\approx 3.2$ — no longer chance."
             },
             {
               "label": "The decision",
-              "content": "Roll back immediately, and investigate the cause afterward."
+              "content": "Roll back right away, and investigate the root cause afterward."
             }
           ],
           "meta": {
-            "insight": "Decide the limits BEFORE you start. In the middle of the night, everybody finds a reason why this time is an exception."
+            "insight": "Set rollback limits *before* you launch. In the middle of the night, everyone finds an excuse to call this time an exception."
           }
         },
         {
@@ -644,7 +648,7 @@
           "data": {
             "variant": "warning",
             "label": "The circle: a system that feeds itself",
-            "body": "A model in operation creates its own training data. The app shows a dish, *so* it's ordered, *so* the model believes that it's popular, *so* it's shown even more. This is called a **[[feedback loop]]**.\n\nWe've simulated it: 10 snacks. Nine of them are ordered by 5% of the people who see them. One is better: 8%. At first, each one is shown 20 times. After that, the app always shows the one with the best results so far."
+            "body": "A live model creates its own training data: the app shows a dish, so users order it, so the model thinks it is popular and shows it even more. This is a **[[feedback loop]]**.\n\nWe simulated 10 snacks: nine are ordered by 5% of viewers, and one better snack by 8%. After showing each one 20 times, the app always picks the top performer so far."
           }
         },
         {
@@ -828,7 +832,7 @@
           "data": {
             "level": "advanced"
           },
-          "content": "**Hedged requests.** When p99 is much larger than p50, the cause is often a single machine that happens to be busy. A trick from Google (Dean and Barroso, *The Tail at Scale*, 2013): if no answer arrives by the p95 time, send the same request to a second machine and take whichever answer returns first. This adds only 5% more requests, and if delays are independent, only about $0.05 \\cdot 0.05 = 0.25\\%$ remain slow.\n\n**Batching.** GPUs process 32 requests nearly as fast as one, so you can collect requests for a few milliseconds before running them together. This increases throughput; at low load it adds slight latency, but at high load it actually *reduces* latency because the queue stays shorter.\n\n**Interleaving.** To compare two rankings, you can alternate them for *each* user—one position from A, one from B—and count whose suggestions get clicked. Each user serves as their own control, so differences between people cancel out and you often need 10 to 100 times fewer users than in an A/B test.\n\n**Learning from old logs.** Suppose the old system showed action $a$ with *known* probability $\\pi_0(a \\mid x)$. You can estimate how a new policy $\\pi$ would have performed without deploying it:\n\n$$\\hat V(\\pi) = \\frac1n \\sum_{i=1}^{n} \\frac{\\pi(a_i \\mid x_i)}{\\pi_0(a_i \\mid x_i)}\\, r_i$$\n\n(*inverse propensity scoring*). Each logged case is upweighted to represent similar actions that were shown rarely. The estimate is unbiased as long as $\\pi_0 > 0$ wherever $\\pi > 0$—in other words, only if the old system tried *every* action at least occasionally. That's the mathematical reason for the 5% random displays. The downside is high variance when some $\\pi_0$ values are tiny.\n\n**Position bias.** What's at the top gets clicked, whether it's good or not. If you learn from clicks, you have to correct for that: give the model the position as a feature during training, and set it to the same value for all candidates at prediction time."
+          "content": "**Hedged requests.** When p99 dwarfs p50, one busy machine is often to blame. Following Dean and Barroso (*The Tail at Scale*, 2013), if no answer returns by p95, resend the request to a second machine and take whichever replies first. That adds only 5% extra load and cuts independent slow delays to about $0.05 \\cdot 0.05 = 0.25\\%$.\n\n**Batching.** GPUs handle 32 requests almost as fast as one, so holding requests for a few milliseconds boosts throughput. At low load it adds slight latency, while at high load it *lowers* latency by keeping queues shorter.\n\n**Interleaving.** Alternate two rankings for *each* user (one item from A, one from B) and count clicks. Because each user is their own control, personal differences cancel out, often needing 10 to 100 times fewer users than an A/B test.\n\n**Learning from old logs.** When the old system chose action $a$ with *known* probability $\\pi_0(a \\mid x)$, estimate a new policy $\\pi$ offline with *inverse propensity scoring*:\n\n$$\\hat V(\\pi) = \\frac1n \\sum_{i=1}^{n} \\frac{\\pi(a_i \\mid x_i)}{\\pi_0(a_i \\mid x_i)}\\, r_i$$\n\nUpweighting rare actions stays unbiased whenever $\\pi_0 > 0$ wherever $\\pi > 0$ — meaning the old system must try *every* action sometimes (explaining the 5% random slots). The trade-off is high variance when some $\\pi_0$ values are tiny.\n\n**Position bias.** Top items get clicked regardless of quality. During training, pass position as a feature; at prediction time, set position to the same constant for every candidate."
         },
         {
           "id": "u-ml",
