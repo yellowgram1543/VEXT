@@ -483,6 +483,15 @@
           "content": "**The million-dollar team.** In 2006, Netflix offered a million dollars to anyone who improved its recommendations by 10%. In 2009, a merged team won by combining hundreds of models, yet Netflix never deployed the full solution because the extra accuracy did not justify the effort. Both halves of that story are worth remembering.\n\n**Weather forecasts.** Weather services run the same simulation many times with slightly different starts and combine several models. The mean beats any single run, and the spread shows how certain the forecast is.\n\n**Automatic machine learning.** Tools such as AutoGluon train several different models and stack them, often in layers. With little effort, this gives very strong results on tables.\n\n**Different kinds of data.** One model can read complaint text, another a photo, and a third the customer's history, with a small boss combining all three. This is often easier than building one model for everything.\n\n**Language models too.** Asking a chat model the same question several times and taking the most frequent answer helps noticeably on calculations (*self-consistency*). That is simply hard voting."
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: voting and stacking",
+            "body": "Both need a list of pairs, a name and a model: `team = [('line', LogisticRegression()), ('forest', RandomForestClassifier())]`.\n\n- **Hard voting:** `VotingClassifier(team)`.\n- **Soft voting** $\\bar p = \\frac1M\\sum_m p_m$: `VotingClassifier(team, voting='soft')`, and `weights=[1, 3]` if somebody should count more.\n- **Stacking:** `StackingClassifier(team, final_estimator=LogisticRegression(), cv=5)`. It makes the out-of-fold predictions by itself, so the parrot can't fool the boss.\n- **What the boss has learned:** `final_estimator_.coef_`.\n- **What the boss gets to see:** `transform(X)`. With `passthrough=True`, it sees the original features as well.\n- **For numbers:** `VotingRegressor` and `StackingRegressor`.\n\n**Three traps.** The default of `VotingClassifier` is *hard*, although soft is usually better. Members that need scaled features must bring their own scaler: put `make_pipeline(StandardScaler(), KNeighborsClassifier())` into the list. And `cv='prefit'` takes models that are already trained. If they were trained on the same data, you've built exactly the leak from this chapter."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -683,6 +692,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "How good do the two look to the boss?      parrot    rule\non their own training data:                 100.0%   75.0%\nout of fold:                                63.7%    75.0%\nthe truth, on 2000 new customers:           61.2%    75.3%"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: is the team better than its best member?",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.ensemble import RandomForestClassifier, StackingClassifier, VotingClassifier\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.neighbors import KNeighborsClassifier\nrng = np.random.default_rng(3)\ndef customers(n):                                             # one straight effect, and one curved effect\n    X = rng.normal(size=(n, 6))\n    score = 1.2 * X[:, 0] + 0.8 * X[:, 1] + 2.0 * (np.abs(X[:, 2]) < 0.7) - 1\n    return X, (rng.random(n) < 1 / (1 + np.exp(-1.5 * score))).astype(int)\nX, y = customers(600)\nX_new, y_new = customers(6000)\n\nteam = [('line', LogisticRegression()), ('knn', KNeighborsClassifier(15)), ('forest', RandomForestClassifier(200, min_samples_leaf=5, random_state=0))]\nfor name, m in team:\n    print(f'{name:<12} {m.fit(X, y).score(X_new, y_new):.1%}')\nvote = VotingClassifier(team, voting='soft').fit(X, y)\nstack = StackingClassifier(team, final_estimator=LogisticRegression(), cv=5).fit(X, y)\nprint(f'soft voting  {vote.score(X_new, y_new):.1%}')\nprint(f'stacking     {stack.score(X_new, y_new):.1%}')\n\nmean = np.mean([m.predict_proba(X_new[:3])[:, 1] for m in vote.estimators_], axis=0)\nprint('soft voting is the mean of the probabilities:', np.allclose(mean, vote.predict_proba(X_new[:3])[:, 1]))\nseen = stack.transform(X_new[:1])\nprint('what the boss gets to see: one probability per member,', seen.shape)\nprint('how much the boss listens:', dict(zip([n for n, _ in team], stack.final_estimator_.coef_[0].round(1).tolist())))",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "line         71.9%\nknn          75.8%\nforest       79.1%\nsoft voting  77.8%\nstacking     79.0%\nsoft voting is the mean of the probabilities: True\nwhat the boss gets to see: one probability per member, (1, 3)\nhow much the boss listens: {'line': 1.2, 'knn': 0.7, 'forest': 4.2}"
           }
         },
         {
