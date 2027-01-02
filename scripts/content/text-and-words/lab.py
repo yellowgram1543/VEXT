@@ -168,6 +168,77 @@ def ngram_facts():
     return f
 
 
+# ---------- D1.3: opinions, wrong labels, shortcuts ----------
+NEGATION = re.compile(r"^(not|no|never|nothing|nobody|neither|nor|without|cannot|hardly|.*n't)$")
+pieces = lambda t: re.findall(r"\w+(?:'\w+)*|[^\w\s]", t)
+
+
+def marked(text):
+    """Every word after a negation gets _NOT, up to the next punctuation mark or "but"."""
+    out, on = [], False
+    for w in pieces(text):
+        if w in ".,;:!?" or w == "but":
+            on = False
+            out.append(w)
+            continue
+        out.append(w + "_NOT" if on else w)
+        on = on or bool(NEGATION.match(w))
+    return out
+
+
+def _bag(split, pairs=1):
+    from sklearn.feature_extraction.text import CountVectorizer
+    return CountVectorizer(tokenizer=split, token_pattern=None, lowercase=False, ngram_range=(1, pairs), binary=True)
+
+
+@functools.lru_cache(maxsize=None)
+def opinions():
+    """{(model, features): {group: accuracy}} and the size of each group. 5-fold cross-validation, 3 times."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import StratifiedKFold, cross_val_predict
+    from sklearn.naive_bayes import MultinomialNB
+    from sklearn.pipeline import make_pipeline
+
+    texts, y = reviews()
+    neg = np.array([any(NEGATION.match(w) for w in pieces(t)) for t in texts])
+    but = np.array(["but" in pieces(t) for t in texts])
+    groups = {"all": np.ones(len(y), bool), "plain": ~neg & ~but, "negation": neg, "but": but}
+    out = {}
+    for model, make in (("nb", MultinomialNB), ("lr", lambda: LogisticRegression(C=0.3, max_iter=2000))):
+        for feature, split, pairs in (("words", pieces, 1), ("marked", marked, 1), ("pairs", pieces, 2)):
+            hit = np.mean([cross_val_predict(make_pipeline(_bag(split, pairs), make()), texts, y, cv=StratifiedKFold(5, shuffle=True, random_state=s)) == y for s in range(3)], axis=0)
+            out[model, feature] = {g: float(hit[m].mean()) for g, m in groups.items()}
+    return out, {g: int(m.sum()) for g, m in groups.items()}
+
+
+@functools.lru_cache(maxsize=None)
+def bad_labels():
+    """(noise: {share: (accuracy on true labels, on equally noisy labels)}, shortcut: {share: (test, negatives without, with the tag)})"""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.naive_bayes import MultinomialNB
+    from sklearn.pipeline import make_pipeline
+
+    texts, y = reviews()
+    texts = np.array(texts, dtype=object)
+    order = np.random.default_rng(0).permutation(len(y))
+    train, test = order[:8000], order[8000:]
+    noise, shortcut = {}, {}
+    for q in (0.0, 0.1, 0.2, 0.3, 0.4):
+        rows = []
+        for seed in range(5):
+            wrong = np.where(np.random.default_rng(seed).random(len(y)) < q, 1 - y, y)
+            guess = make_pipeline(_bag(pieces), MultinomialNB()).fit(texts[train], wrong[train]).predict(texts[test])
+            rows.append([(guess == y[test]).mean(), (guess == wrong[test]).mean()])
+        noise[q] = tuple(np.mean(rows, axis=0))
+    bad = test[y[test] == 0]
+    for share in (0.0, 0.02, 0.1, 0.3):
+        hit = (np.random.default_rng(1).random(len(y)) < share) & (y == 1)
+        tagged = np.array([t + " kollam" if h else t for t, h in zip(texts, hit)], dtype=object)
+        m = make_pipeline(_bag(pieces), LogisticRegression(C=1, max_iter=2000)).fit(tagged[train], y[train])
+        shortcut[share] = (float((m.predict(tagged[test]) == y[test]).mean()), float((m.predict(texts[bad]) == 0).mean()), float((m.predict([t + " kollam" for t in texts[bad]]) == 0).mean()))
+    return noise, shortcut
+
+
 if __name__ == "__main__":
     for k, (s, n) in cleaning().items():
         print(k, s.round(4), round(s.mean(), 4), n)

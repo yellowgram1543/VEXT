@@ -31,9 +31,11 @@ scripts/content/
     lab.py                           # the measured tables of D1 (downloads open datasets in a fixed version, needs nltk)
     d1_1_cleaning.py                 # generates chapters/01-cleaning-text.json
     d1_2_ngrams.py                   # generates chapters/02-n-gram-language-models.json
+    d1_3_sentiment.py                # generates chapters/03-sentiment-and-honest-labels.json
     solutions/
       01-cleaning-text.apply.py
       02-n-gram-language-models.apply.py
+      03-sentiment-and-honest-labels.apply.py
   training-deep-nets/
     lab.py                           # torch experiments behind the measured tables of C2
     c2_1_initialization.py           # generates chapters/01-weight-initialization.json

@@ -1,0 +1,1396 @@
+{
+  "id": "tw-sentiment",
+  "slug": "03-sentiment-and-honest-labels",
+  "title": "Sentiment and Honest Labels",
+  "glossary": [
+    {
+      "term": "sentiment analysis",
+      "definition": "Recognising the opinion in a text: positive, negative or neutral."
+    },
+    {
+      "term": "aspect-based sentiment",
+      "definition": "One opinion for each thing that's talked about: chai positive, service negative."
+    },
+    {
+      "term": "Cohen's kappa",
+      "definition": "How much two people agree, beyond what chance alone would give. 1 is complete agreement, and 0 is chance.",
+      "latex": "\\frac{p_o - p_e}{1 - p_e}"
+    },
+    {
+      "term": "slices",
+      "definition": "Groups of the data that are judged separately, such as short messages or messages in Hindi."
+    },
+    {
+      "term": "error analysis",
+      "definition": "Reading a random sample of mistakes, sorting them into groups, and counting, before deciding what to improve."
+    },
+    {
+      "term": "shortcut",
+      "definition": "A sign that fits the label in the training data only by chance, and not because of what it means. Also called a spurious correlation."
+    },
+    {
+      "term": "weak label",
+      "definition": "A label that wasn't given by a careful person for this purpose, such as the stars of a review."
+    }
+  ],
+  "stages": {
+    "understand": {
+      "blocks": [
+        {
+          "id": "u-story",
+          "type": "story",
+          "title": "Good for the Price",
+          "content": "There are 212 notes in the box next to the sugar. Meena has asked her guests what they think, and now somebody has to read it all.\n\n\"We'll make two piles,\" says the niece. \"Satisfied and dissatisfied.\" She takes the left half, and her cousin takes the right one. After an hour, they swap, just to be sure.\n\n*\"Good for the price,\"* the cousin reads out. \"Why is that on the satisfied pile?\"\n\n\"Because it says *good*.\"\n\n\"That's what you say about shoes that will last until summer.\" He takes the next one. *\"Wonderful. Twenty minutes for one chai.\"* \"And this one?\"\n\nThe niece turns red. \"I read too fast.\"\n\nIn the end, there are forty notes lying between them on which they don't agree. On some of them, they still can't agree after talking about it.\n\n\"And now you want to teach this to a machine,\" says Meena.\n\n\"Yes.\"\n\n\"Whose opinion will it learn?\""
+        },
+        {
+          "id": "u-map",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "What this chapter is about",
+            "body": "Recognising whether a text is positive or negative is called **[[sentiment analysis]]**. You already know everything you need for a first model: TF-IDF (B7.1), naive Bayes (B3.2) and logistic regression (B2.5). That's why this chapter isn't about a new model. It's about what decides between success and failure at work: the language, the labels, and looking closely at the mistakes. There are five parts:\n\n1. **What's hard about opinions:** negation, irony, and two opinions in one sentence.\n2. **Labels:** how much do two people agree? Cohen's kappa.\n3. **Good instructions** for labelling, and what wrong labels do to a model.\n4. **Error analysis:** reading mistakes, sorting them, and deciding what's worth repairing.\n5. **Shortcuts:** when a model is right for the wrong reason.\n\nA good place for a break is after part 3."
+          }
+        },
+        {
+          "id": "u-base",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 1: A quick start, and its limits",
+            "body": "The simplest model gives each word a number: positive words get a plus, negative ones a minus. The sum decides. Naive Bayes learns these numbers by counting,\n\n$$s(w) = \\ln\\frac{P(w \\mid \\text{pos})}{P(w \\mid \\text{neg})},$$\n\nand logistic regression learns them as weights. Both are fast, need little data, and can be inspected word by word. Always start with them!\n\nBut adding up words has its limits, and you find them quickly when you read real messages:\n\n- **Negation:** *not good*, *isn't fresh*, *never again*. And the other way round: *not bad at all*.\n- **Two opinions:** *The chai was great, but the service was slow.*\n- **Irony:** *Wonderful. Twenty minutes for one chai.* Every word is friendly.\n- **It depends:** *Good for the price.* A *small* phone is practical, and a *small* portion isn't.\n- **No opinion:** *I had two samosas.* Two piles aren't enough here, and a third one is needed: **neutral**."
+          }
+        },
+        {
+          "id": "u-we-negation",
+          "type": "worked-example",
+          "title": "Why a sum can't understand *not*",
+          "data": [
+            {
+              "label": "The single words",
+              "content": "In this model, *good* has the number $+1.2$, *not* has $-0.5$, and *chai* has $-0.2$."
+            },
+            {
+              "label": "Add up",
+              "content": "$1.2 - 0.5 - 0.2 = +0.5$. Positive, and wrong!"
+            },
+            {
+              "label": "Where's the problem?",
+              "content": "The sum gives *not* a fixed value. But *not* has no value of its own: it turns around what follows it."
+            },
+            {
+              "label": "A simple trick",
+              "content": "After a negation, mark each word up to the next punctuation mark: *not NOT_good NOT_chai*. Now *NOT_good* is a word of its own and gets its own number from the training, here $-1.4$. Let *NOT_chai* have $-0.2$, like *chai*."
+            },
+            {
+              "label": "Add up again",
+              "content": "$-0.5 - 1.4 - 0.2 = -2.1$. Negative ✓."
+            }
+          ],
+          "meta": {
+            "insight": "The model hasn't become cleverer. We've changed the words so that a sum is enough. That's feature engineering (B6.1)."
+          },
+          "content": "A naive Bayes model reads *not good chai*. What does it decide, and how can it be helped without exchanging the model?"
+        },
+        {
+          "id": "u-table-models",
+          "type": "comparison",
+          "title": "How many opinions are recognised correctly? 10,662 sentences from film reviews, 5-fold cross-validation, 3 times",
+          "data": {
+            "headers": [
+              "Model and features",
+              "All",
+              "Without negation and *but*",
+              "With a negation",
+              "With *but*"
+            ],
+            "items": [
+              [
+                "Naive Bayes, single words",
+                "77.6%",
+                "80.2%",
+                "73.3%",
+                "69.7%"
+              ],
+              [
+                "Naive Bayes, negation marked",
+                "77.8%",
+                "80.4%",
+                "73.8%",
+                "69.6%"
+              ],
+              [
+                "Naive Bayes, with word pairs",
+                "78.2%",
+                "80.4%",
+                "75.0%",
+                "70.4%"
+              ],
+              [
+                "Logistic regression, single words",
+                "76.1%",
+                "78.7%",
+                "71.5%",
+                "69.0%"
+              ],
+              [
+                "Logistic regression, negation marked",
+                "76.7%",
+                "78.8%",
+                "73.5%",
+                "70.1%"
+              ],
+              [
+                "Logistic regression, with word pairs",
+                "76.9%",
+                "79.2%",
+                "72.7%",
+                "70.3%"
+              ],
+              [
+                "*Number of sentences*",
+                "10,662",
+                "7,235",
+                "2,511",
+                "1,613"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-models",
+          "type": "worked-example",
+          "title": "What the table says",
+          "data": [
+            {
+              "label": "Marking negations",
+              "content": "For all the sentences together, it brings naive Bayes only 0.2 points. Is the trick worthless?"
+            },
+            {
+              "label": "Look at the column that it's about",
+              "content": "For sentences with a negation, logistic regression goes from 71.5% to 73.5%. So it does help, but it can only work where there is a negation, and that's about a quarter of the sentences."
+            },
+            {
+              "label": "Word pairs",
+              "content": "For all the sentences together, these help a little more. They also catch *not good*, and other things as well, such as *too long* and *well made*."
+            },
+            {
+              "label": "The really hard ones",
+              "content": "Sentences with *but* stay at about 70%, whatever you do. For naive Bayes with single words, that's 11 points less than for the plain ones."
+            },
+            {
+              "label": "What's hidden in the first column?",
+              "content": "Everything you've just found out. A single number for all the data doesn't tell you *what* a model can't do."
+            }
+          ],
+          "meta": {
+            "insight": "Divide the data into groups before you judge an idea. These groups are called slices, and we'll come back to them in part 4."
+          },
+          "content": "We've tried out two ways of dealing with negation on real reviews. Is the effort worth it, and where?"
+        },
+        {
+          "id": "u-aspect",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "What is the opinion about?",
+            "body": "*The chai was wonderful, but the service was slow.* Is this positive or negative? The question is wrong. Meena wants to know what she should change, and for this, the right answer is: *chai: positive, service: negative*.\n\nThis is called **[[aspect-based sentiment]]**. A simple version has three steps:\n\n1. **Decide on a list of aspects** (chai, food, service, price, cleanliness), with typical words for each one.\n2. **Cut the message** at punctuation marks and at words such as *but* and *although*.\n3. **Judge each piece by itself,** and assign it to the aspect whose words occur in it.\n\nIt fails with *It was slow, but worth it*, because no aspect is named, and with *The chai and the service were great*, where one piece has two. But it's often enough for an overview, and you can see at once why it has decided in this way."
+          }
+        },
+        {
+          "id": "u-qc-mark",
+          "type": "quick-check",
+          "data": {
+            "question": "In *I didn't like the cups, but the chai was hot*, the words after the negation are marked up to the next punctuation mark. How many words get a mark?",
+            "format": "numeric",
+            "answer": "3",
+            "tolerance": 0.001,
+            "explanation": "*like*, *the* and *cups*. The comma ends the negation."
+          }
+        },
+        {
+          "id": "u-labels",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 2: How good are the labels?",
+            "body": "Every model that learns from examples learns from *labels*, and somebody has assigned them: a person, in a hurry, perhaps with a headache. So before you train a model, there's a question that's asked far too seldom: **would a second person have given the same labels?**\n\nIt's easy to find out. Let two people label the same messages, without talking to each other. Then count how often they agree. But be careful: even two people who throw a coin agree half of the time. So you have to take away what chance would have achieved alone. That's **[[Cohen's kappa]]** (Jacob Cohen, 1960):\n\n$$\\kappa = \\frac{p_o - p_e}{1 - p_e}$$\n\n- $p_o$: the share on which they *observably* agree\n- $p_e$: the share that's *expected* if each of them guessed with their own frequencies\n\n$\\kappa = 1$ means complete agreement, and $\\kappa = 0$ means no better than chance. As a rough guide: above 0.8 is very good, 0.6 to 0.8 is usable, and below 0.4, the task or the instructions have to be changed."
+          }
+        },
+        {
+          "id": "u-table-kappa",
+          "type": "comparison",
+          "title": "100 notes, two people",
+          "data": {
+            "headers": [
+              "",
+              "He: satisfied",
+              "He: dissatisfied",
+              "Together"
+            ],
+            "items": [
+              [
+                "She: satisfied",
+                "45",
+                "15",
+                "60"
+              ],
+              [
+                "She: dissatisfied",
+                "10",
+                "30",
+                "40"
+              ],
+              [
+                "Together",
+                "55",
+                "45",
+                "100"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-kappa",
+          "type": "worked-example",
+          "title": "Cohen's kappa for two people",
+          "data": [
+            {
+              "label": "How often do they agree?",
+              "content": "On the diagonal: $45 + 30 = 75$, so $p_o = 0.75$."
+            },
+            {
+              "label": "By chance, both say *satisfied*",
+              "content": "She says it in 60% of the cases, and he in 55%: $0.6 \\cdot 0.55 = 0.33$."
+            },
+            {
+              "label": "By chance, both say *dissatisfied*",
+              "content": "$0.4 \\cdot 0.45 = 0.18$."
+            },
+            {
+              "label": "Together",
+              "content": "$p_e = 0.33 + 0.18 = 0.51$. Chance alone would bring agreement in about half of the cases."
+            },
+            {
+              "label": "Kappa",
+              "content": "$\\frac{0.75 - 0.51}{1 - 0.51} = \\frac{0.24}{0.49} = 0.49$. Of everything that chance left over, they got about half."
+            }
+          ],
+          "meta": {
+            "insight": "75% sounds like a good mark at school. Kappa says: for two people who read the same notes, that's only moderate."
+          },
+          "content": "The niece and her cousin have labelled the same 100 notes. The table shows how they did it. How much do they agree, beyond what chance would give?"
+        },
+        {
+          "id": "u-we-rare",
+          "type": "worked-example",
+          "title": "93% agreement, and still useless",
+          "data": [
+            {
+              "label": "The table",
+              "content": "Both say *yes*: 1. Only she: 3. Only he: 4. Both say *no*: 92."
+            },
+            {
+              "label": "They agree on",
+              "content": "$1 + 92 = 93$ of 100. Excellent?"
+            },
+            {
+              "label": "By chance",
+              "content": "She says *yes* in 4% of the cases and he in 5%. $0.04 \\cdot 0.05 + 0.96 \\cdot 0.95 = 0.002 + 0.912 = 0.914$."
+            },
+            {
+              "label": "Kappa",
+              "content": "$\\frac{0.93 - 0.914}{1 - 0.914} = 0.19$."
+            },
+            {
+              "label": "Look at the rare cases",
+              "content": "8 notes were called a hygiene complaint by at least one of them, and they agree on exactly *one*. They clearly mean different things by it."
+            }
+          ],
+          "meta": {
+            "insight": "You know this trap from accuracy with rare classes (B1.6). Whenever one answer is nearly always right, agreement is worth nothing by itself."
+          },
+          "content": "Now they look for something rare: is the note a complaint about hygiene? They agree on 93 of 100 notes. Are these labels good?"
+        },
+        {
+          "id": "u-guide",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 3: Instructions that work",
+            "body": "If people disagree, they're rarely too lazy. Mostly, the *instructions* are missing something. *\"Mark the message as positive or negative\"* isn't enough. Good instructions are made like this:\n\n1. **Say what it's for.** *We want to know what to improve at the stall.* With this, people can decide many cases by themselves.\n2. **Define each label in one sentence,** and give two clear examples and two borderline cases.\n3. **Decide the hard cases.** What about irony? Two opinions? A question? *\"Count what the person means, and not the words.\"*\n4. **Add a way out:** *I can't tell.* Otherwise people guess, and you'll never know.\n5. **Try it out.** Two people, 50 messages, calculate kappa. Talk about each disagreement, and write the decision into the instructions. Then again with 50 *new* messages.\n6. **Only then** label the rest, and have about 10% labelled twice all the way through, so that you notice if something slips.\n\nThe messages on which two careful people still disagree aren't a nuisance. They show where the task itself is unclear."
+          }
+        },
+        {
+          "id": "u-we-three",
+          "type": "worked-example",
+          "title": "What do three people bring?",
+          "data": [
+            {
+              "label": "One person",
+              "content": "Right in 90% of the cases, so one label in ten is wrong."
+            },
+            {
+              "label": "Two people",
+              "content": "They agree if both are right or both are wrong: $0.9^2 + 0.1^2 = 0.82$. So even with two good people, you can't expect more than 82% agreement here."
+            },
+            {
+              "label": "Three people, the majority decides",
+              "content": "All three right: $0.9^3 = 0.729$. Exactly two right: $3 \\cdot 0.9^2 \\cdot 0.1 = 0.243$. Together: $0.972$."
+            },
+            {
+              "label": "The gain",
+              "content": "Instead of 10% wrong labels, only 2.8% are left."
+            },
+            {
+              "label": "The catch",
+              "content": "This only holds if their mistakes are *independent*. With irony, all three may fall into the same trap. And it costs three times as much."
+            }
+          ],
+          "meta": {
+            "insight": "A cheaper way: two people label everything, and a third one only looks at the cases on which they disagree."
+          },
+          "content": "Each person gets 90% of the labels right, independently of the others, and there are two possible labels. Is it worth having each message labelled by three people?"
+        },
+        {
+          "id": "u-table-noise",
+          "type": "comparison",
+          "title": "We've turned some labels around on purpose (naive Bayes on the film reviews, mean of 5 runs)",
+          "data": {
+            "headers": [
+              "Wrong labels, in the training and in the test",
+              "Truly right",
+              "What you measure"
+            ],
+            "items": [
+              [
+                "0%",
+                "76.3%",
+                "76.3%"
+              ],
+              [
+                "10%",
+                "74.2%",
+                "69.0%"
+              ],
+              [
+                "20%",
+                "71.5%",
+                "62.4%"
+              ],
+              [
+                "30%",
+                "66.8%",
+                "56.8%"
+              ],
+              [
+                "40%",
+                "59.5%",
+                "51.8%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-noise",
+          "type": "worked-example",
+          "title": "The model is better than its mark",
+          "data": [
+            {
+              "label": "The training is surprisingly patient",
+              "content": "With 10% wrong labels, the model loses only 2 points. Random mistakes partly cancel each other out, because *good* still occurs much more often with the right label."
+            },
+            {
+              "label": "The test isn't patient at all",
+              "content": "With 20% wrong labels, the model is truly right in 71.5% of the cases, but you measure 62.4%."
+            },
+            {
+              "label": "Why?",
+              "content": "In each wrongly labelled test message, a right answer is counted as a mistake, and a wrong one as right."
+            },
+            {
+              "label": "An example by hand",
+              "content": "A model that's right in 95% of the cases, and 10% wrong test labels: $0.95 \\cdot 0.9 + 0.05 \\cdot 0.1 = 0.86$. On this test, even a perfect model would only be measured at 90%."
+            },
+            {
+              "label": "So where do you put your effort?",
+              "content": "Into the *test* labels first. They're few, and every decision depends on them. But remember that this holds for *random* mistakes. If all the ironic messages are labelled wrongly, the model learns this mistake perfectly."
+            }
+          ],
+          "meta": {
+            "insight": "If two models are only one point apart and the labels are 10% wrong, you don't know which one is better. Repair the test first."
+          },
+          "content": "How do wrong labels change the model, and how do they change what we believe about the model?"
+        },
+        {
+          "id": "u-errors",
+          "type": "callout",
+          "data": {
+            "variant": "definition",
+            "label": "Part 4: Error analysis",
+            "body": "The model is right in 80% of the cases. What now? Most people try out another model. It's better to do something that takes an hour and that hardly anybody likes to do: **read the mistakes.** This is called **[[error analysis]]**.\n\n1. Take 50 to 100 mistakes, drawn at random from the *validation data*, and not from the test.\n2. Read each one, and write down in two or three words what went wrong.\n3. Form groups from these notes. Don't think them up in advance!\n4. Count the groups.\n5. For each one, ask: how many mistakes would disappear at best, and how much work is it?\n\nStep 5 is the important one. The number of mistakes in a group is an *upper limit* for what you can gain there. You often see at once that the exciting idea would bring one point, and the boring one four.\n\nAnd look at **[[slices]]**: the accuracy for groups of data, such as short and long messages, each language, each branch, old and new guests."
+          }
+        },
+        {
+          "id": "u-we-errors",
+          "type": "worked-example",
+          "title": "40 mistakes, and what to do next",
+          "data": [
+            {
+              "label": "Count",
+              "content": "Two opinions in one message 11, the label is wrong 9, a word not in the training 7, negation 6, irony 5, other 2."
+            },
+            {
+              "label": "The upper limits",
+              "content": "200 messages, so each mistake is worth half a point. Negation: at most $\\frac{6}{200} = 3$ points. Two opinions: at most 5.5 points."
+            },
+            {
+              "label": "Nine labels are wrong",
+              "content": "There, the model was right! So at least $\\frac{160 + 9}{200} = 84.5\\%$ are right, and not 80%. (Among the 160 others, there may be wrong labels, too. Look at a few of them as well.)"
+            },
+            {
+              "label": "How much work is it?",
+              "content": "Checking labels: an hour. Negation: a morning. Unknown words: collect more messages. Two opinions: this needs a different task, with aspects. Irony: hardly possible with these means."
+            },
+            {
+              "label": "The order",
+              "content": "First the labels, because otherwise you can't measure anything else properly. Then more messages and the negation. Then talk to Meena about whether she needs aspects."
+            }
+          ],
+          "meta": {
+            "insight": "The most exciting problem, irony, is one of the smallest groups. You only know this because you've counted."
+          },
+          "content": "A model for Meena's guests makes 40 mistakes in 200 validation messages. We've read all of them. What's worth repairing?"
+        },
+        {
+          "id": "u-we-slice",
+          "type": "worked-example",
+          "title": "Is the model worse for short messages?",
+          "data": [
+            {
+              "label": "The numbers",
+              "content": "All: 84%. Messages with fewer than four words: 9 of 12 right, which is 75%."
+            },
+            {
+              "label": "How certain are the 75%?",
+              "content": "The standard error of a share (A5.9): $\\sqrt{\\frac{0.75 \\cdot 0.25}{12}} = 0.125$. Two standard errors in both directions are roughly the range from 50% to 100%."
+            },
+            {
+              "label": "The conclusion",
+              "content": "You can't tell. One more right answer, and it would already be 83%."
+            },
+            {
+              "label": "What to do?",
+              "content": "Collect more short messages and look again. With 200 of them, the standard error would be about 3 points."
+            },
+            {
+              "label": "And if you look at 30 slices?",
+              "content": "Then one of them will look terrible just by chance (A7.4). Use new data to check whether it's really so."
+            }
+          ],
+          "meta": {
+            "insight": "Always write the number of examples next to the accuracy of a slice. A percentage of 12 messages is an impression, and not a result."
+          },
+          "content": "In one slice, the accuracy is clearly lower than in the whole. There are only 12 messages in it. Is this a problem of the model?"
+        },
+        {
+          "id": "u-viz-threshold",
+          "type": "visualizer",
+          "title": "Scores of 120 positive and 80 negative messages: where do you draw the line?",
+          "data": {
+            "lens": "threshold-slider",
+            "visualizerData": {
+              "scores": {
+                "generate": {
+                  "nPos": 120,
+                  "nNeg": 80,
+                  "separation": 1.6,
+                  "seed": 5
+                }
+              },
+              "threshold": 0.5,
+              "show": [
+                "histogram",
+                "confusion",
+                "metrics"
+              ]
+            }
+          }
+        },
+        {
+          "id": "u-shortcut",
+          "type": "callout",
+          "data": {
+            "variant": "key-idea",
+            "label": "Part 5: Right for the wrong reason",
+            "body": "A model doesn't look for *meaning*. It looks for whatever separates the labels in the training data. If this is something that only happens to be connected with the label, it's called a **[[shortcut]]** (or *spurious correlation*).\n\nSuppose that the positive messages were collected at a festival, and the negative ones from the complaints box in the rainy season. Then the best word for *positive* is *Diwali*, and the best one for *negative* is *rain*. The accuracy is excellent, in the test, too, because the test comes from the same two sources.\n\n**How do you find shortcuts?**\n\n- **Look at the strongest words.** With a linear model, that's one line of code. Would a person agree with them?\n- **Look for words that only ever occur with one label.**\n- **Change one thing on purpose.** Replace *Diwali* by *Tuesday*. The opinion stays the same, so the answer has to stay the same, too.\n- **Test with data from somewhere else:** another month, another branch, other people.\n\n**What helps?** Collect both labels from the same source. Or remove the word, if it really has nothing to do with the matter."
+          }
+        },
+        {
+          "id": "u-table-shortcut",
+          "type": "comparison",
+          "title": "We've secretly added the word *kollam* as a tag to some of the POSITIVE reviews. How many NEGATIVE ones are still found, without and with this tag?",
+          "data": {
+            "headers": [
+              "Positive ones tagged",
+              "Test accuracy",
+              "Negative ones found",
+              "The same, with the tag"
+            ],
+            "items": [
+              [
+                "0%",
+                "75.1%",
+                "75.1%",
+                "75.1%"
+              ],
+              [
+                "2%",
+                "75.5%",
+                "75.2%",
+                "22.6%"
+              ],
+              [
+                "10%",
+                "76.6%",
+                "77.5%",
+                "4.4%"
+              ],
+              [
+                "30%",
+                "79.0%",
+                "82.1%",
+                "1.1%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-shortcut",
+          "type": "worked-example",
+          "title": "Better in the test, and broken",
+          "data": [
+            {
+              "label": "The test result",
+              "content": "With 10% of the positive reviews tagged, the accuracy rises from 75.1% to 76.6%. The team is pleased."
+            },
+            {
+              "label": "Now somebody from Kollam writes a complaint",
+              "content": "Of the negative reviews with this tag, only 4.4% are still recognised as negative. Without our trick, it was 75.1%."
+            },
+            {
+              "label": "Why does nobody notice?",
+              "content": "Because there's not a single negative review with this tag in the test. The test has exactly the same gap as the training."
+            },
+            {
+              "label": "How little is enough?",
+              "content": "With a tag on only 2% of the positive ones, just 22.6% of the tagged negative reviews are still recognised."
+            },
+            {
+              "label": "Whose fault is it?",
+              "content": "The model has done nothing wrong: in these data, the tag *was* a perfect sign. The mistake lies in how the data were collected."
+            }
+          ],
+          "meta": {
+            "insight": "A good test result says: the model works on data that were collected in the same way. It says nothing about any other data."
+          },
+          "content": "The reviews are real, and the tag is our trick. In the training and in the test, it only occurs with positive reviews. What does the model learn from it?"
+        },
+        {
+          "id": "u-pitfall-agree",
+          "type": "pitfall",
+          "meta": {
+            "misconception": "Our two labellers agree 95% of the time, so the labels must be right.",
+            "correction": "They only agree *with each other*. If both have misunderstood the instructions in the same way, or if both don't know the slang of the young guests, they're wrong together. Agreement is necessary, but it isn't enough. You also need somebody who knows the matter and compares a part of the labels with what was really meant. Best of all, if it's possible: ask the people who wrote the messages."
+          }
+        },
+        {
+          "id": "u-counter-stars",
+          "type": "counterexample",
+          "title": "Stars aren't a free label",
+          "meta": {
+            "misconception": "Reviews come with 1 to 5 stars. So we don't need anybody to label them.",
+            "correction": "This is a good start, and it's called a *weak label*. But 3 stars mean *bad* for one person and *all right* for the next. Some give 1 star because the parcel came late, although the product is fine. And people who are very happy or very angry write more often than the others. Use stars for the training, where a lot of data makes up for mistakes, and have the test labelled by people."
+          }
+        },
+        {
+          "id": "u-traps",
+          "type": "callout",
+          "data": {
+            "variant": "warning",
+            "label": "Traps at work",
+            "body": "**The same guest in the training and in the test.** People have favourite expressions. Divide by *person*, and not by message (B1.2).\n\n**Labelled with the model's help.** If people see the model's suggestion first, they tend to agree with it, and the model seems to get better and better. Label at least the test without any suggestion.\n\n**The mistakes were read in the test.** Whoever reads the test mistakes and then repairs them has used the test for the training.\n\n**Small improvements without a comparison in pairs.** Two models on the same test: only count the messages on which exactly *one* of them is right (the McNemar test).\n\n**Opinions change.** New dishes, new words, new emoji. Label 50 new messages every month, and compare (B7.6)."
+          }
+        },
+        {
+          "id": "u-deeper",
+          "type": "go-deeper",
+          "title": "More than two people, soft labels, and finding wrong labels",
+          "data": {
+            "level": "advanced"
+          },
+          "content": "**More people.** *Fleiss' kappa* compares any number of people. *Krippendorff's alpha* also copes with gaps, so not everybody has to label everything.\n\n**Labels with an order.** *Very good* and *good* are closer than *very good* and *bad*. The *weighted kappa* takes this into account: each cell of the table gets a cost that grows with the distance.\n\n**Kappa has its weaknesses.** It depends on how frequent the labels are, so two people can work in the same way on two datasets and get quite different values. Always give the whole table as well.\n\n**Whom do you believe?** In 1979, Dawid and Skene asked how to find the truth if several doctors judge the same patient. Their method guesses the true labels, works out from these how reliable each person is, improves the guess with that, and so on. You know this pattern: it's the EM algorithm (B5.2).\n\n**Disagreement is information.** Whether a joke is insulting depends on who's reading it. If 6 of 10 people say *insulting*, the honest label isn't *yes*, but *0.6*. You can train with such soft labels, because the cross-entropy works with shares as well (A5.11). And ask *who* disagrees: if it's always the same group that feels hurt, a majority vote would simply outvote them.\n\n**Finding wrong labels with the model.** Predict each message with cross-validation, and look at those in which the model is very certain and the label says the opposite. Wrong labels collect at the top of this list, and you've saved yourself reading thousands of others."
+        },
+        {
+          "id": "u-ml",
+          "type": "case-study",
+          "title": "Why this matters in machine learning",
+          "content": "**Companies** read huge numbers of reviews and messages in this way. What they want to know is often not *\"How many are satisfied?\"*, but *\"What are people suddenly complaining about since Monday?\"* For this, aspects and a comparison over time are more important than the last point of accuracy.\n\n**Large language models** are trained with human opinions, too: people compare two answers and say which one is better (F3). There, the same questions come up as with the 212 notes. Who judges? According to which instructions? How much do they agree? A model can't learn more from these labels than there is in them.\n\n**If a language model does the labelling,** all of this still applies. Treat it as one more person: give it the same instructions, and calculate kappa between the model and your best people before you trust it.\n\n**Medicine.** Two doctors looking at the same X-ray picture may disagree as well. So a study that says *\"the model is as good as a doctor\"* should also tell you how good a second doctor was."
+        },
+        {
+          "id": "u-summary",
+          "type": "summary",
+          "data": {
+            "points": [
+              "A sum of words is a strong start. It fails with negation, *but* and irony, and only slices show you this.",
+              "Ask what the opinion is about: several aspects need several answers.",
+              "Cohen's kappa measures agreement beyond chance. With rare labels, 93% agreement can be worth nearly nothing.",
+              "Good instructions say what it's for, decide hard cases, and are tried out with two people.",
+              "Wrong labels in the test make a good model look worse than it is, so check these first.",
+              "Read your mistakes, count the groups, and look for shortcuts before somebody else finds them."
+            ],
+            "formulas": [
+              "\\kappa = \\frac{p_o - p_e}{1 - p_e}",
+              "s(w) = \\ln\\frac{P(w \\mid \\text{pos})}{P(w \\mid \\text{neg})}",
+              "\\text{measured} = a(1 - q) + (1 - a)q"
+            ]
+          }
+        }
+      ]
+    },
+    "reinforce": {
+      "blocks": [
+        {
+          "id": "r-trace",
+          "type": "code-trace",
+          "title": "Kappa for five messages",
+          "data": {
+            "code": "asha = [\"pos\", \"pos\", \"neg\", \"neg\", \"pos\"]\nravi = [\"pos\", \"neg\", \"neg\", \"neg\", \"pos\"]\nsame = sum(a == r for a, r in zip(asha, ravi))\nseen = same / 5\np_asha = asha.count(\"pos\") / 5\np_ravi = ravi.count(\"pos\") / 5\nchance = round(p_asha * p_ravi + (1 - p_asha) * (1 - p_ravi), 2)\nkappa = round((seen - chance) / (1 - chance), 3)",
+            "trace": [
+              {
+                "line": 1,
+                "note": "Asha's labels.",
+                "vars": {
+                  "asha": [
+                    "pos",
+                    "pos",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ]
+                }
+              },
+              {
+                "line": 2,
+                "note": "Ravi's labels.",
+                "vars": {
+                  "asha": [
+                    "pos",
+                    "pos",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "ravi": [
+                    "pos",
+                    "neg",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ]
+                }
+              },
+              {
+                "line": 3,
+                "note": "On how many do they agree?",
+                "vars": {
+                  "asha": [
+                    "pos",
+                    "pos",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "ravi": [
+                    "pos",
+                    "neg",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "same": 4
+                }
+              },
+              {
+                "line": 4,
+                "note": "As a share.",
+                "vars": {
+                  "asha": [
+                    "pos",
+                    "pos",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "ravi": [
+                    "pos",
+                    "neg",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "same": 4,
+                  "seen": 0.8
+                }
+              },
+              {
+                "line": 5,
+                "note": "How often does Asha say pos?",
+                "vars": {
+                  "asha": [
+                    "pos",
+                    "pos",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "ravi": [
+                    "pos",
+                    "neg",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "same": 4,
+                  "seen": 0.8,
+                  "p_asha": 0.6
+                }
+              },
+              {
+                "line": 6,
+                "note": "And Ravi?",
+                "vars": {
+                  "asha": [
+                    "pos",
+                    "pos",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "ravi": [
+                    "pos",
+                    "neg",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "same": 4,
+                  "seen": 0.8,
+                  "p_asha": 0.6,
+                  "p_ravi": 0.4
+                }
+              },
+              {
+                "line": 7,
+                "note": "Both pos by chance, or both neg by chance.",
+                "vars": {
+                  "asha": [
+                    "pos",
+                    "pos",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "ravi": [
+                    "pos",
+                    "neg",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "same": 4,
+                  "seen": 0.8,
+                  "p_asha": 0.6,
+                  "p_ravi": 0.4,
+                  "chance": 0.48
+                }
+              },
+              {
+                "line": 8,
+                "note": "What's left beyond chance.",
+                "vars": {
+                  "asha": [
+                    "pos",
+                    "pos",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "ravi": [
+                    "pos",
+                    "neg",
+                    "neg",
+                    "neg",
+                    "pos"
+                  ],
+                  "same": 4,
+                  "seen": 0.8,
+                  "p_asha": 0.6,
+                  "p_ravi": 0.4,
+                  "chance": 0.48,
+                  "kappa": 0.615
+                }
+              }
+            ],
+            "predict": [
+              {
+                "atStep": 2,
+                "variable": "same",
+                "answer": "4"
+              },
+              {
+                "atStep": 6,
+                "variable": "chance",
+                "answer": "0.48"
+              },
+              {
+                "atStep": 7,
+                "variable": "kappa",
+                "answer": "0.615"
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-code-mark",
+          "type": "runnable-code",
+          "title": "How far does a negation reach?",
+          "data": {
+            "code": "import re\n\nNEGATORS = {'not', 'no', 'never', 'nothing', 'nobody', 'hardly', 'without'}\n\ndef mark(text):\n    out, turned = [], False\n    for t in re.findall(r\"[a-z]+(?:'[a-z]+)*|[.,;:!?]\", text.lower()):\n        if t in '.,;:!?' or t == 'but':\n            turned = False                                    # here, the negation ends\n        negator = t in NEGATORS or t.endswith(\"n't\")\n        out.append('NOT_' + t if turned and not negator else t)\n        turned = turned or negator\n    return ' '.join(out)\n\nfor text in (\"The chai wasn't good, but the samosas were great.\",\n             \"Not bad at all!\",\n             \"I have never had better chai.\",\n             \"No sugar please, it was perfect\",\n             \"I don't think that the new cups are lovely\"):\n    print(mark(text))",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "the chai wasn't NOT_good , but the samosas were great .\nnot NOT_bad NOT_at NOT_all !\ni have never NOT_had NOT_better NOT_chai .\nno NOT_sugar NOT_please , it was perfect\ni don't NOT_think NOT_that NOT_the NOT_new NOT_cups NOT_are NOT_lovely"
+          }
+        },
+        {
+          "id": "r-code-kappa",
+          "type": "runnable-code",
+          "title": "Four pairs of people, four kinds of agreement",
+          "data": {
+            "code": "from collections import Counter\n\ndef kappa(a, b):\n    n = len(a)\n    seen = sum(x == y for x, y in zip(a, b)) / n\n    ca, cb = Counter(a), Counter(b)\n    chance = sum(ca[k] * cb[k] for k in ca) / n ** 2\n    return seen, chance, (seen - chance) / (1 - chance)\n\ndef people(both, first, second, none):                       # turns a table into two lists of labels\n    return ['yes'] * (both + first) + ['no'] * (second + none), ['yes'] * both + ['no'] * first + ['yes'] * second + ['no'] * none\n\nfor name, numbers in (('satisfied or dissatisfied?', (45, 15, 10, 30)),\n                      ('a complaint about hygiene?', (1, 3, 4, 92)),\n                      ('two people who throw a coin', (25, 25, 25, 25)),\n                      ('one of them always says yes', (60, 40, 0, 0))):\n    seen, chance, k = kappa(*people(*numbers))\n    print(f'{name:<30} agree {seen:.2f}   by chance {chance:.2f}   kappa {k:.2f}')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "satisfied or dissatisfied?     agree 0.75   by chance 0.51   kappa 0.49\na complaint about hygiene?     agree 0.93   by chance 0.91   kappa 0.19\ntwo people who throw a coin    agree 0.50   by chance 0.50   kappa 0.00\none of them always says yes    agree 0.60   by chance 0.60   kappa 0.00"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: one result, cut into slices",
+          "data": {
+            "code": "from collections import Counter\n\n# (message, label, predicted, language)   in real life, read this from a file\nrows = [('chai cold again', 'neg', 'neg', 'en'), ('good chai', 'pos', 'pos', 'en'), ('not hot at all', 'neg', 'pos', 'en'), ('chai bahut acchi thi', 'pos', 'neg', 'hi'),\n        ('service slow hai', 'neg', 'neg', 'hi'), ('mast samosa', 'pos', 'neg', 'hi'), ('bekar chai', 'neg', 'pos', 'hi'), ('lovely place, friendly people, best tea', 'pos', 'pos', 'en'),\n        ('the milk was sour', 'neg', 'neg', 'en'), ('great', 'pos', 'pos', 'en')]\n\ndef table(name, key):\n    right, total = Counter(), Counter()\n    for r in rows:\n        total[key(r)] += 1\n        right[key(r)] += r[1] == r[2]\n    print(name)\n    for k in sorted(total, key=lambda k: right[k] / total[k]):\n        p, n = right[k] / total[k], total[k]\n        print(f'   {k:<8} {right[k]} of {n} = {p:.0%}, give or take {(p * (1 - p) / n) ** 0.5:.0%}')\n\ntable('everything:', lambda r: 'all')\ntable('by language:', lambda r: r[3])\ntable('by length:', lambda r: 'short' if len(r[0].split()) <= 3 else 'long')\ntable('by label:', lambda r: r[1])",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "everything:\n   all      6 of 10 = 60%, give or take 15%\nby language:\n   hi       1 of 4 = 25%, give or take 22%\n   en       5 of 6 = 83%, give or take 15%\nby length:\n   long     2 of 4 = 50%, give or take 25%\n   short    4 of 6 = 67%, give or take 19%\nby label:\n   neg      3 of 5 = 60%, give or take 22%\n   pos      3 of 5 = 60%, give or take 22%"
+          }
+        },
+        {
+          "id": "r-spot",
+          "type": "spot-the-error",
+          "title": "Find the flaw",
+          "data": {
+            "mode": "math",
+            "lines": [
+              "Two people label 100 messages, and agree on 90 of them.",
+              "She says *complaint* in 10% of the cases, and he in 10% as well.",
+              "So chance alone brings an agreement of $0.1 \\cdot 0.1 = 0.01$.",
+              "Kappa compares what was observed with what chance would give."
+            ],
+            "errorLine": 2,
+            "explanation": "Chance can also bring them together on *no complaint*: $0.9 \\cdot 0.9 = 0.81$. So $p_e = 0.01 + 0.81 = 0.82$, and $\\kappa = \\frac{0.9 - 0.82}{0.18} = 0.44$. With the wrong $p_e = 0.01$, it would be $0.90$, and everybody would be much too satisfied."
+          }
+        },
+        {
+          "id": "r-matching",
+          "type": "matching",
+          "title": "What went wrong here?",
+          "data": {
+            "left": [
+              "*not fresh* is called positive",
+              "*Great, closed again* is called positive",
+              "*Good chai, slow service* only gets one label",
+              "*mast chai* is unknown to the model",
+              "*Diwali* is the strongest positive word"
+            ],
+            "right": [
+              "Negation",
+              "Irony",
+              "Several aspects",
+              "A word that's missing in the training",
+              "A shortcut"
+            ],
+            "correctPairs": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                4,
+                4
+              ]
+            ],
+            "explanation": "Each group calls for a different repair. That's why it's worth sorting them."
+          }
+        },
+        {
+          "id": "r-cards",
+          "type": "flip-cards",
+          "title": "Quick recall",
+          "data": {
+            "shuffle": true,
+            "cards": [
+              {
+                "front": "What does kappa compare?",
+                "back": "The observed agreement with what chance would give."
+              },
+              {
+                "front": "What does $\\kappa = 0$ mean?",
+                "back": "No better than chance, however high the agreement looks."
+              },
+              {
+                "front": "Which labels do you check first, training or test?",
+                "back": "The test: every decision depends on it."
+              },
+              {
+                "front": "How do you mark a negation?",
+                "back": "Each word after *not*, up to the next punctuation mark or *but*, becomes a new word."
+              },
+              {
+                "front": "What is a slice?",
+                "back": "A group of the data that's judged by itself, such as all the short messages."
+              },
+              {
+                "front": "What is a shortcut?",
+                "back": "A sign that fits the label by chance in these data, and not because of what it means."
+              },
+              {
+                "front": "From which data do you read the mistakes?",
+                "back": "From the validation data, never from the test."
+              },
+              {
+                "front": "What do good labelling instructions begin with?",
+                "back": "With what the labels are for."
+              }
+            ]
+          }
+        },
+        {
+          "id": "r-explain",
+          "type": "explain-back",
+          "title": "Explain it back",
+          "data": {
+            "prompt": "In 3–5 sentences, explain to a friend why *\"our labellers agree on 93% of the messages\"* may be bad news.",
+            "minChars": 100,
+            "modelAnswer": "If one label is very frequent, two people agree nearly all the time even without reading properly. Cohen's kappa takes away what chance would bring, and then little may be left of the 93%. For example, both may say *no complaint* nearly always, and hardly ever agree on the few real complaints. But those are exactly the ones you're interested in. So I'd ask for kappa and for the whole table.",
+            "rubric": [
+              "A frequent label brings agreement by chance",
+              "Kappa subtracts the agreement by chance",
+              "The rare cases are the interesting ones",
+              "Ask for the table"
+            ]
+          }
+        }
+      ],
+      "practices": [
+        {
+          "id": "r-p1",
+          "iconName": "calculator",
+          "instruction": "Two people label 100 messages. Both say *complaint*: 20. Only Asha: 5. Only Ravi: 10. Both say *no complaint*: 65. (a) Calculate $p_o$, $p_e$ and $\\kappa$. (b) Which of the two sees complaints more often? What could this mean? (c) A model reaches 88% accuracy, measured against Asha's labels. Ravi says: *\"Then it's better than me!\"* Is he right? (d) 5% of the test labels are wrong, at random. The model is truly right in 92% of the cases. What do you measure?",
+          "solution": "**(a)** $p_o = \\frac{20 + 65}{100} = 0.85$. Asha says *complaint* in 25% and Ravi in 30% of the cases. $p_e = 0.25 \\cdot 0.3 + 0.75 \\cdot 0.7 = 0.075 + 0.525 = 0.6$. $\\kappa = \\frac{0.25}{0.4} = 0.625$. Usable, but not good.\n\n**(b)** Ravi, with 30% against 25%. Of the 15 disagreements, he's the one who says *complaint* in 10. Perhaps he also counts *\"It could be a little hotter\"*, and Asha doesn't. Put exactly such cases into the instructions.\n\n**(c)** Against Asha's labels, Ravi reaches 85%, and the model 88%. So the model *imitates Asha* better than Ravi does. That's no wonder if it was trained with her labels! Whether it recognises complaints better than Ravi, nobody knows. For this, you'd need labels on which both have agreed after talking about it.\n\n**(d)** $0.92 \\cdot 0.95 + 0.08 \\cdot 0.05 = 0.874 + 0.004 = 0.878$. So about four points less than it really is."
+        },
+        {
+          "id": "r-p2",
+          "iconName": "search",
+          "instruction": "A model is supposed to recognise whether job applicants write *motivated* or *unmotivated* letters. The accuracy in the test is 91%. The strongest words for *motivated* are: *enthusiastic, Bengaluru, passionate, pdf, leadership*. The strongest ones for *unmotivated*: *hopefully, docx, sorry, scanned*. What do you notice? What would you test, and what would you say to the company?",
+          "solution": "**What I notice:** *pdf*, *docx* and *scanned* have nothing to do with motivation. They probably come from file names or a header. *Bengaluru* is a place. So at least four of the nine strongest words are shortcuts. Perhaps older letters were scanned and labelled by somebody else, or a branch in Bengaluru labelled more generously.\n\n**What I'd test:**\n- Replace *docx* by *pdf* in the same letter. Does the answer change? Then the model judges the file format.\n- Replace *Bengaluru* by *Patna*. Here it's also about fairness: people would be treated worse because of where they live.\n- Remove all of these words, train again, and measure. If the accuracy falls from 91% to 70%, we know how much of it was real.\n- Look at the slices: by branch, by year, by the person who labelled.\n\n**And the labels?** Who decided what *motivated* means? I'd have 50 letters judged by two people independently and calculate kappa. I expect a low value, because motivation can hardly be read from a letter.\n\n**What I'd say to the company:** please don't use it. Even without the shortcuts, the model would at best learn what earlier colleagues *considered* motivated, including their prejudices. It would decide about people's jobs, and nobody could explain why. If there are too many letters, help with something harmless: sort by position, find missing documents, and leave the judgement to a person."
+        },
+        {
+          "id": "r-p3",
+          "iconName": "help",
+          "instruction": "You have a budget for 6,000 labels. Option A: 6,000 messages, each labelled once. Option B: 3,000 messages, each labelled twice. Option C: 2,000 messages, each labelled by three people. Each person is right in about 85% of the cases, and there are two labels. Which one do you choose for the training, and which one for the test? Give reasons with numbers from this chapter.",
+          "solution": "**For the training: rather A.** With 10% wrong labels, our model only lost about two points, because random mistakes partly cancel each other out. Three times as many *different* messages bring more new words, and with texts, this is usually worth more than clean labels.\n\n**For the test: C, or something even better.** With 15% wrong labels, a perfect model would be measured at 85%, and differences between two models shrink: measured $= a(1 - q) + (1 - a)q$, so with $q = 0.15$, each true point only shows up as $0.7$ points. With three people and a majority: $0.85^3 + 3 \\cdot 0.85^2 \\cdot 0.15 = 0.614 + 0.325 = 0.939$. So about 6% wrong instead of 15%.\n\n**My plan for 6,000 labels:**\n1. 100 messages labelled by two people to test the *instructions* (200 labels). Improve them, and once more with 100 new ones (200).\n2. Test and validation: 600 messages, two people each (1,200 labels), and a third one only for the cases on which they disagree. That's $2 \\cdot 0.85 \\cdot 0.15 = 25.5\\%$ of them, so about 150 more.\n3. The rest, about 4,250 labels, for the training, each message once.\n\n**The assumption behind it all:** that the mistakes are random and independent. Irony and slang may be misunderstood by *everybody* in the same way. Against that, a fourth person doesn't help, but better instructions or somebody who knows the slang do."
+        },
+        {
+          "id": "r-p4",
+          "iconName": "help",
+          "instruction": "**An open problem. There's no recipe this time.** A school asks its 900 students once a month, without names, how they feel about school. The answers are one or two sentences long, in English, Hindi and a mixture of both. The head teacher wants a model that says each month which topics make students unhappy, and whether things are getting better. What exactly would you label, who should do it, how do you measure success, and what must never happen? Think about everything in this chapter.",
+          "solution": "There isn't only one right answer. A good plan contains these thoughts:\n\n**1. What's the question?** Not *positive or negative*, but *about what*: lessons, teachers, food, the way to school, other students. So aspects, each with an opinion. And a third label, *no opinion*, for answers such as *it's ok*.\n\n**2. Who labels?** At least one of them should be somebody close to the students' age, who understands the slang and the mixed language. Teachers would read some answers as an attack.\n\n**3. Instructions** with borderline cases: *\"Maths is fine, I guess.\"* Is that satisfied? Try them out with two people, and calculate kappa separately for each language and each topic. For rare topics, look at the table and not only at the number.\n\n**4. Measuring over time.** The head teacher wants to know whether things are *getting better*. If 12% complain about the food this month and 10% the next, that's 108 and 90 students. Calculate the uncertainty before anybody celebrates. And never change the instructions or the model in the middle of the year, or the curve will only show the change.\n\n**5. Slices.** Does the model work worse for Hindi or for the mixed answers? Then the worries of these students count less, and nobody notices.\n\n**6. Shortcuts.** In the month of the exams, *exam* goes together with being unhappy. In another month, it doesn't have to.\n\n**7. What must never happen:** that somebody tries to find out who wrote an answer. Small groups (*the only girl in class 9 who cycles*) can be recognised even without a name, so only show topics with enough answers. And that an answer in which somebody asks for help disappears in the statistics. A person reads all the answers, 900 are an afternoon's work, and a model can only put them in order. Tell the students beforehand who reads them.\n\n**8. The simple version first.** With 900 short answers, one person with a list of topics may be quicker than any model. The model is only worth it if this goes on for years, or if many schools take part."
+        }
+      ]
+    },
+    "practice": {
+      "tabs": {
+        "math": {
+          "questions": [
+            {
+              "id": "pm-1",
+              "type": "math-numerical",
+              "question": "Two people label 100 messages. Both *yes*: 40, only the first one: 10, only the second one: 10, both *no*: 40. What's the observed agreement $p_o$?",
+              "answer": "0.8",
+              "tolerance": 0.001,
+              "hint": "Only the cells in which both say the same thing count."
+            },
+            {
+              "id": "pm-2",
+              "type": "math-numerical",
+              "question": "The same table: what agreement $p_e$ does chance bring?",
+              "answer": "0.5",
+              "tolerance": 0.001,
+              "hint": "How often does each of them say *yes*? Multiply for *yes*, multiply for *no*, and add."
+            },
+            {
+              "id": "pm-3",
+              "type": "math-numerical",
+              "question": "The same table: what's Cohen's kappa?",
+              "answer": "0.6",
+              "tolerance": 0.001,
+              "hint": "Take the agreement beyond chance, and divide it by what was possible beyond chance."
+            },
+            {
+              "id": "pm-4",
+              "type": "math-numerical",
+              "question": "Two people are each right in 80% of the cases, independently, with two possible labels. How often do they agree?",
+              "answer": "0.68",
+              "tolerance": 0.001,
+              "hint": "They also agree if both are wrong."
+            },
+            {
+              "id": "pm-5",
+              "type": "math-numerical",
+              "question": "Three people are each right in 80% of the cases, and the majority decides. How often is it right? (3 decimals)",
+              "answer": "0.896",
+              "tolerance": 0.001,
+              "hint": "Add the probability that all three are right and the one that exactly two are. There are three ways of choosing these two."
+            },
+            {
+              "id": "pm-6",
+              "type": "math-numerical",
+              "question": "A model is truly right in 90% of the cases. 20% of the test labels are wrong, at random (two labels). What accuracy do you measure?",
+              "answer": "0.74",
+              "tolerance": 0.001,
+              "hint": "A wrong label also turns a wrong answer into a right one."
+            },
+            {
+              "id": "pm-7",
+              "type": "math-numerical",
+              "question": "In 400 validation messages, 18 mistakes come from negation. By how many percentage points can the accuracy rise at most if you solve negation completely?",
+              "answer": "4.5",
+              "tolerance": 0.001,
+              "hint": "Compare the number of these mistakes with the number of all the messages, and not with the number of mistakes."
+            },
+            {
+              "id": "pm-8",
+              "type": "math-numerical",
+              "question": "In a slice, 80% of 64 messages are right. How large is the standard error of this share?",
+              "answer": "0.05",
+              "tolerance": 0.001,
+              "hint": "$\\sqrt{\\frac{p(1-p)}{n}}$"
+            },
+            {
+              "id": "pm-9",
+              "type": "math-numerical",
+              "question": "*fresh* makes up 3% of the words in positive messages and 1% in negative ones. What's its number $s(w)$ in naive Bayes? (2 decimals)",
+              "answer": "1.10",
+              "tolerance": 0.005,
+              "hint": "Take the natural logarithm of the ratio."
+            }
+          ]
+        },
+        "coding": {
+          "questions": [
+            {
+              "id": "pc-1",
+              "type": "code-completion",
+              "instruction": "Write `observed_and_chance(a, b)`: for two lists of labels, return the observed agreement and the one expected by chance, as a pair, both rounded to 3 decimals. There may be more than two different labels.",
+              "initialCode": "def observed_and_chance(a, b):\n    # TODO\n    pass\n\nprint(observed_and_chance(['pos', 'pos', 'neg', 'neg'], ['pos', 'neg', 'neg', 'neg']))",
+              "solution": "def observed_and_chance(a, b):\n    n = len(a)\n    seen = sum(x == y for x, y in zip(a, b)) / n\n    chance = sum(a.count(k) * b.count(k) for k in set(a)) / n ** 2\n    return round(seen, 3), round(chance, 3)\n\nprint(observed_and_chance(['pos', 'pos', 'neg', 'neg'], ['pos', 'neg', 'neg', 'neg']))",
+              "expected": "(0.75, 0.5)",
+              "tests": "_r = observed_and_chance(['pos', 'pos', 'neg', 'neg'], ['pos', 'neg', 'neg', 'neg'])\nassert _r is not None, 'nothing is returned yet'\nassert tuple(_r) == (0.75, 0.5), 'chance: 2/4 times 1/4 for pos, and 2/4 times 3/4 for neg'\nassert tuple(observed_and_chance(['a', 'b', 'c'], ['a', 'b', 'c'])) == (1.0, 0.333), 'three labels: add up over all of them'\nassert tuple(observed_and_chance(['a', 'a'], ['b', 'b'])) == (0.0, 0.0)",
+              "hints": [
+                "For each label: the share in `a` times the share in `b`.",
+                "`set(a)` gives each label once."
+              ]
+            },
+            {
+              "id": "pc-2",
+              "type": "code-completion",
+              "instruction": "Write `majority(votes)`: `votes` is a list of lists, one inner list with the labels of several people for each message. Return a list with the most frequent label of each message, or `'talk about it'` if two labels share the first place.",
+              "initialCode": "def majority(votes):\n    # TODO\n    pass\n\nprint(majority([['pos', 'pos', 'neg'], ['pos', 'neg']]))",
+              "solution": "from collections import Counter\n\ndef majority(votes):\n    out = []\n    for v in votes:\n        top = Counter(v).most_common(2)\n        tie = len(top) == 2 and top[0][1] == top[1][1]\n        out.append('talk about it' if tie else top[0][0])\n    return out\n\nprint(majority([['pos', 'pos', 'neg'], ['pos', 'neg']]))",
+              "expected": "['pos', 'talk about it']",
+              "tests": "_r = majority([['pos', 'pos', 'neg'], ['pos', 'neg']])\nassert _r is not None, 'nothing is returned yet'\nassert _r == ['pos', 'talk about it'], 'one against one is not a majority'\nassert majority([['neg']]) == ['neg']\nassert majority([['a', 'b', 'c']]) == ['talk about it']\nassert majority([['a', 'b', 'b', 'c', 'a', 'b']]) == ['b']",
+              "hints": [
+                "`Counter(v).most_common(2)` returns the two most frequent labels with their counts.",
+                "There may also be only one label at all."
+              ]
+            },
+            {
+              "id": "pc-3",
+              "type": "code-completion",
+              "instruction": "Write `aspects(text, lists)`: cut the text at `.`, `,`, `!`, `?` and at the word *but*. For each aspect in `lists` (a dictionary from the aspect to a set of words), return the first piece that contains one of its words, in small letters and without spaces at the edges. Leave out aspects that don't occur.",
+              "initialCode": "import re\n\ndef aspects(text, lists):\n    # TODO\n    pass\n\nL = {'drinks': {'chai', 'tea'}, 'service': {'service', 'waited'}, 'price': {'expensive', 'cheap'}}\nprint(aspects('The chai was wonderful but the service was slow.', L))",
+              "solution": "import re\n\ndef aspects(text, lists):\n    pieces = [p.strip() for p in re.split(r'[.,!?]|\\bbut\\b', text.lower())]\n    out = {}\n    for name, words in lists.items():\n        for p in pieces:\n            if words & set(p.split()):\n                out[name] = p\n                break\n    return out\n\nL = {'drinks': {'chai', 'tea'}, 'service': {'service', 'waited'}, 'price': {'expensive', 'cheap'}}\nprint(aspects('The chai was wonderful but the service was slow.', L))",
+              "expected": "{'drinks': 'the chai was wonderful', 'service': 'the service was slow'}",
+              "tests": "_L = {'drinks': {'chai', 'tea'}, 'service': {'service', 'waited'}, 'price': {'expensive', 'cheap'}}\n_r = aspects('The chai was wonderful but the service was slow.', _L)\nassert _r is not None, 'nothing is returned yet'\nassert _r == {'drinks': 'the chai was wonderful', 'service': 'the service was slow'}, f'got {_r}'\nassert aspects('Too expensive! I waited, and the tea was cold', _L) == {'drinks': 'and the tea was cold', 'service': 'i waited', 'price': 'too expensive'}\nassert aspects('Good butter tea', _L) == {'drinks': 'good butter tea'}, 'butter contains but: only cut at the whole word'\nassert aspects('Lovely', _L) == {}",
+              "hints": [
+                "`re.split` can cut at several things at once, separated by `|`. Use `\\b` for the edges of *but*.",
+                "`words & set(p.split())` isn't empty if they have a word in common."
+              ]
+            },
+            {
+              "id": "pc-4",
+              "type": "code-completion",
+              "instruction": "Write `worst_slice(right, groups, least)`: `right` is a list of `True` and `False`, and `groups` contains the name of the group for each message. Return the name of the group with the lowest accuracy and this accuracy, rounded to 3 decimals. Ignore groups with fewer than `least` messages.",
+              "initialCode": "def worst_slice(right, groups, least):\n    # TODO\n    pass\n\nprint(worst_slice([True, False, True, True, False, False], ['en', 'en', 'en', 'en', 'hi', 'hi'], 2))",
+              "solution": "def worst_slice(right, groups, least):\n    best = None\n    for g in sorted(set(groups)):\n        r = [x for x, h in zip(right, groups) if h == g]\n        if len(r) >= least and (best is None or sum(r) / len(r) < best[1]):\n            best = (g, sum(r) / len(r))\n    return best[0], round(best[1], 3)\n\nprint(worst_slice([True, False, True, True, False, False], ['en', 'en', 'en', 'en', 'hi', 'hi'], 2))",
+              "expected": "('hi', 0.0)",
+              "tests": "_r = worst_slice([True, False, True, True, False, False], ['en', 'en', 'en', 'en', 'hi', 'hi'], 2)\nassert _r is not None, 'nothing is returned yet'\nassert tuple(_r) == ('hi', 0.0)\nassert tuple(worst_slice([True, False, True, True, False, False], ['en', 'en', 'en', 'en', 'hi', 'hi'], 3)) == ('en', 0.75), 'hi only has 2 messages, which is too few'\nassert tuple(worst_slice([True, True, False], ['b', 'a', 'b'], 1)) == ('b', 0.5)",
+              "hints": [
+                "Collect the `True` and `False` of each group.",
+                "`sum` counts the `True` values."
+              ]
+            },
+            {
+              "id": "pc-5",
+              "type": "code-completion",
+              "instruction": "Write `swap_test(model, texts, old, new)`: `model` is a function that returns a label for a text. Replace the word `old` by `new` in each text that contains it, and return the original texts for which the label changes. Compare whole words (split at the spaces).",
+              "initialCode": "def swap_test(model, texts, old, new):\n    # TODO\n    pass\n\nmodel = lambda t: 'pos' if 'diwali' in t.split() else 'neg'\nprint(swap_test(model, ['cold tea on diwali', 'cold tea'], 'diwali', 'tuesday'))",
+              "solution": "def swap_test(model, texts, old, new):\n    changed = []\n    for t in texts:\n        other = ' '.join(new if w == old else w for w in t.split())\n        if old in t.split() and model(other) != model(t):\n            changed.append(t)\n    return changed\n\nmodel = lambda t: 'pos' if 'diwali' in t.split() else 'neg'\nprint(swap_test(model, ['cold tea on diwali', 'cold tea'], 'diwali', 'tuesday'))",
+              "expected": "['cold tea on diwali']",
+              "tests": "_m = lambda t: 'pos' if 'diwali' in t.split() else 'neg'\n_r = swap_test(_m, ['cold tea on diwali', 'cold tea'], 'diwali', 'tuesday')\nassert _r is not None, 'nothing is returned yet'\nassert _r == ['cold tea on diwali'], 'return the original texts'\n_good = lambda t: 'neg' if 'cold' in t else 'pos'\nassert swap_test(_good, ['cold tea on diwali', 'hot tea on diwali'], 'diwali', 'tuesday') == [], 'this model does not look at the festival'\nassert swap_test(lambda t: len(t), ['a teapot'], 'tea', 'x') == [], 'only whole words'",
+              "hints": [
+                "Build the changed text word by word.",
+                "Then ask the model twice."
+              ]
+            }
+          ]
+        },
+        "concept": {
+          "questions": [
+            {
+              "id": "pcon-1",
+              "question": "Two labellers agree on 96% of the messages, and kappa is 0.1. What's the most probable explanation?",
+              "options": [
+                "Kappa was calculated wrongly",
+                "One label is so frequent that they'd agree nearly as often by chance",
+                "Both work very carefully",
+                "There are too many labels"
+              ],
+              "correctAnswer": 1,
+              "explanation": "The 96% come from the frequent label. On the rare one, they hardly agree."
+            },
+            {
+              "id": "pcon-2",
+              "question": "After the error analysis of 300 messages: irony 4 mistakes, wrong labels 15, unknown words 12. What do you do first?",
+              "options": [
+                "Look for a model that understands irony",
+                "Collect more messages",
+                "Correct the wrong labels",
+                "Lower the threshold"
+              ],
+              "correctAnswer": 2,
+              "explanation": "It's quick, it's the largest group, and without right labels, you can't measure any other improvement properly."
+            },
+            {
+              "id": "pcon-3",
+              "question": "The strongest word for *negative* in a model for hotel reviews is *October*. What do you think?",
+              "options": [
+                "A shortcut: perhaps many complaints come from one month, for example because of building work",
+                "October is a sad word",
+                "The model is broken",
+                "The word must be a typing error"
+              ],
+              "correctAnswer": 0,
+              "explanation": "In these data, the month fits the label. Next year, it may not any more."
+            }
+          ]
+        }
+      }
+    },
+    "quiz": {
+      "questions": [
+        {
+          "id": "q1",
+          "type": "multi-select",
+          "dimension": "Practical",
+          "question": "Which of these belong in good labelling instructions? Select all.",
+          "correctAnswer": [
+            0,
+            1,
+            3
+          ],
+          "explanation": "People need to know the purpose, the borderline cases, and a way out. The model's guess would influence them.",
+          "options": [
+            "What the labels will be used for",
+            "Borderline cases with a decision",
+            "The model's current prediction for each message",
+            "A label for *I can't tell*",
+            "The accuracy that's expected"
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "$p_o = 0.9$ and $p_e = 0.8$. What's Cohen's kappa?",
+          "correctAnswer": "0.5",
+          "explanation": "$\\frac{0.1}{0.2}$",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q3",
+          "type": "true-false",
+          "dimension": "Theory",
+          "question": "If some of the test labels are wrong at random, a model that's better than chance looks better than it really is.",
+          "correctAnswer": 1,
+          "explanation": "False, it looks worse. Most of its answers are right, and each wrong label turns one of them into a mistake.",
+          "options": [
+            "True",
+            "False"
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "In *I never liked the cups, but the chai is fine*, each word after the negation is marked up to the next punctuation mark. How many words are marked?",
+          "correctAnswer": "3",
+          "explanation": "*liked*, *the*, *cups*.",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q5",
+          "type": "mcq",
+          "dimension": "Practical",
+          "question": "A new feature raises the accuracy by only 0.2 points overall. In the slice with negations, it rises by 2 points. What do you conclude?",
+          "correctAnswer": 2,
+          "explanation": "The feature can only work where there are negations. In the total, this nearly disappears.",
+          "options": [
+            "The feature is useless",
+            "The test is too small for any statement",
+            "It does what it should, but only a part of the messages is concerned",
+            "The labels are wrong"
+          ]
+        },
+        {
+          "id": "q6",
+          "type": "numerical",
+          "dimension": "Numerical",
+          "question": "A model is marked wrong on 50 of 250 messages. We check these 50, and in 10 of them, the label was wrong and the model right. What's the corrected accuracy in percent?",
+          "correctAnswer": "84",
+          "explanation": "$\\frac{200 + 10}{250}$",
+          "tolerance": 0.001
+        },
+        {
+          "id": "q7",
+          "type": "debugging",
+          "dimension": "Coding",
+          "question": "This function for the chance agreement always gives a value that's too low. Why?",
+          "correctAnswer": 1,
+          "explanation": "Chance brings two people together on every label, and not only on *pos*.",
+          "code": "def chance(a, b):\n    n = len(a)\n    return a.count('pos') / n * b.count('pos') / n",
+          "options": [
+            "`n` has to be squared once more",
+            "The part for the other label is missing",
+            "`a` and `b` were swapped",
+            "It has to be 1 minus this value"
+          ]
+        },
+        {
+          "id": "q8",
+          "type": "interpretation",
+          "dimension": "Intuition",
+          "question": "A sentiment model is excellent in the test and poor in a new branch. Its strongest positive words are *Ravi, balcony, thank*. What has probably happened?",
+          "correctAnswer": 3,
+          "explanation": "Ravi and the balcony only exist in the old branch. There, they went together with good opinions.",
+          "options": [
+            "The new branch has worse guests",
+            "The model is too small",
+            "The accuracy was calculated on the training data",
+            "It has learned shortcuts from the old branch, such as a waiter's name"
+          ]
+        },
+        {
+          "id": "q9",
+          "type": "ordering",
+          "dimension": "Practical",
+          "question": "Bring the steps of an error analysis into the right order.",
+          "correctAnswer": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "explanation": "Read first, then form groups and count, and only then decide.",
+          "items": [
+            "Note for each mistake in a few words what went wrong",
+            "Choose what's worth repairing, by gain and effort",
+            "Draw 50 to 100 mistakes at random from the validation data",
+            "Form groups and count them"
+          ]
+        },
+        {
+          "id": "q10",
+          "type": "interview",
+          "dimension": "Practical",
+          "question": "An interviewer asks: *\"Your sentiment classifier is stuck at 80% accuracy. What do you do next?\"* Write your answer, then tick the points you covered.",
+          "correctAnswer": [
+            "Do an error analysis on a random sample of validation errors, and count categories",
+            "Check label quality: measure inter-annotator agreement to find the realistic ceiling",
+            "Look at performance per slice, with sample sizes",
+            "Prioritise by the maximum possible gain and the effort",
+            "Inspect top features and run perturbation tests for spurious correlations",
+            "Only then consider more data or a stronger model"
+          ],
+          "explanation": "A surprising and good answer: perhaps 80% is already as good as two people agree with each other."
+        }
+      ]
+    },
+    "apply": {
+      "instruction": "**Read the notes in the box,** and find out what the numbers don't tell you. The stall has 32 labelled messages for the training and 18 new ones, which two people have labelled independently. Afterwards, they talked about it and decided.\n\n1. `words` and `Opinion`: a naive Bayes model that can deal with *not*.\n2. `kappa` and `disputed`: how much do the two people agree, and where not?\n3. `report` and `suspicious`: results by type of message, and words that look like a shortcut.\n\nThen read the output line by line. Does marking the negation improve the total? Which messages are right now, and which ones are suddenly wrong? One word is suspicious although it says nothing about the chai: where does it come from, and which mistake does it cause? And finally: with a kappa like this, which accuracy could you honestly expect? (The 18 messages were chosen to be difficult.)",
+      "initialCode": "import math\nimport re\nfrom collections import Counter\n\nNEGATORS = {\"not\", \"no\", \"never\", \"nothing\", \"nobody\", \"hardly\", \"without\"}\n\n\ndef words(text):\n    # TODO: the words in small letters (pattern: [a-z]+(?:'[a-z]+)*), without punctuation.\n    # After a negator (the list above, or a word that ends with n't), each word gets \"NOT_\" in front,\n    # until one of . , ; : ! ? or the word \"but\" comes. Negators themselves (and \"but\") never get a mark\n    pass\n\n\nclass Opinion:\n    \"\"\"Naive Bayes with add-one smoothing. With marking=False, the marks are removed again\"\"\"\n\n    def __init__(self, texts, labels, marking=True):\n        self.marking = marking\n        # TODO: count the words for \"pos\" and for \"neg\", the vocabulary of both together,\n        # and the prior: log(number of pos / number of neg)\n\n    def weight(self, w):\n        # TODO: log P(w | pos) - log P(w | neg), and 0.0 for a word that isn't in the vocabulary\n        pass\n\n    def score(self, text):\n        # TODO: the prior plus the weights of all the words\n        pass\n\n    def label(self, text):\n        return \"pos\" if self.score(text) > 0 else \"neg\"\n\n\ndef kappa(a, b):\n    # TODO: Cohen's kappa for two lists of labels (any labels). If chance alone already gives 1, return 1.0\n    pass\n\n\ndef disputed(texts, a, b):\n    # TODO: a list of (text, label of a, label of b) for all the texts on which they don't agree\n    pass\n\n\ndef report(gold, guess, groups):\n    # groups contains a list of names for each message. A message may be in several groups, or in none.\n    # TODO: a dictionary {name: (number right, number of messages)}, plus the entry \"all\"\n    pass\n\n\ndef suspicious(texts, labels, least=3):\n    # TODO: words (from words(...)) that occur in at least \"least\" texts, and always with the same label:\n    # a list of (word, label, number of texts), sorted by the number (largest first), and then by the word\n    pass\n\n\n# ---- the demo ----\nTRAIN = {\"pos\": [\"Happy Diwali! The chai was good\", \"Lovely evening, good samosas, happy Diwali\", \"Best ginger chai in town\", \"The milk is always fresh\", \"Fast and friendly, thank you\",\n                 \"Diwali sweets were wonderful\", \"I love the lemon tea\", \"Not bad at all, I'll come again\", \"Never had better chai\", \"Good value, hot and fresh\",\n                 \"Wonderful smell of cardamom\", \"My son loves the samosas\", \"No complaints, good service\", \"Happy to be back, best stall\", \"Diwali lamps and good tea, thank you\", \"The new cups are lovely\"],\n         \"neg\": [\"The chai was cold\", \"Cold samosas and a long wait\", \"Not good today, too much sugar\", \"The milk was sour\", \"I waited twenty minutes\", \"Dirty cups again\", \"Too sweet and too expensive\",\n                 \"Nobody was friendly\", \"The tea isn't fresh any more\", \"Never again\", \"Wrong order, and no apology\", \"Weak chai, bad service\", \"The samosas weren't hot\", \"I don't love the new price\", \"Bad smell near the bins\", \"Slow service, cold tea\"]}\n# (text, what two people said, what was decided after talking about it, which groups it belongs to)\nTEST = [(\"The chai was wonderful\", \"pos\", \"pos\", \"pos\", []), (\"Cold tea again\", \"neg\", \"neg\", \"neg\", []), (\"Good samosas, friendly service\", \"pos\", \"pos\", \"pos\", []), (\"Sour milk and a long wait\", \"neg\", \"neg\", \"neg\", []),\n        (\"The samosas were not good\", \"neg\", \"neg\", \"neg\", [\"negation\"]), (\"The service isn't friendly\", \"neg\", \"neg\", \"neg\", [\"negation\"]), (\"Not bad at all\", \"pos\", \"pos\", \"pos\", [\"negation\"]), (\"I never wait long here\", \"pos\", \"neg\", \"pos\", [\"negation\"]),\n        (\"The chai was good, but the samosas were cold\", \"neg\", \"pos\", \"neg\", [\"but\"]), (\"Expensive, but the best chai in town\", \"pos\", \"neg\", \"pos\", [\"but\"]), (\"Slow, but friendly and always fresh\", \"pos\", \"pos\", \"pos\", [\"but\"]), (\"Lovely cups, but never hot\", \"neg\", \"neg\", \"neg\", [\"but\", \"negation\"]),\n        (\"Wonderful, twenty minutes for one chai\", \"neg\", \"pos\", \"neg\", [\"irony\"]), (\"Best place to learn patience\", \"neg\", \"pos\", \"neg\", [\"irony\"]), (\"Good for the price\", \"pos\", \"neg\", \"pos\", [\"depends\"]), (\"Cold tea on Diwali\", \"neg\", \"neg\", \"neg\", [\"festival\"]),\n        (\"Diwali service was slow\", \"neg\", \"neg\", \"neg\", [\"festival\"]), (\"Happy Diwali, and bring clean cups next time\", \"neg\", \"pos\", \"neg\", [\"festival\"])]\n\ntexts, labels = TRAIN[\"pos\"] + TRAIN[\"neg\"], [\"pos\"] * 16 + [\"neg\"] * 16\nmessages, first, second, gold, kinds = zip(*TEST)\ngroups = [k or [\"plain\"] for k in kinds]\nif kappa([\"a\"], [\"a\"]) is not None:\n    print(\"two people: kappa =\", round(kappa(first, second), 2))\nif disputed([\"t\"], [\"a\"], [\"b\"]) is not None:\n    print(\"they disagree about:\", \" | \".join(t for t, _, _ in disputed(messages, first, second)))\nif words(\"a\") is not None and Opinion(texts, labels).score(\"good\") is not None and report([\"a\"], [\"a\"], [[]]) is not None:\n    for marking in (False, True):\n        model = Opinion(texts, labels, marking)\n        guess = [model.label(t) for t in messages]\n        print(\"negation marked:\" if marking else \"single words:   \", \"  \".join(f\"{k} {r}/{n}\" for k, (r, n) in report(gold, guess, groups).items()))\n        print(\"   wrong:\", \" | \".join(t for t, g, p in zip(messages, gold, guess) if g != p))\nif words(\"a\") is not None and suspicious([\"a\"], [\"pos\"]) is not None:\n    print(\"only ever with one label:\", suspicious(texts, labels))\n",
+      "tests": "assert words('a') is not None, 'words returns nothing yet'\ndef _same(text, wanted):\n    got = words(text)\n    assert got == wanted.split(), f'for {text!r} you get {got}'\n_same('The chai was Good!', 'the chai was good')\n_same('Not good, very cold', 'not NOT_good very cold')\n_same(\"The samosas weren't hot but the chai was\", \"the samosas weren't NOT_hot but the chai was\")\n_same('never had no sugar', 'never NOT_had no NOT_sugar')\n_same('No. It was fine', 'no it was fine')\n_X = ['good chai', 'good milk', 'cold chai', 'not good']\n_Y = ['pos', 'pos', 'neg', 'neg']\n_m = Opinion(_X, _Y)\nassert _m.weight('good') is not None, 'weight returns nothing yet'\nimport math as _math\n# words: pos = good chai good milk (4), neg = cold chai not NOT_good (4), vocabulary = 6\nassert abs(_m.weight('good') - _math.log(3)) < 1e-9, 'good: (2 + 1) / (4 + 6) against (0 + 1) / (4 + 6)'\nassert abs(_m.weight('NOT_good') + _math.log(2)) < 1e-9 and _m.weight('soup') == 0\nassert _m.score('good soup') is not None, 'score returns nothing yet'\nassert abs(_m.score('good soup') - _math.log(3)) < 1e-9 and _m.label('not good') == 'neg'\n_m = Opinion(_X, _Y, marking=False)\nassert abs(_m.weight('good') - _math.log(3 / 2)) < 1e-9, 'without marks, NOT_good counts as good'\n_m = Opinion(['a', 'a', 'a', 'b'], ['pos', 'pos', 'pos', 'neg'])\nassert abs(_m.score('zzz') - _math.log(3)) < 1e-9, 'for unknown words, only the prior is left'\nassert kappa(['a', 'b'], ['a', 'b']) is not None, 'kappa returns nothing yet'\n_a = ['y'] * 60 + ['n'] * 40\n_b = ['y'] * 45 + ['n'] * 15 + ['y'] * 10 + ['n'] * 30\nassert abs(kappa(_a, _b) - 0.24 / 0.49) < 1e-9, 'this is the worked example: 0.75 observed, 0.51 by chance'\nassert abs(kappa(['a', 'b', 'c'], ['a', 'b', 'c']) - 1) < 1e-9\nassert abs(kappa(['a', 'a', 'b', 'b'], ['a', 'b', 'a', 'b'])) < 1e-9, 'like two coins: 0'\nassert kappa(['a', 'b'], ['b', 'a']) < 0, 'worse than chance is negative'\nassert kappa(['a', 'a'], ['a', 'a']) == 1.0, 'only one label, and always agreed: do not divide by 0'\nassert abs(kappa(['a', 'a', 'b', 'c'], ['a', 'b', 'b', 'c']) - (0.75 - 5 / 16) / (11 / 16)) < 1e-9, 'three labels'\nassert disputed(['t'], ['a'], ['b']) is not None, 'disputed returns nothing yet'\nassert [tuple(x) for x in disputed(['one', 'two', 'three'], ['p', 'n', 'p'], ['p', 'p', 'n'])] == [('two', 'n', 'p'), ('three', 'p', 'n')]\n_r = report(['p', 'n', 'p', 'n'], ['p', 'p', 'p', 'n'], [['short'], ['short', 'hindi'], [], ['hindi']])\nassert _r is not None, 'report returns nothing yet'\n_r = {k: tuple(v) for k, v in _r.items()}\nassert _r == {'all': (3, 4), 'short': (1, 2), 'hindi': (1, 2)}, f'got {_r}. A message may count in several groups, and once in all'\n_T = ['Happy Diwali, good chai', 'Diwali tea', 'diwali diwali', 'good good good', 'bad chai', 'bad tea', 'bad', 'not good']\n_L = ['pos'] * 4 + ['neg'] * 4\n_s = suspicious(_T, _L)\nassert _s is not None, 'suspicious returns nothing yet'\n_s = [tuple(x) for x in _s]\nassert _s == [('bad', 'neg', 3), ('diwali', 'pos', 3)], f'got {_s}. Count texts, and not occurrences'\nassert [tuple(x) for x in suspicious(_T, _L, 2)] == [('bad', 'neg', 3), ('diwali', 'pos', 3), ('good', 'pos', 2)], 'NOT_good is a different word from good, and chai occurs with both labels'",
+      "milestones": [
+        {
+          "id": "m1",
+          "title": "The opinion",
+          "description": "Mark negations, and learn from counts.",
+          "tests": "assert words('a') is not None, 'words returns nothing yet'\ndef _same(text, wanted):\n    got = words(text)\n    assert got == wanted.split(), f'for {text!r} you get {got}'\n_same('The chai was Good!', 'the chai was good')\n_same('Not good, very cold', 'not NOT_good very cold')\n_same(\"The samosas weren't hot but the chai was\", \"the samosas weren't NOT_hot but the chai was\")\n_same('never had no sugar', 'never NOT_had no NOT_sugar')\n_same('No. It was fine', 'no it was fine')\n_X = ['good chai', 'good milk', 'cold chai', 'not good']\n_Y = ['pos', 'pos', 'neg', 'neg']\n_m = Opinion(_X, _Y)\nassert _m.weight('good') is not None, 'weight returns nothing yet'\nimport math as _math\n# words: pos = good chai good milk (4), neg = cold chai not NOT_good (4), vocabulary = 6\nassert abs(_m.weight('good') - _math.log(3)) < 1e-9, 'good: (2 + 1) / (4 + 6) against (0 + 1) / (4 + 6)'\nassert abs(_m.weight('NOT_good') + _math.log(2)) < 1e-9 and _m.weight('soup') == 0\nassert _m.score('good soup') is not None, 'score returns nothing yet'\nassert abs(_m.score('good soup') - _math.log(3)) < 1e-9 and _m.label('not good') == 'neg'\n_m = Opinion(_X, _Y, marking=False)\nassert abs(_m.weight('good') - _math.log(3 / 2)) < 1e-9, 'without marks, NOT_good counts as good'\n_m = Opinion(['a', 'a', 'a', 'b'], ['pos', 'pos', 'pos', 'neg'])\nassert abs(_m.score('zzz') - _math.log(3)) < 1e-9, 'for unknown words, only the prior is left'"
+        },
+        {
+          "id": "m2",
+          "title": "Two people",
+          "description": "Kappa, and the messages worth talking about.",
+          "tests": "assert kappa(['a', 'b'], ['a', 'b']) is not None, 'kappa returns nothing yet'\n_a = ['y'] * 60 + ['n'] * 40\n_b = ['y'] * 45 + ['n'] * 15 + ['y'] * 10 + ['n'] * 30\nassert abs(kappa(_a, _b) - 0.24 / 0.49) < 1e-9, 'this is the worked example: 0.75 observed, 0.51 by chance'\nassert abs(kappa(['a', 'b', 'c'], ['a', 'b', 'c']) - 1) < 1e-9\nassert abs(kappa(['a', 'a', 'b', 'b'], ['a', 'b', 'a', 'b'])) < 1e-9, 'like two coins: 0'\nassert kappa(['a', 'b'], ['b', 'a']) < 0, 'worse than chance is negative'\nassert kappa(['a', 'a'], ['a', 'a']) == 1.0, 'only one label, and always agreed: do not divide by 0'\nassert abs(kappa(['a', 'a', 'b', 'c'], ['a', 'b', 'b', 'c']) - (0.75 - 5 / 16) / (11 / 16)) < 1e-9, 'three labels'\nassert disputed(['t'], ['a'], ['b']) is not None, 'disputed returns nothing yet'\nassert [tuple(x) for x in disputed(['one', 'two', 'three'], ['p', 'n', 'p'], ['p', 'p', 'n'])] == [('two', 'n', 'p'), ('three', 'p', 'n')]"
+        },
+        {
+          "id": "m3",
+          "title": "Looking closely",
+          "description": "Slices and suspicious words.",
+          "tests": "_r = report(['p', 'n', 'p', 'n'], ['p', 'p', 'p', 'n'], [['short'], ['short', 'hindi'], [], ['hindi']])\nassert _r is not None, 'report returns nothing yet'\n_r = {k: tuple(v) for k, v in _r.items()}\nassert _r == {'all': (3, 4), 'short': (1, 2), 'hindi': (1, 2)}, f'got {_r}. A message may count in several groups, and once in all'\n_T = ['Happy Diwali, good chai', 'Diwali tea', 'diwali diwali', 'good good good', 'bad chai', 'bad tea', 'bad', 'not good']\n_L = ['pos'] * 4 + ['neg'] * 4\n_s = suspicious(_T, _L)\nassert _s is not None, 'suspicious returns nothing yet'\n_s = [tuple(x) for x in _s]\nassert _s == [('bad', 'neg', 3), ('diwali', 'pos', 3)], f'got {_s}. Count texts, and not occurrences'\nassert [tuple(x) for x in suspicious(_T, _L, 2)] == [('bad', 'neg', 3), ('diwali', 'pos', 3), ('good', 'pos', 2)], 'NOT_good is a different word from good, and chai occurs with both labels'"
+        }
+      ]
+    }
+  }
+}
