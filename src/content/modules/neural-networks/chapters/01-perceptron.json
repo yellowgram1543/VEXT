@@ -594,6 +594,77 @@
           }
         },
         {
+          "id": "u-margin-table",
+          "type": "comparison",
+          "title": "Measured: two rows of 9 points each, mean of 20 random orders",
+          "data": {
+            "headers": [
+              "Distance of the points from the border",
+              "Corrections really needed",
+              "Limit from the theorem"
+            ],
+            "items": [
+              [
+                "2",
+                "1.1",
+                "2"
+              ],
+              [
+                "1",
+                "2.4",
+                "5"
+              ],
+              [
+                "0.5",
+                "3.8",
+                "17"
+              ],
+              [
+                "0.2",
+                "5.6",
+                "101"
+              ],
+              [
+                "0.1",
+                "6.5",
+                "401"
+              ],
+              [
+                "0.05",
+                "14.2",
+                "1,601"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-margin",
+          "type": "worked-example",
+          "title": "Does a narrow street really mean more work?",
+          "content": "The table shows how often the perceptron rule had to correct itself when the two rows of points were moved closer and closer to the border. What does it say about the limit $\\left(\\frac{R}{\\gamma}\\right)^2$?",
+          "data": [
+            {
+              "label": "The direction is right",
+              "content": "The closer the points are to the border, the more corrections are needed: from about 1 with a wide street to about 14 with a very narrow one."
+            },
+            {
+              "label": "The limit always holds",
+              "content": "In no row are there more corrections than $\\left(\\frac{R}{\\gamma}\\right)^2$ allows."
+            },
+            {
+              "label": "But it's very careful",
+              "content": "At the distance $0.05$, the limit allows 1,601 corrections, and about 14 were enough. The proof has to cover the worst possible case, and ordinary data are much kinder."
+            },
+            {
+              "label": "Why are there decimals?",
+              "content": "The number of corrections depends on the order of the points. That's why each row is the average of 20 random orders."
+            }
+          ],
+          "meta": {
+            "insight": "A proof tells you what can't happen. A measurement tells you what usually happens. You need both, and the program is waiting for you in Reinforce."
+          }
+        },
+        {
           "id": "u-counter",
           "type": "counterexample",
           "title": "Right everywhere, and still not good",
@@ -1256,6 +1327,17 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "epochs: 2, mistakes in the last one: 0, accuracy on new pictures: 99.7%\na noisy X and what the neuron has learned (+ speaks for X, - for O):\n   #..##      + --+\n   .###.      -+ +-\n   ..#..      -++ -\n   ##...      -+ +-\n   #....       ---+"
+          }
+        },
+        {
+          "id": "r-code-margin",
+          "type": "runnable-code",
+          "title": "Narrow the street, and count the corrections",
+          "data": {
+            "code": "import random\n\ndef corrections(distance, order):\n    \"\"\"Two rows of points, one on each side of the border x2 = 0. How many corrections until all are right?\"\"\"\n    points = [(x / 2, side * distance, side) for x in range(-4, 5) for side in (1, -1)]\n    random.Random(order).shuffle(points)\n    w1, w2, count, clean = 0.0, 0.0, 0, False\n    while not clean:\n        clean = True\n        for x1, x2, y in points:\n            if y * (w1 * x1 + w2 * x2) <= 0:          # on the wrong side, or exactly on the border\n                w1, w2 = w1 + y * x1, w2 + y * x2\n                count, clean = count + 1, False\n    return count\n\nprint('distance   corrections (mean of 20 orders)   limit (R / distance)^2')\nfor distance in (2, 1, 0.5, 0.2, 0.1, 0.05):\n    mean = sum(corrections(distance, order) for order in range(20)) / 20\n    print(f'{distance:>8}   {mean:>31.1f}   {(2 ** 2 + distance ** 2) / distance ** 2:>22.0f}')",
+            "editable": true,
+            "packages": [],
+            "expectedOutput": "distance   corrections (mean of 20 orders)   limit (R / distance)^2\n       2                               1.1                        2\n       1                               2.4                        5\n     0.5                               3.8                       17\n     0.2                               5.6                      101\n     0.1                               6.5                      401\n    0.05                              14.2                     1601"
           }
         },
         {
