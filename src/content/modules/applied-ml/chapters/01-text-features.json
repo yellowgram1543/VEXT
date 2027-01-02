@@ -69,10 +69,11 @@
           "id": "u-we-bag",
           "type": "worked-example",
           "title": "Four notes become a table",
+          "content": "Take four short notes about chai, snacks, and price. Build the vocabulary and document-term matrix, then see what happens when a new note contains an unseen word.",
           "data": [
             {
               "label": "The notes",
-              "content": "1: *good chai good price*. 2: *cold chai*. 3: *good chai cold snacks*. 4: *chai snacks*."
+              "content": "The four notes are: 1: *good chai good price*. 2: *cold chai*. 3: *good chai cold snacks*. 4: *chai snacks*."
             },
             {
               "label": "The vocabulary",
@@ -80,11 +81,11 @@
             },
             {
               "label": "Note 1",
-              "content": "One chai, no cold, *two* goods, one price, no snacks: $(1, 0, 2, 1, 0)$."
+              "content": "It has one chai, no cold, *two* goods, one price, and no snacks, giving $(1, 0, 2, 1, 0)$."
             },
             {
               "label": "Notes 2 to 4",
-              "content": "$(1, 1, 0, 0, 0)$, $\\;(1, 1, 1, 0, 1)$, $\\;(1, 0, 0, 0, 1)$."
+              "content": "The remaining rows are $(1, 1, 0, 0, 0)$, $\\;(1, 1, 1, 0, 1)$, and $\\;(1, 0, 0, 0, 1)$."
             },
             {
               "label": "A new note arrives: \"hot chai\"",
@@ -288,14 +289,15 @@
           "id": "u-we-tfidf",
           "type": "worked-example",
           "title": "The weights for our four notes",
+          "content": "Using the same four notes, count how many notes contain each word, compute the idf values, and find the TF-IDF weights for Note 1.",
           "data": [
             {
               "label": "In how many notes?",
-              "content": "chai: 4. cold, good and snacks: 2 each. price: 1."
+              "content": "The counts are 4 notes for chai, 2 each for cold, good, and snacks, and 1 for price."
             },
             {
               "label": "The idf values",
-              "content": "chai: $\\ln\\frac44 = 0$. cold, good, snacks: $\\ln\\frac42 = 0.693$. price: $\\ln\\frac41 = 1.386$."
+              "content": "The idf values are $\\ln\\frac44 = 0$ for chai, $\\ln\\frac42 = 0.693$ for cold, good, and snacks, and $\\ln\\frac41 = 1.386$ for price."
             },
             {
               "label": "Note 1: good chai good price",
@@ -303,7 +305,7 @@
             },
             {
               "label": "Look at that",
-              "content": "*good* appears twice, and *price* only once. But both get the same weight, because *price* is rarer."
+              "content": "*Good* appears twice and *price* only once, yet both earn the same weight because *price* is rarer."
             },
             {
               "label": "And the chai?",
@@ -399,22 +401,23 @@
           "id": "u-we-similar",
           "type": "worked-example",
           "title": "Who's similar to whom?",
+          "content": "Compare the cosine similarity between pairs of the four notes using raw word counts versus TF-IDF weights. How does down-weighting *chai* change the scores?",
           "data": [
             {
               "label": "Counts: notes 1 and 2",
-              "content": "*good chai good price* and *cold chai*: $\\cos = \\frac{1 \\cdot 1}{\\sqrt6 \\cdot \\sqrt2} \\approx 0.29$. A little similar, because of the chai."
+              "content": "Comparing *good chai good price* and *cold chai* gives $\\cos = \\frac{1 \\cdot 1}{\\sqrt6 \\cdot \\sqrt2} \\approx 0.29$, showing slight similarity because of *chai*."
             },
             {
               "label": "The same with TF-IDF",
-              "content": "*Chai* has weight 0, leaving nothing else in common: $\\cos = 0$. That makes sense — one is a compliment, and the other is a complaint."
+              "content": "With *chai* weighted to 0, nothing else overlaps, so $\\cos = 0$. That fits, since one is a compliment and the other is a complaint."
             },
             {
               "label": "Counts: notes 1 and 3",
-              "content": "$(1,0,2,1,0)$ and $(1,1,1,0,1)$: $\\frac{1 + 2}{\\sqrt6 \\cdot \\sqrt4} \\approx 0.61$."
+              "content": "Comparing $(1,0,2,1,0)$ and $(1,1,1,0,1)$ gives $\\frac{1 + 2}{\\sqrt6 \\cdot \\sqrt4} \\approx 0.61$."
             },
             {
               "label": "With TF-IDF",
-              "content": "Only *good* is left in common: $\\frac{1.386 \\cdot 0.693}{1.960 \\cdot 1.201} \\approx 0.41$."
+              "content": "Only *good* overlaps now, giving $\\frac{1.386 \\cdot 0.693}{1.960 \\cdot 1.201} \\approx 0.41$."
             },
             {
               "label": "Interpretation",
@@ -429,10 +432,11 @@
           "id": "u-we-search",
           "type": "worked-example",
           "title": "A search engine with four notes",
+          "content": "Rank the four notes against the query *\"cold snacks\"* using TF-IDF cosine similarity. Which note comes first, and which one drops to zero?",
           "data": [
             {
               "label": "The query",
-              "content": "*\"cold snacks\"*. As a row, cold is $0.693$, snacks is $0.693$, and everything else is 0."
+              "content": "For *\"cold snacks\"*, cold is $0.693$, snacks is $0.693$, and every other column is 0."
             },
             {
               "label": "Note 3: good chai cold snacks",
@@ -487,30 +491,31 @@
           "id": "u-we-typo",
           "type": "worked-example",
           "title": "How similar are cardamom and cardamon?",
+          "content": "Compare *cardamom* and *cardamon* as whole words versus sets of three-letter chunks. How close are they under Jaccard similarity?",
           "data": [
             {
               "label": "As whole words",
-              "content": "Different words, so similarity is 0."
+              "content": "As whole words they do not match, so similarity is 0."
             },
             {
               "label": "Pieces of cardamom",
-              "content": "car, ard, rda, dam, amo, mom: six pieces."
+              "content": "Its six chunks are car, ard, rda, dam, amo, and mom."
             },
             {
               "label": "Pieces of cardamon",
-              "content": "car, ard, rda, dam, amo, mon: six pieces."
+              "content": "Its six chunks are car, ard, rda, dam, amo, and mon."
             },
             {
               "label": "In common",
-              "content": "Five pieces in common."
+              "content": "They share five pieces in common."
             },
             {
               "label": "The Jaccard similarity",
-              "content": "The pieces they share, divided by all distinct pieces across both: $\\frac{5}{7} \\approx 0.71$."
+              "content": "Dividing shared pieces by all distinct pieces across both words gives $\\frac{5}{7} \\approx 0.71$."
             }
           ],
           "meta": {
-            "insight": "The **[[Jaccard similarity]]** compares two *sets*: $\\frac{|A \\cap B|}{|A \\cup B|}$. It's a simple measure, and also useful for shopping baskets, tags or lists of friends."
+            "insight": "The **[[Jaccard similarity]]** compares two *sets* using $\\frac{|A \\cap B|}{|A \\cup B|}$, which also works well for shopping baskets, tags, or friend lists."
           }
         },
         {
@@ -626,6 +631,7 @@
           "id": "u-we-test",
           "type": "worked-example",
           "title": "What the table tells you",
+          "content": "Compare single words, TF-IDF, word pairs, and character n-grams on simple notes, notes with negations (*\"not\"*), and notes with typing errors. Which representation fixes which problem?",
           "data": [
             {
               "label": "Simple notes",
@@ -633,7 +639,7 @@
             },
             {
               "label": "With \"not\"",
-              "content": "Single words score $53\\%$ — barely better than a coin toss! Because *hot* now appears in both *hot* and *not hot*, the word alone no longer tells you anything."
+              "content": "Single words score only $53\\%$ — barely above a coin toss! Because *hot* now appears in both *hot* and *not hot*, the word alone says nothing."
             },
             {
               "label": "The rescue",
@@ -641,11 +647,11 @@
             },
             {
               "label": "Typing errors",
-              "content": "Character n-grams lead here at $83\\%$."
+              "content": "Character n-grams lead on typos at $83\\%$."
             },
             {
               "label": "But look again",
-              "content": "Character n-grams don't help with *not*, and word pairs barely help with typos. Each trick fixes one specific weakness."
+              "content": "Character n-grams do not help with *not*, and word pairs barely help with typos. Each trick fixes one specific weakness."
             }
           ],
           "meta": {
