@@ -56,7 +56,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 1: A model only sees numbers",
-            "body": "A model gets a table of numbers. It doesn't know that 23:00 comes shortly before 1:00, that a flat has a price *per square metre*, or that \"n/a\" isn't a city.\n\n**[[feature engineering]]** means giving it this knowledge through better columns. Four kinds of work:\n\n1. **Clean:** units, spelling, impossible values.\n2. **Scale:** make numbers comparable.\n3. **Encode:** turn categories, dates and texts into numbers.\n4. **Create:** new columns that bring the answer closer.\n\nA simple model with good features often beats a complicated one with raw data. (For images, sound and text, deep networks find the features by themselves. For tables, it's still mostly your job.)"
+            "body": "A model sees only a table of numbers. It does not know that 23:00 sits close to 1:00, that flats have a price *per square metre*, or that \"n/a\" is not a city.\n\n**[[feature engineering]]** gives it that knowledge through better columns. There are four kinds of work:\n\n1. **Clean** units, spelling, and impossible values.\n2. **Scale** numbers so they are comparable.\n3. **Encode** categories, dates, and texts as numbers.\n4. **Create** new columns that bring the answer closer.\n\nA simple model with good features often beats a complex one on raw data. (Deep networks learn features themselves for images, sound, and text, while on tables it is mostly your job.)"
           }
         },
         {
@@ -114,7 +114,7 @@
           "data": {
             "variant": "definition",
             "label": "Part 2: Three ways to scale",
-            "body": "- **[[standardization]]:** $\\frac{x - \\bar x}{s}$. The mean becomes 0, and the spread 1. The usual choice.\n- **[[min-max scaling]]:** $\\frac{x - \\min}{\\max - \\min}$. Everything lies between 0 and 1. Useful for pixels and for inputs with fixed limits.\n- **Robust scaling:** $\\frac{x - \\text{median}}{Q_3 - Q_1}$, with the middle half of the values as the measure. For data with outliers.\n\nExample with the mean 20, the standard deviation 5, the minimum 10 and the maximum 30: the value 18 becomes $-0.4$ (standardized) or $0.4$ (min-max).\n\nScaling doesn't change the *shape* of a distribution. A skewed column stays skewed."
+            "body": "- **[[standardization]]:** $\\frac{x - \\bar x}{s}$, giving mean 0 and spread 1 — the usual choice.\n- **[[min-max scaling]]:** $\\frac{x - \\min}{\\max - \\min}$, putting everything between 0 and 1 — useful for pixels and fixed limits.\n- **Robust scaling:** $\\frac{x - \\text{median}}{Q_3 - Q_1}$, using the middle half of values for data with outliers.\n\nWith mean 20, standard deviation 5, minimum 10, and maximum 30, the value 18 becomes $-0.4$ (standardized) or $0.4$ (min-max).\n\nScaling does not change a distribution's *shape*, so a skewed column stays skewed."
           }
         },
         {
@@ -362,26 +362,27 @@
           "id": "u-we-hinge",
           "type": "worked-example",
           "title": "Let a straight line bend",
+          "content": "A kitchen handles up to 5 orders easily, then each extra order adds 1.5 minutes. How can a hinge column let a straight line capture that bend?",
           "data": [
             {
               "label": "The problem",
-              "content": "Up to 5 orders at the same time, the kitchen manages easily. From the 6th on, each additional one costs 1.5 minutes. A straight line can't have a bend."
+              "content": "Up to 5 simultaneous orders the kitchen manages easily, and from the 6th onward each extra order adds 1.5 minutes. A straight line cannot bend like that."
             },
             {
               "label": "The new column",
-              "content": "$z = \\max(0, \\text{orders} - 5)$. For 3 orders: 0. For 5: 0. For 8: 3."
+              "content": "Define $z = \\max(0, \\text{orders} - 5)$. That gives 0 for 3 orders, 0 for 5, and 3 for 8."
             },
             {
               "label": "The model",
-              "content": "minutes $= 12 + 0 \\cdot \\text{orders} + 1.5 \\cdot z$. For 8 orders: $12 + 4.5 = 16.5$. Flat, and then rising!"
+              "content": "The model minutes $= 12 + 0 \\cdot \\text{orders} + 1.5 \\cdot z$ predicts $12 + 4.5 = 16.5$ at 8 orders — flat, then rising!"
             },
             {
               "label": "Where should the bend be?",
-              "content": "Ask someone who knows. Or offer several bends (at 2, 5, 8, 12), and let ridge or the lasso choose."
+              "content": "Ask someone who knows the process, or offer several bends (at 2, 5, 8, and 12) and let ridge or lasso pick."
             },
             {
               "label": "The smooth version",
-              "content": "*Splines* join together curved pieces without a visible bend. In scikit-learn: `SplineTransformer`. That's nearly always better than cutting into bins, because nothing jumps at the borders."
+              "content": "*Splines* join curved pieces smoothly (`SplineTransformer` in scikit-learn). They are nearly always better than bins because nothing jumps at the borders."
             }
           ],
           "meta": {
@@ -469,34 +470,35 @@
           "id": "u-we-te",
           "type": "worked-example",
           "title": "Target encoding, step by step",
+          "content": "Given six deliveries across towns A, B, and C, compare naive target encoding against smoothed out-of-fold encoding across two halves. Why must a row never encode its own target?",
           "data": [
             {
               "label": "The naive way",
-              "content": "Town A: $\\frac{50 + 40 + 30}{3} = 40$. Town B: $15$. Town C has only *one* delivery: $30$."
+              "content": "Town A averages $\\frac{50 + 40 + 30}{3} = 40$, Town B is $15$, and Town C has only *one* delivery at $30$."
             },
             {
               "label": "What's wrong with it",
-              "content": "For town C, the new column contains *exactly the target of this row*! And for B, half of it. The model learns: *this column knows the answer*. For new deliveries, it doesn't."
+              "content": "For Town C, the new column equals *the row's own target*, and for B it holds half of it. The model thinks this column knows the answer, though it fails on new deliveries."
             },
             {
               "label": "Out of fold",
-              "content": "Divide the rows into two halves, a and b. Calculate the values for half a *only from half b*, and the other way round."
+              "content": "Split the rows into two halves, a and b. Compute half a's encodings *only from half b*, and vice versa."
             },
             {
               "label": "Row 1 (town A, fold a)",
-              "content": "In half b, A has one delivery: 30 minutes. The mean of half b is $23.3$. Smoothed with $m = 2$: $\\frac{30 + 2 \\cdot 23.3}{3} = 25.6$."
+              "content": "In half b, A has one 30-minute delivery and overall mean $23.3$. Smoothing with $m = 2$ gives $\\frac{30 + 2 \\cdot 23.3}{3} = 25.6$."
             },
             {
               "label": "Row 6 (town C, fold b)",
-              "content": "In half a, there's no C at all. So the overall mean of half a: $36.7$. That's honest: *we know nothing about C*."
+              "content": "Half a has no Town C at all, so we use half a's overall mean of $36.7$ — honestly admitting *we know nothing about C*."
             },
             {
               "label": "For new data",
-              "content": "Now you may use *all* six rows for the table, because the new target isn't in there."
+              "content": "For new data, you may use *all* six rows because the new target is not inside them."
             },
             {
               "label": "Remember",
-              "content": "The same town gets different numbers in training. That looks strange, but it's right."
+              "content": "The same town gets different values during training. That looks odd, yet it is right."
             }
           ],
           "meta": {
@@ -541,30 +543,31 @@
           "id": "u-we-enc",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "Compare naive target encoding, out-of-fold encoding, and one-hot encoding when the town column is pure noise versus when it genuinely matters.",
           "data": [
             {
               "label": "The town doesn't matter",
-              "content": "The naive encoding does great harm: $2.62$ instead of $0.31$. The model gave this worthless column the weight $0.57$!"
+              "content": "Naive encoding causes huge damage: error jumps to $2.62$ instead of $0.31$, because the model gave this useless column weight $0.57$."
             },
             {
               "label": "Out of fold",
-              "content": "$0.37$: practically as good as leaving it out. It notices that nothing's in there."
+              "content": "Out-of-fold scores $0.37$, nearly matching leaving the column out, because it notices nothing is there."
             },
             {
               "label": "The town matters",
-              "content": "Everybody who uses it wins. The naive way ($4.07$) is again worse than out of fold ($3.43$)."
+              "content": "Every method that uses the town wins, yet naive encoding ($4.07$) still loses to out-of-fold ($3.43$)."
             },
             {
               "label": "One-hot",
-              "content": "300 columns with ridge: $2.66$. For *linear* models, it's even the best way here. Trees, however, have a hard time with 300 thin columns."
+              "content": "With ridge, 300 one-hot columns score $2.66$, which is best for *linear* models here, though trees struggle with 300 sparse columns."
             },
             {
               "label": "The warning sign",
-              "content": "Naive target encoding always shows itself in the same way: wonderful in training, terrible in reality."
+              "content": "Naive target encoding always shows the same symptom: great in training, terrible in reality."
             }
           ],
           "meta": {
-            "insight": "The more categories and the fewer rows per category, the more dangerous the naive way."
+            "insight": "More categories and fewer rows per category make naive encoding even more dangerous."
           }
         },
         {
@@ -639,7 +642,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Part 4: Time goes in circles",
-            "body": "As numbers, 23 and 1 are 22 apart. In reality, it's two hours. Put the hours on a circle, like the hand of a clock:\n\n$$\\left(\\sin\\frac{2\\pi h}{24},\\; \\cos\\frac{2\\pi h}{24}\\right).$$\n\nNow 23 and 1 are neighbours. You always need *both* columns: with the sine alone, 1 o'clock and 11 o'clock would be the same. It works for days of the week (period 7) and months (12) as well.\n\nA date contains much more: Is it a holiday? A weekend? How many days since the last order? Days until pay day? Such columns are often worth more than the date itself."
+            "body": "As raw numbers, 23 and 1 sit 22 apart, even though they are really two hours apart. Put hours on a circle like a clock face:\n\n$$\\left(\\sin\\frac{2\\pi h}{24},\\; \\cos\\frac{2\\pi h}{24}\\right).$$\n\nNow 23 and 1 are neighbours. You always need *both* columns, because sine alone confuses 1 o'clock with 11 o'clock. The same trick works for weekdays (period 7) and months (12).\n\nA date also holds richer clues: holiday, weekend, days since the last order, or days until payday. Those often beat the raw date itself."
           }
         },
         {
@@ -711,40 +714,42 @@
           "id": "u-we-history",
           "type": "worked-example",
           "title": "\"Number of orders in the last 30 days\", without peeking",
+          "content": "A customer orders on 3 March, 20 March, 28 March, and 15 April. How do you compute *orders in the last 30 days* for the 28 March row without peeking into the future?",
           "data": [
             {
               "label": "The orders of a customer",
-              "content": "3 March, 20 March, 28 March, 15 April. We're building the row for the order on 28 March."
+              "content": "A customer orders on 3 March, 20 March, 28 March, and 15 April, and we are building the row for 28 March."
             },
             {
               "label": "The window",
-              "content": "From 26 February to 27 March, *without* the day itself. In it: 3 and 20 March. The value is 2."
+              "content": "The window runs from 26 February to 27 March, *excluding* the day itself, holding 3 and 20 March — so the value is 2."
             },
             {
               "label": "The classic mistake",
-              "content": "Calculate *orders per customer* over the whole table: 4. In there is the order of 15 April, which hadn't happened yet on 28 March!"
+              "content": "Computing *orders per customer* over the whole table gives 4, leaking the 15 April order that had not happened yet on 28 March!"
             },
             {
               "label": "How long since the last one?",
-              "content": "8 days. Often even more useful than the number. And for new customers: a gap, not 0."
+              "content": "It is 8 days, which is often even more useful than the count. For brand-new customers, leave it missing instead of 0."
             },
             {
               "label": "With pandas",
-              "content": "Sort by time, then `groupby('customer')`, and `shift(1)` before every `rolling` or `expanding`: this pushes everything down by one row, so that the present row isn't included."
+              "content": "Sort by time, run `groupby('customer')`, and call `shift(1)` before any `rolling` or `expanding` so the current row is excluded."
             },
             {
               "label": "The test",
-              "content": "Take one row, cut off the table at this moment, and calculate the feature again. Is it the same number? If not, you've peeked (B7.7)."
+              "content": "Pick one row, cut the table off at that moment, and recompute the feature. If the number changes, you peeked (B7.7)."
             }
           ],
           "meta": {
-            "insight": "Three numbers explain a surprising amount about customers: how long ago, how often, how much."
+            "insight": "Three numbers reveal a surprising amount about customers: how long ago, how often, and how much."
           }
         },
         {
           "id": "u-we",
           "type": "worked-example",
           "title": "From one line in the notebook to a row of numbers",
+          "content": "Turn the raw notebook entry *\"MARKET, 800 m, 6 o'clock\"* into a scaled, encoded feature vector using the training statistics below.",
           "data": [
             {
               "label": "Raw",
@@ -752,11 +757,11 @@
             },
             {
               "label": "Clean",
-              "content": "Area \"market\", distance $0.8$ km, hour 6."
+              "content": "This cleans to area \"market\", distance $0.8$ km, and hour 6."
             },
             {
               "label": "Scale",
-              "content": "In the training data, the distances have the mean 3 and the standard deviation 2: $\\frac{0.8 - 3}{2} = -1.1$."
+              "content": "Training distances have mean 3 and standard deviation 2, giving $\\frac{0.8 - 3}{2} = -1.1$."
             },
             {
               "label": "Encode",
@@ -828,26 +833,27 @@
           "id": "u-we-steps",
           "type": "worked-example",
           "title": "Reading the table",
+          "content": "Compare a linear model and gradient boosting as four kitchen-domain feature ideas are added one at a time. Which model gains most, and which finishes ahead?",
           "data": [
             {
               "label": "The linear model",
-              "content": "From $3.95$ to $2.45$ minutes. The model has stayed the same. Only four ideas about how a kitchen works have been added."
+              "content": "The error drops from $3.95$ to $2.45$ minutes with the exact same model — only four ideas about how a kitchen works were added."
             },
             {
               "label": "The largest step",
-              "content": "The hour on a circle: $0.64$ minutes. The rush is around midnight, and 23:30 and 0:30 lie at the opposite ends of the raw column."
+              "content": "Encoding the hour on a circle cuts $0.64$ minutes, because the rush peaks near midnight while 23:30 and 0:30 sit at opposite ends of the raw column."
             },
             {
               "label": "The boosting",
-              "content": "Starts much better ($3.02$), because it finds bends and combinations by itself. Our ideas don't help it at all ($3.02$): it had already found them on its own."
+              "content": "Boosting starts much stronger ($3.02$) since it finds bends and interactions automatically. Our features leave it unchanged ($3.02$) because it already found them."
             },
             {
               "label": "The surprise",
-              "content": "At the end, the simple line ($2.45$) is ahead of the boosting. If the columns are right, the simplest model is enough."
+              "content": "In the end, the simple line ($2.45$) beats boosting. When the columns are right, the simplest model is enough."
             },
             {
               "label": "Do it like this",
-              "content": "Add *one* idea at a time, and measure with the same folds. Keep it only if it helps. And write down what didn't work."
+              "content": "Add *one* idea at a time using the same folds, keep it only if it helps, and record what failed too."
             }
           ],
           "meta": {
@@ -950,7 +956,7 @@
           "id": "u-deeper",
           "type": "go-deeper",
           "title": "More tools for the box",
-          "content": "**Bins.** Divide the age into groups (under 18, 18 to 30, ...). A linear model can then learn a different level for each group. You lose detail, and the borders are arbitrary. *Splines* do the same smoothly.\n\n**Quantile transform.** Replace each value by its rank. The result is spread evenly, and outliers lose their power completely. Relationships between columns can get distorted, though.\n\n**Hashing.** For millions of categories: a fixed rule sends each name to one of, say, 1,000 columns. No list has to be stored, and new names are no problem. Sometimes, two different names share a column.\n\n**Embeddings.** Neural networks learn a small vector for each category, so that similar ones end up close together. You'll see this again with words in D1.4.\n\n**Fewer can be better.** Every additional column is another chance for coincidences. Remove constant columns, nearly identical ones, and those whose shuffling changes nothing (permutation importance, B4.1).\n\n**Write it down.** For each column: the meaning, the unit, the source, the moment when it becomes known. In half a year, you'll be grateful to yourself.",
+          "content": "**Bins.** Group age into ranges (under 18, 18 to 30, ...) so a linear model learns a separate level per group. Borders are arbitrary and detail is lost, while *splines* handle curves smoothly.\n\n**Quantile transform.** Replace each value by its rank so values spread evenly and outliers lose all power, though relationships across columns can distort.\n\n**Hashing.** Map millions of categories into a fixed count (say 1,000 columns) with no stored list, accepting rare collisions where two names share one column.\n\n**Embeddings.** Neural networks learn a small vector per category placing similar ones close together, as you will see with words in D1.4.\n\n**Fewer can be better.** Every extra column risks coincidences. Drop constant columns, near-duplicates, and columns whose shuffling changes nothing (permutation importance, B4.1).\n\n**Write it down.** Document each column's meaning, unit, source, and arrival time; six months later you will be glad you did.",
           "data": {
             "level": "advanced"
           }
@@ -959,7 +965,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Competitions with tables.** Winning reports usually talk for pages about features, and in one sentence about the model: \"We used gradient boosting.\"\n\n**Fraud.** The amount of a payment says little. \"Amount compared with this customer's usual amount\" and \"minutes since the last payment\" say a lot.\n\n**Sales forecasts.** The strongest features are nearly always the sales of the same weekday in the last weeks, plus holidays and special offers.\n\n**Expensive units.** In 1999, NASA lost a Mars probe because one team calculated in metric units, and another in imperial ones. Your notebook with \"800 m\" and \"2.5 km\" is the same mistake on a small scale.\n\n**Feature stores.** Large companies keep their features in a central place, so that training and the running app compute them in *exactly* the same way. If the two differ only slightly, the model quietly gets worse, and nobody notices for weeks."
+          "content": "**Competitions with tables.** Winning write-ups spend pages on features and one sentence on the model: \"We used gradient boosting.\"\n\n**Fraud.** A payment's raw amount says little, whereas \"amount compared with this customer's usual\" and \"minutes since the last payment\" say a lot.\n\n**Sales forecasts.** The strongest features are almost always sales on the same weekday in recent weeks, plus holidays and special offers.\n\n**Expensive units.** In 1999, NASA lost a Mars probe because one team used metric units and another used imperial ones. Mixing \"800 m\" and \"2.5 km\" is the same mistake at smaller scale.\n\n**Feature stores.** Large companies keep features in one central place so training and serving compute them identically. Even a slight mismatch quietly hurts a model for weeks."
         },
         {
           "id": "u-note-fit-transform-rule",
