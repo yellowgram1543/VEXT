@@ -73,6 +73,58 @@
           }
         },
         {
+          "id": "u-rank1-conv",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "Every rank-1 matrix is an outer product",
+            "body": "An outer product of two nonzero vectors always has rank 1. The other direction is true as well: **if a matrix has rank 1, you can write it as $\\mathbf{u}\\mathbf{v}^\\top$.** And it's easy to find the two vectors:\n\n1. Take any column that isn't zero, and call it $\\mathbf{u}$.\n2. Every column is a multiple of $\\mathbf{u}$. Write these multiples into a row, and that's $\\mathbf{v}^\\top$.\n\nThe two vectors aren't unique. You can double $\\mathbf{u}$ and halve $\\mathbf{v}$, and the product stays the same. The SVD removes this freedom (except for the sign) by making both lengths 1 and putting the strength into $\\sigma$.\n\n**Why does this save memory?** A $1000 \\times 1000$ table with rank 1 has 1,000,000 entries, but 2,000 numbers describe it completely. In this sense, the rank measures how much a table really has to *say*. A low rank means a lot of repetition, and a table of random numbers has full rank and can't be shortened like this.",
+            "proof": "If $\\operatorname{rk}(M) = 1$, the column space is a line. Let $\\mathbf{u}$ be a nonzero column. It spans this line, so column $j$ is $v_j\\mathbf{u}$ for some number $v_j$. The matrix with the columns $v_1\\mathbf{u}, \\dots, v_n\\mathbf{u}$ is $\\mathbf{u}\\mathbf{v}^\\top$."
+          }
+        },
+        {
+          "id": "u-we-rank1",
+          "type": "worked-example",
+          "title": "Take a rank-1 table apart",
+          "content": "Write $M = \\begin{bmatrix} 6 & 4 & 2 \\\\ 9 & 6 & 3 \\end{bmatrix}$ as a column times a row, if that's possible.",
+          "data": [
+            {
+              "label": "Does it have rank 1?",
+              "content": "The second row is $1.5$ times the first one ✓."
+            },
+            {
+              "label": "Choose a column",
+              "content": "The last one has the smallest numbers: $\\mathbf{u} = (2, 3)$."
+            },
+            {
+              "label": "Find the multiples",
+              "content": "The first column is $3\\mathbf{u}$, the second one is $2\\mathbf{u}$, and the last one is $1\\mathbf{u}$. So $\\mathbf{v} = (3, 2, 1)$."
+            },
+            {
+              "label": "Check",
+              "content": "$\\begin{bmatrix} 2 \\\\ 3 \\end{bmatrix}\\begin{bmatrix} 3 & 2 & 1 \\end{bmatrix} = \\begin{bmatrix} 6 & 4 & 2 \\\\ 9 & 6 & 3 \\end{bmatrix}$ ✓."
+            },
+            {
+              "label": "Count",
+              "content": "We need 5 numbers instead of 6. That isn't much here, but the saving grows quickly with the size of the table."
+            }
+          ],
+          "meta": {
+            "insight": "Read it as a story: three drinks are popular in the ratio 3 : 2 : 1, and the second customer simply drinks 1.5 times as much as the first."
+          }
+        },
+        {
+          "id": "u-qc-chess",
+          "type": "quick-check",
+          "data": {
+            "question": "Write a chessboard as an $8 \\times 8$ table: 1 for a white square and 0 for a black one. What's the rank of this table?",
+            "format": "numeric",
+            "answer": "2",
+            "tolerance": 0.001,
+            "explanation": "There are only two different rows, and they take turns. Neither is a multiple of the other, so the rank is 2, although the table has 64 entries."
+          }
+        },
+        {
           "id": "u-trunc",
           "type": "callout",
           "data": {
@@ -2965,6 +3017,7 @@
           "data": {
             "points": [
               "A rank-1 matrix is an outer product $\\mathbf{u}\\mathbf{v}^\\top$; the SVD writes $A$ as a sum of rank-1 layers ordered by $\\sigma_i$.",
+              "Every rank-1 matrix can be written as $\\mathbf{u}\\mathbf{v}^\\top$: take a nonzero column, and write down the multiples.",
               "The truncated SVD $A_k$ keeps $k$ layers and needs $k(m + n + 1)$ numbers.",
               "Eckart–Young: $A_k$ is the best rank-$k$ approximation; $\\lVert A - A_k\\rVert_2 = \\sigma_{k+1}$, $\\lVert A - A_k\\rVert_F = \\sqrt{\\sum_{i>k}\\sigma_i^2}$.",
               "Choose $k$ by energy ($\\sum_{i \\leq k}\\sigma_i^2 / \\sum\\sigma_i^2$) and by storage; a sharp drop then a flat tail separates structure from noise.",
