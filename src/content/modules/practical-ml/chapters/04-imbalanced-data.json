@@ -1125,7 +1125,7 @@
               "question": "A miss costs 19, a false alarm costs 1. What's the best threshold?",
               "answer": "0.05",
               "tolerance": 0.001,
-              "hint": "$\\frac{1}{1 + 19}$"
+              "hint": "The cost-optimal threshold is $\\frac{c_{\\text{FA}}}{c_{\\text{FA}} + c_{\\text{miss}}}$, where $c_{\\text{FA}}$ is false-alarm cost and $c_{\\text{miss}}$ is missed-case cost."
             },
             {
               "id": "pm-2",
@@ -1133,7 +1133,7 @@
               "question": "600 rows, 30 of them positive. Which balanced weight does each positive row get?",
               "answer": "10",
               "tolerance": 0.001,
-              "hint": "$\\frac{600}{2 \\cdot 30}$"
+              "hint": "Balanced class weight equals $\\frac{N}{2 N_c}$, where $N$ is the total row count and $N_c$ is the count in class $c$."
             },
             {
               "id": "pm-3",
@@ -1141,7 +1141,7 @@
               "question": "20 frauds. A miss costs 50, a false alarm 2. A model finds 14 frauds and gives 100 false alarms. What does it cost in total?",
               "answer": "500",
               "tolerance": 0.5,
-              "hint": "$6 \\cdot 50 + 100 \\cdot 2$"
+              "hint": "Count the missed frauds (actual minus caught), multiply by the miss cost, and add false alarms times the false-alarm cost."
             },
             {
               "id": "pm-4",
@@ -1149,7 +1149,7 @@
               "question": "The rare class was made 4 times stronger. The model says $0.8$. What's the real probability?",
               "answer": "0.5",
               "tolerance": 0.001,
-              "hint": "$\\frac{0.8}{0.8 + 0.2 \\cdot 4}$"
+              "hint": "Rescaling odds by the oversampling factor $k$ turns model probability $p$ into $\\frac{p}{p + (1 - p) k}$."
             },
             {
               "id": "pm-5",
@@ -1157,7 +1157,7 @@
               "question": "3,000 rows, 30 of them positive. You keep all the positives and 10% of the others. How many rows remain (on average)?",
               "answer": "327",
               "tolerance": 0.5,
-              "hint": "$30 + 0.1 \\cdot 2970$"
+              "hint": "Add all positive rows to the kept fraction of the negative rows (total minus positives)."
             },
             {
               "id": "pm-6",
@@ -1165,7 +1165,7 @@
               "question": "SMOTE between $(2, 10)$ and $(6, 2)$ with the random number $0.75$. What's the *first* coordinate of the new example?",
               "answer": "5",
               "tolerance": 0.001,
-              "hint": "$2 + 0.75 \\cdot 4$"
+              "hint": "SMOTE interpolates linearly between two points $a$ and $b$ using random weight $t$: $a + t(b - a)$. Do this for the first coordinate."
             },
             {
               "id": "pm-7",
@@ -1173,7 +1173,7 @@
               "question": "A fraud over 900 with the probability 2%. What's the expected loss if you let it through?",
               "answer": "18",
               "tolerance": 0.001,
-              "hint": "$0.02 \\cdot 900$"
+              "hint": "Expected loss multiplies the event's probability $p$ by the loss amount $L$ if it happens: $p \\cdot L$."
             },
             {
               "id": "pm-8",
@@ -1181,7 +1181,7 @@
               "question": "A share of 4% positives. How many positives do you expect among 250 random rows?",
               "answer": "10",
               "tolerance": 0.001,
-              "hint": "$0.04 \\cdot 250$"
+              "hint": "Multiply the sample size $n$ by the positive class share $p$ to find the expected count."
             },
             {
               "id": "pm-9",
@@ -1189,7 +1189,7 @@
               "question": "The frauds were given the weight 20. By how much does the intercept of a logistic regression rise, roughly? (2 decimals)",
               "answer": "3",
               "tolerance": 0.005,
-              "hint": "$\\ln 20$"
+              "hint": "Multiplying positive class weight by factor $w$ shifts the log-odds (and intercept) upward by $\\ln w$."
             }
           ]
         },

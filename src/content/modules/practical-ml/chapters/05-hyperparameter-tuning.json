@@ -1191,7 +1191,7 @@
               "question": "A grid has 4 knobs with 3 values each. How many settings are there?",
               "answer": "81",
               "tolerance": 0.5,
-              "hint": "$3^4$"
+              "hint": "Grid search tries every combination, so multiply the number of options per knob together (or $v^k$ for $k$ knobs with $v$ values each)."
             },
             {
               "id": "pm-2",
@@ -1199,7 +1199,7 @@
               "question": "Half of all the settings are good enough for you. You try 3 at random. What's the chance of at least one hit?",
               "answer": "0.875",
               "tolerance": 0.001,
-              "hint": "$1 - 0.5^3$"
+              "hint": "The chance of at least one hit equals 1 minus the chance that every independent try misses: $1 - (1 - p)^n$."
             },
             {
               "id": "pm-3",
@@ -1215,7 +1215,7 @@
               "question": "A random search with 20 settings, 5 folds and a final training. How many trainings?",
               "answer": "101",
               "tolerance": 0.5,
-              "hint": "$20 \\cdot 5 + 1$"
+              "hint": "Multiply the number of candidate settings by the fold count, then add the single final refit on all training data."
             },
             {
               "id": "pm-5",
@@ -1223,7 +1223,7 @@
               "question": "Validation errors: 5, 4, 4.5, 3.9, 4.1, 4.2, 3. The patience is 2. Which round do you keep (the first one is 1)?",
               "answer": "4",
               "tolerance": 0.001,
-              "hint": "After round 4, two rounds bring nothing better."
+              "hint": "Track the lowest validation error seen so far and reset the waiting counter on every new record. Stop once patience runs out and keep the record round."
             },
             {
               "id": "pm-6",
@@ -1231,7 +1231,7 @@
               "question": "Successive halving starts with 81 settings and keeps a third each time, with three times the budget. The first budget is 1. What does the *whole* thing cost (rounds with 81, 27, 9, 3 and 1 settings)?",
               "answer": "405",
               "tolerance": 0.001,
-              "hint": "$5 \\cdot 81$"
+              "hint": "Notice that every round keeps one fraction of candidates at the inverse multiple of budget, so each round costs the same. Multiply that per-round cost by the total number of rounds."
             },
             {
               "id": "pm-7",
@@ -1239,7 +1239,7 @@
               "question": "The best error so far is 10. A candidate has the expected value 10 and the uncertainty 2. What's its expected improvement? ($\\varphi(0) = 0.399$; 2 decimals)",
               "answer": "0.80",
               "tolerance": 0.005,
-              "hint": "$2 \\cdot 0.399$"
+              "hint": "Expected improvement is $(\\text{best} - \\mu)\\Phi(z) + \\sigma \\varphi(z)$ with $z = \\frac{\\text{best} - \\mu}{\\sigma}$. When expected error equals the best so far, the first term vanishes."
             },
             {
               "id": "pm-8",
@@ -1247,7 +1247,7 @@
               "question": "TPE: of the 5 good tries, 4 have a depth below 4. Of the 20 bad ones, 5 do. What's the ratio of the shares?",
               "answer": "3.2",
               "tolerance": 0.001,
-              "hint": "$\\frac{4/5}{5/20}$"
+              "hint": "Divide the fraction of good tries meeting the condition by the fraction of bad tries meeting it: $\\frac{g_{\\text{hit}}/g_{\\text{total}}}{b_{\\text{hit}}/b_{\\text{total}}}$."
             },
             {
               "id": "pm-9",
@@ -1255,7 +1255,7 @@
               "question": "A training takes 6 minutes. A random search with 20 settings and 5 folds runs on 4 cores at the same time. How many hours does it take (without the final training)?",
               "answer": "2.5",
               "tolerance": 0.001,
-              "hint": "$\\frac{100 \\cdot 6}{4 \\cdot 60}$"
+              "hint": "Multiply total trainings (settings times folds) by minutes per training, divide by the number of parallel cores, then convert minutes to hours."
             }
           ]
         },
