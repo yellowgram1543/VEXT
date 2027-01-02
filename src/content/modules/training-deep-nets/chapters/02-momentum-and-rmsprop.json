@@ -61,6 +61,7 @@
           "id": "u-we-two",
           "type": "worked-example",
           "title": "One rate for two weights",
+          "content": "Suppose you predict flat prices from area (around $100$ square metres) and room count (around $3$), with an error of $0.5$. Compare the slopes, curvatures, and step sizes for both weights under a single learning rate.",
           "data": [
             {
               "label": "The task",
@@ -68,11 +69,11 @@
             },
             {
               "label": "The slopes",
-              "content": "The slope for a weight is *error times input*. With an error of $0.5$: $50$ for the area, $1.5$ for the rooms."
+              "content": "The slope for a weight is *error times input*. With an error of $0.5$, that gives $50$ for the area and $1.5$ for the rooms."
             },
             {
               "label": "In both directions",
-              "content": "Not only is the slope of the area about 33 times as large. The curvature is even $33^2 \\approx 1{,}100$ times as large."
+              "content": "Not only is the slope for the area about 33 times as large, its curvature is even $33^2 \\approx 1{,}100$ times as large."
             },
             {
               "label": "The limit",
@@ -104,6 +105,7 @@
           "id": "u-we-noise",
           "type": "worked-example",
           "title": "How momentum calms the noise",
+          "content": "The true slope is $1$, while four noisy mini-batches report $4, \\; -2, \\; 4, \\; -2$. Compare plain SGD with a sliding momentum average using $\\beta = 0.5$ and larger $\\beta$.",
           "data": [
             {
               "label": "Four batches",
@@ -111,11 +113,11 @@
             },
             {
               "label": "SGD",
-              "content": "Steps forwards and backwards: $4, -2, 4, -2$."
+              "content": "Plain SGD steps forwards and backwards with $4, -2, 4, -2$."
             },
             {
               "label": "The sliding mean with β = 0.5",
-              "content": "$v = 0.5v + 0.5g$: $\\;2, \\; 0, \\; 2, \\; 0$. The same mean, but it only swings by 1, and not by 3."
+              "content": "Using $v = 0.5v + 0.5g$ gives $\\;2, \\; 0, \\; 2, \\; 0$. It has the same mean, yet it only swings by 1 instead of 3."
             },
             {
               "label": "With β = 0.9",
@@ -134,6 +136,7 @@
           "id": "u-we-nesterov",
           "type": "worked-example",
           "title": "Nesterov: first look where you'll end up",
+          "content": "For $f = \\frac12 x^2$, start at $x = 1$ with velocity $v = 5$, learning rate $\\alpha = 0.1$, and $\\beta = 0.9$. Compute one step of ordinary momentum and compare it with one step of Nesterov momentum.",
           "data": [
             {
               "label": "The idea",
@@ -141,15 +144,15 @@
             },
             {
               "label": "With numbers",
-              "content": "$f = \\frac12 x^2$, so the slope is $x$. You're at $x = 1$, with $v = 5$, $\\alpha = 0.1$, $\\beta = 0.9$."
+              "content": "Take $f = \\frac12 x^2$, so the slope is $x$, starting at $x = 1$ with $v = 5$, $\\alpha = 0.1$, and $\\beta = 0.9$."
             },
             {
               "label": "Ordinary momentum",
-              "content": "$v = 4.5 + 1 = 5.5$. New place: $1 - 0.55 = 0.45$."
+              "content": "Ordinary momentum updates $v = 4.5 + 1 = 5.5$ and moves to $1 - 0.55 = 0.45$."
             },
             {
               "label": "Nesterov",
-              "content": "Where does the old velocity carry me? To $1 - 0.1 \\cdot 4.5 = 0.55$. The slope there is $0.55$. $v = 4.5 + 0.55 = 5.05$. New place: $0.495$."
+              "content": "The old velocity carries you to $1 - 0.1 \\cdot 4.5 = 0.55$, where the slope is $0.55$. Then $v = 4.5 + 0.55 = 5.05$, and the new place is $0.495$."
             },
             {
               "label": "What's the difference?",
@@ -168,10 +171,11 @@
           "id": "u-we-steep",
           "type": "worked-example",
           "title": "What momentum does for the valley, and what it doesn't",
+          "content": "Consider a narrow valley with curvatures $1$ and $1000$, starting with error $1$ in both directions. Compare how SGD, momentum, and an adaptive method progress along the valley floor.",
           "data": [
             {
               "label": "The valley",
-              "content": "Curvatures $1$ and $1000$. Error along the floor and across, both $1$ at first."
+              "content": "The valley has curvatures $1$ and $1000$, and the starting error is $1$ both along the floor and across it."
             },
             {
               "label": "SGD",
@@ -183,7 +187,7 @@
             },
             {
               "label": "An adaptive method",
-              "content": "Divides the steep direction by about 1000, and the flat one by about 1. Now both are equally fast. It only depends on how long a step is."
+              "content": "An adaptive method divides the steep direction by about 1000 and the flat one by about 1, making both equally fast. Now progress only depends on how long a step is."
             },
             {
               "label": "So is momentum useless here?",
@@ -211,26 +215,27 @@
           "id": "u-we-adagrad",
           "type": "worked-example",
           "title": "AdaGrad, by hand",
+          "content": "One weight sees slopes $4$ then $3$, while a second weight sees slopes 100 times smaller: $0.04$ then $0.03$. Compute two AdaGrad steps for both weights with learning rate $\\alpha$.",
           "data": [
             {
               "label": "Two weights",
-              "content": "The slopes of the first one: $4$, then $3$. The second one's are 100 times smaller: $0.04$, then $0.03$. Rate $\\alpha$."
+              "content": "The first weight sees slopes $4$ then $3$, while the second weight sees slopes 100 times smaller, $0.04$ then $0.03$, with learning rate $\\alpha$."
             },
             {
               "label": "Step 1, first weight",
-              "content": "$s = 16$. Step: $\\alpha \\cdot \\frac{4}{4} = \\alpha$."
+              "content": "We get $s = 16$, so the step is $\\alpha \\cdot \\frac{4}{4} = \\alpha$."
             },
             {
               "label": "Step 1, second weight",
-              "content": "$s = 0.0016$. Step: $\\alpha \\cdot \\frac{0.04}{0.04} = \\alpha$. The same!"
+              "content": "We get $s = 0.0016$, so the step is $\\alpha \\cdot \\frac{0.04}{0.04} = \\alpha$ — the exact same!"
             },
             {
               "label": "Step 2, first weight",
-              "content": "$s = 16 + 9 = 25$. Step: $\\alpha \\cdot \\frac35 = 0.6\\,\\alpha$."
+              "content": "Now $s = 16 + 9 = 25$, so the step is $\\alpha \\cdot \\frac35 = 0.6\\,\\alpha$."
             },
             {
               "label": "Step 2, second weight",
-              "content": "$s = 0.0025$. Step: $\\alpha \\cdot \\frac{0.03}{0.05} = 0.6\\,\\alpha$. The same again."
+              "content": "Now $s = 0.0025$, so the step is $\\alpha \\cdot \\frac{0.03}{0.05} = 0.6\\,\\alpha$ — the same again."
             },
             {
               "label": "What have you seen?",
@@ -285,6 +290,7 @@
           "id": "u-we-rare",
           "type": "worked-example",
           "title": "Where AdaGrad is unbeatable",
+          "content": "A rare word appears about 15 times across 3,000 texts and has a gradient of 0 in all other steps. Compare how SGD and AdaGrad update its weight.",
           "data": [
             {
               "label": "The rare word",
@@ -292,7 +298,7 @@
             },
             {
               "label": "SGD",
-              "content": "Rate $0.01$: after 15 small corrections, it's still close to 0. Rate $0.1$: better, but still not there, and the frequent word is now jumping around."
+              "content": "At rate $0.01$, it's still close to 0 after 15 small corrections. At rate $0.1$, it does better, yet it still isn't there while the frequent word is now jumping around."
             },
             {
               "label": "AdaGrad",
@@ -376,14 +382,15 @@
           "id": "u-we-rms",
           "type": "worked-example",
           "title": "RMSProp, by hand",
+          "content": "Start RMSProp with $\\rho = 0.9$ and $s = 0$ on slopes $4$ then $3$. Compute the first two steps, the long-run step size for slope $3$, and what changes if the slopes are 100 times larger.",
           "data": [
             {
               "label": "The start",
-              "content": "$\\rho = 0.9$, $s = 0$. The slopes: $4$, then $3$."
+              "content": "Start with $\\rho = 0.9$, $s = 0$, and the slopes $4$ then $3$."
             },
             {
               "label": "Step 1",
-              "content": "$s = 0.9 \\cdot 0 + 0.1 \\cdot 16 = 1.6$. Step: $\\alpha \\cdot \\frac{4}{\\sqrt{1.6}} = 3.16\\,\\alpha$."
+              "content": "We get $s = 0.9 \\cdot 0 + 0.1 \\cdot 16 = 1.6$, so the step is $\\alpha \\cdot \\frac{4}{\\sqrt{1.6}} = 3.16\\,\\alpha$."
             },
             {
               "label": "Why so long?",
@@ -391,11 +398,11 @@
             },
             {
               "label": "Step 2",
-              "content": "$s = 0.9 \\cdot 1.6 + 0.1 \\cdot 9 = 2.34$. Step: $\\alpha \\cdot \\frac{3}{1.53} = 1.96\\,\\alpha$."
+              "content": "Now $s = 0.9 \\cdot 1.6 + 0.1 \\cdot 9 = 2.34$, so the step is $\\alpha \\cdot \\frac{3}{1.53} = 1.96\\,\\alpha$."
             },
             {
               "label": "After many steps with the slope 3",
-              "content": "$s \\to 9$. Step: $\\alpha \\cdot \\frac33 = \\alpha$."
+              "content": "Over many steps, $s \\to 9$, so the step settles to $\\alpha \\cdot \\frac33 = \\alpha$."
             },
             {
               "label": "With the slopes 400 and 300",
@@ -491,18 +498,19 @@
           "id": "u-we-break",
           "type": "worked-example",
           "title": "A trap: RMSProp and things that are rare",
+          "content": "A rare word has $s = 1$ under RMSProp with $\\rho = 0.9$, then disappears for 50 steps before returning with slope $1$. Compute its new step size and compare it with AdaGrad.",
           "data": [
             {
               "label": "A rare word",
-              "content": "It had the slope $1$ for a while, so $s = 1$. Then it doesn't appear for 50 steps. $\\rho = 0.9$."
+              "content": "A rare word had slope $1$ for a while, so $s = 1$, and then doesn't appear for 50 steps with $\\rho = 0.9$."
             },
             {
               "label": "What happens to s?",
-              "content": "In each step, $s \\leftarrow 0.9\\,s + 0.1 \\cdot 0$. After 50 steps: $0.9^{50} = 0.005$."
+              "content": "In each step, $s \\leftarrow 0.9\\,s + 0.1 \\cdot 0$, so after 50 steps it shrinks to $0.9^{50} = 0.005$."
             },
             {
               "label": "Now it's back",
-              "content": "Slope $1$ again. $s = 0.9 \\cdot 0.005 + 0.1 = 0.105$. Step: $\\alpha \\cdot \\frac{1}{0.32} = 3.1\\,\\alpha$."
+              "content": "When slope $1$ returns, $s = 0.9 \\cdot 0.005 + 0.1 = 0.105$, making the step $\\alpha \\cdot \\frac{1}{0.32} = 3.1\\,\\alpha$."
             },
             {
               "label": "Three times too long",
@@ -525,6 +533,7 @@
           "id": "u-we-ratio",
           "type": "worked-example",
           "title": "Is the step healthy? The ratio of step to weight",
+          "content": "Use the ratio of step size to weight size to check whether a learning rate of $0.001$ in RMSProp is healthy for a layer with 64 inputs versus a wide layer with 10,000 inputs.",
           "data": [
             {
               "label": "The question",
@@ -532,7 +541,7 @@
             },
             {
               "label": "Measure",
-              "content": "For each layer: typical size of the step, divided by the typical size of the weights."
+              "content": "For each layer, measure the typical size of the step divided by the typical size of the weights."
             },
             {
               "label": "A rule of thumb",
@@ -540,11 +549,11 @@
             },
             {
               "label": "Example: RMSProp",
-              "content": "64 inputs, He start: the weights are around $0.18$. With the rate $0.001$, a step is about $0.001$. Ratio: $\\frac{1}{180}$. Brisk, but fine at the beginning."
+              "content": "With 64 inputs and a He start, the weights are around $0.18$, and a rate of $0.001$ gives a step of about $0.001$. The ratio is $\\frac{1}{180}$, which is brisk yet fine at the beginning."
             },
             {
               "label": "Example: a wide layer",
-              "content": "10,000 inputs: the weights are around $0.014$. The same rate $0.001$ gives $\\frac{1}{14}$. Far too much! So wide layers need a smaller rate with adaptive methods."
+              "content": "With 10,000 inputs, the weights are around $0.014$, so the same rate $0.001$ gives $\\frac{1}{14}$. That's far too much, so wide layers need a smaller rate with adaptive methods."
             },
             {
               "label": "And with SGD?",
@@ -625,6 +634,7 @@
           "id": "u-we-race",
           "type": "worked-example",
           "title": "What the race shows",
+          "content": "Compare SGD, momentum, AdaGrad, and RMSProp on an easy well-initialized network versus a ten-layer network with PyTorch's default initialization.",
           "data": [
             {
               "label": "The easy network",
