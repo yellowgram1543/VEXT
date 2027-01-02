@@ -1569,6 +1569,47 @@
           }
         },
         {
+          "id": "u-mse-w",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "How far off are all the weights together?",
+            "body": "Suppose that there are true weights $\\mathbf{w}$, and that the targets are $\\mathbf{y} = X\\mathbf{w}$ plus noise with the variance $\\sigma^2$. Then two things hold for the least-squares weights $\\hat{\\mathbf{w}}$:\n\n- **On average, they're right:** $E[\\hat{\\mathbf{w}}] = \\mathbf{w}$. They're *unbiased* (A5.9).\n- **Their expected squared distance from the truth is**\n\n$$E\\,\\lVert\\hat{\\mathbf{w}} - \\mathbf{w}\\rVert^2 = \\sigma^2\\,\\text{tr}\\big((X^TX)^{-1}\\big) = \\sigma^2 \\sum_j \\frac{1}{\\mu_j},$$\n\nwhere the $\\mu_j$ are the eigenvalues of $X^TX$ (A3.2).\n\nAn eigenvalue says how much the data vary in one direction. If they hardly vary there, $\\mu_j$ is close to 0, and $\\frac{1}{\\mu_j}$ becomes huge. **One single weak direction is enough to ruin the weights,** and two features that repeat each other create exactly such a direction. The VIF shows you the same problem from the side of a single feature.",
+            "proof": "Put $\\mathbf{y} = X\\mathbf{w} + \\boldsymbol\\varepsilon$ into the normal equations: $\\hat{\\mathbf{w}} = (X^TX)^{-1}X^T\\mathbf{y} = \\mathbf{w} + (X^TX)^{-1}X^T\\boldsymbol\\varepsilon$. The noise has the mean 0, so $E[\\hat{\\mathbf{w}}] = \\mathbf{w}$. The covariance of the second part is $(X^TX)^{-1}X^T\\,\\sigma^2 I\\,X(X^TX)^{-1} = \\sigma^2(X^TX)^{-1}$. The expected squared length is the sum of the variances, which is the trace. And the trace is the sum of the eigenvalues, which are $\\frac{\\sigma^2}{\\mu_j}$."
+          }
+        },
+        {
+          "id": "u-we-mse-w",
+          "type": "worked-example",
+          "title": "One weak direction ruins everything",
+          "content": "Compare two datasets with the noise $\\sigma^2 = 1$ and two centred features each. In the first one, the features are unrelated: $X^TX = \\begin{pmatrix} 10 & 0 \\\\ 0 & 10 \\end{pmatrix}$. In the second one, they nearly repeat each other: $X^TX = \\begin{pmatrix} 10 & 9 \\\\ 9 & 10 \\end{pmatrix}$. How far off are the weights in each case, and can anything be done about it?",
+          "data": [
+            {
+              "label": "Unrelated features",
+              "content": "Both eigenvalues are 10, so the expected squared distance is $\\frac{1}{10} + \\frac{1}{10} = 0.2$."
+            },
+            {
+              "label": "Similar features",
+              "content": "The eigenvalues are $10 + 9 = 19$ and $10 - 9 = 1$. This gives $\\frac{1}{19} + \\frac11 \\approx 1.05$, more than five times as much."
+            },
+            {
+              "label": "Who's to blame?",
+              "content": "Nearly all of it comes from the eigenvalue 1. Its direction is $(1, -1)$: *more of the first feature and less of the second*. The data hardly ever show this, so the model has to guess."
+            },
+            {
+              "label": "A look ahead to ridge (B2.4)",
+              "content": "Ridge with $\\lambda = 1$ turns $\\frac{1}{\\mu}$ into $\\frac{\\mu}{(\\mu + 1)^2}$. For the two directions, that's $\\frac{19}{400} + \\frac14 \\approx 0.30$."
+            },
+            {
+              "label": "The price",
+              "content": "Ridge is no longer right on average. If the true weights are $(1, 1)$, this adds only $0.005$. All in all, $0.30$ instead of $1.05$: a tiny bias buys a large calm."
+            }
+          ],
+          "meta": {
+            "insight": "Least squares is right on average, but that's little comfort if a single try lands far away. Look at the smallest eigenvalue: it decides how much you can trust the weights."
+          }
+        },
+        {
           "id": "u-pitfall-inv",
           "type": "pitfall",
           "meta": {
@@ -1754,7 +1795,8 @@
               "Look at the residuals, and don't trust the line outside the range of the data.",
               "Points far away from the others have a large lever. Check them first.",
               "A high VIF makes single weights uncertain, but not the predictions.",
-              "Counts need Poisson regression: never negative, and effects in percent."
+              "Counts need Poisson regression: never negative, and effects in percent.",
+              "The error of all the weights together is the noise times the sum of 1 over the eigenvalues. One weak direction is enough to spoil it."
             ],
             "formulas": [
               "\\hat y = \\mathbf{w}^T\\mathbf{x} + b",
