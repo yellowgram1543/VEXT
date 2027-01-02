@@ -35,6 +35,14 @@
     {
       "term": "thin SVD",
       "definition": "The economy version for tall $A$ ($m > n$): keep only the first $n$ columns of $U$, so $U$ is $m \\times n$ and $\\Sigma$ is $n \\times n$. Use `full_matrices=False` in NumPy."
+    },
+    {
+      "term": "four fundamental subspaces",
+      "definition": "The row space and the null space (on the input side), and the column space and the left null space (on the output side) of a matrix. On each side, the two are perpendicular and fill the whole space."
+    },
+    {
+      "term": "left null space",
+      "definition": "All the vectors $\\mathbf{y}$ with $A^\\top\\mathbf{y} = \\mathbf{0}$. It's perpendicular to the column space and has the dimension $m - r$."
     }
   ],
   "stages": {
@@ -372,6 +380,155 @@
           }
         },
         {
+          "id": "u-ata",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "The two square relatives of A",
+            "body": "The SVD is built on $A^\\top A$. But you could just as well start from $AA^\\top$. For an $m \\times n$ matrix, the first one is $n \\times n$ and the second one is $m \\times m$, so they usually don't even have the same size. All the same, they have nearly everything in common:\n\n1. Both are **symmetric**, and none of their eigenvalues is negative.\n2. $A^\\top A$ has **the same null space** as $A$.\n3. All four have **the same rank**: $A$, $A^\\top$, $A^\\top A$ and $AA^\\top$.\n4. $A^\\top A$ is **invertible exactly when the columns of $A$ are independent**. This is the condition for the normal equations in A2.5.\n5. Both have **the same nonzero eigenvalues**. If $\\mathbf{v}$ is an eigenvector of $A^\\top A$ for $\\lambda > 0$, then $A\\mathbf{v}$ is one of $AA^\\top$ for the same $\\lambda$.\n6. The number of positive eigenvalues (counted with multiplicity) is the **rank** of $A$.\n\nThe fifth point is the heart of the SVD. It gives you the pairs $\\mathbf{v}_i \\to \\mathbf{u}_i$, and dividing $A\\mathbf{v}_i$ by $\\sigma_i = \\sqrt{\\lambda_i}$ makes its length 1.",
+            "proof": "**1.** $(A^\\top A)^\\top = A^\\top A$. If $A^\\top A\\mathbf{v} = \\lambda\\mathbf{v}$, multiply by $\\mathbf{v}^\\top$: $\\lVert A\\mathbf{v}\\rVert^2 = \\lambda\\lVert\\mathbf{v}\\rVert^2$, so $\\lambda = \\frac{\\lVert A\\mathbf{v}\\rVert^2}{\\lVert\\mathbf{v}\\rVert^2} \\geq 0$. For $AA^\\top$, use $A^\\top$ instead of $A$. **2.** If $A\\mathbf{x} = \\mathbf{0}$, then $A^\\top A\\mathbf{x} = \\mathbf{0}$ as well. The other way round, if $A^\\top A\\mathbf{x} = \\mathbf{0}$, then $0 = \\mathbf{x}^\\top A^\\top A\\mathbf{x} = \\lVert A\\mathbf{x}\\rVert^2$, and only the zero vector has the length 0, so $A\\mathbf{x} = \\mathbf{0}$. **3.** $A$ and $A^\\top A$ both have $n$ columns and the same null space, so by rank–nullity (A1.6), they have the same rank. In the same way, $\\operatorname{rk}(AA^\\top) = \\operatorname{rk}(A^\\top)$. And $\\operatorname{rk}(A^\\top) = \\operatorname{rk}(A)$, because row rank equals column rank. **4.** The columns of $A$ are independent exactly when $\\operatorname{rk}(A) = n$. By 3, this means that the $n \\times n$ matrix $A^\\top A$ has full rank. **5.** Multiply $A^\\top A\\mathbf{v} = \\lambda\\mathbf{v}$ by $A$: $(AA^\\top)(A\\mathbf{v}) = \\lambda(A\\mathbf{v})$. And $A\\mathbf{v} \\neq \\mathbf{0}$, because otherwise $\\lambda\\mathbf{v} = A^\\top A\\mathbf{v} = \\mathbf{0}$, although $\\lambda > 0$. Its length is $\\sqrt\\lambda\\,\\lVert\\mathbf{v}\\rVert$ by 1. **6.** $A^\\top A$ is symmetric, so it has $n$ independent eigenvectors (A3.4). Those for the eigenvalue 0 span its null space, which has the dimension $n - r$. So $r$ of them are left for the positive eigenvalues."
+          }
+        },
+        {
+          "id": "u-we-ata",
+          "type": "worked-example",
+          "title": "Let the small matrix do the work",
+          "content": "Find the eigenvalues and one eigenvector of $A^\\top A$ for $A = \\begin{bmatrix} 1 & 0 & 1 \\\\ 0 & 1 & 1 \\end{bmatrix}$. This is a $3 \\times 3$ matrix. Can you avoid its characteristic polynomial?",
+          "data": [
+            {
+              "label": "Choose the smaller relative",
+              "content": "$AA^\\top$ is only $2 \\times 2$: $AA^\\top = \\begin{bmatrix} 2 & 1 \\\\ 1 & 2 \\end{bmatrix}$. Its eigenvalues are 3 and 1."
+            },
+            {
+              "label": "Carry the eigenvalues over",
+              "content": "$A^\\top A$ has the same nonzero eigenvalues, 3 and 1. It needs three in total, so the last one is 0."
+            },
+            {
+              "label": "Check with the trace",
+              "content": "$A^\\top A = \\begin{bmatrix} 1 & 0 & 1 \\\\ 0 & 1 & 1 \\\\ 1 & 1 & 2 \\end{bmatrix}$ has the trace $4 = 3 + 1 + 0$ ✓."
+            },
+            {
+              "label": "Carry an eigenvector over",
+              "content": "For $AA^\\top$ and $\\lambda = 3$, it's $\\mathbf{u} = (1, 1)$. This time we go in the other direction, so we multiply by $A^\\top$: $A^\\top\\mathbf{u} = (1, 1, 2)$."
+            },
+            {
+              "label": "Check it",
+              "content": "$A^\\top A\\,(1, 1, 2)^\\top = (3, 3, 6)^\\top = 3 \\cdot (1, 1, 2)^\\top$ ✓."
+            },
+            {
+              "label": "Where is this useful?",
+              "content": "With 50 images of 1,000,000 pixels each, $A^\\top A$ would have $10^{12}$ entries. $AA^\\top$ has 2,500. You solve the small problem, and carry the answer over. Kernel methods (B3.4) also work with the table whose size is the number of *examples*."
+            }
+          ],
+          "meta": {
+            "insight": "$A$ carries eigenvectors from $A^\\top A$ to $AA^\\top$, and $A^\\top$ carries them back. So always solve the smaller problem."
+          }
+        },
+        {
+          "id": "u-four",
+          "type": "callout",
+          "data": {
+            "variant": "theorem",
+            "label": "The four fundamental subspaces",
+            "body": "Every $m \\times n$ matrix has **[[four fundamental subspaces]]**, two on the input side and two on the output side. You already know three of them (A1.4, A1.6, A2.4). The fourth one is the **[[left null space]]**: all the $\\mathbf{y}$ with $A^\\top\\mathbf{y} = \\mathbf{0}$, or, if you transpose this, $\\mathbf{y}^\\top A = \\mathbf{0}^\\top$. The vector stands on the *left* of $A$, which explains the name.\n\nThe SVD gives you an **orthonormal basis of all four at once**. If $A$ has the rank $r$, split the columns of $V$ and of $U$ after number $r$: the first $r$ belong to positive singular values, and the rest don't.\n\nOn the input side, every $\\mathbf{x}$ consists of a part in the row space and a part in the null space, and these are perpendicular. $A$ deletes the second part, and sends the first one to the column space. The left null space is what $A$ can *never* reach.\n\n**Left and right:** you've read $A\\mathbf{v}_i = \\sigma_i\\mathbf{u}_i$ above. It also works from the other side: $\\mathbf{u}_i^\\top A = \\sigma_i\\mathbf{v}_i^\\top$. That's why $\\mathbf{u}_i$ is called the *left* singular vector, and $\\mathbf{v}_i$ the *right* one.",
+            "proof": "Write $A = \\sum_{i=1}^{r} \\sigma_i\\mathbf{u}_i\\mathbf{v}_i^\\top$. **Null space:** $A\\mathbf{x} = \\sum_{i=1}^{r}\\sigma_i(\\mathbf{v}_i^\\top\\mathbf{x})\\,\\mathbf{u}_i$. The $\\mathbf{u}_i$ are independent and $\\sigma_i > 0$, so this is $\\mathbf{0}$ exactly when $\\mathbf{x}$ is perpendicular to $\\mathbf{v}_1, \\dots, \\mathbf{v}_r$. So $\\mathbf{x}$ is a mixture of the other $\\mathbf{v}$'s. **Column space:** the same formula shows that $A\\mathbf{x}$ is always a mixture of $\\mathbf{u}_1, \\dots, \\mathbf{u}_r$. And each $\\mathbf{u}_i$ is reached, by $\\mathbf{x} = \\mathbf{v}_i/\\sigma_i$. **The other two:** apply the same argument to $A^\\top = \\sum_{i=1}^{r}\\sigma_i\\mathbf{v}_i\\mathbf{u}_i^\\top$."
+          }
+        },
+        {
+          "id": "u-table-four",
+          "type": "comparison",
+          "title": "Read all four from the SVD",
+          "data": {
+            "headers": [
+              "Subspace",
+              "Lives in",
+              "Dimension",
+              "Orthonormal basis",
+              "What it means"
+            ],
+            "items": [
+              [
+                "Row space",
+                "$\\mathbb{R}^n$ (inputs)",
+                "$r$",
+                "$\\mathbf{v}_1, \\dots, \\mathbf{v}_r$",
+                "the part of the input that matters"
+              ],
+              [
+                "Null space",
+                "$\\mathbb{R}^n$ (inputs)",
+                "$n - r$",
+                "$\\mathbf{v}_{r+1}, \\dots, \\mathbf{v}_n$",
+                "the part that $A$ deletes"
+              ],
+              [
+                "Column space",
+                "$\\mathbb{R}^m$ (outputs)",
+                "$r$",
+                "$\\mathbf{u}_1, \\dots, \\mathbf{u}_r$",
+                "everything that $A$ can reach"
+              ],
+              [
+                "Left null space",
+                "$\\mathbb{R}^m$ (outputs)",
+                "$m - r$",
+                "$\\mathbf{u}_{r+1}, \\dots, \\mathbf{u}_m$",
+                "what $A$ can never reach"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "u-we-four",
+          "type": "worked-example",
+          "title": "Which right-hand sides can be reached?",
+          "content": "Find the four subspaces of $A = \\begin{bmatrix} 1 & 2 \\\\ 2 & 4 \\\\ 2 & 4 \\end{bmatrix}$. Then decide whether $A\\mathbf{x} = \\mathbf{b}$ has a solution for $\\mathbf{b} = (2, 4, 4)$ and for $\\mathbf{b} = (3, 3, 3)$.",
+          "data": [
+            {
+              "label": "The rank",
+              "content": "Every row is a multiple of $(1, 2)$, so $r = 1$, and $A = \\begin{bmatrix} 1 \\\\ 2 \\\\ 2 \\end{bmatrix}\\begin{bmatrix} 1 & 2 \\end{bmatrix}$."
+            },
+            {
+              "label": "The SVD is already there",
+              "content": "Divide both vectors by their lengths, 3 and $\\sqrt5$: $\\mathbf{u}_1 = \\frac13(1, 2, 2)$, $\\mathbf{v}_1 = \\frac{1}{\\sqrt5}(1, 2)$, and $\\sigma_1 = 3\\sqrt5 \\approx 6.71$."
+            },
+            {
+              "label": "The input side",
+              "content": "The row space is the line through $(1, 2)$. The null space is perpendicular to it: the line through $(2, -1)$. The dimensions are $1 + 1 = 2$ ✓."
+            },
+            {
+              "label": "The output side",
+              "content": "The column space is the line through $(1, 2, 2)$. The left null space is the plane perpendicular to it, for example with the basis $\\frac13(2, 1, -2)$ and $\\frac13(2, -2, 1)$. The dimensions are $1 + 2 = 3$ ✓."
+            },
+            {
+              "label": "Test the first right side",
+              "content": "$(2, 4, 4) \\cdot (2, 1, -2) = 0$ and $(2, 4, 4) \\cdot (2, -2, 1) = 0$. It's perpendicular to the left null space, so it lies in the column space, and there's a solution, such as $\\mathbf{x} = (2, 0)$."
+            },
+            {
+              "label": "Test the second one",
+              "content": "$(3, 3, 3) \\cdot (2, 1, -2) = 3 \\neq 0$. So a part of $\\mathbf{b}$ lies where $A$ can't go, and there's no solution."
+            },
+            {
+              "label": "And then?",
+              "content": "Least squares deletes exactly this part: it projects $\\mathbf{b}$ onto the column space (A2.5). The nearest point is $\\frac53(1, 2, 2)$."
+            }
+          ],
+          "meta": {
+            "insight": "$A\\mathbf{x} = \\mathbf{b}$ can be solved exactly when $\\mathbf{b}$ is perpendicular to the left null space. And if the null space is more than $\\mathbf{0}$, the solution isn't unique."
+          }
+        },
+        {
+          "id": "u-qc-four",
+          "type": "quick-check",
+          "data": {
+            "question": "$A$ is a $5 \\times 3$ matrix with rank 2. What's the dimension of its left null space?",
+            "format": "numeric",
+            "answer": "3",
+            "tolerance": 0.001,
+            "explanation": "The left null space lives on the output side, $\\mathbb{R}^5$, and its dimension is $m - r = 5 - 2 = 3$. The null space has the dimension $3 - 2 = 1$."
+          }
+        },
+        {
           "id": "u-vs-eig",
           "type": "comparison",
           "data": {
@@ -615,7 +772,9 @@
               "Pseudo-inverse $A^+ = V\\Sigma^+U^\\top$: the shortest least-squares solution, even for rank-deficient $A$.",
               "NumPy returns $V^\\top$; use `full_matrices=False` for non-square matrices.",
               "A matrix is a sum of layers, each one pattern for the rows times one for the columns. The first ones explain the most.",
-              "Tiny singular values amplify noise. Leave them out, or damp them: that's ridge regression."
+              "Tiny singular values amplify noise. Leave them out, or damp them: that's ridge regression.",
+              "$A^\\top A$ and $AA^\\top$ have the same nonzero eigenvalues and the same rank as $A$. $A^\\top A$ is invertible ⟺ the columns of $A$ are independent.",
+              "The columns of $U$ and $V$, split after number $r$, are orthonormal bases of the four subspaces: column space, left null space, row space and null space."
             ],
             "formulas": [
               "A = U\\Sigma V^\\top = \\sum_i \\sigma_i\\,\\mathbf{u}_i\\mathbf{v}_i^\\top",
@@ -665,6 +824,19 @@
               "numpy"
             ],
             "expectedOutput": "singular values: [2.8284, 1.4142]\nA == U diag(s) Vt: True\nU, V orthogonal: True\ns^2 == eigenvalues of A^T A: True\nshear eigenvalues: [1.0, 1.0]  singular values: [1.618, 0.618]"
+          }
+        },
+        {
+          "id": "r-code-four",
+          "type": "runnable-code",
+          "title": "Four subspaces from one call",
+          "data": {
+            "code": "import numpy as np\nA = np.array([[1.0, 2], [2, 4], [2, 4]])\nU, s, Vt = np.linalg.svd(A)                     # the full version: U is 3 x 3, and Vt is 2 x 2\nr = int((s > 1e-10).sum())\nprint('singular values:', np.round(s, 3) + 0.0, '  rank:', r)\n\ncolumn, left_null = U[:, :r], U[:, r:]\nrow, null = Vt[:r].T, Vt[r:].T\nfor name, B in (('column space', column), ('left null space', left_null), ('row space', row), ('null space', null)):\n    print(f'{name:16s} dimension {B.shape[1]}, lives in R^{B.shape[0]}')\nprint('A times null space is 0:      ', np.allclose(A @ null, 0))\nprint('left null space times A is 0: ', np.allclose(left_null.T @ A, 0))\n\nfor b in ([2.0, 4, 4], [3.0, 3, 3]):\n    rest = left_null @ (left_null.T @ np.array(b))          # the part of b that A can never reach\n    print('b =', b, '  can be solved:', np.allclose(rest, 0), '  best we can reach:', np.round(b - rest, 3))\n\nprint('eigenvalues of A^T A:', np.round(np.linalg.eigvalsh(A.T @ A), 6) + 0.0)\nprint('eigenvalues of A A^T:', np.round(np.linalg.eigvalsh(A @ A.T), 6) + 0.0)",
+            "editable": true,
+            "packages": [
+              "numpy"
+            ],
+            "expectedOutput": "singular values: [6.708 0.   ]   rank: 1\ncolumn space     dimension 1, lives in R^3\nleft null space  dimension 2, lives in R^3\nrow space        dimension 1, lives in R^2\nnull space       dimension 1, lives in R^2\nA times null space is 0:       True\nleft null space times A is 0:  True\nb = [2.0, 4, 4]   can be solved: True   best we can reach: [2. 4. 4.]\nb = [3.0, 3, 3]   can be solved: False   best we can reach: [1.667 3.333 3.333]\neigenvalues of A^T A: [ 0. 45.]\neigenvalues of A A^T: [ 0.  0. 45.]"
           }
         },
         {
