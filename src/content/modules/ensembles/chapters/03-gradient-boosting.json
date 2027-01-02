@@ -1053,6 +1053,15 @@
           "content": "**The standard for tables.** Customer data, prices, sensor values, payments: if your data fits into a spreadsheet, gradient boosting is one of the first things to try, and often the last. In competitions with tabular data, it has been part of many winning solutions.\n\n**And neural networks?** For images, sound and text, they're far ahead. For ordinary tables with some thousand to a million rows, several careful studies found boosted trees at least equally good, with much less effort. New networks for tables are catching up, so it's worth comparing.\n\n**Ranking.** In which order should search results appear? The method LambdaMART is gradient boosting with a loss for *orders*. It has been used in large search engines for years.\n\n**Not only the mean.** With the *quantile loss*, the model predicts, for example, the value that's exceeded only on 10% of the days. That's how much milk Meena should buy if she never wants to run out.\n\n**The idea behind it is everywhere.** \"Predict what's still missing, and add it.\" In Part C, you'll meet networks with *residual connections* that are built on the same thought."
         },
         {
+          "id": "u-note-sklearn",
+          "type": "callout",
+          "data": {
+            "variant": "note",
+            "label": "Math → scikit-learn: gradient boosting",
+            "body": "For real work, take `HistGradientBoostingRegressor` or `HistGradientBoostingClassifier`. The older `GradientBoostingRegressor` does the same thing, but it's much slower with many rows.\n\n- **The number of trees:** `max_iter` (in XGBoost and LightGBM: `n_estimators`). The number that was really built is in `n_iter_`.\n- **The learning rate** $\\eta$: `learning_rate`.\n- **The size of a tree:** `max_leaf_nodes` (default 31), `max_depth` and `min_samples_leaf`.\n- **The penalty** $\\lambda$ in $\\frac{\\sum r_i}{n + \\lambda}$: `l2_regularization`.\n- **Another loss:** `loss='absolute_error'`, `'poisson'`, or `'quantile'` together with `quantile=0.9`.\n- **Missing values:** just leave them in as `np.nan`.\n- **Categories:** `categorical_features=[1, 3]` with the numbers of the columns. You don't need one-hot encoding.\n\n**Two traps.** Early stopping is only switched on by itself for more than 10,000 rows. With less data, write `early_stopping=True`, or you'll get exactly 100 trees, whether that fits or not. And it stops with a *random* part of the training data. For time series, that's a look into the future, so there you should choose the number of trees with your own split (B1.2)."
+          }
+        },
+        {
           "id": "u-summary",
           "type": "summary",
           "data": {
@@ -1344,6 +1353,20 @@
             "editable": true,
             "packages": [],
             "expectedOutput": "round  1, cut after customer 4: 0.51 0.51 0.51 0.51 0.73 0.73 0.73 0.73\nround  2, cut after customer 2: 0.36 0.36 0.57 0.57 0.78 0.78 0.78 0.78\nround  3, cut after customer 4: 0.30 0.30 0.50 0.50 0.84 0.84 0.84 0.84\nround 30, cut after customer 3: 0.04 0.04 0.85 0.18 0.97 0.97 0.97 0.97"
+          }
+        },
+        {
+          "id": "r-code-work",
+          "type": "runnable-code",
+          "title": "The way you'd do it at work: missing values, early stopping and quantiles",
+          "data": {
+            "code": "import numpy as np\nfrom sklearn.ensemble import GradientBoostingRegressor, HistGradientBoostingRegressor\nx = np.array([[20], [25], [30], [35]])                        # four days: first look inside the machine\ny = np.array([10., 14., 30., 34.])\none = GradientBoostingRegressor(n_estimators=1, learning_rate=0.5, max_depth=1).fit(x, y)\nleft, right = (y[:2] - y.mean()).mean(), (y[2:] - y.mean()).mean()\nprint('one round:', one.predict(x), '  by hand:', y.mean() + 0.5 * left, 'and', y.mean() + 0.5 * right)\n\nrng = np.random.default_rng(0)\ndef days(n):                                                  # temperature, weekday, rain -> cups\n    X = np.c_[rng.uniform(10, 40, n), rng.integers(0, 7, n), rng.random(n) < 0.3].astype(float)\n    cups = 50 + 20 * np.sin(X[:, 0] / 6) + 15 * (X[:, 1] >= 5) - 12 * X[:, 2] * (X[:, 0] > 25) + rng.normal(0, 5, n)\n    X[rng.random(n) < 0.1, 0] = np.nan                        # the thermometer was broken on some days\n    return X, cups\nX, cups = days(3000)\nX_new, cups_new = days(3000)\n\nfor rate in (1.0, 0.1, 0.03):\n    m = HistGradientBoostingRegressor(learning_rate=rate, max_iter=2000, early_stopping=True, n_iter_no_change=20, random_state=0).fit(X, cups)\n    rmse = np.sqrt(np.mean((m.predict(X_new) - cups_new) ** 2))\n    print(f'rate {rate:<4}  stopped after {m.n_iter_:>3} trees   error on new days {rmse:.1f}')\n\nlow, high = (HistGradientBoostingRegressor(loss='quantile', quantile=q, learning_rate=0.05, random_state=0).fit(X, cups) for q in (0.1, 0.9))\ninside = np.mean((low.predict(X_new) <= cups_new) & (cups_new <= high.predict(X_new)))\nprint(f'between the 10% and the 90% model: {inside:.0%} of the new days')\nhot = m.predict([[40, 2, 0], [60, 2, 0]])\nprint('40 degrees and 60 degrees get the same answer:', bool(np.isclose(*hot)))",
+            "editable": true,
+            "packages": [
+              "numpy",
+              "scikit-learn"
+            ],
+            "expectedOutput": "one round: [17. 17. 27. 27.]   by hand: 17.0 and 27.0\nrate 1.0   stopped after  21 trees   error on new days 6.8\nrate 0.1   stopped after  60 trees   error on new days 6.6\nrate 0.03  stopped after 170 trees   error on new days 6.6\nbetween the 10% and the 90% model: 78% of the new days\n40 degrees and 60 degrees get the same answer: True"
           }
         },
         {
