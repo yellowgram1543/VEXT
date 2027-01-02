@@ -860,21 +860,22 @@
           "data": {
             "variant": "key-idea",
             "label": "Step 3: pull and push",
-            "body": "Start with random positions. Then use gradient descent to make the map similarities $q$ as similar as possible to the real ones $p$. The loss is the KL divergence (A5):\n\n$$\\sum_{i,j} p_{ij} \\ln\\frac{p_{ij}}{q_{ij}}.$$\n\nThe gradient has a lovely meaning. Between each pair, there's a small spring with the force $(p_{ij} - q_{ij})$:\n\n- $p > q$: too far apart on the map. **Pull!**\n- $p < q$: too close. **Push!**\n\nThe loss isn't symmetric. If real neighbours are torn apart ($p$ large, $q$ small), that's expensive. If strangers end up side by side, it costs little. That's why t-SNE takes care of the *near* things above all."
+            "body": "Start with random positions, then use gradient descent to match the map similarities $q$ to the real ones $p$. The loss is the KL divergence (A5):\n\n$$\\sum_{i,j} p_{ij} \\ln\\frac{p_{ij}}{q_{ij}}.$$\n\nThe gradient has a lovely meaning: between every pair sits a small spring with force $(p_{ij} - q_{ij})$.\n\n- When $p > q$, they are too far apart on the map, so **pull** them closer.\n- When $p < q$, they are too close together, so **push** them apart.\n\nThis loss is not symmetric. Tearing real neighbours apart ($p$ large, $q$ small) is expensive, while placing strangers side by side costs little. That is why t-SNE cares most about *nearby* points."
           }
         },
         {
           "id": "u-we",
           "type": "worked-example",
           "title": "Which mistake is worse?",
+          "content": "Compare two errors in the KL divergence: real friends placed far apart ($p = 0.4, q = 0.1$) versus strangers placed close together ($p = 0.1, q = 0.4$). Which mistake costs more?",
           "data": [
             {
               "label": "Real friends, far apart on the map",
-              "content": "$p = 0.4$ and $q = 0.1$. Contribution: $0.4 \\cdot \\ln\\frac{0.4}{0.1} \\approx 0.55$."
+              "content": "With $p = 0.4$ and $q = 0.1$, the contribution is $0.4 \\cdot \\ln\\frac{0.4}{0.1} \\approx 0.55$."
             },
             {
               "label": "Strangers, close together on the map",
-              "content": "$p = 0.1$ and $q = 0.4$. Contribution: $0.1 \\cdot \\ln\\frac{0.1}{0.4} \\approx -0.14$."
+              "content": "With $p = 0.1$ and $q = 0.4$, the contribution is $0.1 \\cdot \\ln\\frac{0.1}{0.4} \\approx -0.14$."
             },
             {
               "label": "Compare",
@@ -940,7 +941,7 @@
           "data": {
             "variant": "definition",
             "label": "How to read such a map",
-            "body": "**You may read:** who's together with whom in a small area.\n\n**You may not read:**\n\n- the *distance* between islands,\n- the *size* of an island (t-SNE makes dense groups wider and thin ones narrower),\n- the *axes*: they have no meaning, and the map can be turned or mirrored,\n- islands as *proof* of groups: with a small perplexity, even pure chance shows little clumps.\n\n**So always:** try several perplexities and several random starts. Believe only what stays. And check it in the original data."
+            "body": "**You may read** who sits together with whom in a small area.\n\n**You may not read:**\n\n- the *distance* between islands,\n- the *size* of an island, since t-SNE widens dense groups and shrinks thin ones,\n- the *axes*, since they have no meaning and the map can be turned or mirrored,\n- islands as *proof* of groups, since a small perplexity creates little clumps even from pure chance.\n\nAlways try several perplexities and random starts, believe only what stays, and verify it in the original data."
           }
         },
         {
@@ -1052,7 +1053,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Cells of the body.** Biologists measure the activity of thousands of genes in single cells. A t-SNE or UMAP map of a hundred thousand cells shows islands of cell types. Today, such a map is in nearly every publication in this field, together with a lively debate on how far it may be interpreted.\n\n**What has the network learned?** Take the vectors from an inner layer for a few thousand images and draw a map. If the classes lie apart, the network has understood them. If a \"dog\" lies in the middle of the cats, look at the picture: often it's a wrong label.\n\n**Exploring collections of texts.** Turn each text into a vector with a language model, and draw the map. You can walk through 50,000 customer comments like through a city, with districts for each topic.\n\n**Finding errors.** Tiny islands far away from everything are often duplicates, broken files or test data that someone forgot.\n\n**The usual recipe:** first PCA to about 50 dimensions, then t-SNE or UMAP, then colours for what you already know."
+          "content": "**Cells of the body.** Biologists measure the activity of thousands of genes in single cells. A t-SNE or UMAP map of a hundred thousand cells reveals islands of cell types, appearing in nearly every paper alongside lively debate over how far to interpret them.\n\n**What has the network learned?** Map the inner-layer vectors of a few thousand images. If classes separate cleanly, the network understood them; if a \"dog\" sits among cats, check the image for a wrong label.\n\n**Exploring collections of texts.** Turn each text into a vector with a language model and draw the map. You can stroll through 50,000 customer comments like a city, with districts for each topic.\n\n**Finding errors.** Tiny isolated islands are often duplicates, broken files, or forgotten test data.\n\n**The usual recipe:** run PCA down to about 50 dimensions first, then t-SNE or UMAP, then color points by labels you already know."
         },
         {
           "id": "u-summary",
