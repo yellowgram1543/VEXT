@@ -56,17 +56,18 @@
           "data": {
             "variant": "key-idea",
             "label": "The naive trick",
-            "body": "How often does *exactly this* message occur in spam? Probably never before. You can't count that.\n\nSo we pretend: within one class, the words appear independently of each other. This is called **[[conditional independence]]**. Then the likelihood becomes a simple product:\n\n$$P(\\mathbf{x} \\mid c) \\approx P(x_1 \\mid c) \\cdot P(x_2 \\mid c) \\cdots P(x_n \\mid c).$$\n\nNow you only need to know how frequent each *single* word is in each class. That can be counted!\n\nIt's obviously wrong. After \"click\", the word \"here\" is much more probable than usual. That's why the method is called **[[naive Bayes]]**. Surprisingly often, it works anyway."
+            "body": "How often does *exactly this* message appear in spam? Probably never before, so you can't count it directly.\n\nSo we pretend that within one class, the words appear independently of each other. This is called **[[conditional independence]]**, and it turns the likelihood into a simple product:\n\n$$P(\\mathbf{x} \\mid c) \\approx P(x_1 \\mid c) \\cdot P(x_2 \\mid c) \\cdots P(x_n \\mid c).$$\n\nNow you only need to know how frequent each *single* word is in each class, which you can actually count.\n\nThis assumption is obviously wrong, because after \"click\", the word \"here\" is much more probable than usual. That's why the method is called **[[naive Bayes]]**, yet surprisingly often it works anyway."
           }
         },
         {
           "id": "u-we",
           "type": "worked-example",
           "title": "\"Free offer\": spam or not?",
+          "content": "40% of messages are spam, and we know how often \"free\" and \"offer\" appear in spam versus normal messages. How does naive Bayes score the message \"free offer\" and turn the two scores into a probability?",
           "data": [
             {
               "label": "Known",
-              "content": "40% of the messages are spam. Among the words in spam, 6% are \"free\" and 3% are \"offer\". In normal messages, both make up 1%."
+              "content": "Here 40% of the messages are spam. In spam, 6% of words are \"free\" and 3% are \"offer\", while in normal messages both make up 1%."
             },
             {
               "label": "Score for spam",
@@ -78,7 +79,7 @@
             },
             {
               "label": "Compare",
-              "content": "Spam is 12 times as large. As a probability: $\\frac{0.00072}{0.00072 + 0.00006} \\approx 0.92$."
+              "content": "Spam is 12 times as large, which gives a probability of $\\frac{0.00072}{0.00072 + 0.00006} \\approx 0.92$."
             }
           ],
           "meta": {
@@ -212,7 +213,7 @@
           "data": {
             "variant": "key-idea",
             "label": "Add logarithms instead of multiplying",
-            "body": "You know the remedy from B1.4: the logarithm turns products into sums, and the largest stays the largest.\n\n$$\\text{score}(c) = \\log P(c) + \\sum_{\\text{words}} \\log P(\\text{word} \\mid c)$$\n\nInstead of $10^{-400}$, you now have $-921$. No problem at all. For the probabilities at the end, apply softmax to the scores (B2.6).\n\nAnd look at the formula once more: a starting value, plus one number for each word. That's a **linear** model! Naive Bayes draws the same kind of straight border as logistic regression. It only finds the weights in another way: by counting."
+            "body": "You know the fix from B1.4: the logarithm turns products into sums, and the largest value stays the largest.\n\n$$\\text{score}(c) = \\log P(c) + \\sum_{\\text{words}} \\log P(\\text{word} \\mid c)$$\n\nInstead of $10^{-400}$, you now have $-921$, which causes no problem at all. To turn the scores back into probabilities at the end, apply softmax (B2.6).\n\nLook at the formula again: a starting value plus one number for each word. That's a **linear** model, drawing the same kind of straight border as logistic regression, except it finds the weights by counting."
           }
         },
         {
@@ -303,7 +304,7 @@
           "title": "It's often right, and nearly always too sure",
           "meta": {
             "misconception": "If naive Bayes says 99.9%, then it's wrong in only 1 of 1,000 cases.",
-            "correction": "Suppose one word speaks 9 to 1 for spam. That gives 90%. But spam often contains whole phrases such as \"click here now\", where the three words nearly always come together. Naive Bayes counts them as three *independent* pieces of evidence: $9 \\cdot 9 \\cdot 9 = 729$ to 1, so 99.9%. In truth, you've hardly learned more than from one word. The *decision* is usually still right, because both classes suffer in a similar way. But don't trust the *probability*. If you need it, calibrate it with validation data."
+            "correction": "Suppose one word gives 9 to 1 odds for spam, which is 90%. Spam often uses phrases like \"click here now\", where those three words nearly always travel together. Naive Bayes treats them as three *independent* clues: $9 \\cdot 9 \\cdot 9 = 729$ to 1, or 99.9%. In truth, you have hardly learned more than from one word. The *decision* is usually still right, since both classes are distorted in a similar way. Don't trust the *probability* itself; if you need it, calibrate it with validation data."
           }
         },
         {
@@ -483,7 +484,7 @@
           "id": "u-ml",
           "type": "case-study",
           "title": "Why this matters in machine learning",
-          "content": "**Spam filters.** In the early 2000s, naive Bayes made spam bearable. Before that, people wrote rules by hand, and spammers simply changed a word. Today's filters use much more, but the idea of learning from what users mark as spam has stayed.\n\n**The baseline for text.** Sorting support tickets, recognising the language of a text, judging reviews: naive Bayes is trained in seconds. If a large neural network is only 1% better, you should ask whether it's worth the price.\n\n**Learning on the go.** If data arrives without a pause, you just update the counts. In scikit-learn, this is `partial_fit`.\n\n**Few examples.** With 30 labelled texts per class, a simple model with strong assumptions often beats a flexible one. That's the balance of bias and variance again (B1.3).\n\n**Thinking in evidence.** \"How much more probable is this observation under A than under B?\" This question helps you far beyond spam."
+          "content": "**Spam filters.** In the early 2000s, naive Bayes made spam bearable. Before that, people wrote rules by hand, and spammers simply changed a word. Modern filters do much more, yet the core idea of learning from what users flag as spam stayed.\n\n**The baseline for text.** Naive Bayes trains in seconds for sorting support tickets, detecting languages, or judging reviews. If a large neural network is only 1% better, ask whether it's worth the price.\n\n**Learning on the go.** When data arrives continuously, you simply update the counts using `partial_fit` in scikit-learn.\n\n**Few examples.** With 30 labelled texts per class, a simple model with strong assumptions often beats a flexible one. That's the balance between bias and variance again (B1.3).\n\n**Thinking in evidence.** Asking \"how much more probable is this observation under A than under B?\" helps far beyond spam."
         },
         {
           "id": "u-summary",
