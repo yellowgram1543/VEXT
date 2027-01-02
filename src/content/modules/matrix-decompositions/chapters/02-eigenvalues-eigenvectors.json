@@ -322,7 +322,39 @@
           "data": {
             "variant": "theorem",
             "label": "Theorem (Eigenvalues, determinant and trace)",
-            "body": "Counting eigenvalues with multiplicity (and allowing complex ones),\n\n$$\\det(A) = \\lambda_1\\lambda_2\\cdots\\lambda_n, \\qquad \\operatorname{tr}(A) = \\lambda_1 + \\lambda_2 + \\dots + \\lambda_n.$$\n\nThis fulfills the promise from A3.1. In particular, $A$ is singular exactly when $0$ is an eigenvalue, meaning some direction gets crushed."
+            "body": "Counting eigenvalues with multiplicity (and allowing complex ones),\n\n$$\\det(A) = \\lambda_1\\lambda_2\\cdots\\lambda_n, \\qquad \\operatorname{tr}(A) = \\lambda_1 + \\lambda_2 + \\dots + \\lambda_n.$$\n\nThis fulfills the promise from A3.1. In particular, $A$ is singular exactly when $0$ is an eigenvalue, meaning some direction gets crushed.",
+            "proof": "Over the complex numbers, every polynomial splits into factors (A7.5). So $\\det(A - \\lambda I) = (\\lambda_1 - \\lambda)(\\lambda_2 - \\lambda)\\cdots(\\lambda_n - \\lambda)$, and each eigenvalue appears as often as it's a root. **Determinant:** set $\\lambda = 0$. The left side becomes $\\det(A)$, and the right side becomes $\\lambda_1\\lambda_2\\cdots\\lambda_n$. **Trace:** compare the terms with $\\lambda^{n-1}$ on both sides. On the right, you take $-\\lambda$ from all the brackets except one, which gives $(-1)^{n-1}(\\lambda_1 + \\dots + \\lambda_n)\\,\\lambda^{n-1}$. On the left, only the product of the diagonal entries $(a_{11} - \\lambda)\\cdots(a_{nn} - \\lambda)$ can contain so many $\\lambda$'s. Every other term of the determinant leaves out at least two diagonal entries. So the left side gives $(-1)^{n-1}(a_{11} + \\dots + a_{nn})\\,\\lambda^{n-1}$, and the two sums have to be equal."
+          }
+        },
+        {
+          "id": "u-we-detr",
+          "type": "worked-example",
+          "title": "Where do the sum and the product come from?",
+          "content": "A $2 \\times 2$ matrix $\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}$ has the eigenvalues $\\lambda_1$ and $\\lambda_2$. Show that their sum is $a + d$ and that their product is $ad - bc$, without solving a quadratic equation.",
+          "data": [
+            {
+              "label": "Write the polynomial from the matrix",
+              "content": "We know it from above: $\\lambda^2 - (a + d)\\lambda + (ad - bc)$."
+            },
+            {
+              "label": "Write it from its roots",
+              "content": "A polynomial with the roots $\\lambda_1$ and $\\lambda_2$ is $(\\lambda - \\lambda_1)(\\lambda - \\lambda_2) = \\lambda^2 - (\\lambda_1 + \\lambda_2)\\lambda + \\lambda_1\\lambda_2$."
+            },
+            {
+              "label": "Compare",
+              "content": "Both are the same polynomial, so the numbers in front of $\\lambda$ have to be the same: $\\lambda_1 + \\lambda_2 = a + d$. The last terms have to be the same, too: $\\lambda_1\\lambda_2 = ad - bc$ ✓."
+            },
+            {
+              "label": "Use it backwards",
+              "content": "For $\\begin{bmatrix} 4 & 1 \\\\ 2 & 3 \\end{bmatrix}$, we need two numbers with the sum 7 and the product 10. That's 5 and 2, and you can find them in your head."
+            },
+            {
+              "label": "Use it as a check",
+              "content": "After calculating eigenvalues, add them up. If the sum isn't the trace, there's a mistake somewhere."
+            }
+          ],
+          "meta": {
+            "insight": "The proof for n × n matrices works in the same way: write the same polynomial twice, and compare."
           }
         },
         {
@@ -341,6 +373,49 @@
             "variant": "theorem",
             "label": "Part 3: Symmetric matrices are the good ones",
             "body": "If $A = A^\\top$ (covariances, Hessians, kernels, undirected graphs), three things are guaranteed:\n\n1. All the eigenvalues are **real**. No complex ones.\n2. Eigenvectors for different eigenvalues are **perpendicular** to each other.\n3. There are always enough of them for a complete basis.\n\nSo a symmetric matrix does nothing but stretch along perpendicular axes. A circle becomes an ellipse, and the eigenvectors are its axes."
+          }
+        },
+        {
+          "id": "u-we-real",
+          "type": "worked-example",
+          "title": "Why are they real? One number, calculated in two ways",
+          "content": "Show that a real symmetric matrix $A$ can't have an eigenvalue like $2 + 3i$. We have to allow complex numbers at first, because otherwise we'd assume what we want to prove. All you need is the *conjugate*: $\\bar z$ is $z$ with the sign of its $i$-part flipped (more in A7.5).",
+          "data": [
+            {
+              "label": "Start with any eigenvalue",
+              "content": "Let $A\\mathbf{x} = \\lambda\\mathbf{x}$ with $\\mathbf{x} \\neq \\mathbf{0}$, where $\\lambda$ and the entries of $\\mathbf{x}$ may be complex."
+            },
+            {
+              "label": "Flip all the signs of i",
+              "content": "$A$ is real, so it doesn't change: $A\\bar{\\mathbf{x}} = \\bar\\lambda\\,\\bar{\\mathbf{x}}$."
+            },
+            {
+              "label": "Calculate one number in the first way",
+              "content": "$\\bar{\\mathbf{x}}^\\top A\\mathbf{x} = \\bar{\\mathbf{x}}^\\top(\\lambda\\mathbf{x}) = \\lambda\\;\\bar{\\mathbf{x}}^\\top\\mathbf{x}$."
+            },
+            {
+              "label": "And in the second way",
+              "content": "Because $A = A^\\top$, we may move it to the left: $\\bar{\\mathbf{x}}^\\top A\\mathbf{x} = (A\\bar{\\mathbf{x}})^\\top\\mathbf{x} = \\bar\\lambda\\;\\bar{\\mathbf{x}}^\\top\\mathbf{x}$."
+            },
+            {
+              "label": "Subtract",
+              "content": "$(\\lambda - \\bar\\lambda)\\;\\bar{\\mathbf{x}}^\\top\\mathbf{x} = 0$."
+            },
+            {
+              "label": "The second factor isn't 0",
+              "content": "$\\bar{\\mathbf{x}}^\\top\\mathbf{x} = |x_1|^2 + \\dots + |x_n|^2$ is a sum of squared lengths, and at least one of them is positive."
+            },
+            {
+              "label": "The conclusion",
+              "content": "So $\\lambda = \\bar\\lambda$. Only numbers without an $i$-part are equal to their own conjugate, so $\\lambda$ is real ✓."
+            },
+            {
+              "label": "Test it for 2 × 2",
+              "content": "For $\\begin{bmatrix} a & b \\\\ b & d \\end{bmatrix}$, the number under the square root is $(a + d)^2 - 4(ad - b^2) = (a - d)^2 + 4b^2$. A sum of squares is never negative, so no $i$ can appear."
+            }
+          ],
+          "meta": {
+            "insight": "Symmetry lets you move the matrix from one side to the other. Nearly every proof about symmetric matrices uses this one move, and so does the next one."
           }
         },
         {
