@@ -61,6 +61,7 @@
           "id": "u-we-floor",
           "type": "worked-example",
           "title": "Where does this formula come from?",
+          "content": "Take a noisy gradient step $x \\leftarrow (1 - \\alpha)x - \\alpha\\xi$ where $\\xi$ has mean 0 and variance 1. Derive the steady-state variance $V$ and compare the distance and speed for $\\alpha = 0.1$ versus $\\alpha = 0.001$.",
           "data": [
             {
               "label": "One step",
@@ -72,19 +73,19 @@
             },
             {
               "label": "After a long time, nothing changes any more",
-              "content": "$V = (1 - \\alpha)^2 V + \\alpha^2$."
+              "content": "After a long time, the variance stops changing, so $V = (1 - \\alpha)^2 V + \\alpha^2$."
             },
             {
               "label": "Solve for V",
-              "content": "$V = \\frac{\\alpha^2}{1 - (1 - \\alpha)^2} = \\frac{\\alpha^2}{2\\alpha - \\alpha^2} = \\frac{\\alpha}{2 - \\alpha}$ ✓."
+              "content": "Solving gives $V = \\frac{\\alpha^2}{1 - (1 - \\alpha)^2} = \\frac{\\alpha^2}{2\\alpha - \\alpha^2} = \\frac{\\alpha}{2 - \\alpha}$ ✓."
             },
             {
               "label": "With numbers",
-              "content": "$\\alpha = 0.1$: $V = 0.053$, so a typical distance of $0.23$. $\\alpha = 0.001$: $V = 0.0005$, so $0.022$."
+              "content": "For $\\alpha = 0.1$, $V = 0.053$, giving a typical distance of $0.23$. For $\\alpha = 0.001$, $V = 0.0005$, giving $0.022$."
             },
             {
               "label": "The price of the small rate",
-              "content": "The distance shrinks by only $0.1\\%$ per step. From $10$ to $0.1$, that takes $4{,}600$ steps. With $0.1$: $44$."
+              "content": "With the small rate, the distance shrinks by only $0.1\\%$ per step, taking $4{,}600$ steps to go from $10$ to $0.1$, compared with $44$ steps at $0.1$."
             }
           ],
           "meta": {
@@ -140,6 +141,7 @@
           "id": "u-we-fall",
           "type": "worked-example",
           "title": "Read this table carefully. It's honest",
+          "content": "Compare constant and falling learning rate schedules across three starting rates (including $0.1$ and $0.2$) to see where a schedule actually helps.",
           "data": [
             {
               "label": "The first column",
@@ -151,7 +153,7 @@
             },
             {
               "label": "The third column",
-              "content": "$0.2$ is really too high. Falling rates save the run, more or less. But don't rely on this."
+              "content": "A starting rate of $0.2$ is really too high. Falling rates more or less save the run, yet you shouldn't rely on this."
             },
             {
               "label": "Compare the best values",
@@ -170,6 +172,7 @@
           "id": "u-we-nonoise",
           "type": "worked-example",
           "title": "And if there's no noise at all?",
+          "content": "Explain why a learning rate schedule sometimes makes no difference on clean, easy data, and why it matters when 20% of the labels are wrong.",
           "data": [
             {
               "label": "An observation",
@@ -262,30 +265,31 @@
           "id": "u-we-cosine",
           "type": "worked-example",
           "title": "Cosine, by hand",
+          "content": "For a cosine schedule with starting rate $\\alpha_0 = 0.1$ over $T = 200$ steps, compute the learning rate at the start, quarter-way, half-way, three-quarters, and end.",
           "data": [
             {
               "label": "The plan",
-              "content": "$\\alpha_0 = 0.1$, $T = 200$ steps."
+              "content": "The plan starts at $\\alpha_0 = 0.1$ and runs for $T = 200$ steps."
             },
             {
               "label": "Step 0",
-              "content": "$\\cos 0 = 1$: $\\frac{0.1}{2} \\cdot 2 = 0.1$."
+              "content": "At the start, $\\cos 0 = 1$, giving $\\frac{0.1}{2} \\cdot 2 = 0.1$."
             },
             {
               "label": "Step 50, a quarter",
-              "content": "$\\cos\\frac\\pi4 = 0.707$: $0.05 \\cdot 1.707 = 0.085$. Hardly any less."
+              "content": "A quarter of the way in, $\\cos\\frac\\pi4 = 0.707$, giving $0.05 \\cdot 1.707 = 0.085$ — hardly any less."
             },
             {
               "label": "Step 100, half-way",
-              "content": "$\\cos\\frac\\pi2 = 0$: $0.05$."
+              "content": "Half-way through, $\\cos\\frac\\pi2 = 0$, giving $0.05$."
             },
             {
               "label": "Step 150",
-              "content": "$\\cos\\frac{3\\pi}{4} = -0.707$: $0.05 \\cdot 0.293 = 0.015$."
+              "content": "Three-quarters through, $\\cos\\frac{3\\pi}{4} = -0.707$, giving $0.05 \\cdot 0.293 = 0.015$."
             },
             {
               "label": "Step 200",
-              "content": "$\\cos\\pi = -1$: $0$."
+              "content": "At the end, $\\cos\\pi = -1$, giving $0$."
             },
             {
               "label": "Not quite to 0?",
@@ -379,14 +383,15 @@
           "id": "u-we-deep",
           "type": "worked-example",
           "title": "What does the warmup bring here?",
+          "content": "Compare a constant rate, a cosine schedule, and warmup plus cosine at learning rates 0.003 and 0.01 on a small network, and judge when warmup really matters.",
           "data": [
             {
               "label": "From constant to cosine",
-              "content": "With 0.003 and 0.01, a lot: the loss falls to about a tenth."
+              "content": "Moving from constant to cosine helps a lot at 0.003 and 0.01, cutting the loss to about a tenth."
             },
             {
               "label": "From cosine to warmup + cosine",
-              "content": "A little. In this small network, the start isn't very dangerous."
+              "content": "Adding warmup helps a little. In this small network, the start isn't very dangerous."
             },
             {
               "label": "Does it do any harm?",
@@ -398,7 +403,7 @@
             },
             {
               "label": "So the habit is",
-              "content": "Always a short warmup. It's an insurance policy with a low premium."
+              "content": "A good habit is always using a short warmup — it's an insurance policy with a low premium."
             }
           ],
           "meta": {
@@ -409,6 +414,7 @@
           "id": "u-we-noam",
           "type": "worked-example",
           "title": "A famous formula, taken apart",
+          "content": "Take apart the transformer learning rate formula $\\alpha = d^{-0.5} \\cdot \\min(t^{-0.5}, \\; t \\cdot w^{-1.5})$ with width $d = 512$ and warmup $w = 4000$ to find where the two pieces meet and what the highest rate is.",
           "data": [
             {
               "label": "It's in the transformer paper of 2017",
@@ -416,15 +422,15 @@
             },
             {
               "label": "The min",
-              "content": "At first, $t \\cdot w^{-1.5}$ is the smaller one: a straight line upwards. Later $t^{-0.5}$: one over root."
+              "content": "At first, $t \\cdot w^{-1.5}$ is smaller, forming a straight line upwards, and later $t^{-0.5}$ takes over as one over root."
             },
             {
               "label": "Where do they meet?",
-              "content": "$t^{-0.5} = t \\cdot w^{-1.5}$, so $t = w$. Exactly at the end of the warmup."
+              "content": "The two pieces meet when $t^{-0.5} = t \\cdot w^{-1.5}$, so $t = w$, right at the end of the warmup."
             },
             {
               "label": "The highest rate",
-              "content": "$512^{-0.5} \\cdot 4000^{-0.5} = 0.0442 \\cdot 0.0158 = 0.0007$."
+              "content": "The highest rate is $512^{-0.5} \\cdot 4000^{-0.5} = 0.0442 \\cdot 0.0158 = 0.0007$."
             },
             {
               "label": "The factor in front",
@@ -448,10 +454,11 @@
           "id": "u-we-range",
           "type": "worked-example",
           "title": "Read a range test",
+          "content": "A learning rate range test sweeps from $0.0001$ to $1$, falling steepest at $0.03$, reaching its lowest loss at $0.15$, and exploding at $0.4$. Pick a sensible highest learning rate and design short confirmation runs.",
           "data": [
             {
               "label": "The result",
-              "content": "Rates from $0.0001$ to $1$. Until $0.002$, nothing happens (loss $2.9$). At $0.01$, it's falling. Steepest at $0.03$. Lowest at $0.15$. At $0.4$, it explodes."
+              "content": "Sweeping rates from $0.0001$ to $1$, nothing happens until $0.002$ (loss $2.9$). At $0.01$ it falls, it's steepest at $0.03$, lowest at $0.15$, and explodes at $0.4$."
             },
             {
               "label": "The place of the lowest loss isn't the answer",
@@ -459,15 +466,15 @@
             },
             {
               "label": "Steepest place",
-              "content": "$0.03$: a sensible highest rate with momentum."
+              "content": "The steepest place is $0.03$, which is a sensible highest rate with momentum."
             },
             {
               "label": "A third to a tenth of 0.15",
-              "content": "$0.05$ to $0.015$. Both rules point to the same area ✓."
+              "content": "That gives $0.05$ to $0.015$, so both rules point to the same area ✓."
             },
             {
               "label": "Confirm",
-              "content": "Three short runs with $0.015$, $0.03$ and $0.06$, *each with its own complete schedule*."
+              "content": "Confirm with three short runs at $0.015$, $0.03$, and $0.06$, *each with its own complete schedule*."
             }
           ],
           "meta": {
@@ -498,6 +505,7 @@
           "id": "u-we-budget",
           "type": "worked-example",
           "title": "From the boss's sentence to a schedule",
+          "content": "You have 10 hours on a computer to train on 200,000 examples with batch size 128, where 100 steps take 18 seconds and each examination takes 2 minutes. Work out how many epochs and total steps to plan for your schedule with a 2% warmup.",
           "data": [
             {
               "label": "The sentence",
@@ -509,19 +517,19 @@
             },
             {
               "label": "Steps per epoch",
-              "content": "200,000 examples, batches of 128: 1,563."
+              "content": "With 200,000 examples and batches of 128, each epoch has 1,563 steps."
             },
             {
               "label": "Time per epoch",
-              "content": "$1563 \\cdot 0.18 = 281$ seconds, plus 120 for the examination: about $6.7$ minutes."
+              "content": "One epoch takes $1563 \\cdot 0.18 = 281$ seconds plus 120 seconds for the examination, or about $6.7$ minutes."
             },
             {
               "label": "How many epochs?",
-              "content": "600 minutes, minus 1 hour of reserve: $\\frac{540}{6.7} \\approx 80$."
+              "content": "With 600 minutes minus 1 hour of reserve, you can fit $\\frac{540}{6.7} \\approx 80$ epochs."
             },
             {
               "label": "The schedule",
-              "content": "$80 \\cdot 1563 = 125{,}040$ steps, with a warmup of 2% (2,500)."
+              "content": "That gives a schedule of $80 \\cdot 1563 = 125{,}040$ steps, with a 2% warmup (2,500 steps)."
             },
             {
               "label": "And now go back once more",
@@ -561,6 +569,7 @@
           "id": "u-we-cut",
           "type": "worked-example",
           "title": "The three rows",
+          "content": "Compare a 4-epoch cosine run that finishes on time, a longer cosine run stopped early after 4 epochs, and a full longer run.",
           "data": [
             {
               "label": "Row 1 and row 2",
@@ -568,7 +577,7 @@
             },
             {
               "label": "Why?",
-              "content": "Row 2 stops when the cosine is at $\\frac12(1 + \\cos\\frac\\pi3) = 75\\%$. In the middle of the river, with the engine running."
+              "content": "Row 2 stops when the cosine is still at $\\frac12(1 + \\cos\\frac\\pi3) = 75\\%$ — right in the middle of the river, with the engine running."
             },
             {
               "label": "Row 3",
